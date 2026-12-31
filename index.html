@@ -854,7 +854,7 @@ html .back > .shs .shs-list .np-sw input:checked+i{background:var(--ink)}html .b
 .d1 .lead{font-size:var(--fs-15);color:var(--muted);margin:0}.d1date{margin-top:12px}
 .pvw .pvwhy{display:block;margin:3px 0 0 15px;font-size:var(--fs-13);color:var(--muted);line-height:1.4}.fr .opts{margin-top:2px}.fr .q{display:grid;gap:8px}.fr .frdate{margin-top:4px}.frlong{display:grid;gap:6px;margin:4px 0 2px}
 .d1day{border-color:var(--accent-2)}.d1day h3{margin:4px 0 6px;font-size:var(--fs-20)}.d1steps{margin:0 0 8px;padding-left:18px;color:var(--muted);font-size:var(--fs-15);line-height:1.5}
-.fbadge{display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-style:normal;font-size:var(--fs-12);font-weight:700;color:var(--accent-2);background:var(--accent-soft);padding:4px 9px;border-radius:var(--r-pill)}.fbadge svg{width:13px;height:13px}
+.fbadge{display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-style:normal;font-size:var(--fs-12);font-weight:700;color:var(--accent-2);background:var(--accent-soft);padding:4px 9px;border-radius:var(--r-pill)}.fbadge svg{width:15px;height:11px}
 .fcard{display:flex;gap:14px;align-items:center;padding:16px 18px;border-radius:var(--r-card);background:color-mix(in srgb,var(--accent) 24%,var(--surface));border:1px solid color-mix(in srgb,var(--accent-2) 55%,transparent);margin-bottom:14px}.fcard i{width:42px;height:42px;border-radius:var(--r-in);background:var(--accent);display:grid;place-items:center;color:var(--on-accent);flex:none}.fcard i svg{width:22px;height:22px}.fcard b{display:block;font-weight:700;font-size:var(--fs-17)}.fcard span{font-size:var(--fs-13);color:var(--muted);line-height:1.45}
 /* swipe-back (Dec 8, Matthew: "it should be smooth and it should not feel like it's glitchy or laggy"): the screen you came
    from waits underneath (#swipe-under, a still copy kept when you went forward) and slides in from a little to the left while
@@ -1232,6 +1232,7 @@ html body a.linkbtn.stview.stview.stview{justify-self:center;color:var(--strava)
 .fdate .arrow{background:var(--surface)}
 .coach{display:flex;gap:11px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:13px 14px} .coach > div{min-width:0;flex:1} .coach > .cav{margin-top:1px}
 .coach > .ic{color:var(--accent-2);margin-top:2px}
+.pa-ch-h h3 > .gq{margin-left:-2px}.gq.gq .gby{font:inherit;color:inherit}.gq.gq{font:400 var(--fs-13)/1.3 var(--f-body);letter-spacing:0;text-transform:none;color:var(--muted)}
 .gsrc{display:block;font-size:var(--fs-12);line-height:1.35;color:var(--muted);margin:3px 0 0} .ask-m.a + .gsrc{margin:-4px 0 0 15px}
 .coach b{display:block;font-weight:700} .coach .num{display:block;font-size:var(--fs-13);color:var(--muted);margin:2px 0}
 .coach p{margin:4px 0 0;font-size:var(--fs-15);line-height:1.5} .coach strong{color:var(--ink)}
@@ -1368,8 +1369,8 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .mywh{list-style:none;margin:0;padding:0;display:grid;gap:4px} .mywh li{display:grid;grid-template-columns:60px 1fr 18px;gap:8px;font-size:var(--fs-15);align-items:center} .mywh li span{color:var(--muted);font-size:var(--fs-13)} .mywh li b{font-weight:600} .mywh li i{font-style:normal;color:var(--good-t)}
 .sheet.myws{max-width:560px;gap:14px;border-radius:var(--r-sheet) var(--r-sheet) 0 0;background:var(--surface);padding:16px 18px calc(14px + env(safe-area-inset-bottom,0px));margin-bottom:0}
 .fl{display:grid;gap:6px} .fl span{font-size:var(--fs-13);color:var(--muted)} .fl input{min-height:46px}
-.mywe{display:grid;gap:8px} .mywe-h,.mywe-r{display:grid;grid-template-columns:1fr 54px 58px 34px;gap:8px;align-items:center} .mywe-h span{font-size:var(--fs-12);color:var(--muted)}
-.mywe-r input{min-height:44px;min-width:0;padding:0 10px} .mywe-r input + input,.mywe-r input:nth-child(3){text-align:center}
+.mywe{display:grid;gap:8px} .mywe-h,.mywe-r{display:grid;grid-template-columns:minmax(0,1fr) max(54px,calc(22px + 1.7rem)) max(58px,calc(22px + 2rem)) 34px;gap:8px;align-items:center} .mywe-h span{font-size:var(--fs-12);color:var(--muted)}
+@container myw (max-width:15.5rem){.mywe .mywe-h,.mywe .mywe-r{grid-template-columns:1fr 1fr 34px}.mywe-r input:first-child{grid-column:1/-1}.mywe-h span:first-child{display:none}.mywe-h span{text-align:center}}.mywe{container:myw/inline-size}.mywe-r input{min-height:44px;min-width:0;padding:0 10px} .mywe-r input + input,.mywe-r input:nth-child(3){text-align:center}
 .mywe-x{width:34px;height:34px;border-radius:50%;border:0;background:var(--sunk);color:var(--muted);font-size:var(--fs-17);cursor:pointer;display:grid;place-items:center} .mywe-x svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .prs .pr .spk{width:60px;height:20px;flex:none} .prs .pr em.up{color:var(--good-t);font-size:var(--fs-15)} .prs .pr em.dn{color:var(--warn-t);font-size:var(--fs-15)} .prs .pr em.sx{color:var(--muted);font-size:var(--fs-15)}
 .steps li.exl{display:flex;align-items:center;gap:10px} .steps li.exl > span{flex:1;min-width:0}
@@ -3259,7 +3260,7 @@ button.nr-m:focus-visible{outline:2px solid var(--accent-2);outline-offset:-3px}
 .pf-me-t b{font-size:var(--fs-20);line-height:1.5rem;font-weight:600;letter-spacing:-.02em;overflow-wrap:anywhere}
 .pf-me-t > span{font-size:var(--fs-15);line-height:1.25rem;color:var(--muted);overflow-wrap:anywhere}
 .pf-fm{display:inline-flex;align-items:center;gap:4px;width:fit-content;margin-top:4px;padding:2px 9px 2px 7px;border-radius:var(--r-pill);font:600 var(--fs-12)/1.25rem var(--f-body);font-style:normal;color:var(--accent-2);background:color-mix(in srgb,var(--accent) 16%,transparent)}
-.pf-fm .ic{width:12px;height:12px}
+.pf-fm svg{width:14px;height:11px}
 .pf-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr));gap:12px;margin-top:16px}
 .pf-tile{display:grid;align-content:start;gap:2px;min-width:0;min-height:80px;padding:11px 14px 12px;border:0;border-radius:var(--r-card);background:var(--surface);box-shadow:none}
 .pf-tile.goal{background:var(--surface)}   /* Dec 22: no tint; both tiles match, like the rest of the sheet */
@@ -5768,7 +5769,8 @@ function bootAgain(n){
   }, ([8, 20, 45][n] || 90) * 1000 * (.8 + Math.random() * .4));
 }
 async function bootTry(){
-  try { const j = await api("GET", "/api/me"), first = !!bootStuck; offlineBoot = false; bootStuck = ""; loading = false; loadAccount(j); render(); if (first) setTimeout(plRestore, 300); return true; } catch(e){ return false; }
+  try { const j = await api("GET", "/api/me"), first = !!bootStuck; offlineBoot = false; bootStuck = ""; loading = false; loadAccount(j); render(); if (first) setTimeout(plRestore, 300); return true; }
+  catch(e){ if (!token){ loading = false; bootStuck = ""; offlineBoot = false; render(); } return false; }   // logged out meanwhile: the log in page, never the grey one
 }
 /* no saved copy on this phone either: say so and offer to try again. They're still logged in, so never the page for new people */
 function bootWait(e){ loading = true; bootStuck = e && e.message || "Couldn't load your plan."; render(); hideSplash(); bootAgain(0); }
@@ -6069,13 +6071,14 @@ const AI_WAIT = {"/api/ask": 75000, "/api/races/search": 135000, "/api/mealplan"
    check-off, and how many of those saves are still on their way, so a read that started before a change never undoes it. */
 const wrote = {plan: 0, done: 0, log: 0, planOut: 0, doneOut: 0, logOut: 0};   // log: food, weight and check-ins (Dec 22)
 /* Dec 30: on slow internet a tap on Save looked like nothing happened. A save still on its way after 0.8 s says so until it's in */
-let savingN = 0;
+let savingN = 0, savingG = 0;
 const SAVING = /^\/api\/(activity|food$|weight|checkin|lifts|profile|done|settings|races|gear|reports?)(\/|$)/;
 function savingSign(method, path, run){
   if (method === "GET" || !SAVING.test(path)) return run();
-  let on = false; const tm = setTimeout(() => { on = true; savingN++; savingPill(); }, 800);
-  return run().finally(() => { clearTimeout(tm); if (on){ savingN--; savingPill(); } });
+  let on = false; const g = savingG, tm = setTimeout(() => { if (g !== savingG) return; on = true; savingN++; savingPill(); }, 800);
+  return run().finally(() => { clearTimeout(tm); if (on && g === savingG){ savingN--; savingPill(); } });
 }
+document.addEventListener("hy-out", () => { savingG++; savingN = 0; savingPill(); });   // logged out with a save still on its way: its answer never comes back here
 function savingPill(){ let el = document.getElementById("svpill"); if (!savingN){ if (el) el.remove(); return; } if (!el){ el = document.createElement("div"); el.id = "svpill"; el.setAttribute("role", "status"); el.innerHTML = '<i aria-hidden="true"></i>Saving…'; document.body.appendChild(el); } }
 let lastMeAt = 0, acctProf = "";   // acctProf: the account's plan settings as last read or saved here, so an unchanged week is never rebuilt
 async function api(method, path, data){
@@ -6248,7 +6251,11 @@ const gFull = on => on ? '<small class="gattr">' + GARMIN_ATTR + '</small>' : ''
 // one workout's credit names its watch, in the small line it already had, when Garmin sent the model (Matthew, Dec 30: "First day + watch name"); Garmin itself sends "unknown" for some
 const gName = a => { const d = String(a.dev || "").trim(); return !d || /^(garmin )?unknown$/i.test(d) ? 'Garmin' : /^garmin\b/i.test(d) ? d : 'Garmin ' + d; };
 const gDev = a => a && a.source === "garmin" ? '<span class="gby">' + esc(gName(a)) + '</span>' : '';
-const gBy = on => on ? ' · <span class="gby">Garmin</span>' : '';
+const gBy = on => on ? ' ·\u00a0<span class="gby">Garmin</span>' : '';
+// the same on a heading or a dark line: small and gray (Boss, Dec 30: "the least amount in the way and very minimal"). gIn: did any of these workouts come from a Garmin?
+const gQ = on => on ? '<small class="gq"> ·\u00a0<span class="gby">Garmin</span></small>' : '';
+const gDone = (a, rv) => HP.fromGarmin(a) && !(rv && gDev(a));   // a finished workout: its coach's note names the watch already
+const gIn = (xs, a, z) => xs.some(x => HP.fromGarmin(x) && (!a || x.date >= a) && (!z || x.date <= z)), gRuns = () => gIn(feedActs().filter(x => x.type === "run" && x.mi > 0));
 // a day's numbers: another tracker's night on a Garmin day is named too, so Garmin never stands for someone else's sleep
 const gDay = d => { const s = d && d.sleep_src; return (s && s !== "garmin" ? esc(sleepName(s)) + ' and ' : '') + '<span class="gby">Garmin</span>'; };
 const garminUsed = () => garmin.connected || Object.values(dev || {}).some(d => d && d.source === "garmin") || acts.some(a => a.source === "garmin");
@@ -7385,7 +7392,7 @@ function recapHtml(){
   if (!a || !plan) return emptyState("run", "Workout not found", "This workout isn\'t in Mileset anymore.", '<button class="btn" type="button" data-act="back">Back to Today</button>');
   const R = recapData(a), stats = actStats(a).concat(a.rpe > 0 ? [["Effort", a.rpe + '/10']] : []).slice(0, 3);   // three even columns
   let h = '<section class="card rc-hero" style="--tone:var(--' + (ACT_TONE[a.type] || "long") + ')"><p class="rc-kick">' + esc(whenTxt(a)) + ' · ' + escU(R.title) + '</p>' +
-    '<h2 class="rc-h" id="rc-h">' + esc(R.headline) + '</h2><p class="rc-you">' + esc(R.you) + '</p>' +
+    '<h2 class="rc-h" id="rc-h">' + esc(R.headline) + '</h2><p class="rc-you">' + (gDone(a, R.rv) ? esc(R.you.replace(/\.$/, "")) + gBy(1) : esc(R.you)) + '</p>' +
     '<div class="rc-chips">' + (R.streak >= 3 ? '<span class="hot">' + R.streak + ' planned sessions in a row</span>' : '') +
       (R.w ? '<span>Week ' + R.w.n + ' of ' + R.weeks + ' · ' + esc(phT(R.w.phase)) + '</span>' : '') +
       (R.race ? '<span>' + (R.race.days === 0 ? 'Race day' : R.race.days + ' day' + (R.race.days === 1 ? '' : 's') + ' to ' + esc(R.race.name)) + '</span>' : '') + '</div>' +
@@ -8610,7 +8617,7 @@ function racePlanHtml(){
   const tag = n => !n ? '' : F.gels ? (n > 1 ? n + ' gels' : 'Gel') : 25 * n + ' g carbs';
   const row = (b, t, e) => '<div class="rdp-r"><div><b>' + b + '</b><span>' + t + '</span></div>' + (e ? '<em>' + e + '</em>' : '') + '</div>';
   return '<div class="rdp"><div class="rdp-top"><p>' + esc(HP.raceName(p)) + ' · ' + DAYF[dow(plan.raceDate)] + ', ' + fmtD(plan.raceDate) + '</p>' + (R.rough ? '<p class="rdp-goal rdp-feel">Run it by feel</p><p class="rdp-reach">Your times fill in here after a few runs, or when you add a recent race time or a goal.</p>' :
-    '<p class="rdp-goal">' + fmtTime(R.goal) + '</p><p class="rdp-avg">' + (R.set ? 'Your goal' : R.own ? 'From your recent runs' : 'Predicted') + ', ' + uP(R.pace) + ' average</p>') +
+    '<p class="rdp-goal">' + fmtTime(R.goal) + gQ((R.own || R.reach || !R.set && plan.auto && plan.auto.last) && gRuns()) + '</p><p class="rdp-avg">' + (R.set ? 'Your goal' : R.own ? 'From your recent runs' : 'Predicted') + ', ' + uP(R.pace) + ' average</p>') +
     (R.reach ? '<p class="rdp-reach">Your training points to about ' + fmtTime(R.reach.time) + ' today. If the start feels hard, run ' + uP(R.reach.pace) + ' instead.</p>' : '') + '</div>' +
     '<section class="rdp-sec"><h2>' + (R.rough ? 'How it should feel' : 'Pace') + '</h2><div class="rdp-card">' + R.segs.map(x => row(x.k === "finish" ? U + ' ' + x.from + ' to the finish' : span(x.from, x.to), cue[x.k], R.rough ? '' : uPn(x.pace) + '<small>' + uPU() + '</small>')).join("") +
     (R.rough ? '' : '<details class="rdp-all"' + (rpOpen ? ' open' : '') + '><summary><span>Every ' + (km ? 'km' : 'mile') + '</span>' + D_CHEV + '</summary><table class="rdp-t"><thead><tr><th scope="col">' + U + '</th><th scope="col">Pace</th><th scope="col">Clock</th>' + (F ? '<th scope="col"><span class="sr">Fuel</span></th>' : '') + '</tr></thead><tbody>' +
@@ -8869,7 +8876,7 @@ function fuelCard(f, extra){
   const mac = (k, a, b, c) => '<div class="mac" style="--mc:var(--' + c + ')"><span>' + k + '</span><b>' + a + '<small> / ' + b + ' g</small></b><div class="bar"><i style="width:' + pc(a, b) + '%"></i></div></div>';
   return '<section class="card" style="--tone:var(--accent-2)"><div class="card-h">' + ic("fork") + '<span class="lbl">Fuel today</span><span class="r">' + (f.brk ? 'Diet break' : f.cut ? f.deficit + ' cal deficit' : f.gain ? '+' + f.surplus + ' cal to build' : 'Maintenance') + '</span></div>' +
     '<div class="left"><div class="big"><b class="' + (left < 0 ? 'over' : '') + '">' + comma(Math.abs(left)) + '</b><span>' + (left < 0 ? 'calories over' : 'calories left') + '</span></div>' +
-    '<span class="sub">' + comma(e.cal) + ' eaten of ' + comma(f.cal) + ' (estimate)</span><div class="bar"><i' + (fuelSt(e.cal, f.cal).k ? ' class="sb-' + fuelSt(e.cal, f.cal).k + '"' : '') + ' style="width:' + pc(e.cal, f.cal) + '%"></i></div></div>' +
+    '<span class="sub">' + comma(e.cal) + ' eaten of ' + comma(f.cal) + ' (estimate)' + gBy(f.logged && gIn(feedActs(), TODAY, TODAY)) + '</span><div class="bar"><i' + (fuelSt(e.cal, f.cal).k ? ' class="sb-' + fuelSt(e.cal, f.cal).k + '"' : '') + ' style="width:' + pc(e.cal, f.cal) + '%"></i></div></div>' +
     '<div class="macs">' + mac("Protein", e.protein, f.pro, "ink") + mac("Carbs", e.carbs, f.carb, "ink") + mac("Fat", e.fat, f.fat, "ink") + '</div>' + srcBtn("food", "Sources for these targets") + (f.proGoal ? '<p class="fine">' + esc(f.proWhy) + '</p>' : '') +
     '<p class="sub">' + (sum ? 'Base ' + comma(f.base) + (f.logged ? ' + training ' + comma(f.train) : '') + ' + ' + comma(inn) + (load ? ' to carb load' : f.logged || !f.planned ? ' in carbs for the day' : ' for today\'s training') + ' = ' + comma(f.cal) + '.' + (!f.logged && more > 10 ? ' Logging it adds about +' + comma(more) + ' more.' : '') + (load ? ' ' + escU(f.loadWhy) : '') : f.logged ? 'Base ' + comma(f.base) + ' + training ' + comma(f.train) + ' = ' + comma(f.cal) + '.' : f.planned ? 'Base ' + comma(f.base) + '. Today\'s training adds about +' + comma(f.planned) + ' once you log it.' : 'Base ' + comma(f.base) + ' on a rest day.') +
       (f.brk ? ' ' + escU(f.why) : f.cut ? ' Includes a ' + f.deficit + '-calorie deficit toward your goal weight.' + (f.why ? ' ' + escU(f.why) : '') : f.gain ? ' Includes ' + f.surplus + ' extra calories to build muscle.' + (f.why ? ' ' + escU(f.why) : '') : f.why ? ' ' + escU(f.why) : '') + '</p>' +
@@ -8977,7 +8984,7 @@ function renderFood(){
   const trainLine = add > 0 ? (names.length ? names.join(" + ") + " day" : "Your workout") + " adds " + comma(add) + " cal" + (f.logged ? "" : " once it's done")
     : names.length ? names.join(" + ") + " day" + (!f.logged && f.planned > 0 ? " · already in your target" : " · no change to your target") : "Rest day · your base target";
   // the simpler Food (Build 13, `clean`): what training adds is a few words under the calories; the next meal is a row further down
-  const cl = isClean(), own = (cl || isNav()) && f.logged && feedActs().some(a => a.date === sel && a.source === "garmin");
+  const cl = isClean(), own = (cl || isNav()) && f.logged && gIn(feedActs(), sel, sel);
   const addLine = !cl || !(add > 0) ? '' : f.logged ? 'Your workout added ' + comma(add) + ' cal' : comma(add) + ' more cal after your workout';
   const hero = '<div class="fd-box fz-hero"><div class="fz-big" role="img" aria-label="' + (over ? comma(-left) + ' calories past your target of ' + comma(f.cal) : comma(left) + ' calories left of your ' + comma(f.cal) + ' target') + '">' +
       '<b>' + comma(Math.abs(left)) + '</b><span>' + (over ? 'cal past your target' : 'cal left') + '</span></div>' +
@@ -9027,7 +9034,7 @@ function renderFood(){
     const nm = ready && nextMealRow(f, sel), nk = nm && nm.match(/: about ([\d,]+) cal/), end = sel === TODAY ? addDays(TODAY, -1) : sel, wk = Array.from({length: 7}, (_, i) => addDays(end, i - 6)).map(d => (food[d] || []).length ? eaten(d).cal : 0), lg = wk.filter(x => x > 0);
     fzSheet = {next: nm ? '<div class="fd-box">' + nm.replace("fz-ar fz-nx", "fz-ar") + '</div>' + srcBtn("food") : '', around, word: rf ? rf.word : '', copy: cps.length > 1 ? '<div class="fd-box">' + cps.map(m => fzCopyRow(sel, m)).join("") + '</div>' : '', avg: fzWeek(p, sel, 1)};
     const to = (k, i, t, at) => qxRow({i, t, a: 'data-act="gofood" data-scr="' + k + '"' + (at ? ' data-at="' + at + '"' : '')});
-    return '<div class="fz qx-food">' + '<section class="fd-s">' + strip + '</section>' + (pmc ? '<section class="fd-s">' + pmc + '</section>' : '') + nn + '<section class="fd-s"' + (sel === TODAY ? '' : ' aria-label="' + esc(foodDayWord(sel)) + '"') + '>' + (sel === TODAY ? '' : '<h3 class="qx-h">' + esc(foodDayWord(sel)) + '</h3>') + hero + '</section>' +
+    return '<div class="fz qx-food">' + (isNav() ? '' : '<div class="ttl-b"><h2 class="sec-t">Food</h2></div>') + '<section class="fd-s">' + strip + '</section>' + (pmc ? '<section class="fd-s">' + pmc + '</section>' : '') + nn + '<section class="fd-s"' + (sel === TODAY ? '' : ' aria-label="' + esc(foodDayWord(sel)) + '"') + '>' + (sel === TODAY ? '' : '<h3 class="qx-h">' + esc(foodDayWord(sel)) + '</h3>') + hero + '</section>' +
       '<section class="fd-s">' + input + '</section><section class="fd-s"><h3 class="qx-h">' + (sel === TODAY ? "Today's meals" : "Meals") + '</h3>' + meals + '</section>' +
       qxList([nm ? qxRow({i: "fork", t: "Next meal", v: nk ? 'about ' + nk[1] + ' cal' : '', a: 'data-act="qsopen" data-k="next"'}) : '', around ? qxRow({i: "run", t: 'Around your ' + rf.word, v: rf.carbPre + ' g carbs', a: 'data-act="qsopen" data-k="around"'}) : '',
         qxRow({i: "bars", t: "Weekly average", two: lg.length ? 1 : 0, m: qxMini(wk, 1), v: lg.length ? comma(Math.round(lg.reduce((a, b) => a + b, 0) / lg.length)) + ' cal' : '', w: lg.length ? 'a day' : '', a: 'data-act="qsopen" data-k="avg"'}),
@@ -9978,7 +9985,7 @@ function crewHtml(){
   let h = '<p class="cm-sub cm-clubn">' + cmCount(c.members, "member") + (d && d.about ? '<br>' + esc(d.about) : '') + '</p>';
   if (m){
     const [mo, day] = fmtD(m.date).split(" ");
-    h += '<section class="cm-card cm-inv"><div class="cm-meet"><span class="cm-dt"><i>' + mo + '</i><b>' + parseInt(day, 10) + '</b></span><span class="cm-t"><b>' + (m.off ? 'No meetup this week' : DAYF[m.day] + ', ' + cmTime(m.time)) + '</b><span>' + esc([m.place, !m.off && m.going ? m.going + ' going' : m.off ? 'Back next ' + DAYF[m.day] : ''].filter(Boolean).join(" · ")) + '</span></span></div>' +
+    h += '<section class="cm-card cm-inv"><div class="cm-meet"><span class="cm-dt"><i>' + mo + '</i><b>' + parseInt(day, 10) + '</b></span><span class="cm-t"><b>' + (m.off ? 'No meetup this week' : DAYF[m.day] + ', ' + cmTime(m.time)) + '</b><span>' + esc([m.place || (own ? "Add the place in the ••• menu" : "Ask where to meet"), !m.off && m.going ? m.going + ' going' : m.off ? 'Back next ' + DAYF[m.day] : ''].filter(Boolean).join(" · ")) + '</span></span></div>' +
       (m.off ? '' : '<div class="cm-two"><button type="button" class="btn' + (m.you ? '' : ' primary') + '" data-act="cmgoing" data-on="' + (m.you ? '' : 1) + '" aria-pressed="' + m.you + '">' + (m.you ? ic("check") + "You're going" : "I'm going") + '</button>' + (m.place ? '<a class="btn" target="_blank" rel="noopener" href="' + esc((isIOS || isNativeIOS ? "https://maps.apple.com/?q=" : "https://www.google.com/maps/search/?api=1&query=") + encodeURIComponent(m.place)) + '">Directions</a>' : '') + '</div>') + '</section>';
   } else if (d && own) h += '<section class="cm-card">' + cmRow('', 'Set a weekly meetup', 'Day, time and place. Only members see where.', CM_CH, 'data-act="cmmeet"') + '</section>';
   const B = c.board, top = Math.max(1, ...B.map(r => r.value)), you = B.findIndex(r => r.you), show = cmAllBoard || B.length <= 6 ? B : B.slice(0, 5).concat(you > 4 ? [B[you]] : []);
@@ -10479,7 +10486,7 @@ function pfHead(nm){   // who: photo or initials, name, email and founding numbe
   const acct = mode === "account", CH = '<i class="pf-chev" aria-hidden="true">' + D_CHEV + '</i>';
   const pic = pfPic("pf-me-av", pfInitials() ? esc(pfInitials()) : ic("user")), canPic = acct && cm.av;   // canPic: Friends is on, where photos are kept and checked
   const who = (canPic ? '' : pic) + '<span class="pf-me-t"><b id="pf-h">' + esc(nm || (mode === "sample" ? "Sample plan" : "Your plan")) + '</b>' +
-    '<span>' + esc(acct && me && me.email ? me.email : mode === "sample" ? "Sample · nothing is saved" : "Saved on this phone") + '</span>' + (founding ? '<em class="pf-fm">' + ic("bolt") + 'Founding Member #' + founding + '</em>' : '') + '</span>';
+    '<span>' + esc(acct && me && me.email ? me.email : mode === "sample" ? "Sample · nothing is saved" : "Saved on this phone") + '</span>' + (founding ? '<em class="pf-fm">' + LOGO_MARK + 'Founding Member #' + founding + '</em>' : '') + '</span>';
   const head = canPic ? '<div class="pf-me pf-me2"><button class="pf-pic" type="button" data-act="cmpfp" aria-label="' + (cm.me && cm.me.photo ? 'Change your profile photo' : 'Add a profile photo') + '">' + pic + '<i aria-hidden="true">' + ic("camera") + '</i></button><button class="pf-me-go" type="button" data-act="go" data-scr="set-acct">' + who + CH + '</button></div>'
     : acct ? '<button class="pf-me" type="button" data-act="go" data-scr="set-acct">' + who + CH + '</button>' : '<div class="pf-me">' + who + '</div>';
   return head;
@@ -10858,8 +10865,8 @@ function sessHtml(s, key, big){
     (adj ? '<p class="adj a' + r.level + '">' + esc(adj) + '</p>' : '') +
     (big && !(isEased(s) && s.was) ? '<p class="why">' + escU(s.why) + '</p>' : '') +
     (!match && (big || date >= TODAY) ? fuelTipHtml(s) : '') +
-    (match ? '<p class="matched">' + ic("check") + '<span>Done' + (match.sub ? ': ' + escU(match.sub.toLowerCase()) : '') + (actLine(match) ? ' · ' + actLine(match) : ' · ' + esc(match.name)) + '</span></p>' +
-        (as && s.type !== "lift" ? '<div class="assess v-' + verdictOf(as, s)[1] + '"><b>' + verdictOf(as, s)[0] + '</b><span>' + escU(as.why) + '</span></div>' : '') +
+    (match ? '<p class="matched">' + ic("check") + '<span>Done' + (match.sub ? ': ' + escU(match.sub.toLowerCase()) : '') + (actLine(match) ? ' · ' + actLine(match) : ' · ' + esc(match.name)) + gBy(gDone(match, rv) && !(as && s.type !== "lift")) + '</span></p>' +
+        (as && s.type !== "lift" ? '<div class="assess v-' + verdictOf(as, s)[1] + '"><b>' + verdictOf(as, s)[0] + gQ(gDone(match, rv)) + '</b><span>' + escU(as.why) + '</span></div>' : '') +
         (rv ? reviewHtml(rv, match) : '')
       : '<div class="row"><button class="btn ' + (isDone ? 'done' : big && !play ? 'primary' : '') + '" type="button" data-act="done" data-key="' + key + '">' + (isDone ? ic("check") + 'Done' : 'Mark as done') + '</button></div>') + '</div>';
 }
@@ -10877,8 +10884,8 @@ function sxHtml(x){
     (x.hp && !x.feel ? nt("sun", 'Paces include ' + Math.round(x.hp * 1000) / 10 + '% for ' + weatherWhy(x.heat) + ' around ' + hr12(x.heat.hour) + '.' + (x.ven ? ' Running inside? Tap Where.' : '')) + wxCredit(true) : '') +
     (s.custom && s.was !== s.title ? nt("spark", (HP.isHardEased(s) ? 'Easier after yesterday\'s hard workout.' : isEased(s) ? 'Easier because of low recovery.' : s.added ? 'Added by you.' : s.own ? 'Your own workout.' : 'Your pick.') + (s.was ? ' Planned: ' + esc(s.was) + '.' : '')) + (HP.isHardEased(s) ? hdCredit() : '') : '') +
     (x.note ? nt("gauge", escU(x.note)) : '') + (x.adj ? '<p class="adj a' + x.r.level + '">' + esc(x.adj) + '</p>' : '') + (open ? cmWithHtml(date, idx, s) : '') + (lift ? liftLogHtml(s, key) : '') +
-    (match ? '<p class="matched">' + ic("check") + '<span>Done' + (match.sub ? ': ' + escU(match.sub.toLowerCase()) : '') + (actLine(match) ? ' · ' + actLine(match) : ' · ' + esc(match.name)) + '</span></p>' +
-        (x.as && s.type !== "lift" ? '<div class="assess v-' + verdictOf(x.as, s)[1] + '"><b>' + verdictOf(x.as, s)[0] + '</b><span>' + escU(x.as.why) + '</span></div>' : '') + (x.rv ? reviewHtml(x.rv, match) : '')
+    (match ? '<p class="matched">' + ic("check") + '<span>Done' + (match.sub ? ': ' + escU(match.sub.toLowerCase()) : '') + (actLine(match) ? ' · ' + actLine(match) : ' · ' + esc(match.name)) + gBy(gDone(match, x.rv) && !(x.as && s.type !== "lift")) + '</span></p>' +
+        (x.as && s.type !== "lift" ? '<div class="assess v-' + verdictOf(x.as, s)[1] + '"><b>' + verdictOf(x.as, s)[0] + gQ(gDone(match, x.rv)) + '</b><span>' + escU(x.as.why) + '</span></div>' : '') + (x.rv ? reviewHtml(x.rv, match) : '')
       : '<div class="qx-go">' + (lift && open ? orderHtml(s) : '') + go + '<button class="btn block ' + (isDone ? 'done' : go.includes("primary") ? '' : 'primary') + '" type="button" data-act="done" data-key="' + key + '">' + (isDone ? ic("check") + 'Done' : 'Mark as done') + '</button></div>') + '</div></section>' +
     (s.type === "race" ? raceCard() + (open ? cmRaceHtml() : '') : '') +
     qxList([s.type === "race" && plan.raceDate ? qxRow({i: "bolt", t: "Race fueling plan", a: 'data-act="go" data-scr="fuelplan"'}) : '', !match ? q("sfood", "fork", "Food before and after") : '', s.why && !(isEased(s) && s.was) ? q("swhy", "star", "Why this workout") : '', talk ? q("ssteps", "menu", "Every step and effort") : '']) +
@@ -11529,6 +11536,7 @@ function firstWeekCard(day, d1o){
    profile.hurt (HP.applyHurt in plan.js) pauses only runs or only lifting, or makes 3 or 7 days easier (HP.easyWeek); I can't train is time off
    until they're back; I'm sick or away opens the time-off sheet. General only: no body part is asked or stored. */
 const FEEL_NOTE = 'Mileset changes your plan. It can\'t tell you what\'s wrong. If pain is sharp, getting worse or still there in a few days, stop and see a doctor or physical therapist.';
+const FEEL_PAUSED = "Your plan is paused. Tap I'm back first";
 const HURT_T = {run: "Runs are paused", lift: "Lifting is paused", sore: "Taking it easy", easy: "Your easy week"};
 /* today's, or the one that starts tomorrow because today was already trained */
 const hurtNow = () => plan ? HP.hurtOn(plan, TODAY) || HP.cleanHurt(plan.profile.hurt).find(x => x.from === addDays(TODAY, 1)) || null : null;
@@ -11538,13 +11546,13 @@ function easyNow(){ const from = pauseStart(), p = {...plan.profile, hurt: hurtK
 const EASY_NO = {race: "Your race is in these 7 days, so your plan stays as it is", taper: "Your plan is already easing off for your race", off: "You have time off in these 7 days", end: "Your plan ends in the next 7 days", none: "Nothing hard is planned in the next 7 days"};
 const easyRunsTxt = (n, mi) => n ? n + (n === 1 ? " easy run" : " easy runs") + " of up to " + uD(mi) : "Everything lighter";
 function openFeel(){
-  closeMenu(); if (!plan) return; const h = hurtNow(), ez = easyNow();
+  closeMenu(); if (!plan) return; const h = hurtNow(), ez = easyNow(), pz = !!HP.pauseOn(plan, TODAY), pn = t => pz ? FEEL_PAUSED : t;
   const row = (v, t, s, no) => '<button type="button" data-act="hurtpick" data-v="' + v + '" data-hap="light"' + (no ? ' disabled' : '') + '><span><b>' + t + '</b><small>' + s + '</small></span>' + (no ? '' : D_CHEV) + '</button>';
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet fls" role="dialog" aria-modal="true" aria-labelledby="fl-h"><h2 id="fl-h">How are you feeling?</h2><div class="fll">' +
-    row("sore", "A little sore", "The next 3 days go easier") + (h && h.kind === "easy" ? '' : row("easy", "Make this week easy", ez.ok ? easyRunsTxt(ez.runs, ez.mi) + " over the next 7 days" : EASY_NO[ez.why], !ez.ok)) + row("run", "It hurts when I run", "Runs and leg days pause for 7 days") + row("lift", "It hurts when I lift", "Lifting pauses for 7 days, runs stay") +
+    row("sore", "A little sore", pn("The next 3 days go easier"), pz) + (h && h.kind === "easy" ? '' : row("easy", "Make this week easy", pn(ez.ok ? easyRunsTxt(ez.runs, ez.mi) + " over the next 7 days" : EASY_NO[ez.why]), pz || !ez.ok)) + row("run", "It hurts when I run", pn("Runs and leg days pause for 7 days"), pz) + row("lift", "It hurts when I lift", pn("Lifting pauses for 7 days, runs stay"), pz) +
     row("off", "I can\'t train", "Time off until you\'re back, then easier days first") + row("away", "I\'m sick or away", "Pick your days off") + '</div><p class="fine">' + FEEL_NOTE + '</p>' + srcBtn("pain", "Sources") +
-    (h ? '<button class="btn block" type="button" data-act="hurtend">I\'m back to normal</button>' : '') + '<button class="btn block" type="button" data-act="close">Close</button></div>';
+    (pz ? '<button class="btn primary block" type="button" data-act="pauseend">I\'m back: start today</button>' : h ? '<button class="btn block" type="button" data-act="hurtend">I\'m back to normal</button>' : '') + '<button class="btn block" type="button" data-act="close">Close</button></div>';
   document.body.appendChild(b);
 }
 /* the hurt entries kept when a new choice starts on `from`: a running one ends the day before, one not started yet goes */
@@ -11564,6 +11572,7 @@ function setFeel(v){
   if (v === "easy"){ const e = easyNow(); if (!e.ok){ toast(EASY_NO[e.why] + "."); return; }
     saveHurt(hurtKeep(e.entry.from).concat([e.entry]), "Your next 7 days are easy. The full plan is back " + DAYF[dow(e.back)] + ", " + fmtD(e.back) + "."); return; }
   const n = HP.HURT_DAYS[v]; if (!n) return;
+  if (HP.pauseOn(plan, TODAY)){ toast(FEEL_PAUSED + "."); return; }   // nothing can go easier while everything is paused (Dec 30)
   const from = pauseStart(), to = addDays(from, n - 1), back = addDays(to, 1), on = DAYF[dow(back)] + ", " + fmtD(back);
   saveHurt(hurtKeep(from).concat([{from, to, kind: v}]), v === "sore" ? "Easier until " + on + "." : HURT_T[v] + " until " + on + ".");
 }
@@ -11877,15 +11886,16 @@ function weekRev(){
     food: days.filter(d => (food[d] || []).length >= 2).map(d => ({p: eaten(d).protein, t: fuelFor(plan.profile, dayOf(d), d).pro}))});
   wrMemo = {plan, key, r}; return r;
 }
+const wrG = r => gIn(planActs(), r.mon, r.end) || Object.keys(dev || {}).some(d => d >= r.mon && d <= r.end && dev[d].source === "garmin" && (!dev[d].sleep_src || dev[d].sleep_src === "garmin"));
 const wrSpan = r => fmtD(r.mon) + " to " + (r.mon.slice(5, 7) === r.end.slice(5, 7) ? +r.end.slice(8) : fmtD(r.end));
 function weekRevCard(){
   const r = weekRev(); if (!r) return '';
-  return '<section class="card wrc"><h3>Your week in review</h3><p><b>' + esc(r.head) + '.</b> ' + escU(r.good[0] || "A new week is a fresh start.") + '</p><div class="row"><button class="btn" type="button" data-act="wropen">See it</button><button class="linkbtn" type="button" data-act="wrdone">Got it</button></div></section>';
+  return '<section class="card wrc"><h3>Your week in review' + gQ(wrG(r)) + '</h3><p><b>' + esc(r.head) + '.</b> ' + escU(r.good[0] || "A new week is a fresh start.") + '</p><div class="row"><button class="btn" type="button" data-act="wropen">See it</button><button class="linkbtn" type="button" data-act="wrdone">Got it</button></div></section>';
 }
 function openWeekRev(){
   const r = weekRev(); if (!r) return; closeMenu(); const nx = r.next, now = dow(TODAY) === 6 ? "Next week" : "This week";
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
-  b.innerHTML = '<div class="sheet fls wrs" role="dialog" aria-modal="true" aria-labelledby="wr-h"><h2 id="wr-h" tabindex="-1">' + esc(r.head) + '</h2><p class="sub">Your week, ' + wrSpan(r) + '</p>' +
+  b.innerHTML = '<div class="sheet fls wrs" role="dialog" aria-modal="true" aria-labelledby="wr-h"><h2 id="wr-h" tabindex="-1">' + esc(r.head) + '</h2><p class="sub">Your week, ' + wrSpan(r) + gBy(wrG(r)) + '</p>' +
     (r.good.length ? '<h3>What went well</h3>' + r.good.map(g => '<p>' + escU(g) + '</p>').join("") : '') + '<h3>What to work on</h3><p>' + escU(r.work) + '</p>' +
     (nx ? '<h3>' + now + '</h3><p>' + nx.n + (nx.n === 1 ? ' workout.' : ' workouts.') + (nx.title ? ' ' + (nx.race ? 'Race day is ' : 'The big one is ') + DAYF[dow(nx.date)] + ': ' + escU(nx.title.replace(" · ", ", ")) + '.' : '') + '</p>' : '') +
     srcBtn("week", "Sources") + '<button class="btn primary block" type="button" data-act="wrdone">Got it</button><button class="btn block" type="button" data-act="wrplan">See my plan</button></div>';
@@ -12378,7 +12388,7 @@ function pv6WeekCard(wi, by, noRamp){   // by: whose watch the miles came from, 
       '<span class="pv6-bl">' + wkName + '</span><span class="pv6-tr"><i class="pv6-pl" style="width:' + pc(W.plan) + '%"></i><i class="pv6-dn" style="width:' + pc(W.done) + '%"></i></span><b class="pv6-bn">' + uDn(W.plan) + '</b>' +
       (W.last > 0 ? '<span class="pv6-bl">' + (cur ? 'Last week' : 'Week before') + '</span><span class="pv6-tr"><i class="pv6-ls" style="width:' + pc(W.last) + '%"></i></span><b class="pv6-bn">' + uDn(W.last) + '</b>' : '') + '</div>';
   } else if (W.tot){
-    big = '<div class="pv6-big"><div><span class="pv6-lbl">' + (W.future ? 'Sessions planned' : 'Sessions done this week') + '</span><p class="pv6-num"><b>' + (W.future ? W.tot : W.dn) + '</b><span>' + (W.future ? (W.w.hours ? 'about ' + W.w.hours + ' h' : '') : 'of ' + W.tot) + '</span></p></div></div>';
+    big = '<div class="pv6-big"><div><span class="pv6-lbl">' + (W.future ? 'Sessions planned' : 'Sessions done this week') + (W.future ? '' : by || '') + '</span><p class="pv6-num"><b>' + (W.future ? W.tot : W.dn) + '</b><span>' + (W.future ? (W.w.hours ? 'about ' + W.w.hours + ' h' : '') : 'of ' + W.tot) + '</span></p></div></div>';
   }
   const C = W.cnt, cl = [["run", C.run, C.run === 1 ? "run" : "runs"], ["str", C.str, "strength"], ["bike", C.bike, C.bike === 1 ? "ride" : "rides"], ["swim", C.swim, C.swim === 1 ? "swim" : "swims"], ["oth", C.oth, "other"]].filter(x => x[1] > 0);
   return '<section class="card pv6-wk" aria-label="' + wkName + '"><div class="pv6-wkh"><h3>' + wkName + '</h3>' + chip + '</div>' + big + bars +
@@ -12386,12 +12396,12 @@ function pv6WeekCard(wi, by, noRamp){   // by: whose watch the miles came from, 
     (pv6HasBlock() ? '<button class="pv6-blk" type="button" data-act="go" data-scr="pblock" aria-label="Your block: every week of your plan"><span>Your block</span>' + D_CHEV + '</button>' : '') + '</section>';
 }
 /* The simpler Plan (Build 13, `clean`): the week in one row, and the rest of its card one tap away */
-const pcWkBy = w => gBy(planActs().some(a => a.source === "garmin" && a.type === "run" && a.mi > 0 && a.date >= w.start && a.date <= wkEnd(w)));
+const pcWkBy = w => gBy(gIn(planActs().filter(a => a.type !== "walk"), w.start, wkEnd(w)));
 function qxWeek(wi){
   const W = pv6Week(wi), mi = W.plan > 0 && plan.weeks.some(w => w.miles > 0), u = uDU(); if (!W.tot) return '';
   const a = mi ? (W.future ? uDn(W.plan) : (+uDn(W.done)).toFixed(1)) : W.future ? W.tot : W.dn, b = mi ? (W.future ? u + ' planned' : 'of ' + uDn(W.plan) + ' ' + u) : W.future ? (W.tot === 1 ? 'workout' : 'workouts') + ' planned' : 'of ' + W.tot + ' workouts done';
   const c = !mi ? '' : W.future ? W.tot + (W.tot === 1 ? ' workout' : ' workouts') : W.dn + ' of ' + W.tot + ' done', pc = mi ? W.done / W.plan : W.dn / W.tot;
-  return '<section class="qx-s"><button class="qx-l qx-wk" type="button" data-hap="light" data-act="qsopen" data-k="week"><span class="qx-wt"><b>' + a + '</b> ' + b + (mi && !W.future ? pcWkBy(W.w) : '') + '</span><em>' + c + '</em>' + D_NEXT + (W.future ? '' : '<i class="qx-bar" aria-hidden="true"><i style="width:' + Math.min(100, pc * 100).toFixed(1) + '%"></i></i>') + '</button></section>';
+  return '<section class="qx-s"><button class="qx-l qx-wk" type="button" data-hap="light" data-act="qsopen" data-k="week"><span class="qx-wt"><b>' + a + '</b> ' + b + (W.future ? '' : pcWkBy(W.w)) + '</span><em>' + c + '</em>' + D_NEXT + (W.future ? '' : '<i class="qx-bar" aria-hidden="true"><i style="width:' + Math.min(100, pc * 100).toFixed(1) + '%"></i></i>') + '</button></section>';
 }
 function qxPlanRows(w){
   const hn = hurtNow(), ez = hn || HP.pauseOn(plan, TODAY) ? null : easyNow(), pg = plan.profile, hy = /hyrox/i.test(String(pg.goal)), n = awLive() ? awS.n : garmin.connected ? garmin.workouts : null;
@@ -13917,7 +13927,7 @@ function renderTraining(part){
   const S = {};
   const keys = ["5k","10k","half","marathon"], runGoal = keys.includes(p.goal);
   S.races = (plan.raceDate ? '<section class="card" style="--tone:var(--race)"><div class="card-h">' + ic("flag") + '<span class="lbl">Race day</span><span class="r">' + Math.max(0, daysBetween(TODAY, plan.raceDate)) + ' days</span></div><p class="sub"><b style="color:var(--ink)">' + esc(HP.raceName(p)) + '</b> · ' + DAYF[dow(plan.raceDate)] + ', ' + fmtD(plan.raceDate) + (p.raceCity ? ' · ' + esc(p.raceCity) : '') + '</p>' + (/^https:\/\//.test(p.raceUrl || '') ? '<a class="linkbtn" href="' + esc(p.raceUrl) + '" target="_blank" rel="noopener">Race website</a>' : '') + '</section>' : '') +
-    (p.goal === "swim" || p.goal === "bike" || !planRuns() ? '' : '<section class="card" style="--tone:var(--race)"><div class="card-h">' + ic("flag") + '<span class="lbl">' + (runGoal || p.goal === "fitness" ? 'Race predictions' : 'Your running fitness') + '</span><span class="r">' + (!paceSay().known ? '' : plan.auto && plan.auto.last ? 'from your runs' : 'from your answers') + '</span></div><div class="preds">' +
+    (p.goal === "swim" || p.goal === "bike" || !planRuns() ? '' : '<section class="card" style="--tone:var(--race)"><div class="card-h">' + ic("flag") + '<span class="lbl">' + (runGoal || p.goal === "fitness" ? 'Race predictions' : 'Your running fitness') + '</span><span class="r">' + (!paceSay().known ? '' : plan.auto && plan.auto.last ? 'from your runs' + gBy(gRuns()) : 'from your answers') + '</span></div><div class="preds">' +
     (!paceSay().known ? '</div>' + PACE_WAIT("times") + '</section>' : keys.map(k => '<div' + (k === p.goal ? ' class="goal"' : '') + '><span>' + RACES[k].name + '</span><b>' + fmtTime(plan.pred[k]) + '</b></div>').join("") + '</div>' +
     (runGoal && p.goalSec ? '<p class="sub">Goal: ' + RACES[p.goal].name + ' in <b style="color:var(--ink)">' + fmtTime(p.goalSec) + '</b> (' + uPn(p.goalSec / RACES[p.goal].mi) + uPU() + '). ' +
       (p.goalSec < plan.pred[p.goal] * .95 ? 'That is ambitious from where you are now; the plan builds toward it.' : p.goalSec > plan.pred[p.goal] * 1.03 ? 'You are already on track for this. Consider aiming a little faster.' : 'Right in line with your current fitness.') + '</p>' : '') + '</section>'));
@@ -13968,7 +13978,7 @@ function renderTraining(part){
       '<text x="0" y="' + (OH + 14) + '">W1</text><text x="' + W + '" y="' + (OH + 14) + '" text-anchor="end">W' + n + '</text><text x="' + (W / 2) + '" y="' + (OH + 14) + '" text-anchor="middle">Weeks ' + fw[0].n + '–' + fw[F - 1].n + ' shown above</text></svg>'; }
   const phases = [["hint", plan.multi === "fit" ? "Foundation" : "Base"], ["muted", "Build"], ["ink", plan.multi === "fit" ? "Push" : "Peak"], ["mark", "Taper / race"]].filter(p => plan.weeks.some(w => ph(w) === p[0]));
   const cwk = cur >= 0 ? plan.weeks[cur] : null, cd = cur >= 0 ? dn[cur] || 0 : 0, total = r1(plan.weeks.reduce((t, w) => t + vol(w), 0)), pct = cwk ? Math.min(100, Math.round(100 * cd / (vol(cwk) || 1))) : 0;
-  S.miles = '<section class="card wmiles" style="--tone:var(--easy)"><div class="card-h">' + ic("bars") + '<span class="lbl">' + (plan.multi ? 'Weekly hours' : 'Weekly ' + uDW()) + '</span><span class="r">peak ' + max + unit + '</span></div>' +
+  S.miles = '<section class="card wmiles" style="--tone:var(--easy)"><div class="card-h">' + ic("bars") + '<span class="lbl">' + (plan.multi ? 'Weekly hours' : 'Weekly ' + uDW()) + gQ(gIn(actsAll, plan.weeks[0].start)) + '</span><span class="r">peak ' + max + unit + '</span></div>' +
     (cwk ? '<div class="wm-now"><p><b>' + r1(cd) + '</b><span class="of"> / ' + vol(cwk) + unit + ' this week</span></p><div class="wm-bar" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100" style="--c:var(--' + ph(cwk) + ')"><i style="width:' + pct + '%"></i></div>' +
       '<span class="sub">' + esc(phT(cwk.phase)) + ' · week ' + cwk.n + ' of ' + n + '</span></div>' : '') +
     '<svg class="chart wm-c" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + plan.weeks.map((w, i) => 'Week ' + w.n + ': ' + vol(w) + unit + ' planned' + (dn[i] != null ? ', ' + dn[i] + ' done' : '')).join('; ') + '">' + svg + '</svg>' + ov +
@@ -14141,7 +14151,7 @@ function vo2Html(){
   const V = vo2Now(), what = '<p>VO2 max is how much oxygen your body can use when you work hard. A higher number means a faster pace feels easier. Easy miles most days and one hard run a week raise it over a few months.</p>';
   if (!V) return planRuns() ? '<section class="card vo2"><div class="card-h"><span class="lbl">VO2 max</span></div><p><b>No estimate yet.</b></p><p>Record a 5K, or three steady runs of 20 minutes or more with a heart rate.' + (acts.some(a => a.source === "strava" && a.type === "run") ? ' Runs from Strava don\'t count here.' : '') + '</p></section>' : '';
   const R = V.key ? RACES[V.key].name : '', c = V.cmp;
-  return '<section class="card vo2"><div class="card-h"><span class="lbl">VO2 max</span><span class="r">Estimate</span></div><p class="vo2-n">' + V.v + '</p>' +
+  return '<section class="card vo2"><div class="card-h"><span class="lbl">VO2 max</span><span class="r">Estimate' + gBy(V.by !== "typed" && gRuns()) + '</span></div><p class="vo2-n">' + V.v + '</p>' +
     (c ? '<p><b>' + c.word + '</b> for ' + (c.sex === "f" ? 'women' : 'men') + ' in their ' + c.from + 's</p><div class="vo2-b" aria-hidden="true"><i style="left:' + (c.at * 100).toFixed(1) + '%"></i></div><div class="vo2-k" aria-hidden="true"><span>Lower</span><span>Average</span><span>Higher</span></div>' : '') +
     '<p>' + (V.by === "race" ? 'From your ' + R + ' in ' + fmtTime(V.t) + ' on ' + fmtD(V.date) + '.' : V.by === "typed" ? 'From the ' + R + ' time you gave us, ' + fmtTime(V.t) + '.' + (V.old ? ' It\'s a few months old, so a new race would sharpen it.' : '') : 'From pace and heart rate on ' + V.n + ' recent runs.' + (hrCfg().base ? '' : ' It uses a max heart rate guessed from your age.')) + '</p>' +
     srcBtn("vo2", "Sources") + (V.by === "hr" && !hrCfg().base ? '<button class="linkbtn" type="button" data-act="go" data-scr="set-hr">Set your max heart rate</button>' : '') +
@@ -14153,7 +14163,7 @@ function loadDetail(){
   const dv = days.map(d => (st.byDay[d] || []).length ? used.map(k => [(st.byDay[d] || []).filter(a => kind(a) === k).reduce((t, a) => t + loadOf(a), 0), TYPE_C[k]]) : null);
   const dn = d => d === TODAY ? 'Today' : DAYS[dow(d)] + ', ' + fmtD(d);
   const wk0 = mondayOf(TODAY), wks = Array.from({length: 12}, (_, i) => { const ws = addDays(wk0, -7 * (11 - i)), ds = Array.from({length: 7}, (_, j) => addDays(ws, j)); return {ws, load: Math.round(ds.reduce((t, d) => t + (st.byDay[d] || []).reduce((u, a) => u + loadOf(a), 0), 0)), n: ds.reduce((t, d) => t + (st.byDay[d] || []).length, 0)}; });
-  let h = '<section class="card" style="--tone:var(--lift)"><div class="card-h"><span class="lbl">Last 7 days</span><span class="r">' + st.load7 + ' load</span></div>' +
+  let h = '<section class="card" style="--tone:var(--lift)"><div class="card-h"><span class="lbl">Last 7 days' + gQ(gIn(all, addDays(TODAY, -27))) + '</span><span class="r">' + st.load7 + ' load</span></div>' +
     '<p><b>' + st.verdict[0] + '.</b> ' + st.verdict[1] + '</p>' + loadGauge(st) +
     '<div class="pf" style="display:flex;justify-content:space-between;gap:12px"><span>This week vs your last 4 weeks</span><b>' + (st.ratio && !st.young ? st.ratio.toFixed(2) + '×' : '–') + '</b></div></section>' + vo2Html();
   h += '<section class="card"><div class="card-h"><span class="lbl">Daily load · 4 weeks</span><span class="r">Tap any day</span></div>' +
@@ -14172,7 +14182,7 @@ function loadDetail(){
 function loadTip(){ const all = feedActs(); if (!all.length || !all.some(a => a.date <= addDays(TODAY, -13))) return ''; const S = paStatus(fitState(fitnessSeries(90, all))); return qxCard(S.w, '<p>' + S.say + '</p>'); }
 function fitDetail(){
   const all = feedActs(), fs_ = fitnessSeries(90, all), F = fitState(fs_), n = fs_.length;
-  return '<section class="card" style="--tone:var(--long)">' + F.figs + '<p><b>' + F.say[0] + '.</b> ' + F.say[1] + '</p><p class="sub">Fitness ' + (F.trend >= 0 ? 'up ' : 'down ') + Math.abs(Math.round(F.trend)) + ' in the last 4 weeks.</p></section>' +
+  return '<section class="card" style="--tone:var(--long)">' + F.figs + '<p><b>' + F.say[0] + '.</b> ' + F.say[1] + '</p><p class="sub">Fitness ' + (F.trend >= 0 ? 'up ' : 'down ') + Math.abs(Math.round(F.trend)) + ' in the last 4 weeks' + (gIn(all, addDays(TODAY, -89)) ? gBy(1) : '.') + '</p></section>' +
     '<section class="card"><div class="card-h"><span class="lbl">90 days</span><span class="r">Slide to read a day</span></div>' +
     tChart({n, kind: "line", H: 190, series: [{vals: fs_.map(x => x.ctl), color: "var(--ink)", name: "Fitness (6-week load)", w: 2.6}, {vals: fs_.map(x => x.atl), color: "var(--hint)", name: "Fatigue (1-week load)", w: 1.6}], whole: true,
       xl: fs_.map((x, i) => i === 0 || i === 30 || i === 60 || i === n - 1 ? (i === n - 1 ? 'Today' : shortD(x.d)) : ''),
@@ -14181,7 +14191,7 @@ function fitDetail(){
 }
 function focusDetail(){
   const all = feedActs(), F = focusState(all), Z = zoneState(all);
-  return '<section class="card"><div class="card-h"><span class="lbl">Running · last 30 days</span><span class="r">' + hmin(F.ft) + '</span></div><div class="mrows">' + F.rows + '</div><p class="sub">' + F.say + '</p></section>' +
+  return '<section class="card"><div class="card-h"><span class="lbl">Running · last 30 days' + gQ(gIn(all, addDays(TODAY, -29))) + '</span><span class="r">' + hmin(F.ft) + '</span></div><div class="mrows">' + F.rows + '</div><p class="sub">' + F.say + '</p></section>' +
     '<section class="card"><div class="card-h"><span class="lbl">Heart rate zones · 30 days</span><button class="linkbtn r" type="button" data-act="go" data-scr="set-hr">' + (Z.z ? 'Edit' : 'Set up') + '</button></div>' +
     '<div data-heart-rows="detail" class="hrows">' + heartRows(Z, true) + '</div></section>';
 }
@@ -14226,7 +14236,7 @@ function paceHrState(acts){
 }
 function paceHrCard(acts){
   const S = paceHrState(acts), N = S.weeks.length, U = uPU(), at = phrAt(), runsT = at ? 'runs around ' + at + ' bpm' : 'easy runs';
-  const head = '<div class="ph">' + ic("heart") + '<span>Pace vs heart rate' + gBy(S.runs.some(HP.fromGarmin)) + '</span></div>' + (feat && feat.hrpace ? phrPick(acts) : '');
+  const head = '<div class="ph">' + ic("heart") + '<span>Pace vs heart rate' + gQ(S.runs.some(HP.fromGarmin)) + '</span></div>' + (feat && feat.hrpace ? phrPick(acts) : '');
   if (!S.runs.length && at) return '<div class="pc wide phr">' + head + '<div class="pf"><span>No runs of ' + uD(PHR_MIN_MI, 0) + ' or more averaged ' + (at - PHR_NEAR) + ' to ' + (at + PHR_NEAR) + ' bpm yet. Pick another heart rate, or Easy runs.</span></div></div>';
   if (!S.runs.length) return '<div class="pc wide phr">' + head + '<div class="pf"><span>Easy runs of ' + uD(PHR_MIN_MI, 0) + ' or more with a heart rate show up here, so you can see the same effort get faster.</span></div></div>';
   let say;
@@ -14336,7 +14346,7 @@ function progressHtml(more){   // more (Progress version A, Dec 22): only the ca
   // where the time went
   const sumMin = (a, b) => acts.filter(x => x.date > addDays(TODAY, -a) && x.date <= addDays(TODAY, -b)).reduce((t, x) => t + (x.minutes || 0), 0);
   const m30 = sumMin(30, 0), mPrev = sumMin(60, 30), diff = m30 - mPrev, mx = Math.max(1, m30, mPrev), FO = focusState(acts), Z = zoneState(acts);
-  h += '<h3 class="pgh">Where your time went · 30 days</h3>' +
+  h += '<h3 class="pgh">Where your time went · 30 days' + gQ(gIn(acts, addDays(TODAY, -59))) + '</h3>' +
     pc("p-load", "bars", "Training time", '<div class="pv">' + (diff >= 0 ? '+' : '−') + hmin(Math.abs(diff)) + '<small>vs the 30 days before</small></div><div class="mrows">' + mrow("Last 30 days", '', hmin(m30), '', m30 / mx, "var(--ink)") + mrow("The 30 days before", '', hmin(mPrev), '', mPrev / mx, "var(--hint)") + '</div>' + (V => V ? '<div class="pf"><span>VO2 max, estimated</span><b>' + V.v + '</b></div>' : '')(vo2Now())) +
     (ranAny ? pc("p-focus", "gauge", "Running focus", '<div class="mrows">' + FO.rows + '</div><p class="pk">' + FO.say + '</p>') : (() => {
       // no running: where the 30 days went, by kind of workout (their own sport by its name)
@@ -15629,9 +15639,11 @@ function mixSheet(){
 }
 /* ----- the main goal ----- */
 function edSetGoal(st, v){
-  const p = st.p, old = p.goal, [g, ev] = v.split(":"), ng = /^fit-/.test(g) ? "everyday" : g; edTouch(); edUnseed(st);
+  const p = st.p, old = p.goal, [g, ev] = v.split(":"), ng = /^fit-/.test(g) ? "everyday" : g, bg0 = p.bodyGoal; edTouch(); edUnseed(st);
   const oldFit = old === "everyday", hadRuns = oldFit ? p.cardioDays : p.days;
-  if (ng === "everyday"){ const bg = g.slice(4); if (!oldFit || p.bodyGoal !== bg){ if (bg === "maintain" || (p.goalWeight != null && p.weight != null && (bg === "lose") !== (p.goalWeight < p.weight))) p.goalWeight = null; } p.bodyGoal = bg; if (bg !== "maintain") p.trackWeight = true; }
+  if (ng === "everyday"){ const bg = g.slice(4); if (!oldFit || p.bodyGoal !== bg){ if (bg === "maintain" || (p.goalWeight != null && p.weight != null && (bg === "lose") !== (p.goalWeight < p.weight))) p.goalWeight = null; } p.bodyGoal = bg; if (bg !== "maintain") p.trackWeight = true;
+    // "Strength and cardio" has strength in it: from a plan with no lift days it starts with two, shown on the next page, where they can be taken off (Dec 30, the Mac's test). tests/simulator_round3.mjs
+    if ((ng !== old || bg0 !== bg) && !p.lifts && !(p.liftDays || []).length){ delete p.noLift; delete p.ownWeek; delete p.liftDays; p.lifts = 2; } }
   if (ev){ if (ng === "swim") p.swimEvent = ev; else p.bikeEvent = ev; }
   if (ng === old) return;
   p.goal = ng; if (!HP.hasLongRun2(p)){ delete p.longRunDay; delete p.weekMix; } Object.assign(p, {raceName: null, raceCity: null, raceUrl: null, goalSec: null}); delete p.peak; delete p.longPeak; delete p.longGoal; st.peakTouched = false; st.longKeep = null;
@@ -17403,11 +17415,11 @@ function gtOrder(ord){
 function gtSheet(){   // every exercise: the sets done so far to correct, and what to do next
   const nx = gtNext(), all = GT.ex.map((_, i) => i), ord = all.filter(i => !gtLeft(i)).concat(nx), run = GT.phase === "rest" || GT.phase === "hold";
   return '<div class="gt-top"><span class="gt-ttl">' + (run ? (GT.phase === "rest" ? 'Rest ' : 'Hold ') + '<b class="pl-big gt-mini" data-live="down">' + plFmt(Math.ceil(GT.left)) + '</b>' : 'Sets') + '</span></div>' +
-    (HP.canTurn(GT.ex.map(x => exTarget(x.line).sets || 0)) ? '<div class="venue"><div class="seg" role="group" aria-label="Order of your sets, this workout">' + [["one", "All sets of one"], ["turn", "One set of each"]].map(([k, l]) => '<button type="button" data-gt="o-' + k + '" aria-pressed="' + (GT.turn === (k === "turn")) + '">' + l + '</button>').join("") + '</div></div>' : '') +
+    (!GT.over && HP.canTurn(GT.ex.map(x => exTarget(x.line).sets || 0)) ? '<div class="venue"><div class="seg" role="group" aria-label="Order of your sets, this workout">' + [["one", "All sets of one"], ["turn", "One set of each"]].map(([k, l]) => '<button type="button" data-gt="o-' + k + '" aria-pressed="' + (GT.turn === (k === "turn")) + '">' + l + '</button>').join("") + '</div></div>' : '') +
     '<ul class="gt-list">' + ord.map(e => { const x = GT.ex[e], n = GT.sets[e], real = exTarget(x.line).sets; return '<li><div class="gt-lh"><div><b>' + esc(x.name) + '</b><small>' + (real ? n + ' of ' + x.sets + ' sets' + (x.what ? ' · ' + esc(x.what) : '') : n ? 'Done' : 'To do') + '</small></div>' +
-      (!gtLeft(e) ? '<em>Done</em>' : e === nx[0] ? '<em>' + (GT.phase === "rest" ? 'Next' : 'Now') + '</em>' : '<button type="button" data-gt="n-' + e + '">Do next</button>') + '</div>' +
+      (GT.over ? '' : !gtLeft(e) ? '<em>Done</em>' : e === nx[0] ? '<em>' + (GT.phase === "rest" ? 'Next' : 'Now') + '</em>' : '<button type="button" data-gt="n-' + e + '">Do next</button>') + '</div>' +
       (real ? Array.from({length: n}, (_, k) => '<div class="gt-lr"><span>Set ' + (k + 1) + '</span>' + gtBox(e, k, "w") + gtBox(e, k, "r") + '</div>').join("") : '') + '</li>'; }).join("") + '</ul>' +
-    '<button type="button" class="gt-main gt-back" data-gt="back">Back to workout</button>';
+    '<button type="button" class="gt-main gt-back" data-gt="back">' + (GT.over ? 'Back to save' : 'Back to workout') + '</button>';
 }
 function gtSets(){   // what to save: the sets done, as the member left them. A lift with no weight known is left for the form, as Did it as planned does
   const out = {sets: [], miss: 0}; if (!GT.log) return out;
@@ -17476,7 +17488,7 @@ function gtFinish(all){
 }
 function gtClose(){ if (GT && !GT.warm) gtForget(); const el = document.getElementById("gtimer"); if (el) el.remove(); if (GT){ clearInterval(GT.tick); GT.over = true; try { GT.wake && GT.wake.release(); } catch(e){} } GT = null; }
 function gtSave(){
-  if (!GT) return; if (GT.log && GT.sets.some(n => n > 0) && GT.ex.every((x, e) => !GT.sets[e] || Array.from({length: GT.sets[e]}, (_, k) => gtVal(e, k, "r")).every(r => r === 0))){ toast("Every set has 0 reps, so there's nothing to save. Add the reps you did."); return; } const g = GT, s = g.s, key = g.key, min = Math.max(1, Math.round(((g.endAt || Date.now()) - g.start) / 60000)), weights = g.lift && g.wantW, logs = gtSets().sets, date = String(key || "").slice(0, 10) || g.day || TODAY;
+  if (!GT) return; if (GT.log && GT.sets.some(n => n > 0) && GT.ex.every((x, e) => !GT.sets[e] || Array.from({length: GT.sets[e]}, (_, k) => gtVal(e, k, "r")).every(r => r === 0))){ GT.sheet = true; if (!document.getElementById("gtimer")) gtMount(); gtDraw(); toast("Every set has 0 reps. Add the reps you did, then save."); return; } const g = GT, s = g.s, key = g.key, min = Math.max(1, Math.round(((g.endAt || Date.now()) - g.start) / 60000)), weights = g.lift && g.wantW, logs = gtSets().sets, date = String(key || "").slice(0, 10) || g.day || TODAY;
   const pre = {name: uX(s.title), minutes: min, mi: "", venue: ""}, type = g.lift ? "lift" : "other";
   const apply = () => { logs.forEach(x => { liftLog = liftLog.filter(y => !(y.date === date && y.ex.toLowerCase() === x.ex.toLowerCase())); liftLog.push(liftRow(date, x)); }); save(); render();
     const a = apl && apl.d && $(".back.apl:not(.out)") && acts.find(x => x.id === apl.id); if (a && a.type === "lift" && a.date === date){ aplKeep(); apl.d = null; aplDraw(a); } };   // the finish sheet got there first: it shows the sets now
@@ -17493,6 +17505,7 @@ function gtAct(k){
   if (k === "warmx"){ gtClose(); return; }
   if (k === "save") return gtSave();
   if (k === "nosave"){ gtClose(); toast("Not saved. If you did it, tap Done on Today."); return; }
+  if (GT.over && GT.log && (k === "sheet" || k === "back")){ GT.sheet = k === "sheet"; gtDraw(); document.getElementById("gtimer").scrollTop = 0; return; }   // sent back from Save to put the reps in
   if (GT.over) return;
   if (k === "pause"){ if (!GT.paused) gtTick(); if (!GT || GT.over) return; GT.paused = !GT.paused; if (GT.paused) GT.pausedAt = Date.now(); else { const gap = Date.now() - (GT.pausedAt || Date.now()); GT.start += gap; if (GT.segAt) GT.segAt += gap; GT.last = Date.now(); } say(GT.paused ? "Paused" : "Go"); return gtDraw(); }
   if (k === "end") return gtFinish(false);
@@ -17724,7 +17737,7 @@ function settingsScreen(k){
     if (mode === "account"){
       const nDev = dvItems().filter(x => x.on).length, days = plan && plan.raceDate ? daysBetween(TODAY, plan.raceDate) : null;
       const facts = [plan ? [esc(HP.raceName(pr)), days != null ? "Goal race" : "Goal"] : null, days != null && days >= 0 ? [days ? days + (days === 1 ? " day" : " days") : "Today", days ? "To race day" : "Race day"] : null, [nDev, nDev === 1 ? "Device" : "Devices"]].filter(Boolean);
-      return redSplashTip() + '<button class="me-card me-hero" type="button" data-act="go" data-scr="set-acct">' + pfPic("avatar", esc((nm || me.email || "?").slice(0, 1).toUpperCase())) + '<div><b>' + esc(nm || "Add your name") + '</b><span>' + esc(me.email) + '</span>' + (founding ? '<em class="fbadge">' + ic("bolt") + 'Founding Member #' + founding + ' · Free for life</em>' : '') + '</div>' +
+      return redSplashTip() + '<button class="me-card me-hero" type="button" data-act="go" data-scr="set-acct">' + pfPic("avatar", esc((nm || me.email || "?").slice(0, 1).toUpperCase())) + '<div><b>' + esc(nm || "Add your name") + '</b><span>' + esc(me.email) + '</span>' + (founding ? '<em class="fbadge">' + LOGO_MARK + 'Founding Member #' + founding + ' · Free for life</em>' : '') + '</div>' +
         (plan ? '<span class="me-f">' + facts.map(f => '<span><b>' + f[0] + '</b><i>' + f[1] + '</i></span>').join("") + '</span>' : '') + '</button>' +
       iosSubGroup() + webSubGroup() +
       '<div class="scards">' + card("set-acct", "Account and profile", "") + card("set-watch", "Devices and apps", nDev ? nDev + ' connected' : 'None yet') + trainCard +
@@ -18136,7 +18149,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "476";
+const APP_VERSION = "477";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -19991,10 +20004,11 @@ function rcRows(rows, tiles, x){
   const by = n => rows.find(r => r.n === n), a = k => 'data-act="pachart" data-k="' + k + '"', d7 = paDays(7), d14 = paDays(14), g = x.t && x.t.source === "garmin" ? "Garmin" : "";
   const R = (n, k, icon, t, m) => { const r = by(n); return r ? qxRow({i: icon, t, m, two: 1, v: r.v, w: r.chip.t === "Learning your normal" ? "Learning" : r.chip.t.replace(/, better$/, " below"), k: r.chip.k === "low" ? "" : r.chip.k, a: a(k)}) : paVals(k, d14).some(paN) ? qxRow({i: icon, t, m, a: a(k)}) : ''; };
   const s = by("Sleep"), sm = qxMini(paVals("sleep", d7), 1), sc = x.slSc != null, L = by("Recent load"), fr = plan && paFresh(1);
+  const lg = !(dev[TODAY] && dev[TODAY].source === "garmin") && gIn(feedActs(), addDays(TODAY, -27)) ? '<span class="gby">Garmin</span>' : '';   // no Garmin night over the ring: the load from Garmin workouts names it
   return qxList([s ? qxRow({i: "moon", t: sc ? "Sleep score" : "Sleep", m: sm, two: 1, v: sc ? String(x.slSc) : s.v, w: sc ? (x.sig.sleep_h > 0 ? hm(x.sig.sleep_h) : "") : s.chip.t, k: sc || s.chip.k === "good" ? "" : s.chip.k, a: a("sleep")}) : sm ? qxRow({i: "moon", t: "Sleep", m: sm, a: a("sleep")}) : '',
       R("HRV", "hrv", "heart", "HRV", qxMini(paVals("hrv", d14))), R("Resting HR", "rhr", "gauge", "Resting HR", qxMini(paVals("rhr", d14))),
-      L ? qxRow({i: "trend", t: "Recent load", v: L.v, w: L.chip.t, k: ["watch", "alert"].includes(L.chip.k) ? L.chip.k : "", a: plan ? 'data-act="go" data-scr="p-load"' : ""}) : ''], x.tDay && x.tDay !== TODAY && by("HRV") ? "Yesterday's numbers" : "") +
-    qxList([fr ? qxRow({i: "run", t: "Muscles", w: fr.n ? fr.n + ' <u class="' + PA_K[fr.k] + '">' + fr.t + '</u>' : fr.t, a: 'data-act="qsopen" data-k="fresh"'}) : '',
+      L ? qxRow({i: "trend", t: "Recent load", by: lg, v: L.v, w: L.chip.t, k: ["watch", "alert"].includes(L.chip.k) ? L.chip.k : "", a: plan ? 'data-act="go" data-scr="p-load"' : ""}) : ''], x.tDay && x.tDay !== TODAY && by("HRV") ? "Yesterday's numbers" : "") +
+    qxList([fr ? qxRow({i: "run", t: "Muscles", by: L ? '' : lg, w: fr.n ? fr.n + ' <u class="' + PA_K[fr.k] + '">' + fr.t + '</u>' : fr.t, a: 'data-act="qsopen" data-k="fresh"'}) : '',
       !isDepth() && paStages(x.tDay) ? qxRow({i: "moon", t: "Sleep stages", a: 'data-act="qsopen" data-k="stages"'}) : '',
       ...tiles.map(z => qxRow({i: {"Body Battery": "bolt", Stress: "wave"}[z[0]] || "heart", t: z[0], by: z[0] === "WHOOP recovery" ? "" : g, v: z[1], w: z[2].t, k: z[2].k === "good" && z[0] === "Stress" ? "" : z[2].k}))], "Body") +
     qxList([x.r && !x.c && !watchFeeding() ? qxRow({i: "check", t: "Do today's check-in", a: 'data-act="gotoday"'}) : '',
@@ -20138,7 +20152,7 @@ function paEasyHard(all){
   let e = 0, hd = 0; runs.forEach(a => { if (runClass(a) === 0) e += a.minutes; else hd += a.minutes; });
   const pct = Math.round(e / (e + hd) * 100), chip = pct >= 75 ? {k: "good", t: "On target"} : pct >= 60 ? {k: "watch", t: "A bit hard"} : {k: "alert", t: "Too hard"};
   return '<section class="pa-card pa-eh"><div class="pa-ch-h"><h3>Easy vs hard, this week</h3>' + paChip(chip.k, chip.t) + '</div>' +
-    '<p class="pa-big"><b>' + pct + '%</b><span>easy · ' + (100 - pct) + '% hard</span></p><i class="pa-split" aria-hidden="true"><u class="c-easy" style="width:' + pct + '%"></u><u class="c-hard" style="width:' + (100 - pct) + '%"></u></i>' +
+    '<p class="pa-big"><b>' + pct + '%</b><span>easy · ' + (100 - pct) + '% hard' + gQ(gIn(runs)) + '</span></p><i class="pa-split" aria-hidden="true"><u class="c-easy" style="width:' + pct + '%"></u><u class="c-hard" style="width:' + (100 - pct) + '%"></u></i>' +
     '<p class="pa-hint">' + hmin(e) + ' easy · ' + hmin(hd) + ' hard. Most runners improve fastest with about 80% easy.</p></section>';
 }
 function paVolume(all, nums){
@@ -20180,7 +20194,7 @@ function paRecords(all){
   const ids = P.map(x => x[0] + ":" + x[1].id), fresh = seen.length && ids.some(i => !seen.includes(i));
   try { localStorage.setItem("hy-paprs", JSON.stringify(ids)); } catch(e){}
   if (fresh) setTimeout(() => haptic("success"), 300);
-  return '<section class="pa-card"><div class="pa-ch-h"><h3>' + (simple() ? 'Your bests' : 'Personal records') + '</h3></div>' + P.map(([n, a, f], i) => '<button class="pa-pr" type="button" data-act="actgo" data-id="' + esc(a.id) + '"><i class="pa-star" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></i><div><b>' + n + '</b><span>' + esc(a.name || '') + ' · ' + shortD(a.date) + '</span></div><em>' + f(a) + '</em>' + (fresh && !seen.includes(ids[i]) ? paChip("good", "▲ New") : '') + '</button>').join("") + '</section>';
+  return '<section class="pa-card"><div class="pa-ch-h"><h3>' + (simple() ? 'Your bests' : 'Personal records') + gQ(P.some(x => HP.fromGarmin(x[1]))) + '</h3></div>' + P.map(([n, a, f], i) => '<button class="pa-pr" type="button" data-act="actgo" data-id="' + esc(a.id) + '"><i class="pa-star" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></i><div><b>' + n + '</b><span>' + esc(a.name || '') + ' · ' + shortD(a.date) + '</span></div><em>' + f(a) + '</em>' + (fresh && !seen.includes(ids[i]) ? paChip("good", "▲ New") : '') + '</button>').join("") + '</section>';
 }
 /* Simpler Progress (Build 13): everything Progress used to stack up, one row each, whole on its own page */
 function moreDetail(all){
@@ -20232,9 +20246,9 @@ function paProgress(){
 function pgClean(all, F, ST, mx, d6w){
   const cur = F.cur, up = d6w ? ' ' + d6w + '.' : '', say = ST ? (ST.k === "good" ? ST.say.split(". ")[0] + "." : ST.say) : F.say[1];
   const wk = Array.from({length: 8}, (_, i) => { const a = addDays(mondayOf(TODAY), -7 * (7 - i)), z = addDays(a, 6); return all.filter(x => x.date >= a && x.date <= z).reduce((t, x) => t + (x.minutes || 0), 0); });
-  const pd = paPlanDone(), sk = paStreak(all);
+  const pd = paPlanDone(), sk = paStreak(all), g90 = gIn(all, addDays(TODAY, -89));
   return '<section class="pa-card pa-fit qx-fit">' + paRing(cur.ctl / mx, ST && ST.k !== "low" ? "c-" + ST.k : "c-run", String(Math.round(cur.ctl)), "Fitness", "Fitness " + Math.round(cur.ctl) + (ST ? ", " + ST.w : "")) +
-    '<div class="qx-fs">' + (ST ? '<b>' + ST.w + '</b>' : '') + '<p>' + say + up + '</p></div>' + srcBtn("load") + '</section>' +
+    '<div class="qx-fs">' + (ST ? '<b>' + ST.w + gQ(g90) + '</b>' : '') + '<p>' + (g90 && !ST ? (say + up).replace(/\.$/, '') + gBy(1) : say + up) + '</p></div>' + srcBtn("load") + '</section>' +
     qxList([wk.some(q => q > 0) ? qxRow({i: "timer", t: "Time trained", m: qxMini(wk, 1), two: 1, v: hmin(wk[7]), w: "this week", a: 'data-act="qsopen" data-k="vol"'}) : '',
       pd == null ? '' : qxRow({i: "check", t: "Plan done", v: pd + '%', w: pd >= 80 ? "On track" : pd >= 60 ? "Some missed" : "Behind"}),
       qxRow({i: "bolt", t: "Streak", v: sk.cur + (sk.cur === 1 ? ' week' : ' weeks'), w: sk.cur > 1 && sk.cur >= sk.best ? "Best yet" : sk.best > 1 ? "Best " + sk.best : ''})], "Training") + histLock();
@@ -20261,7 +20275,7 @@ function paRace(p){
   const pred = plan.pred[p.goal]; if (!(pred > 0) || !paceSay().known) return '';
   const g = p.goalSec, ok = g ? pred <= g : null;
   return '<section class="pa-card pa-tap" data-act="go" data-scr="t-races" role="button" tabindex="0"><div class="pa-ch-h"><h3>Race prediction</h3>' + (g ? paChip(ok ? "good" : "watch", ok ? "On track for goal" : fmtTime(pred - g) + " to go") : '') + '</div>' +
-    '<p class="pa-big"><b>' + RACES[p.goal].name + ' · ' + fmtTime(pred) + '</b></p><p class="pa-hint">' + (g ? 'Goal ' + fmtTime(g) + ' · ' : '') + (plan.auto && plan.auto.last ? 'from your recent runs' : p.prSec ? 'from your recent race' : 'from your answers') + '</p>' +
+    '<p class="pa-big"><b>' + RACES[p.goal].name + ' · ' + fmtTime(pred) + '</b></p><p class="pa-hint">' + (g ? 'Goal ' + fmtTime(g) + ' · ' : '') + (plan.auto && plan.auto.last ? 'from your recent runs' + gBy(gRuns()) : p.prSec ? 'from your recent race' : 'from your answers') + '</p>' +
     (g ? '<i class="pa-tb" aria-hidden="true"><u class="c-run" style="width:' + (Math.min(1, g / pred) * 100).toFixed(1) + '%"></u></i>' : '') + '</section>';
 }
 
@@ -20973,8 +20987,8 @@ document.addEventListener("click", ev => {
   }
   if (act === "crewopen"){ cmOpenClub(a.dataset.id); return; }
   if (act === "crewshare"){ const c = crews.find(x => x.id === a.dataset.id); if (c) cmShareClub(c); return; }
-  if (act === "crewleave"){ const id = a.dataset.id;
-    askSheet("Leave this club?", "You come off the club's list, and what you shared there goes with you. You can come back with an invite.", "Leave club", () =>
+  if (act === "crewleave"){ const id = a.dataset.id, c = crews.find(x => x.id === id);
+    askSheet("Leave this club?", "You come off the club's list, and what you shared there goes with you. You can come back with an invite." + (c && c.owner ? c.members > 1 ? " You run this club: whoever joined first after you takes it over, and we tell them." : " You're the only one in it, so the club goes too." : ""), "Leave club", () =>
       api("POST", "/api/crews/" + id + "/leave", {}).then(j => { crews = j.crews || crews; toast("You left the club."); if (scr === "crew") go(upOf("crew")); else cmPaint(); }).catch(e => toast(e.message))); return; }
   if (act === "gread"){ applyGoalText(); return; }
   if (act === "raceclear"){ readStepSoft(); Object.assign(setup.p, {raceName: null, raceCity: null, raceUrl: null}); render(); return; }

@@ -5555,7 +5555,7 @@ async function route(req, env, path, ctx){
       await env.DB.batch([env.DB.prepare("DELETE FROM crew_members WHERE crew_id = ? AND user_id = ?").bind(crew.id, user.id), COMMUNITY.leftClub(env, crew.id, user.id), env.DB.prepare("DELETE FROM community_going WHERE crew_id = ? AND user_id = ?").bind(crew.id, user.id)]);   // what they shared with it goes too
       const next = await env.DB.prepare("SELECT user_id FROM crew_members WHERE crew_id = ? ORDER BY joined LIMIT 1").bind(crew.id).first();
       if (!next) await env.DB.prepare("DELETE FROM crews WHERE id = ?").bind(crew.id).run();
-      else if (crew.owner_id === user.id) await env.DB.prepare("UPDATE crews SET owner_id = ? WHERE id = ?").bind(next.user_id, crew.id).run();
+      else if (crew.owner_id === user.id){ await env.DB.prepare("UPDATE crews SET owner_id = ? WHERE id = ?").bind(next.user_id, crew.id).run(); await COMMUNITY.newOwner(env, next.user_id, user.id, crew.id).catch(() => {}); }
       return {crews: await crewsFor(env, user.id)};
     }
     if (M === "PUT" && mc[2] === "/nickname"){ const nn = nick((await body(req)).nickname); if (!nn) throw new HttpError(400, "Pick a nickname."); okNames(nn); if (await nickTaken(crew.id, nn)) throw new HttpError(409, TAKEN); await env.DB.prepare("UPDATE crew_members SET nickname = ? WHERE crew_id = ? AND user_id = ?").bind(nn, crew.id, user.id).run(); return {crews: await crewsFor(env, user.id)}; }
