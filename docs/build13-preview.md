@@ -110,9 +110,8 @@ move `START` in `tests/fuel_size.mjs` too.
 "Cleaner screens" goes with `clean` (use it in place of "Simpler screens" if both open together). The Sleep, HRV and resting heart
 rate line goes with `depth`, only on the day `depth` opens. "A new bottom bar" goes with `nav`.
 
-With `clean` on, the profile photo opens one Profile page and there is no "All settings" row. When Boss's yes comes and `clean` is on for
-Apple's demo account, change the SETTINGS line in docs/review-notes.md to "Tap the profile photo: that page is All settings below."
-(the block must stay under 4,000 characters).
+With `clean` on, the profile photo opens one Profile page and there is no "All settings" row. The paths in docs/review-notes.md already say so
+(version 473), so if `clean` is ever left out, change them back before pasting. The block must stay under 4,000 characters.
 
 `tabtips` and `calmstart` get no line: only new members see them, and they have no What's new list to read yet.
 
