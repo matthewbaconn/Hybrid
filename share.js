@@ -10,7 +10,7 @@
 window.MSShare = function(app){
 "use strict";
 // the app's own helpers, handed over by shareSheet() in index.html; lifts() and calm() are read each time because they change
-const {ptsOf, a6hms, a6vu, a6lifts, feedActs, uM, uPn, uPU, uDn, uDU, uDW, uWn, uWU, uW, adxSwimD, adxSwimP, adxSwimT, uS, uE, comma, esc, haptic, toast, closeMenu, capPlugin, isNativeIOS, DEV_NAME} = app;
+const {ptsOf, a6hms, a6vu, a6lifts, liftVol, feedActs, uM, uPn, uPU, uDn, uDU, uDW, uWn, uWU, uW, adxSwimD, adxSwimP, adxSwimT, uS, uE, comma, esc, haptic, toast, closeMenu, capPlugin, isNativeIOS, DEV_NAME} = app;
 const shC = {red: "#FF4D5E", bone: "#F6F2EB", night: "#090A0D", stone: "#B9B3AA", ash: "#6F6A64", rose: "#FF9AA5", good: "#30D158", goodInk: "#1E9E47", watch: "#FFD60A", route: "#FF2D2D", grey: "#5E5952", white: "#FFFFFF", mark: "#E5383F", markInk: "#A81F23"};
 const shT = {dark: {bg: shC.night, ink: shC.bone, sub: shC.stone, good: shC.good}, light: {bg: shC.bone, ink: shC.night, sub: shC.grey, good: shC.goodInk}, red: {bg: shC.red, ink: shC.night, sub: shC.night, good: shC.night}};
 const SH_W = 1080, SH_HIDE = 200, shMI = 1609.344;

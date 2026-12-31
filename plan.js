@@ -1222,7 +1222,7 @@ function buildMulti(p, today){
   const rideW1 = NEW22 ? Math.max(30, Math.min(haveRide * 1.25, haveRide + 20)) : Infinity;
   if (NEW22) prevRide = Math.max(30, haveRide);
   const gentle = NEW24 && (kind === "hyrox" || kind === "tri") && (+p.weekly || 0) < 8 && !short, gRun = gentle ? (() => { let hi = Math.max(3, +p.weekly || 0), a = []; for (let i = 0; i < B; i++){ if (i % 4 === 3 && i < B - 1){ a.push(hi * (kind === "tri" ? .9 : .8)); continue; } if (i && !(kind === "tri" && i === 4)) hi = hi < 20 ? hi + 2 : hi * 1.1; a.push(hi); } return a; })() : null; const longTri = goal === "tri_half" || goal === "tri_full";   // their run is a half or full marathon: from 9 mi a week the long run may be up to 60% of the running, the bike and swim carry the rest
-  let runTop = 0;   // NEW24: the biggest running week so far
+  let runTop = 0, runLong = 0;   // NEW24: the biggest running week so far, and its longest run
   let gBest = 0, gLong = Math.max(.5, (+p.longest || 0) - 1);
   let lastRide = 0;   // NEW22: the plan's own last full-week long ride, which the next week grows from (a member who already rides longer still builds gently)
   const S = (type, title, min, steps, why, extra) => ({type, title, min: Math.max(15, Math.round(min / 5) * 5), mi: 0, steps: steps.map(x => Array.isArray(x) ? x : [x, null, null]), why, ...(extra || {})});
@@ -1475,6 +1475,17 @@ function buildMulti(p, today){
       const over = runTop ? all() - runTop - Math.max(2, runTop * .15) : 0, q = list.find(x => x.s.type === "workout" && !x.s.base && x.s.mi);
       if (over > 0 && !q && !mix && !gRun && kind === "tri"){ const k = list.findIndex(x => /^Easy run/.test(x.s.title)), to = k < 0 ? 0 : Math.floor((list[k].s.mi - over) * 2) / 2; if (k >= 0){ if (to >= 2) list[k].s = cut(list[k].s, to); else list.splice(k, 1); } }   // the extra easy run comes in gradually
       if (over > 0 && q) q.s = cut(q.s, Math.max(3.5, Math.floor((q.s.mi - over) * 2) / 2));
+      /* NEW25 (Dec 30, iPhone Simulator: a new runner's Ironman went from 10 to 17 running miles in week 7): on 3 days the tempo run and
+         the run off the bike both began the same week. Still well over, the brick waits, the tempo run starts as a short easy one and,
+         last, the long run holds. tests/simulator_round2.mjs */
+      const ran = NEW25 && kind === "tri" ? weeks.map(w => w.days.flatMap(d => d.sessions).filter(x => x.type !== "race").reduce((z, x) => z + (x.mi || 0), 0)) : [];   // what really fit on their days
+      if (ran.length && !mix && !gRun && (ph === "Build" || ph === "Peak")){
+        const top = Math.max(...ran), lim = top + Math.max(2.5, top * .25), far = () => all() - lim, lg = list.find(x => x.s.type === "long");
+        if (far() > 0){ const k = list.findIndex(x => x.with === "long" && x.s.mi); if (k >= 0) list.splice(k, 1); }
+        if (far() > 0 && q){ q.s = runEasy(Math.max(2, Math.floor((q.s.mi - far()) * 2) / 2)); q.hard = false; }
+        if (far() > 0 && lg){ const m = Math.max(3, Math.min(lg.s.mi, runLong), Math.floor((lg.s.mi - far()) * 2) / 2); if (m < lg.s.mi){ lg.s = {...lg.s, title: "Long run · " + m + " mi", mi: m, min: runMin(m), steps: [[lg.s.steps[0][0], m, "L"]]}; prevLong = Math.min(prevLong, m); } }
+      }
+      runLong = Math.max(runLong, ...list.filter(x => x.s.type === "long").map(x => x.s.mi || 0));
       runTop = Math.max(runTop, all());
     }
     list.forEach(x => fitSteps(x.s));   // last, once every length is settled
@@ -1571,7 +1582,8 @@ function buildMulti(p, today){
     const gaps = [ride < need[0] * .75 ? ["ride", hm(ride), "a " + hm(need[0]) + " ride"] : null, run < need[1] * .75 ? ["run", run + " mi", "a " + need[1] + " mi run"] : null,
       swim < need[2] * .75 ? ["swim", swim.toLocaleString("en-US") + " yd", "a " + need[2].toLocaleString("en-US") + " yd swim"] : null].filter(Boolean);
     const list = a => a.length < 2 ? a[0] : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
-    if (gaps.length) out.note = "At the hours you have now, " + list(gaps.map(x => "your longest " + x[0] + " is " + x[1])) + ". Most people finishing a " +
+    if (gaps.length && !pre.length) out.note = "Your race is less than " + (weeks.length + 1) + " weeks away, so this plan only keeps you fresh for it. There isn't time left to build. If you haven't trained for it, pick a race further out.";
+    else if (gaps.length) out.note = "At the hours you have now, " + list(gaps.map(x => "your longest " + x[0] + " is " + x[1])) + ". Most people finishing a " +
       (goal === "tri_full" ? "full-distance triathlon" : "70.3") + " build to about " + list(gaps.map(x => x[2])) + ". If you can, add training hours, or pick a race further out" + (weeks.length < 24 ? " (plans go up to 24 weeks)" : "") + ".";
   }
   return out;
@@ -2245,14 +2257,14 @@ const n22Of = p => !!p && !(/^\d{4}-\d{2}-\d{2}$/.test(p.built || "") && p.built
 const MS_LOOK = 10, MS_DOWN = .85, MS_DOWN2 = .75, MS_UP = 1.1, MS_UP2 = 1.15;
 const msQuality = s => /hard|threshold|interval|race effort|tempo|7–8/i.test((s.title || "") + " " + stepText(s));
 function msVerdict(plan, s, a){
-  const want = s.min || sessionMinutes(plan, s) || 0, done = want > 0 && a.minutes > 0 ? runSecs(a) / 60 / want : null;
+  const want = s.min || sessionMinutes(plan, s) || 0, secs = +(plan.profile || {}).pv >= 7 ? runSecs(a) / 60 : a.minutes, done = want > 0 && a.minutes > 0 ? secs / want : null;   // exact seconds for plans made from Build 13 on; a plan saved before keeps whole minutes, so nothing in it moves
   const p = plan.profile || {}, mx = maxHrFor(p), measured = a.rpe > 0 || (a.feel && FEEL_RPE[a.feel]) || (a.avg_hr > 0 && mx > 0), eff = measured ? effortOf(a, mx) : null, q = msQuality(s);
   const word = {swim: "swim", bike: "ride", lift: "lift", hyrox: "HYROX session", cardio: "circuit"}[s.type] || "session";
   if (s.type === "lift" || s.type === "hyrox" || s.type === "cardio"){   // Dec 22: only on effort they typed (heart rate says little about lifting), and only down: suggested weights already go up by themselves
     const said = a.rpe > 0 ? Math.min(10, Math.max(1, Math.round(a.rpe))) : FEEL_RPE[a.feel] || null, less = s.type === "lift" ? "drops a set" : "has fewer rounds";
     return said >= (s.type === "hyrox" ? 10 : 9) ? {v: "down", why: "Your last " + word + " felt " + said + "/10, so this one " + less + ".", said: "Felt " + said + "/10. Your next " + word + " " + less + "."} : {v: "ok"};
   }
-  const seen = done != null && done < .75 && plan._seen ? plan._seen(a.date, s.type, want) : want, part = done == null ? 1 : runSecs(a) / 60 / Math.min(want, seen);
+  const seen = done != null && done < .75 && plan._seen ? plan._seen(a.date, s.type, want) : want, part = done == null ? 1 : secs / Math.min(want, seen);
   if (part < .75) return {v: "down", why: "Your last " + word + " was cut short (" + Math.round(part * 100) + "% of the plan), so this one is a little shorter.", said: Math.round(part * 100) + "% of the planned time. Your next " + word + " is a little shorter."};
   if (eff != null && eff >= (q ? 9 : 7)) return {v: "down", why: "Your last " + word + " felt " + eff + "/10, harder than it was meant to be, so this one is a little easier.", said: "Felt " + eff + "/10, harder than planned. Your next " + word + " is a little shorter."};
   if (eff != null && (done == null || done >= .95) && eff <= (q ? 5 : 2)) return {v: "up", why: "Your last " + word + " felt easy (" + eff + "/10), so this one is a little longer.", said: "Felt " + eff + "/10, easier than planned. Your next " + word + " is a little longer."};
