@@ -1587,7 +1587,9 @@ a.scard{text-decoration:none;color:var(--ink)}
 .scards > .scard .mi{width:34px;height:34px;border-radius:var(--r-sm);background:var(--sunk);color:var(--muted)} .scards > .scard .mi .ic{width:18px;height:18px}
 .scards > .scard.hi{background:none}
 .scards > .scard.hi .mi{background:color-mix(in srgb,var(--accent) 35%,var(--sunk));color:var(--ink)}
-#player{position:fixed;inset:0;z-index:200;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding:calc(var(--sat) + 16px) 20px calc(env(safe-area-inset-bottom) + 20px)}
+#player{position:fixed;inset:0;z-index:200;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding:calc(var(--sat) + 16px) 20px calc(env(safe-area-inset-bottom) + 20px);overflow-y:auto;overscroll-behavior:contain}
+/* Dec 30: on a small phone with the largest text (or on its side) this ran off the bottom, with Pause and Finish out of reach. It scrolls now, and the buttons stay in view. */
+#player > *{flex-shrink:0}#player .pl-btns button{padding:0 6px;font-size:min(var(--fs-17),6vw)}#player .pl-btns{position:sticky;bottom:0;z-index:1;background:var(--bg);box-shadow:0 -6px 0 var(--bg),0 24px 0 var(--bg)}
 .pl-top{display:flex;justify-content:space-between;font-size:var(--fs-13);color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
 .pl-now{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center}
 .pl-now small{color:var(--pt-t);font-weight:700;letter-spacing:.12em;text-transform:uppercase}.pl-now h2{font-size:var(--fs-28);margin:8px 0 4px;line-height:1.2}
@@ -9512,6 +9514,8 @@ function mywAct(act, a){
       .filter(e => e.n && !seen[e.n.toLowerCase()] && (seen[e.n.toLowerCase()] = 1));
     if (!name){ mywEd.err = "Give the workout a name, like Shoulder day."; mywEdRender(); return true; }
     if (!ex.length){ mywEd.err = "Add at least one exercise."; mywEdRender(); return true; }
+    const odd = mywEd.ex.find(e => (e.n || "").trim() && ((e.s != null && !(e.s >= 1 && e.s <= 20)) || (e.r != null && !(e.r >= 1 && e.r <= 100))));   // it used to be saved as blank without a word
+    if (odd){ mywEd.err = "Check " + odd.n.trim().slice(0, 40) + ": 1 to 20 sets and 1 to 100 reps."; mywEdRender(); return true; }
     const L = mywList().slice(), id = mywEd.id || ("w" + Date.now().toString(36)), w = {id, name, ex}, k = L.findIndex(x => x.id === id);
     if (k >= 0) L[k] = w; else L.unshift(w);
     const isNew = k < 0; mywEd = null; mywDraftDrop(); closeMenu();
@@ -21417,6 +21421,7 @@ document.addEventListener("click", ev => {
     const o = chg.own = {type: v("co-type"), title: v("co-title"), mi: v("co-mi"), min: v("co-min"), steps: v("co-steps")};
     const mi = o.mi === "" ? 0 : HU.distIn(o.mi, units()), min = o.min === "" ? 0 : parseFloat(o.min);   // typed in the member's units, kept in miles
     if (!o.title){ chg.err = "Give it a name."; chgRender(); return; }
+    if (/[^\d.,\s]/.test(o.mi + o.min)){ chg.err = "Use plain numbers, like " + (uM() ? "5.5 km" : "3.5 miles") + " or 45 minutes."; chgRender(); return; }   // "1/2" was read as 1, "45:30" as 45
     if (o.mi !== "" && !(mi > 0 && mi <= 60)){ chg.err = uM() ? "Distance should be 0 to 95 km." : "Distance should be 0 to 60 miles."; chgRender(); return; }
     if (o.min !== "" && !(min > 0 && min <= 600)){ chg.err = "Time should be 1 to 600 minutes."; chgRender(); return; }
     if (o.type !== "lift" && !mi && !min){ chg.err = "Add a distance or a time so your week adds up."; chgRender(); return; }
