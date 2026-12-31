@@ -12849,6 +12849,18 @@ function obWants(c, scr){
 const FOUND_END_MS = Date.parse("2027-01-01T05:00:00.000Z");
 let fmembers = null;
 const foundLive = () => !!API && Date.now() < FOUND_END_MS;
+/* A screen drawn before midnight and still open then must not go on promising it (Dec 31): at that moment the offer screen goes on to the
+   account, and its lines leave the other screens in place, so nothing typed is lost. tests/founding_app_end.mjs */
+function foundSwap(){
+  if (Date.now() < FOUND_END_MS) return;
+  const go = $(".obg-offer .ofr-cta"); if (go) go.click();
+  document.querySelectorAll("#auth-founding, .fline, .invc").forEach(e => e.remove());
+  document.querySelectorAll('[data-act="d1save"], [data-act="frsave"]').forEach(e => { e.textContent = e.textContent.replace(", free for life", ""); });
+}
+if (Date.now() < FOUND_END_MS){
+  if (FOUND_END_MS - Date.now() < 2e9) setTimeout(foundSwap, FOUND_END_MS - Date.now() + 500);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) foundSwap(); });   // a phone that slept through midnight
+}
 function foundPrefetch(){
   if (!API || fmembers != null) return;
   fmembers = -1;
@@ -16114,7 +16126,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "431";
+const APP_VERSION = "432";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */

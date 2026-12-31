@@ -24,6 +24,9 @@ for (const env of [OFF, ON]) {
 ok(r("milesetapp.com", "/join", "?src=x", OFF, "http:").redirect === "https://milesetapp.com/join?src=x", "join: plain http still goes to https first, then /join");
 ok(r("www.milesetapp.com", "/join", "", ON).redirect === "https://milesetapp.com/join" && r("app.milesetapp.com", "/join", "", ON).serve === true, "join: www hops to the site; the app address is untouched");
 ok(r("milesetapp.com", "/joint", "", ON).serve === true && r("milesetapp.com", "/join-us", "", ON).serve === true && r("milesetapp.com", "/", "", ON).serve === true, "join: only /join itself");
+// milesetapp.com/links (Dec 31): the old link page hands over to /get-the-app, keeping its tag
+ok(r("milesetapp.com", "/links", "", ON, "https:").redirect === "https://milesetapp.com/get-the-app?src=links" && r("milesetapp.com", "/links/", "?src=tiktok&x=1", OFF, "https:").redirect === "https://milesetapp.com/get-the-app?src=tiktok&x=1", "links: goes to /get-the-app, src and the rest kept, no src gets links");
+ok(r("milesetapp.com", "/links", "", ON).temporary === true && r("app.milesetapp.com", "/links", "", ON).serve === true && r("milesetapp.com", "/links-x", "", ON).serve === true, "links: a 302, only that page, only on the website");
 ok(/go\.redirect\) return Response\.redirect\(go\.redirect, go\.temporary \? 302 : 301\)/.test(readFileSync(new URL("../api/worker.js", import.meta.url), "utf8")), "join: the site proxy sends it as a 302");
 
 // addresses Google guessed from page scripts (Dec 22, Search Console: /10 and /mi) )

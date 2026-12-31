@@ -118,7 +118,10 @@
   var ip = $('.path.main[data-src="app-iphone"]');
   if (ip){
     ip.href = STORE; ip.dataset.src = "app-appstore"; ip.removeAttribute("target");
-    text(".path.main p", "Download Mileset from the App Store. Apple Health connects natively in the app."); text(".path.main .go-l", "Open the App Store");
+    text(".path.main p", "Download Mileset from the App Store. Apple Health connects natively in the app."); 
+    var go = $(".path.main .go-l"); go.className = "asb"; go.innerHTML = '<img src="/app-store-badge.svg" alt="Download on the App Store" width="162" height="54">';
+    css.textContent += ".path .asb{align-self:flex-start}@media (max-width:900px){.path .shot{max-height:210px;overflow:hidden;margin-bottom:0;padding:2px 2px 0}}";   // on a phone the web app and website choices stay close under it
+    d.head.appendChild(css);
     ready(function(){   // after the page's own router has set them
       var T = "Get Mileset: iPhone app and web app", D = "Download Mileset on the App Store or use it in your browser. One app for your training plan, strength work and food tracking.";
       d.title = T; ['meta[property="og:title"]', 'meta[name="twitter:title"]'].forEach(function(q){ $(q).content = T; });
