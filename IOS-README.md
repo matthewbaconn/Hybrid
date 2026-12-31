@@ -99,7 +99,7 @@ Note: the app registers its token as a production token, which is right for Test
 3. **App Store Connect -> Subscription Review Screenshots:**
    - Upload `ios/store/subscription-review/mileset-monthly.png` and `ios/store/subscription-review/mileset-yearly.png`.
 4. **App Store Server Notifications V2 (App Store Connect -> App Information):**
-   - Production & Sandbox Server URL: `https://app.milesetapp.com/api/billing/apple/notifications` (Version 2 Notifications).
+   - Production & Sandbox Server URL: `https://hybrid-api.hybridapp.workers.dev/api/billing/apple/notifications` (Version 2 Notifications).
 5. **Backend Migration & Secrets (when ready to launch):**
    - Apply D1 migrations `0057`–`0061` (`cd api && npx wrangler d1 migrations apply hybrid --remote`).
    - Configure Sign in with Apple revocation secrets (`APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_SIGNIN_PRIVATE_KEY`, `APPLE_CLIENT_ID`), Google iOS Sign-In (`GOOGLE_IOS_CLIENT_ID`), Stripe Checkout/Webhook secrets (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_YEARLY`), and feature flags (`PAYWALL_ENABLED=1`, `IOS_LAUNCH_BANNER=1` when ready).

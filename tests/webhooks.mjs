@@ -45,6 +45,8 @@ freshDb(dir);
 const SUBTESTS = (process.env.WEBHOOKS_NO_SUBS === "1" ? [] : [
   // The event-log privacy test (Nov 17).
   ["events_privacy.mjs", "event-log privacy test failed", false, [8796, 9916], 50],
+  // Dec 31: Apple's and Stripe's messages, sent to the address the stores have
+  ["store_hooks.mjs", "store messages test failed", false, [], 0],
   // Dec 6: the bedtime push's weekly sleep average (plain logic, no API)
   ["sleep_week.mjs", "bedtime sleep average test failed", false, [], 0],
   // A sign-up or log-in left waiting is logged, with codes and seconds only (Dec 23)
