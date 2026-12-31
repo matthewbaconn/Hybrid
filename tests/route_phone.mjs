@@ -63,7 +63,7 @@ try {
     t(k && k.t.every((x, i) => !i || x > k.t[i - 1]) && k.t[k.t.length - 1] > 1500, "its clock is moving time");
     t(!JSON.stringify(await p.evaluate(() => Object.values(localStorage))).includes("[[38.9"), "nothing of the route is left on the phone after it's saved");
     await ctx.close(); }
-  { const {p, ctx, calls} = await open(); km = 0; await ready(p); await start(p); await run(p, 2400); await last(p); await p.click('#player [data-pl="end"]'); await p.clock.runFor(1500); await p.waitForTimeout(300);
+  { const {p, ctx, calls} = await open(); km = 0; await ready(p); await start(p); await run(p, 4500); await last(p); await p.click('#player [data-pl="end"]'); await p.clock.runFor(1500); await p.waitForTimeout(300);
     const a = calls.find(x => x.u === "/api/activity"); t(!!a && !a.body.route, "GPS off: no location is kept or sent"); await ctx.close(); }
   { const {p, ctx, calls} = await open(); km = 0; await ready(p); await start(p); await p.click('#player [data-pl="gps"]'); await run(p, 300); await p.click('#player [data-pl="end"]'); await p.clock.runFor(800); await p.waitForSelector(".aform");
     await p.click('[data-act="asave"]'); await p.waitForTimeout(400); const a = calls.find(x => x.u === "/api/activity"); t(!!a && a.body.route && a.body.route.length >= 10, "a run finished early and saved from the form keeps its route"); await ctx.close(); }
