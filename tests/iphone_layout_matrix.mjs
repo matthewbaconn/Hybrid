@@ -82,7 +82,7 @@ function inspect(insets){
     else if(insets&&tap&&pinned(e)){ let box=e; for(let a=e.parentElement;a&&a!==document.body;a=a.parentElement){ if(/auto|scroll/.test(getComputedStyle(a).overflowY)&&a.scrollHeight>a.clientHeight+1){box=a;break;} }
       // a sheet that scrolls as a whole runs to the screen's edge on purpose: scrolled to its end, its own bottom padding keeps the last
       // button clear, so that padding is what's judged
-      if(box!==e&&box.matches(".back .sheet")&&box.getBoundingClientRect().top>=insets.top-1&&parseFloat(getComputedStyle(box).paddingBottom)>=insets.bottom) continue;
+      if(box!==e&&box.matches(".back .sheet,.back .sheet .fa-body")&&box.getBoundingClientRect().top>=insets.top-1&&parseFloat(getComputedStyle(box).paddingBottom)>=insets.bottom) continue;
       const q=box.getBoundingClientRect(); const low=e.closest("#tabbar")?Math.min(insets.bottom,21):insets.bottom; if(q.top<insets.top-1||q.bottom>height-low+1) issues.add("under notch or home bar: "+name(box===e?e:box)+" ("+Math.round(q.top)+" to "+Math.round(q.bottom)+" of "+height+") in "+(()=>{const c=[];for(let a=e.parentElement;a&&a!==document.body&&c.length<7;a=a.parentElement){const t=getComputedStyle(a),z=a.getBoundingClientRect();c.push(a.tagName.toLowerCase()+"."+[...a.classList].slice(0,2).join(".")+"["+t.position[0]+","+t.overflowY+","+a.scrollHeight+"/"+a.clientHeight+","+Math.round(z.top)+"-"+Math.round(z.bottom)+"]");}return c.join(" < ");})()); }
   }
   return [...issues];
@@ -94,7 +94,7 @@ function covered(rootSel){
   for(const root of document.querySelectorAll(rootSel)){
     const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); let n;
     while(n=w.nextNode()){
-      const e=n.parentElement; if(!n.data.trim()||e.closest('[hidden],[aria-hidden="true"],.pane.off,.sr,.sr-only,.vh,svg')||getComputedStyle(e).pointerEvents==="none")continue;
+      const e=n.parentElement, shut=e.closest('details:not([open])'); if(shut&&!e.closest('summary'))continue;   /* words in a closed row show when it's opened */ if(!n.data.trim()||e.closest('[hidden],[aria-hidden="true"],.pane.off,.sr,.sr-only,.vh,svg')||getComputedStyle(e).pointerEvents==="none")continue;
       const g=document.createRange(); g.selectNodeContents(n); let r=g.getClientRects()[0]; if(!r||r.width<2||r.height<2)continue;
       scrollBy({top:r.top-innerHeight/2,behavior:"instant"}); r=g.getClientRects()[0];
       const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
