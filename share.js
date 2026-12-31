@@ -11,8 +11,8 @@ window.MSShare = function(app){
 "use strict";
 // the app's own helpers, handed over by shareSheet() in index.html; lifts() and calm() are read each time because they change
 const {ptsOf, a6hms, a6vu, a6lifts, liftVol, feedActs, uM, uPn, uPU, uDn, uDU, uDW, uWn, uWU, uW, adxSwimD, adxSwimP, adxSwimT, uS, uE, comma, esc, haptic, toast, closeMenu, capPlugin, isNativeIOS, DEV_NAME} = app;
-const shC = {red: "#FF4D5E", bone: "#F6F2EB", night: "#090A0D", stone: "#B9B3AA", ash: "#6F6A64", rose: "#FF9AA5", good: "#30D158", goodInk: "#1E9E47", watch: "#FFD60A", route: "#FF2D2D", grey: "#5E5952", white: "#FFFFFF", mark: "#E5383F", markInk: "#A81F23"};
-const shT = {dark: {bg: shC.night, ink: shC.bone, sub: shC.stone, good: shC.good}, light: {bg: shC.bone, ink: shC.night, sub: shC.grey, good: shC.goodInk}, red: {bg: shC.red, ink: shC.night, sub: shC.night, good: shC.night}};
+const shC = {red: "#A81F23", bone: "#F6F2EB", night: "#090A0D", stone: "#B9B3AA", ash: "#6F6A64", rose: "#FF9AA5", good: "#30D158", goodInk: "#1E9E47", watch: "#FFD60A", route: "#FF2D2D", grey: "#5E5952", white: "#FFFFFF", mark: "#A81F23"};
+const shT = {dark: {bg: shC.night, ink: shC.bone, sub: shC.stone, good: shC.good}, light: {bg: shC.bone, ink: shC.night, sub: shC.grey, good: shC.goodInk}, red: {bg: shC.red, ink: shC.bone, sub: shC.bone, good: shC.bone}};
 const SH_W = 1080, SH_HIDE = 200, shMI = 1609.344;
 const shFont = (f, px) => (f === "num" ? "700 " : "600 ") + px + "px MsShare-" + f + ", Archivo, system-ui, sans-serif";
 let shFontsP = null;
@@ -178,11 +178,13 @@ function shRow(F, px, ink, sub, max, mid){
 }
 // the logo: Daniel's M and MILESET, the same shapes as tools/logo.mjs. The M in one colour, always the medal's too
 const SH_MARK = "M334.66 0L278.17 0C267.97 0 258.16 3.91 250.77 10.93L177.38 75.47L104.75 11.05C97.34 3.96 87.48 0 77.23 0L20.27 0L0 266.04L43.03 266.04C63.41 266.04 80.52 250.7 82.73 230.44L95.95 109.45L59.13 59.49L151.36 140.36C137.29 149.05 127.91 164.61 127.91 182.36C127.91 209.61 150 231.7 177.25 231.7C204.5 231.7 226.59 209.61 226.59 182.36C226.59 164.66 217.27 149.14 203.27 140.44L295.64 59.33L258.65 109.52L272.01 230.49C274.24 250.72 291.34 266.04 311.7 266.04L354.77 266.04Z", SH_WORD = "M74.28 1.9L49.81 25.75L24.38 1.9L0 1.9L0 77.24L24.38 77.24L24.38 40.52L49.72 65.55L59.66 55.4L74.29 40.52L74.29 77.24L99.19 77.24L99.19 1.9ZM119.42 1.9L146.65 1.9L146.65 77.24L119.42 77.24ZM168.02 1.9L195.25 1.9L195.25 55.4L235.77 55.4L235.77 77.24L168.02 77.24ZM320.35 75.13C317.41 70.37 315.28 64.63 313.93 57.93L280.43 57.93L280.43 48.86L312.63 48.86C312.35 45.67 312.2 42.31 312.2 38.76C312.2 36.49 312.27 34.3 312.39 32.19L280.43 32.19L280.43 23.74L313.27 23.74C314.71 14.54 317.62 7.26 321.99 1.9L253.83 1.9L253.83 77.24L321.76 77.24C321.28 76.57 320.8 75.87 320.35 75.13ZM405.84 38.2C401.45 34.54 394.15 31.87 383.95 30.18L366.85 27.33C364.39 26.91 362.73 26.42 361.89 25.85C361.05 25.29 360.62 24.45 360.62 23.32C360.62 21.78 361.59 20.6 363.53 19.79C365.46 18.98 368.22 18.57 371.81 18.57C375.4 18.57 378.16 19.14 380.09 20.26C380.91 20.73 381.63 21.35 382.26 21.93C382.99 22.6 383.94 22.98 384.93 22.98L410.22 22.98C408.18 7.91 395.73 0 372.87 0C360.77 0 351.27 2.13 344.37 6.38C337.48 10.64 334.03 16.53 334.03 24.06C334.03 30.67 336.53 35.98 341.53 39.99C346.52 44 354.22 46.82 364.63 48.44L378.25 50.55C380.92 50.97 382.8 51.53 383.89 52.23C384.98 52.94 385.53 53.85 385.53 54.98C385.53 58.71 381.2 60.57 372.55 60.57C365.66 60.57 361.29 58.46 359.46 54.22C358.83 52.77 357.42 51.81 355.84 51.81L332.03 51.81C333.64 70.04 347.12 79.14 372.44 79.14C399.11 79.14 412.44 70.77 412.44 54.03C412.44 47.13 410.24 41.86 405.84 38.2ZM432.39 1.9L500.56 1.9L500.56 23.74L458.98 23.74L458.98 32.19L498.45 32.19L498.45 48.86L458.98 48.86L458.98 57.93L500.56 57.93L500.56 77.24L432.39 77.24ZM544.21 23.74L517.51 23.74L517.51 1.9L598.13 1.9L598.13 23.74L571.43 23.74L571.43 77.24L544.21 77.24Z";
-function shShape(c, d, x, y, k, fill){ c.save(); c.translate(x, y); c.scale(k, k); c.fillStyle = fill; c.fill(new Path2D(d)); c.restore(); }
+// One red (Boss, Dec 31): #A81F23. On dark and over photos it is too deep to stand alone, so everything red there wears a thin light edge (e wide)
+const shEdge = ink => ink === shC.night ? null : shC.bone;
+function shShape(c, d, x, y, k, fill, edge, e){ const p = new Path2D(d); c.save(); c.translate(x, y); c.scale(k, k); if (edge){ c.strokeStyle = edge; c.lineWidth = 2 * e / k; c.lineJoin = "round"; c.stroke(p); } c.fillStyle = fill; c.fill(p); c.restore(); }
 // the M always sits above the word (Boss, Dec 28), centered and sized as in Daniel's stacked file. w: how wide the word is
 function shLogo(w, ink, mark){
   const wk = w / 598.13, k = w * .33 / 354.77, top = 266.04 * k + 54.6 * wk;
-  return {w, h: top + 79.14 * wk, d(c, x, y){ shShape(c, SH_MARK, x + w * .335, y, k, mark); shShape(c, SH_WORD, x, y + top, wk, ink); }};
+  return {w, h: top + 79.14 * wk, d(c, x, y){ shShape(c, SH_MARK, x + w * .335, y, k, mark, mark === shC.mark ? shEdge(ink) : null, w * .012); shShape(c, SH_WORD, x, y + top, wk, ink); }};
 }
 const shMerc = ([y, x]) => { const s = Math.sin(y * Math.PI / 180); return [(x + 180) / 360, .5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)]; };
 function shFit(pts, w, h, pad){
@@ -191,24 +193,24 @@ function shFit(pts, w, h, pad){
   return {q, s, tx: w / 2 - (x0 + x1) / 2 * s, ty: h / 2 - (y0 + y1) / 2 * s, w: (x1 - x0) * s, h: (y1 - y0) * s};
 }
 const shLine = (c, P, w, col, dash) => { c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.lineJoin = "round"; c.lineCap = dash ? "butt" : "round"; c.lineWidth = w; c.strokeStyle = col; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]); };
-function shRoute(pts, w, h, sw, col){
+function shRoute(pts, w, h, sw, col, edge){
   const f = shFit(pts, w, h, sw), W = Math.max(f.w + 2 * sw, 60), H = Math.max(f.h + 2 * sw, 60);   // hug the line
   const g = shFit(pts, W, H, sw), P = g.q.map(([x, y]) => [x * g.s + g.tx, y * g.s + g.ty]);
-  return {w: W, h: H, d(c, x, y){ shLine(c, P.map(p => [p[0] + x, p[1] + y]), sw, col); }};
+  return {w: W, h: H, d(c, x, y){ const Q = P.map(p => [p[0] + x, p[1] + y]); if (edge) shLine(c, Q, sw * 1.35, edge); shLine(c, Q, sw, col); }};
 }
-const shBox = (c, x, y, w, h, r, col) => { c.fillStyle = col; c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); c.fill(); };
+const shBox = (c, x, y, w, h, r, col, edge, e = 3) => { if (edge){ shBox(c, x, y, w, h, r, edge); x += e; y += e; w -= 2 * e; h -= 2 * e; r = [].concat(r).map(v => Math.max(0, v - e)); } c.fillStyle = col; c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); c.fill(); };
 // the loaded bar, plates worked out from the weight (45 lb / 20 kg bar)
-function shBarbell(lb, w, h, plate, alt){
+function shBarbell(lb, w, h, plate, alt, edge){
   const kg = uM(), P = kg ? [[25, 1, 62], [20, .92, 54], [15, .8, 46], [10, .64, 38], [5, .46, 28], [2.5, .36, 20], [1.25, .3, 14]] : [[45, 1, 62], [35, .84, 50], [25, .7, 42], [10, .52, 30], [5, .4, 22], [2.5, .3, 16]];
   let s = ((kg ? lb * .45359237 : lb) - (kg ? 20 : 45)) / 2 + .2; const on = []; for (const p of P) while (s >= p[0] && on.length < 9){ on.push(p); s -= p[0]; }
   const k = w / 960, cy = h / 2, tot = on.reduce((t, p) => t + p[2] + 5, 0), q = Math.min(1, 230 / Math.max(tot, 1)), col = Math.max(170, tot * q + 20);
   return {w, h, d(c, x, y){ c.save(); c.translate(x, y); c.scale(k, 1); shBox(c, 0, cy - 9, 960, 18, 4, shC.ash);
     let e = col; shBox(c, e, cy - 24, 16, 48, 4, shC.stone); shBox(c, 960 - e - 16, cy - 24, 16, 48, 4, shC.stone);
-    on.forEach((p, i) => { const pw = p[2] * q, ph = p[1] * h, f = i === 0 || p[0] === on[0][0] ? plate : p[1] >= .6 ? alt : shC.stone; e -= pw + 5; shBox(c, e, cy - ph / 2, pw, ph, 10, f); shBox(c, 960 - e - pw, cy - ph / 2, pw, ph, 10, f); }); c.restore(); }};
+    on.forEach((p, i) => { const pw = p[2] * q, ph = p[1] * h, f = i === 0 || p[0] === on[0][0] ? plate : p[1] >= .6 ? alt : shC.stone; e -= pw + 5; const ed = f === plate ? edge : null; shBox(c, e, cy - ph / 2, pw, ph, 10, f, ed); shBox(c, 960 - e - pw, cy - ph / 2, pw, ph, 10, f, ed); }); c.restore(); }};
 }
-function shHills(E, w, h, base, col){
+function shHills(E, w, h, base, col, edge){
   const lo = Math.min(...E), hi = Math.max(...E);
-  return {w, h: h + base, d(c, x, y){ c.fillStyle = col; c.beginPath(); c.moveTo(x, y + h + base); E.forEach((e, i) => c.lineTo(x + i / (E.length - 1) * w, y + h - (e - lo) / (hi - lo) * h * .96)); c.lineTo(x + w, y + h + base); c.closePath(); c.fill(); }};
+  return {w, h: h + base, d(c, x, y){ c.fillStyle = col; c.beginPath(); c.moveTo(x, y + h + base); E.forEach((e, i) => c.lineTo(x + i / (E.length - 1) * w, y + h - (e - lo) / (hi - lo) * h * .96)); c.lineTo(x + w, y + h + base); c.closePath(); c.fill(); if (edge) shLine(c, E.map((e, i) => [x + i / (E.length - 1) * w, y + h - (e - lo) / (hi - lo) * h * .96]), 5, edge); }};
 }
 const shFlow = (B, gap) => { B = B.filter(b => b && b.h > 0); B.forEach((b, i) => { if (i && B[i - 1].tail) b.gap = Math.max(b.gap != null ? b.gap : gap, B[i - 1].tail + 22); });   // a comma hangs below the line
   return {w: Math.max(0, ...B.map(b => b.w)), h: B.reduce((t, b, i) => t + b.h + (i ? (b.gap != null ? b.gap : gap) : 0), 0), B, gap}; };
@@ -217,25 +219,25 @@ const shGap = (b, gap) => { if (b) b.gap = gap; return b; };
 
 /* ---- see-through pictures: cropped tight, nothing behind them ---- */
 function shSee(D, st, ink, S){
-  const key = "s." + st, on = k => shOn(D, key, k), F = D.F.filter(f => on(f.k)), red = shC.red, M = 820;
+  const key = "s." + st, on = k => shOn(D, key, k), F = D.F.filter(f => on(f.k)), red = shC.red, ed = shEdge(ink), M = 820;
   let mid = true, B = [];
   const title = on("name") ? shText(D.name, "text", 54, ink, M) : null;
   const row = L => L.length ? shGap(shRow(L, 60, ink, ink, M, mid), 46) : null;
-  if (st === "route"){ const [h, ...r] = F; B = [shRoute(D.pts, 620, 620, 20, red), title, h && shNum(h.v, h.u, 190, ink, M, .32), row(r)]; }
+  if (st === "route"){ const [h, ...r] = F; B = [shRoute(D.pts, 620, 620, 20, red, ed), title, h && shNum(h.v, h.u, 190, ink, M, .32), row(r)]; }
   else if (st === "number"){
     const [h, ...r] = F.length ? F : [null]; B = [title, h && shNum(h.v, "", h.v.length > 5 ? 380 : 520, ink, M), h && shGap(shText(h.w, "text", 78, ink, M), 40), row(r)];
   } else if (st === "line") B = [title, shGap(shRow(F, 78, ink, ink, 980, true), 40)];
   else if (st === "stack"){ mid = false; B = [title, ...F.slice(0, 6).map(f => shNum(f.v, f.k === "dist" || f.k === "pace" && f.u || f.k === "vol" || f.k === "hr" ? f.u : f.k === "time" ? f.u : f.k === "climb" ? f.u + " up" : f.w, 185, ink, M, .32))]; }
-  else if (st === "climb"){ mid = false; const [h, ...r] = [...F].sort((x, y) => (y.k === "climb") - (x.k === "climb")); B = [title, shHills(D.elev, M, 250, 30, red), h && shNum(h.v, h.k === "climb" ? h.u + " up" : h.u, 190, ink, M, .32), row(r)]; }
-  else if (st === "best"){ mid = false; const b = D.best; B = [title, shBarbell(b.w, 780, 190, red, ink), shNum(comma(uWn(b.w)), uWU() + " x " + b.reps, 190, ink, 780, .32), shText(b.ex, "text", 56, ink, 780), row(F)]; }
+  else if (st === "climb"){ mid = false; const [h, ...r] = [...F].sort((x, y) => (y.k === "climb") - (x.k === "climb")); B = [title, shHills(D.elev, M, 250, 30, red, ed), h && shNum(h.v, h.k === "climb" ? h.u + " up" : h.u, 190, ink, M, .32), row(r)]; }
+  else if (st === "best"){ mid = false; const b = D.best; B = [title, shBarbell(b.w, 780, 190, red, ink, ed), shNum(comma(uWn(b.w)), uWU() + " x " + b.reps, 190, ink, 780, .32), shText(b.ex, "text", 56, ink, 780), row(F)]; }
   else if (st === "lifts"){ mid = false; B = [title, ...D.lifts.slice(0, 4).map(l => { const v = shNum(comma(uWn(l.w)), "x " + l.reps, 120, ink, 400, .46), n = shText(l.ex, "mid", 58, ink, 780 - v.w - 40); return {w: 780, h: v.h, gap: 40, d(c, x, y){ n.d(c, x, y + v.h - n.h); v.d(c, x + 780 - v.w, y); }}; }), row(F)]; }
   else if (st === "bars"){
     mid = false; const R = D.bars.rows, n = R.length, h = n > 20 ? 24 : n > 13 ? 34 : n > 8 ? 44 : 54, V = R.map(r => r.s), hi = Math.max(...V), lo = Math.min(...V), time = D.bars.mode === "time";
     B = [shText(D.bars.t, "text", 56, ink, M), title, {w: 760, h: n * (h + 8) - 8, d(c, x, y){ R.forEach((r, i) => { const w = 760 * (time ? .12 + .5 * r.s / hi : .4 + .4 * (hi > lo ? (hi - r.s) / (hi - lo) : 1)), yy = y + i * (h + 8);
-      shBox(c, x, yy, w, h, [0, 10, 10, 0], time && r.alt ? ink : D.bars.rose ? shC.rose : red); const v = shText(r.v, "mid", h * .86, ink); v.d(c, x + w + 18, yy + (h - v.h) / 2); if (time){ const l = shText(r.l, "text", h * .7, ink); l.d(c, x + w + 18 + h * 2.5, yy + (h - l.h) / 2); } }); }}, row(F)];
+      shBox(c, x, yy, w, h, [0, 10, 10, 0], time && r.alt ? ink : D.bars.rose ? shC.rose : red, time && r.alt || D.bars.rose ? null : ed); const v = shText(r.v, "mid", h * .86, ink); v.d(c, x + w + 18, yy + (h - v.h) / 2); if (time){ const l = shText(r.l, "text", h * .7, ink); l.d(c, x + w + 18 + h * 2.5, yy + (h - l.h) / 2); } }); }}, row(F)];
   }
   // the small sign-off: the mark, then Garmin on a Garmin workout (its rules) or the source the member switched on
-  B.push(shGap(shLogo(196, ink, ink === shC.night ? shC.markInk : shC.mark), 44)); const src = D.garmin ? "Garmin" : D.src && on("src") ? D.src : ""; if (src) B.push(shGap(shText(src, "text", 30, ink), 18));
+  B.push(shGap(shLogo(196, ink, shC.mark), 44)); const src = D.garmin ? "Garmin" : D.src && on("src") ? D.src : ""; if (src) B.push(shGap(shText(src, "text", 30, ink), 18));
   const fl = shFlow(B, 40), pad = 28, W = Math.ceil(fl.w + 2 * pad), H = Math.ceil(fl.h + 2 * pad), c = document.createElement("canvas"); c.width = Math.round(W * S); c.height = Math.round(H * S);
   const g = c.getContext("2d"); g.scale(S, S); shPut(g, fl, pad, pad, mid); return c;   // never filled: see-through
 }
@@ -246,7 +248,7 @@ async function shFull(D, st, size, S, photo){
   const T = shT[st === "number" ? (D.kind === "other" ? "dark" : "red") : st === "climb" || st === "best" || D.kind === "swim" && st === "bars" || D.kind === "walk" && st === "map" ? "light" : "dark"];
   const c = document.createElement("canvas"); c.width = Math.round(W * S); c.height = Math.round(H * S); const g = c.getContext("2d"); g.scale(S, S); g.fillStyle = T.bg; g.fillRect(0, 0, W, H);
   const footY = tall ? H - 313 : H - 160, src = D.garmin ? "Garmin" : D.src && on("src") ? D.src : "";   // Stories keep the bottom clear for the reply bar
-  const foot = (ink, sub, mark) => { const lg = shLogo(204, ink, mark || (ink === shC.night ? T === shT.light ? shC.markInk : shC.night : shC.mark)); lg.d(g, X, footY); if (src){ const s = shText(src, "text", 28, sub); s.d(g, W - X - s.w, footY + lg.h - 13.5 - s.h / 2); } };
+  const foot = (ink, sub, mark) => { const lg = shLogo(204, ink, mark || shC.mark); lg.d(g, X, footY); if (src){ const s = shText(src, "text", 28, sub); s.d(g, W - X - s.w, footY + lg.h - 13.5 - s.h / 2); } };
   const title = on("name") ? D.name : "";
   // headline and figures, sitting just above the sign-off; returns where they start
   const low = (ink, sub, px, o = {}) => { const [h, ...r] = F, B = [o.title && title ? shText(title, "text", 46, ink, M) : null, h && shNum(h.v, h.u, px, ink, o.max || M), r.length ? shGap(shRow(r, tall ? 62 : 54, ink, sub, M), tall ? 56 : 44) : null], fl = shFlow(B, 40), y = footY - (tall ? 62 : 46) - fl.h; shPut(g, fl, X, y); return y; };
@@ -256,7 +258,7 @@ async function shFull(D, st, size, S, photo){
     if (photo){ const k = Math.max(W / photo.width, H / photo.height), w = photo.width * k, h = photo.height * k; g.drawImage(photo, (W - w) / 2, (H - h) * .35, w, h); }
     else { g.fillStyle = "#3A3B42"; g.fillRect(0, 0, W, H); }
     const y0 = H * (tall ? .5 : .32), gr = g.createLinearGradient(0, y0, 0, H); gr.addColorStop(0, "rgba(9,10,13,0)"); gr.addColorStop(.45, "rgba(9,10,13,.62)"); gr.addColorStop(1, "rgba(9,10,13,.82)"); g.fillStyle = gr; g.fillRect(0, y0, W, H - y0);   // only so the words read on any photo
-    const rt = D.pts && on("route") ? shRoute(D.pts, 230, tall ? 300 : 230, 11, shC.red) : null, y = low(shC.bone, shC.bone, tall ? 320 : 240, {title: true, max: rt ? M - 270 : M});
+    const rt = D.pts && on("route") ? shRoute(D.pts, 230, tall ? 300 : 230, 11, shC.red, shC.bone) : null, y = low(shC.bone, shC.bone, tall ? 320 : 240, {title: true, max: rt ? M - 270 : M});
     if (rt) rt.d(g, W - X - rt.w, Math.max(60, y + (tall ? 224 : 168) - rt.h)); foot(shC.bone, shC.bone);
   } else if (st === "map"){
     const rows = Math.ceil(Math.max(0, F.length - 1) / 3), ph = tall ? 736 + (F.length === 5 || F.length === 4 || F.length > 5 ? 110 : 0) : 486 + (rows > 1 || F.length === 5 ? 100 : 0), mh = H - ph;
@@ -268,23 +270,23 @@ async function shFull(D, st, size, S, photo){
   } else if (st === "number"){
     if (title) shText(title, "text", 60, T.ink, M).d(g, X, tall ? 270 : 70);
     const [h, ...r] = F, B = [h && shNum(h.v, "", tall ? 760 : 560, T.ink, M), h && shText(h.w, "text", tall ? 104 : 74, T.ink, M), r.length ? shGap(shRow(r, tall ? 68 : 56, T.ink, T.ink, M), tall ? 120 : 60) : null], fl = shFlow(B, tall ? 60 : 38);
-    shPut(g, fl, X, footY - (tall ? 90 : 56) - fl.h); foot(T.ink, T.ink, shC.night === T.ink ? shC.night : shC.mark);
+    shPut(g, fl, X, footY - (tall ? 90 : 56) - fl.h); foot(T.ink, T.ink, T === shT.red ? T.ink : shC.mark);
   } else if (st === "bars"){
     const y = head(D.bars.t, [title, D.kind === "hyrox" && !F.some(f => f.k === "hr" || f.k === "cal") ? "8 runs in red, 8 stations" : line].filter(Boolean).join(", ")), R = D.bars.rows, n = R.length, y1 = footY - (tall ? 60 : 40), rh = Math.min(tall ? 150 : 110, (y1 - y) / n), V = R.map(r => r.s), hi = Math.max(...V), lo = Math.min(...V), best = V.indexOf(lo), px = Math.min(62, rh * .6);
     R.forEach((r, i) => { const time = D.bars.mode === "time", w = W * (time ? .3 + .68 * r.s / hi : .52 + .46 * (hi > lo ? (hi - r.s) / (hi - lo) : 1)), yy = y + i * rh, alt = time ? r.alt : i === best;
-      shBox(g, 0, yy + 3, w, rh - 6, [0, 14, 14, 0], alt ? T.ink : D.bars.rose ? shC.rose : shC.red); const ink = alt ? T.bg : shC.night, l = shText(r.l, "text", px * (time ? .86 : .9), ink), v = shText(r.v, "mid", px, ink); l.d(g, X, yy + (rh - l.h) / 2); v.d(g, w - 28 - v.w, yy + (rh - v.h) / 2); });
+      shBox(g, 0, yy + 3, w, rh - 6, [0, 14, 14, 0], alt ? T.ink : D.bars.rose ? shC.rose : shC.red, alt || D.bars.rose ? null : shEdge(T.ink)); const ink = alt ? T.bg : D.bars.rose ? shC.night : shC.bone, l = shText(r.l, "text", px * (time ? .86 : .9), ink), v = shText(r.v, "mid", px, ink); l.d(g, X, yy + (rh - l.h) / 2); v.d(g, w - 28 - v.w, yy + (rh - v.h) / 2); });
     foot(T.ink, T.sub);
   } else if (st === "bar"){
     const y = head(title || "Strength", line), L = D.lifts.slice(0, 3), y1 = footY - (tall ? 70 : 40), rh = Math.min(tall ? 380 : 230, (y1 - y) / L.length), bh = rh * (tall ? .58 : .5);
-    L.forEach((l, i) => { const yy = y + i * rh; shBarbell(l.w, M, bh, shC.red, T.ink).d(g, X, yy); const v = shNum(comma(uWn(l.w)), uWU() + " x " + l.reps, tall ? 112 : 78, T.ink, 460, .4), ty = yy + bh + rh * .08, e = l.up ? shText("New best", "text", tall ? 38 : 32, T.good) : null, nm = shText(l.ex, "text", tall ? 46 : 38, T.ink, M - v.w - 50 - (e ? e.w + 24 : 0));
+    L.forEach((l, i) => { const yy = y + i * rh; shBarbell(l.w, M, bh, shC.red, T.ink, shEdge(T.ink)).d(g, X, yy); const v = shNum(comma(uWn(l.w)), uWU() + " x " + l.reps, tall ? 112 : 78, T.ink, 460, .4), ty = yy + bh + rh * .08, e = l.up ? shText("New best", "text", tall ? 38 : 32, T.good) : null, nm = shText(l.ex, "text", tall ? 46 : 38, T.ink, M - v.w - 50 - (e ? e.w + 24 : 0));
       v.d(g, W - X - v.w, ty); nm.d(g, X, ty + v.h - nm.h); if (e) e.d(g, X + nm.w + 24, ty + v.h - e.h); });
     foot(T.ink, T.sub);
   } else if (st === "best"){
-    const b = D.best; head(b.ex, "New best, up " + uW(b.up), T.good); const y = tall ? 560 : 260, bh = tall ? 420 : 260; shBarbell(b.w, M, bh, shC.red, T.ink).d(g, X, y);
+    const b = D.best; head(b.ex, "New best, up " + uW(b.up), T.good); const y = tall ? 560 : 260, bh = tall ? 420 : 260; shBarbell(b.w, M, bh, shC.red, T.ink, shEdge(T.ink)).d(g, X, y);
     const fl = shFlow([shNum(comma(uWn(b.w)), uWU() + " x " + b.reps, tall ? 440 : 280, T.ink, M), title ? shText(title, "text", 46, T.ink, M) : null, F.length ? shRow(F, tall ? 62 : 52, T.ink, T.sub, M) : null], tall ? 60 : 40); shPut(g, fl, X, y + bh + (tall ? 130 : 60)); foot(T.ink, T.sub);
   } else if (st === "climb"){
     const F2 = F.filter(f => f.k !== "climb"), cl = F.find(f => f.k === "climb"), ln = F2.map(shVU).join(", "), y = head(title || "The climb", ln), n = cl && shNum(cl.v, cl.u + " up", tall ? 330 : 190, T.ink, M); if (n) n.d(g, X, y + 20);
-    const top = y + (n ? n.h : 0) + (tall ? 130 : 60), base = H - footY + 80; shHills(D.elev, W, Math.max(120, H - base - top), base, shC.red).d(g, 0, top); foot(shC.night, shC.night, shC.night);
+    const top = y + (n ? n.h : 0) + (tall ? 130 : 60), base = H - footY + 80; shHills(D.elev, W, Math.max(120, H - base - top), base, shC.red).d(g, 0, top); foot(shC.bone, shC.bone, shC.bone);
   }
   return c;
 }
@@ -330,7 +332,7 @@ async function shMap(D, W, H, light){
     g.lineCap = g.lineJoin = "round"; const k = Math.max(.45, Math.min(1.5, f.s / (512 * 2 ** 14.6)));   // thinner streets on a long ride's wide view
     for (const [re, w, dk, lt] of SH_ROAD) for (const [t, x, y] of tiles){ clip(x, y); g.beginPath(); t.roads.forEach(([cls, l]) => { if (re.test(cls)) path(l, x, y); }); g.lineWidth = w * k; g.strokeStyle = light ? lt : dk; g.stroke(); g.restore(); }
   }
-  const P = f.q.map(([x, y]) => [x * f.s + f.tx, y * f.s + f.ty]); shLine(g, P, 25, shC.night); shLine(g, P, 15, shC.red);
+  const P = f.q.map(([x, y]) => [x * f.s + f.tx, y * f.s + f.ty]); if (light || tint) shLine(g, P, 25, shC.night); else shLine(g, P, 20, shC.bone); shLine(g, P, 15, shC.red);
   let key = null;
   if (tint){   // the same green, yellow and red as the workout's own map
     try { const V = HP.trackView(tr.t, "pace", app.trackOpt(shSt.a)); if (V){ key = [0, 0, 0]; const at = D.pts.ix, cls = V.cls; for (let i = 0; i < P.length - 1; ){ const q = Math.max(at[i], 0) || (i === 0 ? at[1] - 1 : 0), k = cls[q] == null ? 0 : cls[q]; let j = i + 1; while (j < P.length - 1 && (cls[at[j]] == null ? 0 : cls[at[j]]) === k) j++; const seg = P.slice(i, j + 1); key[k] = 1; shLine(g, seg, 15, [shC.good, shC.watch, shC.route][k]); if (k === 2) shLine(g, seg, 15, shC.night, [4, 15]); i = j; } } } catch(e){ key = null; }

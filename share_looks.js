@@ -1,6 +1,6 @@
 /* Share overlays (Dec 26, 2026; Build 13, held as features.overlays). Boss: "similar to Strava, Endorphins, and Share Aura ... aesthetic, clean,
    and minimal ... you should be able to know, oh, that's Mileset", then "those are pretty good but can we make the Garmin text a lot smaller".
-   So: plain numbers in white (or black for bright photos), Mileset red on one thing only (the route, the bars, or the x in 225 x 5), and the
+   So: plain numbers in white (or black for bright photos), Mileset red on one thing only (the route and the bars; on white pictures the x in 225 x 5 is white with the figures), and the
    same small sign-off on every one: the red mark, MILESET in one weight, and Garmin's line under it when the workout came from a Garmin.
    Dec 29, he picked the bars picture as the one to keep ("let's just make sure it doesn't say new mile at the top ... make sure they have the vibe"):
    so no headings, tall bold figures, thick bars from the left edge, everything close together and lined up on the left.
@@ -13,7 +13,7 @@
 window.MSLooks = function(app, S){
 "use strict";
 const {esc, haptic, closeMenu, niceSport} = app;
-const INK = {white: "#F8F7F4", black: "#1C1C1E"}, RED = {white: "#E5383F", black: "#A81F23"}, SHADOW = "rgba(0,0,0,.32)", W = 300, BIG = 4, SRC = 5;
+const INK = {white: "#F8F7F4", black: "#1C1C1E"}, RED = "#A81F23", EDGE = .9, SHADOW = "rgba(0,0,0,.32)", W = 300, BIG = 4, SRC = 5;
 const FONT = {num: ["700", "archivo-num"], mid: ["600", "archivo-mid"], text: ["550", "look-text"], name: ["700", "look-name"]};   // num: tall and narrow, for figures; mid: units and the times beside bars
 let fontsP = null;
 const fonts = () => fontsP || (fontsP = Promise.all(Object.entries(FONT).map(([n, [w, file]]) => new FontFace("MsLook-" + n, "url(vendor/share/" + file + ".woff2)", {weight: w}).load().then(f => document.fonts.add(f)))).catch(() => { fontsP = null; }));
@@ -79,27 +79,28 @@ function thin(P, e){
     if (m > e){ keep[at] = 1; S.push([a, at], [at, b]); } }
   return P.filter((_, i) => keep[i]);
 }
+// Mileset's red is one red (Boss, Dec 31: #A81F23). Over a dark photo it is too deep to stand alone, so on white pictures everything red wears a thin white edge
 function sheet(ink){
-  const ops = [], B = [1e9, 1e9, -1e9, -1e9], box = (x0, y0, x1, y1) => { B[0] = Math.min(B[0], x0); B[1] = Math.min(B[1], y0); B[2] = Math.max(B[2], x1); B[3] = Math.max(B[3], y1); };
+  const edge = ink === "white" ? EDGE : 0, ops = [], B = [1e9, 1e9, -1e9, -1e9], box = (x0, y0, x1, y1) => { B[0] = Math.min(B[0], x0); B[1] = Math.min(B[1], y0); B[2] = Math.max(B[2], x1); B[3] = Math.max(B[3], y1); };
   const P = {ops, B,
-    text(x, y, px, s, f = "text", align = "left", red){ const w = width(s, f, px), l = align === "right" ? x - w : align === "center" ? x - w / 2 : x; box(l, y - px * .76, l + w, y + (f === "name" ? px * .03 : px * .22)); ops.push(c => { c.fillStyle = (red ? RED : INK)[ink]; c.font = font(f, px); c.fillText(s, l, y); }); return w; },
-    // 225 x 5, the x in red
+    text(x, y, px, s, f = "text", align = "left", red){ const w = width(s, f, px), l = align === "right" ? x - w : align === "center" ? x - w / 2 : x; box(l, y - px * .76, l + w, y + (f === "name" ? px * .03 : px * .22)); ops.push(c => { c.fillStyle = red && ink === "black" ? RED : INK[ink]; c.font = font(f, px); c.fillText(s, l, y); }); return w; },
+    // 225 x 5, the x in red on a bright photo
     set(x, y, px, l, align = "left"){ const g = px * .16, a = width(l.v, "num", px), b = width("x", "num", px), w = a + b + width(l.r, "num", px) + 2 * g, q = align === "center" ? x - w / 2 : align === "right" ? x - w : x; P.text(q, y, px, l.v, "num"); P.text(q + a + g, y, px, "x", "num", "left", 1); P.text(q + a + b + 2 * g, y, px, l.r, "num"); return w; },
     // a thick bar, square where it starts and barely rounded where it ends
-    bar(x, y, w, h){ box(x, y, x + w, y + h); ops.push(c => { c.fillStyle = RED[ink]; c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, [0, 2.5, 2.5, 0]); else c.rect(x, y, w, h); c.fill(); }); },
+    bar(x, y, w, h){ box(x, y, x + w, y + h); ops.push(c => { const b = (e, col) => { c.fillStyle = col; c.beginPath(); if (c.roundRect) c.roundRect(x + e, y + e, w - 2 * e, h - 2 * e, [0, 2.5 - e, 2.5 - e, 0]); else c.rect(x + e, y + e, w - 2 * e, h - 2 * e); c.fill(); }; if (edge) b(0, INK.white); b(edge, RED); }); },
     // a figure with its unit small beside it
     fig(x, y, px, v, u){ const w = P.text(x, y, px, v, "num"); return u ? w + px * .07 + P.text(x + w + px * .07, y, px * .4, u, "mid") : w; },
     // the sign-off: the M above the name, and where the workout came from, centered under the name and never wider than it. x: its left edge, or its middle
     sign(x, y, from, align = "left", h = 22){
       const nw = width("MILESET", "name", h * .6), wk = nw / 598.13, wh = 79.14 * wk, k = nw * .33 / 354.77, mh = 266.04 * k, top = mh + 54.6 * wk, m = align === "center" ? x - nw / 2 : x, b = y + 3 + top + wh;   // the M above the word, as in Daniel's stacked file
       box(m, y + 3, m + nw, b);
-      ops.push(c => { S.shape(c, S.mark, m + nw * .335, y + 3, k, RED[ink]); S.shape(c, S.word, m, b - wh, wk, INK[ink]); });
+      ops.push(c => { S.shape(c, S.mark, m + nw * .335, y + 3, k, RED, edge ? INK.white : null, edge * .8); S.shape(c, S.word, m, b - wh, wk, INK[ink]); });
       if (from) wrap(from, "text", SRC, nw - h * .06).forEach((s, i) => P.text(m + nw / 2, b + 9 + i * 6.5, SRC, s, "text", "center")); },
     // the route as one line inside w by h, small GPS wobbles taken out; returns its height
     path(pts, w, h, x = 0){   // from the left edge, like everything else
       const k = Math.cos(pts[0][0] * Math.PI / 180), q = pts.map(([y, x]) => [x * k, -y]), X = q.map(a => a[0]), Y = q.map(a => a[1]), x0 = Math.min(...X), y0 = Math.min(...Y), s = Math.min(w / Math.max(Math.max(...X) - x0, 1e-9), h / Math.max(Math.max(...Y) - y0, 1e-9));
-      const T = thin(q.map(([x, y]) => [(x - x0) * s, (y - y0) * s]), .8), R = Math.max(...T.map(a => a[0])), H = Math.max(...T.map(a => a[1])), dx = x + 2; box(dx - 2.4, -2.4, dx + R + 2.4, H + 2.4);
-      ops.push(c => { c.strokeStyle = RED[ink]; c.beginPath(); c.moveTo(T[0][0] + dx, T[0][1]); for (let i = 1; i < T.length - 1; i++) c.quadraticCurveTo(T[i][0] + dx, T[i][1], (T[i][0] + T[i + 1][0]) / 2 + dx, (T[i][1] + T[i + 1][1]) / 2); c.lineTo(T[T.length - 1][0] + dx, T[T.length - 1][1]); c.lineWidth = 4.5; c.lineCap = c.lineJoin = "round"; c.stroke(); }); return H; }};
+      const T = thin(q.map(([x, y]) => [(x - x0) * s, (y - y0) * s]), .8), R = Math.max(...T.map(a => a[0])), H = Math.max(...T.map(a => a[1])), dx = x + 2; box(dx - 2.4 - edge, -2.4 - edge, dx + R + 2.4 + edge, H + 2.4 + edge);
+      ops.push(c => { c.beginPath(); c.moveTo(T[0][0] + dx, T[0][1]); for (let i = 1; i < T.length - 1; i++) c.quadraticCurveTo(T[i][0] + dx, T[i][1], (T[i][0] + T[i + 1][0]) / 2 + dx, (T[i][1] + T[i + 1][1]) / 2); c.lineTo(T[T.length - 1][0] + dx, T[T.length - 1][1]); c.lineCap = c.lineJoin = "round"; if (edge){ c.strokeStyle = INK.white; c.lineWidth = 4.5 + 2 * edge; c.stroke(); } c.strokeStyle = RED; c.lineWidth = 4.5; c.stroke(); }); return H; }};
   return P;
 }
 // figures side by side from the left edge, each with a small word under it, up to three to a line. y: the top of the figures. Returns the lowest baseline

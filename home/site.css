@@ -3,12 +3,13 @@
    Dark is the default; html[data-theme="light"] gets the light set (set in each page's <head> before the first paint: the
    phone or laptop's setting, or the Light/Dark/System switch, theme.js). Linked after each page's own <style>, so it wins at equal
    specificity. Instrument Sans for text and titles, Archivo for numbers. Red is for actions; a chosen option is white/ink.
+   One red, the app icon's (Boss, Dec 31): --accent for shapes; --accent-2 for small words, thin lines and dots, cream on dark and the red in light.
    No green. The workout colours are the app's muted ones (blue easy, gold work, slate lift, purple long): no orange. */
 @font-face{font-family:"Instrument Sans";src:url(/fonts/instrument-sans.woff2) format("woff2");font-weight:400 700;font-display:swap}
 @font-face{font-family:"Archivo";src:url(/fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
 :root{color-scheme:dark;
   --bg:#0A0B0F;--surface:#1A1A1C;--sunk:#242427;--ink:#F5F6FA;--muted:#8E8E93;--line:rgba(255,255,255,.09);
-  --accent:#A81F23;--accent-2:#F04E53;--red:#A81F23;--maroon:#800000;--soft:#2A1213;--ring:inset 0 0 0 1px rgba(255,255,255,.05);
+  --accent:#A81F23;--accent-2:#F6F2EB;--red:#A81F23;--maroon:#A81F23;--soft:#2A1213;--ring:inset 0 0 0 1px rgba(255,255,255,.05);
   --easy:#7F93B2;--long:#A596C9;--work:#C9A45C;--lift:#8F9BAD;--swim:#B2BAC6;--hyrox:#8F9BAD;--race:#C4584C;--bike:#6F7A8B;
   --glow:rgba(168,31,35,.16);--navbg:rgba(10,11,15,.86);
   --f-display:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--f-body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--f-num:"Archivo",system-ui,sans-serif;
@@ -34,7 +35,7 @@ h1 em{color:inherit;font-style:normal}
 
 /* actions are red; the shape is the app's round primary button */
 .btn{background:#A81F23;color:#fff;border-radius:999px;font-family:var(--f-body);font-weight:600;box-shadow:0 8px 20px -10px rgba(128,0,0,.7)}
-.btn:hover{background:#F03E50}
+.btn:hover{background:#8C191D}
 .btn.ghost,.btn.quiet{background:var(--sunk);color:var(--ink);box-shadow:none}
 .btn.ghost:hover,.btn.quiet:hover{background:var(--line)}
 :focus-visible{outline:2px solid var(--accent-2);outline-offset:3px}
@@ -51,8 +52,9 @@ input:focus-visible,select:focus-visible{outline:2px solid var(--accent-2);outli
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 th,.stat span,.fuel span{text-transform:none;letter-spacing:0;font-size:13px}
 .tag,.kicker{text-transform:none;letter-spacing:0;font-size:14px;font-weight:600;background:var(--soft);color:var(--accent-2)}
+:root:not([data-theme="light"]) .tag{background:var(--accent);color:var(--accent-2)}
 .kicker{background:none;padding:0;color:var(--muted)}
-.tag i{background:var(--accent-2);box-shadow:0 0 0 4px var(--glow)}
+.tag i{background:var(--accent-2);box-shadow:0 0 0 4px var(--glow)}:root:not([data-theme="light"]) .tag i{box-shadow:none}
 .qa li::before,.steps .n{color:var(--muted);letter-spacing:0;font-family:var(--f-num);font-weight:500}
 details summary::after{color:var(--muted)}
 .ticks li::before{background:color-mix(in srgb,var(--c,#7F93B2) 32%,transparent) var(--tick) center/13px no-repeat}

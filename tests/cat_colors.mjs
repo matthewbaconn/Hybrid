@@ -5,7 +5,8 @@
 // rose, rest is ash, and an icon, shape or word always goes with it. So those can't be 20 apart, and that isn't asked of them:
 //   - a mark is 3:1 on its card, by its fill or, for the paler reds, by the edge drawn around it (--cat-edge)
 //   - the words on a filled day are 4.5:1 on it (--ct in .cl)
-//   - easy, tempo and long still step apart (9 or more), and strength, the one other kind, stays 20 apart from every kind (10 when color blind)
+//   - easy still steps apart from tempo and long (9 or more); tempo and long do in light, and on dark they are the same red (Boss, Dec 31: one
+//     red everywhere), so there a long run is the longer mark, with a line under it once done, and strength, the one other kind, stays 20 apart from every kind (10 when color blind)
 //   - the rest of the pairs are printed, not judged: race has its diamond, rest its hollow dot, cardio its icon and word
 // Run: node tests/cat_colors.mjs   (exit 1 on failure)
 import { readFileSync } from "node:fs";
@@ -52,9 +53,11 @@ function de00(a, b) {
 }
 const lum = l => .2126 * l[0] + .7152 * l[1] + .0722 * l[2];
 const contrast = (a, b) => { const x = lum(sim(a, "normal")), y = lum(sim(b, "normal")); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
-// the paler reds are drawn with an edge in --cat-edge, which is the red of a long run; the words on a filled day come from .cl's --ct
-if (!/--cat-edge:var\(--accent-2\)/.test(block) || !/\.wb\.c-easy[^{]*,\.wb\.c-tempo[^{]*\{box-shadow:[^}]*var\(--cat-edge\)/.test(html)) throw new Error("the easy and tempo marks lost their edge (--cat-edge)");
-const EDGED = ["easy", "tempo"], TOK = {dark: {ink: "#F6F2EB", "on-ink": "#090A0D", black: "#000000"}, light: {ink: "#090A0D", "on-ink": "#F6F2EB", black: "#000000"}};
+// the reds are drawn with an edge in --cat-edge (light on dark, red in Light; on dark the long run and race too); the words on a filled day come from .cl's --ct
+const EDGE = Object.fromEntries([["dark", ":root{"], ["light", 'html[data-theme="light"]:root{']].map(([k, sel]) => { const i = block.indexOf(sel), m = /--cat-edge:(#[0-9A-Fa-f]{6})/.exec(block.slice(i, block.indexOf("}", i))); if (i < 0 || !m) throw new Error("no --cat-edge in " + k); return [k, m[1]]; }));
+if (!/\.wb\.c-easy[^{]*,\.wb\.c-tempo[^{]*:is\(\.c-long,\.c-race\)[^{]*\{box-shadow:[^}]*var\(--cat-edge\)/.test(html) || !/\.cl\.c-easy,\.cl\.c-tempo,\.cl\.c-long,\.cl\.c-race\{box-shadow:[^}]*var\(--cat-edge\)/.test(html)) throw new Error("the easy and tempo marks lost their edge (--cat-edge)");
+if (!/\.wb\.c-long\{width:30px/.test(html) || !/\.cl\.c-long\.s-done\{box-shadow:inset 0 -2px 0 var\(--ink\)\}/.test(html)) throw new Error("the long run lost its longer mark or its line: on dark nothing else tells it from a workout");
+const EDGED = {dark: ["easy", "tempo", "long", "race"], light: ["easy", "tempo"]}, TOK = {dark: {ink: "#F6F2EB", "on-ink": "#090A0D", "on-red": "#F6F2EB", black: "#000000"}, light: {ink: "#090A0D", "on-ink": "#F6F2EB", "on-red": "#F6F2EB", black: "#000000"}};
 const words = (k, theme) => { const m = new RegExp("\\.cl\\.c-" + k + "\\{[^}]*--ct:var\\(--([a-z-]+)\\)").exec(html); if (!m || !TOK[theme][m[1]]) throw new Error("no text color for .cl.c-" + k); return TOK[theme][m[1]]; };
 // not planned is a gray plus (Dec 30), so against the rest dot and the cardio bar its shape does the telling: it must keep that shape
 if (!/\.wb\.c-extra\{width:11px;height:11px;/.test(html) || !/\.cl\.c-extra::before\{content:"\+"/.test(html)) throw new Error("the not planned mark lost its plus");
@@ -62,13 +65,13 @@ let fail = 0; const mins = {};
 for (const [name, { t, surf }] of Object.entries(THEMES)) {
   console.log("\n== " + name + " (surface " + surf + ")");
   console.log("fill      hex      contrast");
-  for (const k of KINDS) { const c = contrast(t[k], surf); const e = EDGED.includes(k) ? contrast(t.long, surf) : 0, ok = Math.max(c, e) >= 3; if (!ok) fail++; console.log(k.padEnd(9), t[k], c.toFixed(2).padStart(6), ok ? e ? "  its edge " + e.toFixed(2) : "" : "  FAIL < 3"); mins[name + " contrast"] = Math.min(mins[name + " contrast"] ?? 99, Math.max(c, e)); }
+  for (const k of KINDS) { const c = contrast(t[k], surf); const e = EDGED[name].includes(k) ? contrast(EDGE[name], surf) : 0, ok = Math.max(c, e) >= 3; if (!ok) fail++; console.log(k.padEnd(9), t[k], c.toFixed(2).padStart(6), ok ? e ? "  its edge " + e.toFixed(2) : "" : "  FAIL < 3"); mins[name + " contrast"] = Math.min(mins[name + " contrast"] ?? 99, Math.max(c, e)); }
   for (const k of KINDS.filter(k => k !== "rest")) { const w = words(k, name), c = contrast(w, t[k]); if (c < 4.5) fail++; console.log("words on " + k.padEnd(9), w, c.toFixed(2).padStart(6), c < 4.5 ? "  FAIL < 4.5" : ""); }
   console.log("\npair".padEnd(18) + Object.keys(MACH).map(m => m.padStart(8)).join(""));
   for (let i = 0; i < KINDS.length; i++) for (let j = i + 1; j < KINDS.length; j++) {
     const a = KINDS[i], b = KINDS[j]; let row = (a + "/" + b).padEnd(18), note = "";
     for (const m of Object.keys(MACH)) {
-      const d = de00(lab(sim(t[a], m)), lab(sim(t[b], m))), run = [a, b].every(k => ["easy", "tempo", "long"].includes(k)), need = run ? (m === "normal" ? 9 : 8) : m === "normal" ? 20 : 10, exempt = !run && ![a, b].includes("strength") && (![a, b].includes("extra") || ["rest", "cross"].some(k => [a, b].includes(k)));
+      const d = de00(lab(sim(t[a], m)), lab(sim(t[b], m))), run = [a, b].every(k => ["easy", "tempo", "long"].includes(k)), need = run ? (m === "normal" ? 9 : 8) : m === "normal" ? 20 : 10, sameRed = name === "dark" && [a, b].every(k => ["tempo", "long"].includes(k)), exempt = sameRed || !run && ![a, b].includes("strength") && (![a, b].includes("extra") || ["rest", "cross"].some(k => [a, b].includes(k)));
       const key = name + " " + m; mins[key] = Math.min(mins[key] ?? 99, exempt ? 99 : d);
       let flag = ""; if (d < need) { if (exempt) note = "  (told apart by its shape, icon or word)"; else { fail++; flag = "!"; } }
       row += (d.toFixed(1) + flag).padStart(8);

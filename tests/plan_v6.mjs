@@ -14,7 +14,7 @@ import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 import {fileURLToPath} from "node:url";
 // Mileset Red comes from the shared --accent token (looks legit, Dec 21): read it from the page instead of a fixed rgb
-const isAccent = async (p, str) => { const a = await p.evaluate(() => ["--accent", "--accent-2"].map(v => { const e = document.createElement("i"); document.body.append(e); e.style.color = "var(" + v + ")"; const c = getComputedStyle(e).color; e.remove(); return c; })); const x = String(str || "").replace(/\s/g, ""); return a.some(c => x.includes(c.replace(/\s/g, "").replace(/^rgba?\(|\)$/g, ""))); };
+const isAccent = async (p, str) => { const a = await p.evaluate(() => ["--accent"].map(v => { const e = document.createElement("i"); document.body.append(e); e.style.color = "var(" + v + ")"; const c = getComputedStyle(e).color; e.remove(); return c; })); const x = String(str || "").replace(/\s/g, ""); return a.some(c => x.includes(c.replace(/\s/g, "").replace(/^rgba?\(|\)$/g, ""))); };
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, "..");
 const SHOTS = process.env.SHOTS || "";
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2"};
@@ -63,10 +63,10 @@ const shot = async (p, name) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, {recur
 { const {ctx, p, errs} = await open();
   t(/^Week 3 · Build · Dec 7–13$/.test(await txt(p, ".pv6-sub") || ""), "header: Week 3 · Build · dates above the large Plan title (same month reads Dec 7–13, so it fits on one line)", await txt(p, ".pv6-sub"));
   t(await txt(p, ".pv6-h") === "Plan", "large title Plan");
-  const strip = await p.evaluate(() => [...document.querySelectorAll(".weekhead-card .strip-track > .pv6-strip:nth-child(" + (+document.querySelector(".strip-track").dataset.at + 1) + ") .pv6-sd")].map(e => ({d: e.dataset.date, now: e.classList.contains("now"), dn: e.classList.contains("dn"), w: Math.round(e.querySelector("b").getBoundingClientRect().width), ring: getComputedStyle(e.querySelector("b")).boxShadow, dots: e.querySelectorAll("i, em").length})));
+  const strip = await p.evaluate(() => [...document.querySelectorAll(".weekhead-card .strip-track > .pv6-strip:nth-child(" + (+document.querySelector(".strip-track").dataset.at + 1) + ") .pv6-sd")].map(e => ({d: e.dataset.date, now: e.classList.contains("now"), dn: e.classList.contains("dn"), w: Math.round(e.querySelector("b").getBoundingClientRect().width), ring: getComputedStyle(e.querySelector("b")).backgroundColor, dots: e.querySelectorAll("i, em").length})));
   t(strip.length === 7 && strip.map(x => x.d)[0] === "2026-12-07", "strip: seven days, Monday first", JSON.stringify(strip.map(x => x.d)));
   t(strip.every(x => x.w === 38), "strip: 38px round dates", strip.map(x => x.w).join());
-  t(strip.find(x => x.d === today).now && await isAccent(p, strip.find(x => x.d === today).ring), "strip: today has the red ring", strip.find(x => x.d === today).ring);
+  t(strip.find(x => x.d === today).now && await isAccent(p, strip.find(x => x.d === today).ring), "strip: today is the red circle", strip.find(x => x.d === today).ring);
   t(strip.find(x => x.d === "2026-12-07").dn && strip.find(x => x.d === "2026-12-08").dn && !strip.find(x => x.d === "2026-12-11").dn, "strip: done days are filled, future ones plain");
   t(strip.every(x => !x.dots), "strip: no dots under the dates");
   const wk = await txt(p, ".pv6-wk");
@@ -88,12 +88,12 @@ const shot = async (p, name) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, {recur
   t(D("2026-12-08").bars.join() === "c-run,c-str" && /Run \+ Strength · 6 mi · then/.test(D("2026-12-08").t) && D("2026-12-08").ok, "Tuesday (mixed): run and lift glyphs, Run + Strength · 6 mi · then ..., done", D("2026-12-08").t);
   t(/rest/.test(D("2026-12-09").cls) && D("2026-12-09").bars.join() === "" && !D("2026-12-09").ok && !D("2026-12-09").go && /Rest/.test(D("2026-12-09").t), "Wednesday: rest, grey text only", D("2026-12-09").t);
   // looks legit (Dec 21): no coloured stripe down any day; colours come from the shared tokens (--accent is Mileset Red)
-  const TOK = await p.evaluate(() => { const e = document.createElement("i"); document.body.append(e); const g = v => { e.style.color = "var(" + v + ")"; return getComputedStyle(e).color; }; const r = {red: g("--accent-2"), warn: g("--warn")}; e.parentNode.removeChild(e); return r; });
+  const TOK = await p.evaluate(() => { const e = document.createElement("i"); document.body.append(e); const g = v => { e.style.color = "var(" + v + ")"; return getComputedStyle(e).color; }; const r = {red: g("--accent"), word: g("--accent-2"), warn: g("--warn")}; e.parentNode.removeChild(e); return r; });
   const has = (str, rgb) => String(str || "").replace(/\s/g, "").includes(rgb.replace(/\s/g, "").replace(/^rgba?\(|\)$/g, ""));
   t(days.every(x => !x.stripe), "no coloured stripe on any day card");
-  t(D(today).go && /Start ›/.test(D(today).t) && has(D(today).bs, TOK.red), "today: red Start › and the red border", D(today).bs);
+  t(D(today).go && /Start ›/.test(D(today).t) && has(D(today).bs, TOK.red), "today: Start › and the red border", D(today).bs);
   const typeCol = await p.evaluate(() => getComputedStyle(document.querySelector("#d-2026-12-08 .pv6-dd b.c-run")).color);
-  t(has(typeCol, TOK.red), "the type word is in its colour (Run red)", typeCol);
+  t(has(typeCol, TOK.word), "the type word is in the word colour (cream on dark, red in Light)", typeCol);
   await shot(p, "plan-dark-393");
   t(!errs.length, "no page errors", errs.join(" | "));
   // 5 the day sheet, the long-press menu, the week arrows

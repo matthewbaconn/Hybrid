@@ -54,7 +54,10 @@ function audit({big}){
   const at = e => { const a = []; for (let x = e; x && x !== document.body && a.length < 3; x = x.parentElement) a.unshift(name(x)); return a.join(" > "); };
   const page = rgba(getComputedStyle(document.body).backgroundColor), out = [], drawn = [], vw = document.documentElement.clientWidth;
   // every colour that can be behind e: a gradient counts at each of its stops; null when it's a photo or a map
-  const behind = e => { const chain = []; for (let x = e; x && x !== document.documentElement; x = x.parentElement) chain.unshift(x);
+  // the open tab's label sits on the red pill (.tb-lens), which slides beside the buttons, not around them
+  const lens = document.querySelector("#tabbar.lens-on:not(.min) .tb-lens"), pill = lens ? rgba(getComputedStyle(lens).backgroundColor) : null;
+  const behind = e => { if (pill && pill[3] === 1 && e.closest('#tabbar [aria-current="page"]')) return [pill];
+    const chain = []; for (let x = e; x && x !== document.documentElement; x = x.parentElement) chain.unshift(x);
     let bgs = [page];
     for (const x of chain){ const s = getComputedStyle(x), im = s.backgroundImage, o = +s.opacity; let next = bgs;
       const c = rgba(s.backgroundColor); if (c[3] > 0) next = next.map(b => over(c, b));

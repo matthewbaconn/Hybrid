@@ -98,7 +98,8 @@ struct Palette {
     static func color(_ hex: UInt32, _ opacity: Double = 1) -> Color {
         Color(.sRGB, red: Double((hex >> 16) & 255) / 255, green: Double((hex >> 8) & 255) / 255, blue: Double(hex & 255) / 255, opacity: opacity)
     }
-    static let dark = Palette(card: color(0x14151A), ink: color(0xF6F2EB), muted: color(0xB9B3AA), accent: color(0xF04E53), track: color(0x2C2D34), rule: color(0xF6F2EB, 0.14))
+    // One red (Dec 31): the app icon's #A81F23. On the dark card it is too deep for the small M and the workout word, so both are cream there.
+    static let dark = Palette(card: color(0x14151A), ink: color(0xF6F2EB), muted: color(0xB9B3AA), accent: color(0xF6F2EB), track: color(0x2C2D34), rule: color(0xF6F2EB, 0.14))
     static let light = Palette(card: color(0xFFFFFF), ink: color(0x090A0D), muted: color(0x5E5952), accent: color(0xA81F23), track: color(0xE6E0D6), rule: color(0xD6CFC4))
     // Tinted or clear Home Screens and the Lock Screen: iOS picks the color, this only sets how strong each part is.
     static let plain = Palette(card: .clear, ink: .primary, muted: .primary.opacity(0.75), accent: .primary, track: .primary.opacity(0.25), rule: .primary.opacity(0.25))
