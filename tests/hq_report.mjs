@@ -70,6 +70,8 @@ check(pj.kind === "estimate" && pj.per_day === 1 && pj.days_to_fill === 53 && /L
 check(rep.engagement.trained_ever.value === 18 && rep.engagement.weekly_active_trained_7d.value === 9 && rep.engagement.workouts_7d.value === 23, "trained ever / 7d / workouts copied from training block");
 check(rep.engagement.activation_rate_pct.value === 36, "activation rate copied (36%)");
 check(rep.engagement.retention_week1_week2.value.week2 === 7 && rep.engagement.retention_week1_week2.value.week2_pct === 28, "retention week 2 = 7 of 25 (28%)");
+{ const r2 = R.build({now: Date.now(), hs: {...STATE(), active_today: {day: "2026-12-30", active: 6, opened: 5, trained: 4, food: 2, yesterday: null, days: [["2026-12-29", 7, 3, 1]]}}, priv: null, tel: null, order: [], runs: [], docs: {audit: null}, merged: null, loadedAt: {}}).engagement.daily_active_members;
+  check(r2.kind === "verified" && r2.value.active === 6 && r2.value.past_days_active[0][1] === 7, "daily active members come from the live count once the server sends it"); }
 check(rep.engagement.daily_active_members.kind === "missing" && rep.engagement.nutrition_engagement.kind === "missing", "daily active and nutrition engagement are named as missing, not zero");
 check(rep.marketing.site_unique_visitors_7d.value === 140 && rep.marketing.site_page_views_7d.value === 410, "site visitors 140 and page views 410 copied");
 const wow = rep.marketing.site_visitors_week_over_week.value; check(wow.current === 140 && wow.previous === 70, "visitors week over week from the daily rows (140 vs 70)");

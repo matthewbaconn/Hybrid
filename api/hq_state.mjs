@@ -16,6 +16,7 @@ import { SITE_PAGES, REAL_KINDS } from "./visits.mjs";
 import { trainedIn, trainedEver, trainedCounts } from "./trained.mjs";
 import { revenueState } from "./revenue.mjs";
 import { aiCosts } from "./ai_costs.mjs";
+import { activeState } from "./active_today.mjs";
 
 export const HQ_STATE_VERSION = 2;
 // a real person's visit: one of the REAL_KINDS on one of the site's pages (fixed strings from api/visits.mjs, never input)
@@ -176,6 +177,7 @@ export async function hqState(env, box, d, nowMs = Date.now()){
                  rate: f.signed_up ? Math.round(1000 * n(f.trained) / f.signed_up) / 10 : null,
                  within_72h: {eligible: n(f.act72_eligible), trained: n(f.act72)}},
     training: tc ? {trained_ever: n(tc.trained_ever), trained_7d: n(tc.trained_7d), workouts_7d: n(tc.workouts_7d), synced_7d: tc.synced_7d || {}} : null,
+    active_today: await safe(() => activeState(env, REAL, nowMs), null),   // Dec 30: who is active today against yesterday by the same time (api/active_today.mjs); counts only
     retention: ret ? {eligible: n(ret.eligible), week1: n(ret.w1), week2: n(ret.w2)} : null,
     stalled_72h: stalled ? {total: n(stalled.total), with_plan: n(stalled.with_plan), app_emailed: n(stalled.app_emailed)} : null,
     signups: signups ? {d1: n(signups.d1), d7: n(signups.d7), last_at: signups.last_at || null} : null,

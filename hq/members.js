@@ -9,7 +9,7 @@ const {plain} = HQ;
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c]);
 const $ = (s, r = document) => r.querySelector(s);
 const TOK = "hp-token", DAY = 864e5, PAGE = 40;
-const D = {list: null, at: 0, busy: false, err: "", need: false, f: "all", src: "", q: "", n: PAGE};   // the list and what's picked on it
+const D = {list: null, at: 0, busy: false, err: "", need: false, f: "all", s: "", src: "", q: "", n: PAGE, active: null};   // the list and what's picked on it
 const L = {busy: false, err: "", cid: ""};                                                               // the sign-in card
 const T = {id: "", step: "", mode: "lifetime", until: "", note: "", busy: false, err: ""};      // the open member
 const R = {list: null, at: 0, busy: false, err: "", ask: "", saving: false, bad: ""};                    // problem reports, and the one being marked done
@@ -22,11 +22,11 @@ async function api(method, path, body, tok){
 // ---------- reading the list ----------
 async function load(force){
   if (D.busy || !HQ.keyStr()) return; const t = token(); if (!t){ D.need = true; return; }
-  if (!force && D.at && Date.now() - D.at < 5 * 60e3) return;
+  if (!force && D.at && Date.now() - D.at < (D.f === "today" ? 2 : 5) * 60e3) return;
   D.busy = true;
-  try { const j = await api("GET", "/api/admin/members", null, t); D.list = (j.members || []).filter(m => m && m.id); D.err = ""; D.need = false; }
+  try { const j = await api("GET", "/api/admin/members", null, t); D.list = (j.members || []).filter(m => m && m.id); D.active = j.active_today || null; D.err = ""; D.need = false; }
   catch(e){ if (e.status === 401){ D.need = true; D.list = null; L.err = ""; } else if (e.status === 403){ D.need = true; D.list = null; L.err = "That Mileset account isn't the owner's. Sign in with yours."; } else D.err = e.status ? plain(e.message) : "Couldn't reach Mileset. Check the connection and try again."; }
-  D.at = Date.now(); D.busy = false; redraw(); drawSheet(); }
+  D.at = Date.now(); D.busy = false; redraw(); if (T.id && !D.list && D.err){ T.id = ""; HQ.toast(D.err, "warn"); } drawSheet(); }
 
 /** problem reports (Settings, Report a problem): the same owner-only list the app shows him */
 async function loadR(force){
@@ -56,9 +56,13 @@ function access(m){ const a = m.access || {tier: "free"}, web = a.source === "st
   if (a.tier === "paid") return ["Pays for Pro", "blue", "Pays for Pro through " + (web ? "the website." : "Apple.")];
   if (a.tier === "referral") return ["Free month", "green", "Free month from a creator's page, until " + day(a.expires_at) + "."];
   return ["Standard", "dim", "Standard account, with no free access added."]; }
-const F = [["all", "All", () => true], ["new", "New this week", m => Date.parse(m.created) > Date.now() - 7 * DAY], ["active", "Trained this week", m => m.workouts_7d > 0], ["none", "No workout yet", m => !m.trained], ["free", "Free access given", m => (m.access || {}).tier === "comp" && m.access.source !== "early"]];
+const F = [["all", "All", () => true], ["today", "Active today", m => !!m.today], ["new", "New this week", m => Date.parse(m.created) > Date.now() - 7 * DAY], ["active", "Trained this week", m => m.workouts_7d > 0], ["none", "No workout yet", m => !m.trained], ["free", "Free access given", m => (m.access || {}).tier === "comp" && m.access.source !== "early"]];
+// Dec 30 (Boss: "allow me to filter and organize the members from newest and whos active today, etc"). No pick: newest first, or the latest visit on Active today
+const born = m => Date.parse(m.created) || 0, visit = m => D.f === "today" ? Date.parse((m.today || {}).at || "") || 0 : Math.max(Date.parse(m.last_seen || "") || 0, m.last_day ? Date.parse(m.last_day + "T00:00:00") || 0 : 0);   // a day with no time (a watch sync) goes below that day's visits
+const SORT = [["new", "Newest first", (a, b) => born(b) - born(a)], ["seen", "Recently active", (a, b) => visit(b) - visit(a)], ["most", "Most workouts", (a, b) => b.workouts_total - a.workouts_total], ["name", "Name, A to Z", (a, b) => name(a).localeCompare(name(b), "en", {sensitivity: "base"})], ["old", "Oldest first", (a, b) => born(a) - born(b)]];
+const sortKey = () => D.s || (D.f === "today" ? "seen" : "new");
 function shown(){ const q = D.q.trim().toLowerCase(), f = (F.find(x => x[0] === D.f) || F[0])[2];
-  return D.list.filter(m => f(m) && (!D.src || from(m).name === D.src) && (!q || (name(m) + " " + m.email + " " + from(m).name + " " + from(m).detail).toLowerCase().includes(q))); }
+  return D.list.filter(m => f(m) && (!D.src || from(m).name === D.src) && (!q || (name(m) + " " + m.email + " " + from(m).name + " " + from(m).detail).toLowerCase().includes(q))).sort((a, b) => SORT.find(x => x[0] === sortKey())[2](a, b) || born(b) - born(a)); }
 
 // ---------- the page ----------
 function signIn(what){ return `<section class="card" id="people"><h2>Sign in to see ${what || "your members"}</h2><p class="sub">Use your own Mileset account, the one that owns the app. Names and emails only open for that account, and this device stays signed in.</p>
@@ -66,21 +70,38 @@ function signIn(what){ return `<section class="card" id="people"><h2>Sign in to 
     ? `<input id="ap-mb-code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Code from your authenticator app" aria-label="Sign-in code">`
     : `<input id="ap-mb-email" type="text" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Email" aria-label="Email"><input id="ap-mb-pw" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password">`}
   <button type="submit" class="btn yes"${L.busy ? " disabled" : ""}>${L.busy ? "Signing in…" : "Sign in"}</button></form>${L.err ? `<p class="mb-err" role="alert">${esc(L.err)}</p>` : ""}</section>`; }
-function view(){
+function view(A, chart, more){
   if (!HQ.keyStr()) return `<section class="card" id="people"><p class="sub">Unlock HQ to see your members.</p></section>`;
   if (!token()) D.need = true; else if (!D.busy) setTimeout(load, 0);
-  if (D.need) return signIn();
-  if (!D.list) return `<section class="card" id="people"><p class="sub">${D.err ? esc(D.err) : "Loading your members…"}</p>${D.err ? `<button type="button" class="row-btn" data-mb-again>Try again</button>` : ""}</section>`;
+  const T0 = D.f === "today", top0 = T0 ? today(D.active || A, chart, more) : "";
+  if (D.need) return top0 + signIn();
+  if (!D.list) return top0 + `<section class="card" id="people"><p class="sub">${D.err ? esc(D.err) : "Loading your members…"}</p>${D.err ? `<button type="button" class="row-btn" data-mb-again>Try again</button>` : ""}</section>`;
   const all = D.list, S = new Map(); for (const m of all) S.set(from(m).name, (S.get(from(m).name) || 0) + 1);
   if (D.src && !S.has(D.src)) D.src = "";
   const srcs = [...S].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])), R = shown(), top = R.slice(0, D.n);
-  return `<section class="card" id="people"><div class="card-hd"><h2>${esc(plural(all.length, "member"))}</h2><button type="button" class="row-btn" data-mb-again>Refresh</button></div>${D.err ? `<p class="mb-err" role="alert">${esc(D.err)}</p>` : ""}
+  return top0 + `<section class="card" id="people"><div class="card-hd"><h2>${T0 ? esc(plural(all.filter(m => m.today).length, "member")) + " active today" : esc(plural(all.length, "member"))}</h2><button type="button" class="row-btn" data-mb-again>Refresh</button></div>${D.err ? `<p class="mb-err" role="alert">${esc(D.err)}</p>` : ""}
     <div class="mb-tools"><input id="ap-mb-q" type="search" autocomplete="off" placeholder="Search a name or email" aria-label="Search members" value="${esc(D.q)}">
-      <label class="mb-sel"><span>Came from</span><select id="mb-src"><option value="">Anywhere</option>${srcs.map(([k, n]) => `<option value="${esc(k)}"${D.src === k ? " selected" : ""}>${esc(k)} (${n})</option>`).join("")}</select></label></div>
+      <label class="mb-sel"><span>Came from</span><select id="mb-src"><option value="">Anywhere</option>${srcs.map(([k, n]) => `<option value="${esc(k)}"${D.src === k ? " selected" : ""}>${esc(k)} (${n})</option>`).join("")}</select></label>
+      <label class="mb-sel"><span>Sort by</span><select id="mb-sort">${SORT.map(([k, l]) => `<option value="${k}"${sortKey() === k ? " selected" : ""}>${l}</option>`).join("")}</select></label></div>
     <div class="mb-f" role="group" aria-label="Show">${F.map(([k, l, fn]) => `<button type="button" data-mb-f="${k}" aria-pressed="${D.f === k}">${l} <span class="num">${all.filter(fn).length}</span></button>`).join("")}</div>
-    ${top.length ? `<div class="mb-h" aria-hidden="true"><span>Member</span><span>Came from</span><span>Joined</span><span>Last active</span><span>Workouts</span><span>Access</span></div><ul class="mb-l">${top.map(m => { const s = from(m), a = access(m);
-      return `<li data-k="${esc(m.id)}"><button type="button" data-mb-open="${esc(m.id)}"><span class="mb-n"><b>${esc(name(m))}</b><i>${esc(m.email)}</i></span><span class="mb-s"><b>${esc(s.name)}</b>${s.detail ? `<i>${esc(s.detail)}</i>` : ""}</span><span class="mb-j"><em>Joined </em>${esc(day(m.created))}</span><span class="mb-a"><em>Active </em>${esc(seen(m))}</span><span class="mb-w num">${esc(m.workouts_total)}<em> ${+m.workouts_total === 1 ? "workout" : "workouts"}</em></span><span class="mb-x"><span class="badge ${a[1]}">${esc(a[0])}</span></span></button></li>`; }).join("")}</ul>${R.length > top.length ? `<button type="button" class="btn mb-more" data-mb-more>Show ${Math.min(PAGE, R.length - top.length)} more</button>` : ""}`
-    : `<p class="h0">No members match that.</p>`}</section>`; }
+    ${top.length ? `<div class="mb-h" aria-hidden="true"><span>Member</span><span>${T0 ? "Today" : "Came from"}</span><span>Joined</span><span>Last active</span><span>Workouts</span><span>Access</span></div><ul class="mb-l">${top.map(m => { const s = from(m), a = access(m);
+      return `<li data-k="${esc(m.id)}"><button type="button" data-mb-open="${esc(m.id)}"><span class="mb-n"><b>${esc(name(m))}</b><i>${esc(m.email)}</i></span><span class="mb-s${T0 ? " mb-t" : ""}">${T0 ? `<b>${esc(didToday(m.today))}</b>` : `<b>${esc(s.name)}</b>${s.detail ? `<i>${esc(s.detail)}</i>` : ""}`}</span><span class="mb-j"><em>Joined </em>${esc(day(m.created))}</span><span class="mb-a">${T0 ? m.today.at ? `<em>Active </em>${esc(clock(m.today.at))}` : "Not opened" : `<em>Active </em>${esc(seen(m))}`}</span><span class="mb-w num">${esc(m.workouts_total)}<em> ${+m.workouts_total === 1 ? "workout" : "workouts"}</em></span><span class="mb-x"><span class="badge ${a[1]}">${esc(a[0])}</span></span></button></li>`; }).join("")}</ul>${R.length > top.length ? `<button type="button" class="btn mb-more" data-mb-more>Show ${Math.min(PAGE, R.length - top.length)} more</button>` : ""}${T0 ? `<p class="xs mut aw-n">The time is their last visit, Eastern Time. "Not opened" means a watch sent the workout and they haven't opened Mileset today.</p>` : ""}`
+    : `<p class="h0">${T0 && !D.q && !D.src ? "Nobody yet today." : "No members match that."}</p>`}</section>`; }
+
+// ---------- active today ----------
+const KIND = {run: "Run", lift: "Strength", bike: "Ride", swim: "Swim"};
+const clock = s => new Date(s).toLocaleTimeString("en-US", {timeZone: "America/New_York", hour: "numeric", minute: "2-digit"});
+const didToday = m => { const k = [...new Set((m.kinds || []).map(x => KIND[x] || "Other workout"))];
+  return [m.joined ? "Joined today" : "", m.trained ? (k.length ? k.join(", ") : "Checked off a workout") : "", m.foods ? plural(m.foods, "food") + " logged" : "", m.checkin ? "Morning check-in" : "", m.asked ? "Asked the coach" : ""].filter(Boolean).join(" · ") || "Opened the app"; };
+/** A: /api/hq-state active_today (counts only). chart: v2.js's day-by-day bars. */
+function today(A, chart, more){
+  if (!A || !HQ.home) return `<section class="card" id="active-today"><p class="sub">Waiting for the live numbers from the app.</p></section>`;
+  const y = A.yesterday, line = (k, v, x) => `<div><dt>${k}</dt><dd><b class="num">${esc(v)}</b>${x ? `<i>${x}</i>` : ""}</dd></div>`, of = v => A.members ? Math.round(100 * v / A.members) + "% of " + plural(A.members, "member") : "";
+  return `<section class="card" id="active-today"><h2>${esc(new Date(A.day + "T12:00:00Z").toLocaleDateString("en-US", {timeZone: "UTC", weekday: "long", month: "long", day: "numeric"}))}, so far</h2>
+    <div class="td-r">${HQ.home.today3(A)}</div><p class="td-n">${esc(HQ.home.sinceLine(A))}</p><p class="td-n">Active means they opened Mileset, trained or logged food since midnight Eastern Time.</p>
+    <details class="aw-d" data-open="aw:more"${more ? " open" : ""}><summary>More numbers</summary><dl class="aw-s">${line("Opened the app", A.opened, y ? "Yesterday " + esc(y.opened) : "")}${line("Watch sent a workout, app not opened", A.synced_only)}${line("New members", A.joined)}${line("Foods logged", A.foods)}${line("Morning check-ins", A.checkin)}${line("Asked the coach", A.coach)}${line("Opened in the last 7 days", A.opened_7d, of(A.opened_7d))}${line("Opened in the last 30 days", A.opened_30d, of(A.opened_30d))}</dl>
+    ${(A.days || []).length >= 2 ? `<h3>Past days</h3>` + chart("act", A.days.map(r => ({d: r[0], v: [r[1], r[2], r[3]]})), [{cls: "s-red", label: "Active", one: "active", many: "active"}, {cls: "s-sky", label: "Trained", one: "trained", many: "trained"}, {cls: "s-ink", label: "Logged food", one: "logged food", many: "logged food"}]) : ""}
+    <h3>What counts</h3><p>Trained means a workout dated today: checked off, logged, or sent by a watch. Strava workouts aren't counted, because Strava doesn't allow it. Your account, Apple's reviewers and test accounts are left out. On an iPhone with Apple Health, a finished workout can wake the app by itself, and that counts as opening it.</p></details></section>`; }
 
 // ---------- problem reports ----------
 const SCREEN = {today: "Today", plan: "Plan", food: "Food", activities: "Activities", friends: "Friends", more: "More", recovery: "Recovery"};
@@ -130,7 +151,7 @@ function drawSheet(){ keep(); let el = $("#mb-sheet"); const m = T.id && (D.list
   if (!el){ el = document.createElement("div"); el.id = "mb-sheet"; document.body.appendChild(el); }
   const h = sheetHtml(m); if (el.dataset.h !== h){ const p = $(".mb-p", el), y = p ? p.scrollTop : 0; el.innerHTML = h; el.dataset.h = h; $(".mb-p", el).scrollTop = y; }
   el.hidden = false; document.documentElement.classList.add("lb-lock"); }
-function open(id){ Object.assign(T, {id, step: "", mode: "lifetime", until: iso(30), note: "", busy: false, err: ""}); drawSheet(); const t = $("#mb-t"); if (t) t.focus(); }
+function open(id){ if (!(D.list || []).some(m => m.id === id)) load(true); Object.assign(T, {id, step: "", mode: "lifetime", until: iso(30), note: "", busy: false, err: ""}); drawSheet(); const t = $("#mb-t"); if (t) t.focus(); }
 function close(){ const el = $("#mb-sheet"), id = T.id; T.id = ""; T.step = ""; if (el){ el.hidden = true; el.innerHTML = ""; delete el.dataset.h; } document.documentElement.classList.remove("lb-lock");
   const b = id && document.querySelector(`[data-mb-open="${CSS.escape(id)}"]`); if (b) b.focus({preventScroll: true}); }
 const keep = () => { const u = $("#mb-until"), n = $("#mb-note"); if (u) T.until = u.value; if (n) T.note = n.value; };
@@ -158,7 +179,7 @@ async function login(){ if (L.busy) return; const v = id => (($("#" + id) || {})
 
 document.addEventListener("submit", e => { if (e.target.id === "mb-login"){ e.preventDefault(); login(); } });
 document.addEventListener("input", e => { if (e.target.id === "ap-mb-q"){ D.q = e.target.value; D.n = PAGE; redraw(); } });
-document.addEventListener("change", e => { if (e.target.id === "mb-src"){ D.src = e.target.value; D.n = PAGE; redraw(); } if (e.target.closest && e.target.closest("#mb-sheet")){ keep(); T.err = ""; const x = $("#mb-sheet .mb-err"); if (x) x.remove(); } });
+document.addEventListener("change", e => { if (e.target.id === "mb-sort"){ D.s = e.target.value; D.n = PAGE; redraw(); } if (e.target.id === "mb-src"){ D.src = e.target.value; D.n = PAGE; redraw(); } if (e.target.closest && e.target.closest("#mb-sheet")){ keep(); T.err = ""; const x = $("#mb-sheet .mb-err"); if (x) x.remove(); } });
 document.addEventListener("keydown", e => { if (!T.id) return; if (e.key === "Escape"){ e.preventDefault(); return close(); }
   if (e.key === "Tab"){ const f = [...document.querySelectorAll("#mb-sheet button:not([disabled]), #mb-sheet input")], a = document.activeElement; if (!f.length) return;
     if (!a.closest("#mb-sheet") || (!e.shiftKey && a === f[f.length - 1])){ e.preventDefault(); f[0].focus(); } else if (e.shiftKey && (a === f[0] || a.id === "mb-t")){ e.preventDefault(); f[f.length - 1].focus(); } } });
@@ -174,5 +195,5 @@ document.addEventListener("click", e => { const c = s => e.target.closest && e.t
   if ((b = c("[data-pr-yes]"))) return prDone(b.dataset.prYes);
   if ((b = c("[data-mb-mode]"))){ keep(); T.mode = b.dataset.mbMode; T.err = ""; drawSheet(); const x = $(`[data-mb-mode="${T.mode}"]`); if (x) x.focus(); return; }
   if ((b = c("[data-mb-do]"))) return act(b.dataset.mbDo); });
-HQ.members = {view, load, problems, signIn, token, api, refuse: e => { L.err = e.status === 403 ? "That Mileset account isn't the owner's. Sign in with yours." : ""; }};   // the last four: hq/emails.js (Dec 25)
+HQ.members = {view, load, show: f => { Object.assign(D, {f, src: "", q: "", s: "", n: PAGE}); }, problems, signIn, token, api, refuse: e => { L.err = e.status === 403 ? "That Mileset account isn't the owner's. Sign in with yours." : ""; }};   // the last four: hq/emails.js (Dec 25)
 })();

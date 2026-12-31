@@ -41,6 +41,20 @@ Everything that reports a trained count builds its SQL from `trainedIn`:
 - `hqState` in `api/hq_state.mjs`: HQ's first-workout tile, the week 1 / week 2 retention and the "haven't trained yet"
   card, plus a live `training` block with the four numbers above.
 
+## Active today (Dec 30, 2026)
+
+Boss: "I want to be able to see the people active today and all the statistics for that." One definition, in
+`api/active_today.mjs`. A real member is **active today** when, since midnight Eastern, they opened the app
+(`users.last_seen`, or they joined), trained (a workout dated today, by the rules above, never Strava) or logged a food for today.
+
+- `/api/hq-state` `active_today` has the counts. HQ home shows active, trained and logged food; Members, filtered to
+  Active today, shows the rest. `/api/admin/members` (owner's sign-in only) has the names and what each did (`today`).
+- Yesterday is compared **up to the same time of day**. `last_seen` forgets yesterday's visit when someone comes back, so
+  the 15-minute job keeps totals in `active_slots` (migration 0083, no member ids). There is no history before it went live.
+- The sign-up day is the Eastern one here, so someone who joins at 9 PM and trains counts that evening. The other counts
+  use the UTC sign-up day.
+- Known limit: iOS can wake the app when Apple Health gets a workout, and that request also moves `last_seen`.
+
 ## The owner's Members screen
 
 `memberTraining` in `api/trained.mjs` groups the same training days per member for More > Members (owner only):

@@ -217,7 +217,7 @@ async function run(name, ctxOpt, phone){
   check(/needs? (you|Matthew)|Nothing needs/i.test(await txt("#hneeds")), T("home: Needs you says what waits, or that nothing does"));
   check(/2 problems reported/.test(await txt("#hneeds")) && await page.locator('#hneeds [data-go="members#problems"]').count() === 1, T("home: Needs you says members reported problems, and Open goes to them"));
   const kp = await txt("#hkpi"), gr = await txt("#hgrowth");
-  check(/Members\s*18/.test(kp) && /Active this week/.test(kp) && /Founding 100\s*18\s*of 100 spots taken, 82 left/.test(kp) && /First workout rate\s*50%/.test(kp) && /Ads spend/.test(gr) && /Google search clicks/.test(gr), T("home: members, active, Founding and first workout rate on top; ads and Google clicks in Growth (" + (kp + gr).replace(/\s+/g, " ").slice(0, 160) + ")"));
+  check(/Members\s*18/.test(kp) && /Trained this week/.test(kp) && /Founding 100\s*18\s*of 100 spots taken, 82 left/.test(kp) && /First workout rate\s*50%/.test(kp) && /Ads spend/.test(gr) && /Google search clicks/.test(gr), T("home: members, active, Founding and first workout rate on top; ads and Google clicks in Growth (" + (kp + gr).replace(/\s+/g, " ").slice(0, 160) + ")"));
   check(/Sign-ups by source/i.test(gr) && /Instagram/.test(gr) && !/_/.test(gr) && await page.locator("#hgrowth .hbars li").count() >= 1, T("home Growth: sign-ups by source, in plain words"));
   const rt = await txt("#hretention");
   check(/Stalled members\s*7/.test(rt) && /First workout in 3 days/.test(rt) && /First meal logged/.test(rt) && /week 2\s*30%/i.test(rt), T("home Retention: stalled 7, first workout in 3 days, first meal, week 2 at 30% (" + rt.replace(/\s+/g, " ").slice(0, 160) + ")"));
@@ -225,7 +225,7 @@ async function run(name, ctxOpt, phone){
   { const ex = await txt("#hexp");
     check(/E7/.test(ex) && /Reel hook/.test(ex) && /Review 2026-12-14/.test(ex) && !/old carousel/.test(ex), T("home Experiments: running ones with their review date, stopped ones left out (" + ex.replace(/\s+/g, " ").slice(0, 140) + ")"));
     check(/Won[\s\S]*bio link/.test(ex) && /Flopped[\s\S]*story poll/.test(ex) && /1 still measuring/.test(ex), T("home Experiments: results as won, flopped and still measuring")); }
-  check(!/Founding|Active this week|First workout rate/.test(rt + gr) && !/Stalled|week 2/.test(kp + gr) && (await page.$$eval("#home .kpi-lbl, #home .htl", L => { const t = L.map(e => e.textContent.trim()); return t.length === new Set(t).size; })), T("home: no number shows in two sections"));
+  check(!/Founding|Trained this week|First workout rate/.test(rt + gr) && !/Stalled|week 2/.test(kp + gr) && (await page.$$eval("#home .kpi-lbl, #home .htl", L => { const t = L.map(e => e.textContent.trim()); return t.length === new Set(t).size; })), T("home: no number shows in two sections"));
   check(await page.locator(["#hchannels", "#hmoney", "#social", "#founding", "#details", "#pulse", "#hcore", "#hcourse"].map(x => "#t-overview " + x).join(", ")).count() === 0, T("home: no old core, course, charts, channels or spend copies on Home"));
   check(!(await page.locator("#hsys details").evaluate(d => d.open)) && !(await page.locator("#hlog details").evaluate(d => d.open)), T("home: workers/system and the activity log start collapsed"));
   { // Dec 9 HQ check: a fold a render opened by itself (red) was saved as if tapped open and stayed open after the red cleared.

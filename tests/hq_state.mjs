@@ -100,6 +100,11 @@ try {
   ok(!JSON.stringify(A).includes("777"), "app AI spend: no per-account row is read");
   const ek = k => (j.server.events_24h.find(e => e.kind === k) || {});
   ok(ek("hqs_back").failed === 1 && ek("hqs_back").working === true && ek("hqs_down").failed === 1 && ek("hqs_down").working === false, "server jobs: a job that worked after its last failure says so: " + JSON.stringify([ek("hqs_back"), ek("hqs_down")]));
+  // Dec 30: who is active today (api/active_today.mjs): sign-ups through the API alone; at most the one who joined today (Fresh) is active on the Eastern day
+  const act = j.active_today || {};
+  ok(act.active === act.joined && act.opened === act.joined && act.members === 5 && act.joined <= 1 && act.yesterday === null && Array.isArray(act.days), "active today: 5 real members, counts only, no yesterday until one is kept: " + JSON.stringify(act));
+  try { execFileSync(process.execPath, ["--no-warnings", new URL("./hq_active.mjs", import.meta.url).pathname], {encoding: "utf8"}); ok(true, "active today: every rule holds (tests/hq_active.mjs)"); }
+  catch(e){ ok(false, "tests/hq_active.mjs: " + String(e.stdout || e).split("\n").filter(l => /error|failed/i.test(l)).join(" | ")); }
   const text = JSON.stringify(j);
   ok(!Object.values(id).some(x => text.includes(x)) && !/@hqs\.test|@example\.com|"Early"|"Stalled"/.test(text), "no member id, email or name anywhere in the answer");
   ok((await get("?box=" + OTHER)).status === 404, "another made-up mailbox still gets nothing");

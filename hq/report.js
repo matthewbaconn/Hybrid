@@ -159,7 +159,8 @@ function build(inp){
     retention_week1_week2: M(ret ? {eligible: num(ret.eligible), week1: num(ret.week1), week2: num(ret.week2), week1_pct: pct(ret.week1, ret.eligible), week2_pct: pct(ret.week2, ret.eligible)} : null, "verified", DB, "plan holders who joined 14+ days ago"),
     stalled_72h_never_trained: M(st ? {total: num(st.total), with_plan: num(st.with_plan), emailed_by_app: num(st.app_emailed)} : null, "verified", DB),
     stuck_detail: M(f.stuck != null ? {plan_never_trained: num(f.stuck), came_back_later: num(f.stuck_back), push_on: num(f.stuck_push), device_linked: num(f.stuck_linked), nudged: num(f.stuck_nudged)} : null, "verified", DB),
-    daily_active_members: missing("not instrumented", "HQ has no daily-active count (any app open per day). Only weekly 'trained' is measured."),
+    // Dec 30: api/active_today.mjs, counts only
+    daily_active_members: hs && hs.active_today ? M((({day, active, opened, trained, food, yesterday, days}) => ({day, active, opened, trained, logged_food: food, yesterday_same_time: yesterday, past_days_active: (days || []).map(r => [r[0], r[1]])}))(hs.active_today), "verified", DB, "today so far, Eastern day", "Opened the app, trained or logged food. An iPhone woken by Apple Health also counts as opened.") : missing("not reported yet", "The app's server hasn't sent today's active count."),
     nutrition_engagement: missing("not instrumented", "Food-log usage isn't aggregated into HQ's live read (members' food logs are private and not exported)."),
     signed_out_visitors_plan_steps_7d: M(hs && hs.guest_steps_7d && Object.keys(hs.guest_steps_7d).length ? hs.guest_steps_7d : null, "verified", DB, "last 7 days", "Signed-out visitors reaching each plan-first step (door, q1-q4, form, made).")};
 

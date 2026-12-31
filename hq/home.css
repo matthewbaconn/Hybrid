@@ -121,7 +121,7 @@
 .mb-a::first-letter,.mb-c::first-letter{text-transform:uppercase} .mb-c{display:inline-block} .mb-j,.mb-a,.mb-w{color:var(--ink2)} .mb-more{width:100%;margin-top:12px}
 .mb-login{display:grid;gap:10px;max-width:420px} .mb-err{margin:10px 0 0;font-size:14px;color:#fca5a5}
 @media (max-width:900px){
-  .mb-tools{flex-direction:column;align-items:stretch} .mb-sel select{flex:1;max-width:none} .mb-h{display:none} .mb-tools input{flex:none}
+  .mb-tools{flex-wrap:wrap} .mb-tools input{flex:1 0 100%!important} .mb-sel{flex:1 1 0;min-width:0;display:grid;gap:4px} .mb-sel select{width:100%;max-width:none;min-width:0} .mb-h{display:none} .mb-tools input{flex:none}
   .mb-l button{display:flex;flex-wrap:wrap;gap:3px 0;padding:13px 0} .mb-l em{display:inline}
   .mb-n{order:1;flex:1 1 0;min-width:0;padding-right:10px} .mb-x{order:2;flex:none;align-self:flex-start} .mb-s{order:3;flex:1 0 100%;display:flex;gap:6px;align-items:baseline;margin-top:3px;min-width:0} .mb-s i{font-size:13px}
   .mb-j,.mb-a,.mb-w{font-size:13px;color:var(--mut)} .mb-j{order:4} .mb-a{order:5} .mb-w{order:6} .mb-a::before,.mb-w::before{content:"·";margin:0 6px}
@@ -184,3 +184,15 @@
 @media (max-width:1199px){ .ld-p.mb-p{padding-top:18px} }
 /* eight tabs along the bottom: on the very smallest phones only the open one shows its name (screen readers still hear them all) */
 @media (max-width:350px){ #synced{display:none} nav#tabs button{flex:1 1 0} nav#tabs button[aria-selected=false] .nl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} }
+
+/* Today so far (Dec 30): one row on Home, and the same three numbers on Members > Active today */
+#home > #htoday{grid-column:1 / -1}
+#home .td-b{display:grid;gap:10px;width:100%;padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)} #home .td-b:hover{border-color:var(--line2)}
+.td-h{display:flex;justify-content:space-between;align-items:center;font-size:14px} .td-h b{font-size:16px;font-weight:700;letter-spacing:-.01em} .td-h span{display:flex;align-items:center;gap:8px;color:var(--mut);font-weight:600} .td-h .hchev{transform:rotate(-45deg)}
+.td-r{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px} .td-c{display:grid;gap:3px;align-content:start;min-width:0}
+.td-n{margin:0;font-size:12.5px;line-height:1.4;color:var(--mut)} #active-today .td-r{margin:14px 0 10px}
+.aw-s{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px} .aw-s > div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.aw-s dt{color:var(--ink2)} .aw-s dd{margin:0;text-align:right;flex:none} .aw-s dd i{display:block;font-style:normal;font-size:12.5px;color:var(--mut)}
+#active-today h3{margin:20px 0 10px}  .aw-d summary::after{content:"+";margin-left:auto;font-size:20px;font-weight:400;color:var(--mut)} .aw-d[open] summary::after{content:"\2212"} .aw-d{margin-top:12px;border-top:1px solid var(--line);font-size:14px} .aw-d summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--ink2)} .aw-d p{margin:0;line-height:1.5;color:var(--mut)}
+#active-today + #people{margin-top:14px} .aw-n{margin:10px 0 0;line-height:1.45} .mb-t b{white-space:normal!important;overflow:visible!important}
+@media (max-width:700px){ .aw-s{grid-template-columns:minmax(0,1fr)} }

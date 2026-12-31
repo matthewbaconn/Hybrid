@@ -78,7 +78,7 @@ const SECTIONS = {
 };
 // Where each card lives, so a link to a card ("growth#search", a tapped heartbeat, "#socials") opens the right sub-tab.
 const WHERE = {incidents: ["overview", "incidents"], apv: ["approvals", "queue"], passcode: ["approvals", "queue"], addkey: ["approvals", "queue"], "ap-approved": ["approvals", "approved"],
-  people: ["members", "people"], problems: ["members", "problems"], "member-funnel": ["members", "all"], syncs: ["members", "training"], quiet: ["members", "quiet"],
+  people: ["members", "people"], "active-today": ["members", "people"], problems: ["members", "problems"], "member-funnel": ["members", "all"], syncs: ["members", "training"], quiet: ["members", "quiet"],
   "app-builds": ["app", "builds"], "app-shipped": ["app", "shipped"], server: ["app", "checks"], appstore: ["app", "store"],
   revenue: ["growth", "revenue"], pulse: ["growth", "founding"], socials: ["growth", "social"], channels: ["growth", "social"], partners: ["growth", "outreach"], creators: ["growth", "outreach"], sources: ["growth", "outreach"],
   search: ["growth", "search"], "growth-emails": ["growth", "emails"], leads: ["leads", "list"], adscard: ["growth", "ads"], pixel: ["growth", "ads"],
@@ -696,7 +696,7 @@ const kpis = L => HQ.home ? HQ.home.kpis(L) : "";
 const share = (a, b) => b > 0 && a != null ? Math.round(100 * a / b) : null;
 function vMembers(){
   const sub = activeSub("members"), hs = M.hs;
-  if (sub === "people" || sub === "problems") return HQ.members ? (sub === "people" ? HQ.members.view() : HQ.members.problems()) : "";   // hq/members.js (Dec 22)
+  if (sub === "people" || sub === "problems") return HQ.members ? (sub === "people" ? HQ.members.view(hs && hs.active_today, vchart, UI.open.has("aw:more")) : HQ.members.problems()) : "";   // hq/members.js (Dec 22)
   if (!hs) return `<section class="card" id="members-empty">${empty(HQ.keyStr() ? "Waiting for the live numbers from the app." : "Unlock HQ to see member numbers.")}</section>`;
   const a = hs.activation || {}, su = hs.signups || {}, tr = hs.training || null, r = hs.retention || {}, st = hs.stalled_72h || null, w = a.within_72h || {}, mem = +a.signed_up || 0;
   if (sub === "training"){
@@ -710,7 +710,7 @@ function vMembers(){
   const strip = kpis([
     {label: "Members", val: nf(a.signed_up), meta: "all time", series: (hs.history || []).map(x => +x[1] || 0)},
     {label: "New this week", val: su.d7 != null ? nf(su.d7) : "–", meta: "signed up in 7 days", series: dailyNew(hs.history).slice(-14).map(x => x[1])},
-    {label: "Active this week", val: tr ? nf(tr.trained_7d) : "–", meta: tr ? (wk == null ? "did a workout" : wk + "% of members") : "not reported yet", pct: wk},
+    {label: "Trained this week", val: tr ? nf(tr.trained_7d) : "–", meta: tr ? (wk == null ? "did a workout" : wk + "% of members") : "not reported yet", pct: wk},
     {label: "Still training in week 2", val: w2 == null ? "–" : w2 + "%", meta: r.eligible ? nf(r.week2) + " of " + nf(r.eligible) + " with a plan" : "no one 14 days in yet", pct: w2}]);
   const step = (name, n, of, note) => `<tr><td><div class="tt"><b>${esc(name)}</b><span class="sm mut">Out of ${esc(note)}</span></div></td><td class="num" data-lbl="Members">${esc(n != null ? nf(n) : "–")}</td><td data-lbl="Share"><span class="shr">${share(n, of) == null ? "–" : `<b class="num">${share(n, of)}%</b>${meter(share(n, of))}`}</span></td></tr>`;
   return strip + `<section class="card" id="member-funnel"><h2>From sign-up to first workout</h2><div class="table-wrap"><table><thead><tr><th>Step</th><th class="num">Members</th><th>Share</th></tr></thead><tbody>${

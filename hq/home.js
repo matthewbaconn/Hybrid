@@ -40,9 +40,18 @@ function vKpis(C){
   const mem = +a.signed_up || 0, fw = pc(a.first_workout, mem), act = tr ? pc(tr.trained_7d, mem) : null, off = locked() ? "Locked" : "Waiting for the live numbers";
   return `<section id="hkpi" class="kpi-strip" data-n="4" aria-label="Top numbers">` + kpiCells([
     {label: "Members", val: hs ? nf(a.signed_up) : "–", meta: !hs ? off : su.d7 != null ? "+" + nf(su.d7) + " this week" : "all time", series: H.map(x => x[1])},
-    {label: "Active this week", val: tr ? nf(tr.trained_7d) : "–", meta: !hs ? off : !tr ? "Not reported yet" : (act != null ? act + "% of members, " : "") + plural(tr.workouts_7d, "workout"), pct: act},
+    {label: "Trained this week", val: tr ? nf(tr.trained_7d) : "–", meta: !hs ? off : !tr ? "Not reported yet" : (act != null ? act + "% of members, " : "") + plural(tr.workouts_7d, "workout"), pct: act},
     {label: "Founding 100", val: f.max ? nf(f.claimed) : "–", meta: !hs ? off : f.max ? "of " + nf(f.max) + " spots taken, " + nf(Math.max(0, f.max - f.claimed)) + " left" : "Not reported yet", pct: f.max ? pc(f.claimed, f.max) : null},
     {label: "First workout rate", val: fw == null ? "–" : fw + "%", meta: !hs ? off : mem ? nf(a.first_workout) + " of " + plural(mem, "member") + " ever trained" : "no members yet", series: H.filter(x => +x[1] > 0).map(x => 100 * (+x[3] || 0) / x[1])}]) + `</section>`; }
+
+/** Dec 30 (Boss: "see the people active today ... in the overview, but don't overwhelm it"): one row under the top numbers.
+    Yesterday is counted up to the same time of day. Tapping it opens Members > Active today with everyone and the rest. */
+const slot = hm => { const h = +String(hm).slice(0, 2), m = String(hm).slice(3, 5); return (h % 12 || 12) + ":" + m + (h < 12 ? " AM" : " PM"); };
+const TODAY3 = [["active", "Active"], ["trained", "Trained"], ["food", "Logged food"]];
+const today3 = A => { const y = A.yesterday; return TODAY3.map(([k, l]) => `<span class="td-c"><span class="kpi-lbl">${l}</span><b class="kpi-val num">${esc(nf(A[k]))}</b><span class="kpi-meta">${y ? "Yesterday " + esc(nf(y[k])) : "&nbsp;"}</span></span>`).join(""); };
+const sinceLine = A => A.yesterday ? "Yesterday is counted up to " + slot(A.yesterday.hm) + ", to match the time now." : "Yesterday's numbers show once there's a full day to compare.";
+function vToday(C){ const A = C.M.hs && C.M.hs.active_today; if (!A) return "";   // before the app's server sends it: no empty box
+  return `<section id="htoday" aria-label="Today"><button type="button" class="td-b" data-go="members#active-today"><span class="td-h"><b>Today so far</b><span>See who<i class="hchev" aria-hidden="true"></i></span></span><span class="td-r">${today3(A)}</span><span class="td-n">${esc(sinceLine(A))}</span></button></section>`; }
 
 // ---------- 1. Needs you: approvals, emails waiting on us, alerts ----------
 const WKIND = {install: "Vesper upgrade", ship: "App change", golive: "Goes live when you approve", card: "Vesper is asking"};
@@ -188,14 +197,15 @@ function vLog(C){ const E = events(C), bad = E.filter(e => e.bad).length;
   return fold("hlog", "home:log", C.isOpen && C.isOpen("home:log"), "Activity log", note, feed + String(C.inbox || "").replace("<h2>From Vesper</h2>", '<h3 class="hsub">From Vesper</h3>'), ""); }
 
 function html(C){ const N = needs(C), W = workers(C);
-  return `<div id="home">${vKpis(C)}${vNeeds(C, N)}${vBroken(C)}${vGrowth(C)}${vRetention(C)}${vExperiments(C)}${vSystem(C, W)}${vLog(C)}</div>`; }
+  return `<div id="home">${vKpis(C)}${vToday(C)}${vNeeds(C, N)}${vBroken(C)}${vGrowth(C)}${vRetention(C)}${vExperiments(C)}${vSystem(C, W)}${vLog(C)}</div>`; }
 
 // ---------- Taps ----------
 document.addEventListener("click", e => { const t = e.target.closest && e.target.closest("#home button"); if (!t) return;
   if (t.classList.contains("hwb")){ const k = t.dataset.w, o = !openW.has(k); o ? openW.add(k) : openW.delete(k); t.setAttribute("aria-expanded", String(o)); t.parentElement.classList.toggle("open", o); return; }
+  if (t.closest("#htoday") && HQ.members) HQ.members.show("today");   // the same members list, already filtered; data-go opens it
   if (t.dataset.homeAp && HQ.v2 && HQ.v2.actRow){ HQ.v2.actRow(t.dataset.apid, t.dataset.homeAp); return; }
   if (t.dataset.mail){ if (HQ.inbox){ const id = t.dataset.mail; HQ.inbox.open(t); if (id && id !== "1" && HQ.inbox.thread) HQ.inbox.thread(id); } return; }
 });
 
-HQ.home = {html, needs, broken, watchLine, kpis, kpiSpark};
+HQ.home = {today3, sinceLine, html, needs, broken, watchLine, kpis, kpiSpark};
 })();

@@ -10,6 +10,7 @@ import { pixelId, pixelTag, capiReady, capiWarnOnce, capiSignupEvent, capiMatcha
 import { track, reportError, trackFirstRun, linkFirstRun, FR_VARIANTS, FR_STEP_NAMES } from "./growth_tools.mjs";
 import { appError, APP_ERRORS_DAY } from "./growth_tools.mjs";
 import { hqState, ID_ONLY } from "./hq_state.mjs";
+import { saveActive, activeState, activeMembers } from "./active_today.mjs";
 import { paidCheck, noteApplePurchase } from "./paid_check.mjs";   // everyone who pays has Pro (Dec 24, migration 0080)
 import { isD1Busy, withExportRetry, answersBusy, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
 import {withDb, withoutDb, hold, release, takeMissed, Moving, PAUSE_RETRY} from "./db_move.mjs";   // Dec 24: which database is in use while it moves
@@ -2728,6 +2729,7 @@ async function cron(env, ctx){
   await stravaWaitNudges(env).catch(e => logEvent(env, "strava_wait", false, "cron " + whyOf(e)));
   await saveFunnelDaily(env).catch(e => logEvent(env, "funnel_daily", false, "cron " + whyOf(e)));
   await saveMemberTrained(env).catch(e => logEvent(env, "funnel_daily", false, "member_trained " + errName(e)));
+  await saveActive(env, REAL).catch(e => logEvent(env, "funnel_daily", false, "active " + errName(e)));   // Dec 30: active members so far today, totals only (HQ)
   // HQ mailbox housekeeping: commands and confirmations are kept six hours (the latest "state" row stays). Dec 4: two days
   // was too long. Normal use is about 100 rows an hour per kind, so the box hit its 2,000 ceiling within a day and every
   // approval came back "didn't reach Vesper". The confirmations are up to 48 KB each, so 4,000 of them were also ~80 MB
@@ -5590,18 +5592,20 @@ async function route(req, env, path, ctx){
     try { rows = (await q("u.last_seen")).results; } catch(e){ rows = (await q("NULL")).results; }   // before migration 0028 runs
     // Dec 7: linked apps, training (the ONE definition, api/trained.mjs) and setup per member. Owner only; nothing here goes to Vesper.
     const all = async sql => { try { return (await env.DB.prepare(sql).all()).results || []; } catch(e){ return []; } };
-    const [strava, waitlist, garmin, apple, devices, train, totals, bulk] = await Promise.all([
+    const [strava, waitlist, garmin, apple, devices, train, totals, bulk, active, here] = await Promise.all([
       all("SELECT user_id, last_sync, status FROM strava_links"), all("SELECT user_id FROM strava_waitlist"), all("SELECT user_id, connected, last_push FROM garmin_links"),
       all("SELECT user_id, created, last_used FROM import_keys"), all("SELECT user_id, provider, connected, last_sync, last_try, status FROM device_links"),
       memberTraining(env, REAL), trainedCounts(env, REAL),
       // the last email that went to every subscribed member: the weekly email or a one-off from mail/outbox.json
-      all("SELECT MAX(t) AS t FROM (SELECT MAX(send_after) AS t FROM weekly_drafts WHERE status = 'sent' UNION ALL SELECT MAX(sent_at) FROM mail_sent WHERE sent > 0)")]);
+      all("SELECT MAX(t) AS t FROM (SELECT MAX(send_after) AS t FROM weekly_drafts WHERE status = 'sent' UNION ALL SELECT MAX(sent_at) FROM mail_sent WHERE sent > 0)"),
+      // Dec 30 (Boss: "whos active today"): the totals and who, counted at the same moment (api/active_today.mjs)
+      activeState(env, REAL).catch(() => null), activeMembers(env, REAL).then(a => new Map(a.members.map(({id, name, email, ...m}) => [id, m]))).catch(() => new Map())]);
     const links = linksByMember({strava, waitlist, garmin, apple, devices}, Object.fromEntries(DEVICE_IDS.map(d => [d, DEVICES[d].name])));
     const lastBulk = bulk[0] && bulk[0].t || null;
     // Founding number: place among real members by sign-up time (the same count foundingNo makes for one member)
     const fno = {}; rows.slice().sort((x, y) => x.created < y.created ? -1 : x.created > y.created ? 1 : 0).forEach((r, i) => { if (r.created < FOUNDING_END && i < FOUNDING_MAX) fno[r.id] = i + 1; });
     const SPORT_OF = g => !g ? null : /^tri_/.test(g) ? "Triathlon" : g === "hyrox" ? "HYROX" : g === "swim" ? "Swim" : g === "bike" ? "Cycling" : g === "everyday" ? "Everyday fitness" : g === "fitness" ? "General fitness" : "Run";
-    return {totals: {members: rows.length, trained_ever: totals.trained_ever, trained_7d: totals.trained_7d, workouts_7d: totals.workouts_7d},
+    return {totals: {members: rows.length, trained_ever: totals.trained_ever, trained_7d: totals.trained_7d, workouts_7d: totals.workouts_7d}, active_today: active,
       members: rows.map(r => { let pr = null; try { pr = r.profile ? JSON.parse(r.profile) : null; } catch(e){}
       const t = train.get(r.id) || null, L = links[r.id] || [], mails = [r.last_mail, !r.no_mail && lastBulk && lastBulk > r.created ? lastBulk : null].filter(Boolean).sort();
       // Dec 22 (HQ's member list): the id, where they came from in plain words, and what access they have now (the same rule the app uses)
@@ -5614,7 +5618,7 @@ async function route(req, env, path, ctx){
         plan: !!pr, plan_at: r.first_plan_at || null, food_days: r.food_days || 0, checkins: r.checkins || 0, last_checkin: r.last_checkin || null,
         signin: "Email and password",   // the only way to sign in today
         last_email: mails.pop() || null, links: L,
-        trained: !!(t && t.days), first_workout: t ? t.first : null, workouts_7d: t ? t.days_7d : 0, workouts_total: t ? t.days : 0, last_workout: t ? t.last : null,
+        trained: !!(t && t.days), first_workout: t ? t.first : null, workouts_7d: t ? t.days_7d : 0, workouts_total: t ? t.days : 0, last_workout: t ? t.last : null, today: here.get(r.id) || null,
         // last_seen: a UTC time (the app last saw them, or their last log-in); last_day: their last logged meal or workout day
         last_seen: [r.seen_at, r.last_login].filter(Boolean).sort().pop() || null,
         last_day: [r.last_food, r.last_act, r.last_lift].filter(Boolean).map(d => String(d).slice(0, 10)).sort().pop() || null}; })};
