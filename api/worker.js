@@ -4738,9 +4738,15 @@ async function route(req, env, path, ctx){
     const b = await body(req), list = Array.isArray(b.items) ? b.items.slice(0, 12) : [];
     if (!isDate(b.date) || !list.length) throw new HttpError(400, "Bad food entry.");
     const meal = MEALS.includes(b.meal) ? b.meal : "Snack", t = now();
-    const rows = list.map(x => ({id: rand(10), date: b.date, meal, name: String(x.name || "").trim().slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)})).filter(x => x.name);
+    // Dec 30: a slip in the number (12000 calories, 4500 g) used to be saved as it was, or as 0 from 20,000 up. It gets a message instead.
+    // cid: the app's own id for one tap on Save, so sending it again after a lost reply never adds the food twice.
+    for (const x of list) for (const [k, max, what] of [["cal", 10000, "calories"], ["protein", 1000, "protein"], ["carbs", 1500, "carbs"], ["fat", 1000, "fat"]])
+      if (Number(x && x[k]) > max) throw new HttpError(400, "That's too " + (k === "cal" ? "many " : "much ") + what + " for one food. Check the number.");
+    const cid = /^[a-z0-9]{6,40}$/.test(String(b.cid || "")) ? String(b.cid) : "";
+    const ids = await Promise.all(list.map((x, i) => cid ? sha256(user.id + "|food|" + cid + "|" + i).then(h => h.slice(0, 20)) : rand(10)));
+    const rows = list.map((x, i) => ({id: ids[i], date: b.date, meal, name: String(x.name || "").trim().slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)})).filter(x => x.name);
     if (!rows.length) throw new HttpError(400, "Add a food name.");
-    await env.DB.batch(rows.map(x => env.DB.prepare("INSERT INTO food (id, user_id, date, meal, name, cal, protein, carbs, fat, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    await env.DB.batch(rows.map(x => env.DB.prepare("INSERT INTO food (id, user_id, date, meal, name, cal, protein, carbs, fat, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING")
       .bind(x.id, user.id, x.date, x.meal, x.name, x.cal, x.protein, x.carbs, x.fat, t)));
     return {items: rows};
   }
