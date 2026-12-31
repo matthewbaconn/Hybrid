@@ -220,7 +220,7 @@ h1,h2,h3{font-weight:600}
 .lv-f img,.lv-f video{width:100%;height:100%;object-fit:contain;background:#0A0B0F}
 .lv-p{cursor:pointer;color:#A81F23}.lv-p i{position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.35);display:grid;place-items:center;transition:transform .2s}
 .lv-p svg{width:32px;height:32px;fill:currentColor;margin-left:4px}.lv-p:hover i{transform:scale(1.06)}.lv-p:focus-visible{outline:3px solid var(--ink);outline-offset:-5px;border-radius:inherit}
-.lv-n{margin-top:14px;text-align:center;font-size:15px;color:var(--muted)}.lv-c{margin-top:4px;text-align:center;font-size:12.5px;color:var(--muted)}.lv-c a{color:inherit;text-decoration:underline;text-underline-offset:2px;padding:6px 0}
+.lv-n{margin-top:14px;text-align:center;font-size:15px;color:var(--muted)}.lv-c{margin-top:4px;text-align:center;font-size:12.5px;color:var(--muted)}.lv-u{display:none}html.oldapp .lv-u{display:block}/* only while the App Store still has 1.0 (api/store_look.mjs) */html.oldapp:has(.hero .lnote) .lv-u{display:none}/* launch.js already says it */.lv-c a{color:inherit;text-decoration:underline;text-underline-offset:2px;padding:6px 0}
 @media (max-width:760px){.lv-p i{width:62px;height:62px;margin:-31px 0 0 -31px}.lv-p svg{width:26px;height:26px}}
 .how3{padding:clamp(56px,10vh,120px) var(--g) clamp(64px,11vh,130px)}
 .how3 .in{max-width:1240px;margin:0 auto}
@@ -438,7 +438,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
  <p class="lead">Your training, food, recovery and the people you train with, in one app.</p><div class="cd1" role="timer" aria-label="Countdown to the App Store launch on January 1"><p class="lbl">App Store launch, January 1</p><div class="cells"><div class="tc"><b data-d>0</b><span>days</span></div><div class="tc"><b data-h>00</b><span>hrs</span></div><div class="tc"><b data-m>00</b><span>min</span></div><div class="tc"><b data-s>00</b><span>sec</span></div></div></div><div class="ctas"><a class="btn go" href="/get-the-app" data-src="hero">Join free</a></div><p class="tryopts"><a href="https://testflight.apple.com/join/yDUYpv7V" target="_blank" rel="noopener" data-src="hero-iphone">iPhone beta</a><span aria-hidden="true">·</span><a href="https://app.milesetapp.com/?src=home-calm&amp;go=plan" data-src="hero-web" data-web="1">Web app</a></p><p class="spots">Join before January 1 and it's free for life.</p><p class="proof" hidden><b data-members></b> members have joined</p><!-- MEMBER QUOTE SLOT: put one real quote here (with the member's OK) as <figure class="mquote"><blockquote>...</blockquote><figcaption>First name</figcaption></figure> -->
 </section>
  <section class="lv" id="lv" aria-labelledby="lv-h" hidden><div class="in"><h2 id="lv-h">See Mileset in action</h2><div class="lv-f"><button type="button" class="lv-p" aria-label="Play the Mileset launch video, with sound"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg></i></button></div><p class="lv-n">Strava, WHOOP and Oura spots are limited right now.</p>
-  <!-- delete this one line once the App Store has version 1.1 --><p class="lv-c lv-u">The new look reaches the iPhone app in its next update.</p>
+  <p class="lv-c lv-u">The new look reaches the iPhone app in its next update.</p>
   <p class="lv-c">Music: “Altitude” by <a href="https://freemusicarchive.org/music/1000-handz" target="_blank" rel="noopener">1000 Handz.com</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener license">CC BY 4.0</a>, edited</p></div></section>
 <script>/* The launch video: from January 1, 2027, midnight New York time, never before (preview on localhost only: ?launch=1). Nothing of it is asked for until
    then. No picture, or a video that won't load: the whole section goes, so there is never an empty spot. Test: tests/launch_video.mjs */
@@ -518,7 +518,7 @@ if (Date.now() >= Date.parse("2027-01-01T05:00:00Z") || (location.hostname === "
       setTimeout(function(){ it.classList.add("on"); if (it._scGo) setTimeout(function(){ it._scGo(1); setTimeout(function(){ it._scGo(0); }, 2600); }, 900); }, (innerWidth > 900 ? idx * 140 : 0));
       io.unobserve(it); }); }, {threshold: .3});
     items.forEach(function(it){ io.observe(it); }); })();
-  var stkUpd = function(){ var stk = document.getElementById("stk"); if (!stk) return; var h = document.querySelector(".page.on .hero .ctas"); var appPg = /app/.test(location.hash) || /get-the-app/.test(location.pathname); var gone = h ? h.getBoundingClientRect().bottom < 0 : scrollY > 500; var on = gone && !appPg; stk.classList.toggle("show", on); stk.setAttribute("aria-hidden", on ? "false" : "true"); stk.tabIndex = on ? 0 : -1; };
+  var stkUpd = function(){ var stk = document.getElementById("stk"); if (!stk) return; var h = document.querySelector(".page.on .hero .ctas"); var appPg = /app/.test(location.hash) || /get-the-app/.test(location.pathname); var gone = h ? h.getBoundingClientRect().bottom < 80 : scrollY > 500; var on = gone && !appPg; stk.classList.toggle("show", on); stk.setAttribute("aria-hidden", on ? "false" : "true"); stk.tabIndex = on ? 0 : -1; };
   addEventListener("scroll", stkUpd, {passive: true}); addEventListener("hashchange", function(){ setTimeout(stkUpd, 50); }); addEventListener("load", stkUpd);
   var lo = document.querySelector(".bgv .lo"), bgv = document.querySelector(".bgv"), tick = false, btn = document.querySelector(".bgpause"), held = false;
   if (lo){
@@ -558,7 +558,7 @@ if (Date.now() >= Date.parse("2027-01-01T05:00:00Z") || (location.hostname === "
     [].forEach.call(document.querySelectorAll("[data-compact]"), function(e){ e.textContent = (window.innerWidth <= 620 ? d + "d " + pad(h) + "h " + pad(m) + "m" : d + "d " + pad(h) + ":" + pad(m) + ":" + pad(s)); }); }
   cdTick(); setInterval(cdTick, 1000);
   function setMembers(m){ if (m) [].forEach.call(document.querySelectorAll("[data-members]"), function(e){ e.textContent = m; var l = e.closest(".proof"); if (l) l.hidden = false; }); }
-  try { fetch("https://hybrid-api.hybridapp.workers.dev/api/founding").then(function(r){ return r.json(); }).then(function(j){ if (j) setMembers(j.members); }).catch(function(){}); } catch(e){}
+  try { fetch("https://hybrid-api.hybridapp.workers.dev/api/founding?store=1").then(function(r){ return r.json(); }).then(function(j){ if (!j) return; setMembers(j.members); document.documentElement.classList.toggle("oldapp", j.oldlook === true); }).catch(function(){}); } catch(e){}
   (function(){ var cards = [].slice.call(document.querySelectorAll(".wnc")); if (!cards.length) return;
     if (!("IntersectionObserver" in window) || reduce){ cards.forEach(function(c){ c.classList.add("in"); }); return; }
     var io = new IntersectionObserver(function(es){ es.forEach(function(e){ if (e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } }); }, {rootMargin: "0px 0px -12% 0px"}); cards.forEach(function(c){ io.observe(c); }); })();
