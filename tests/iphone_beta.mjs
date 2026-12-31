@@ -20,7 +20,7 @@ const DEVICES = {
   android: {viewport: {width: 412, height: 915}, userAgent: ANDROID, isMobile: true, hasTouch: true},
   desktop: {viewport: {width: 1280, height: 800}}
 };
-const STORE = (/^const APP_STORE_URL = "([^"]*)";/m.exec(fs.readFileSync(path.join(root, "index.html"), "utf8")) || [])[1] || "";   // Dec 30: once Apple's address is in the app, the same button opens the App Store
+const STORE = Date.now() >= Date.parse("2027-01-01T05:00:00Z") ? (/^const APP_STORE_URL = "([^"]*)"/m.exec(fs.readFileSync(path.join(root, "index.html"), "utf8")) || [])[1] || "" : "";   // the same button opens the App Store from January 1, midnight New York time
 const TF = STORE || "https://testflight.apple.com/join/yDUYpv7V";
 const b = await chromium.launch();
 async function open(dev, query, {native = false} = {}){

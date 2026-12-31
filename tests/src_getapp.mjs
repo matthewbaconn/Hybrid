@@ -14,7 +14,7 @@ const srv = http.createServer((q, r) => {
 
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
-const STORE = (/^const APP_STORE_URL = "([^"]*)";/m.exec(fs.readFileSync(path.join(root, "index.html"), "utf8")) || [])[1] || "";   // Dec 30: once Apple's address is in the app, the same button opens the App Store
+const STORE = Date.now() >= Date.parse("2027-01-01T05:00:00Z") ? (/^const APP_STORE_URL = "([^"]*)"/m.exec(fs.readFileSync(path.join(root, "index.html"), "utf8")) || [])[1] || "" : "";   // the same button opens the App Store from January 1, midnight New York time
 const TF = STORE || "https://testflight.apple.com/join/yDUYpv7V";
 const b = await chromium.launch(process.env.CHROME ? {executablePath: process.env.CHROME} : {});
 
