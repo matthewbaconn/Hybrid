@@ -20,7 +20,8 @@ const me = () => ({user: {id: "u1", name: "Avery Tester", email: "avery@t.test",
   activities: [], done: [], features: {}, settings: {onb: {done: "2026-11-02"}}, strava: {available: true, connected: false}, garmin: {available: true, connected: false}, push: {devices: 0}, ...JSON.parse(JSON.stringify(DB))});
 const b = await chromium.launch(), ctx = await b.newContext({viewport: {width: 390, height: 844}, serviceWorkers: "block"}), p = await ctx.newPage();
 p.on("pageerror", e => t(false, "page error: " + e.message));
-await p.clock.install({time: new Date()});
+// three jumps of over a minute: near midnight the app rightly opens the new day, with no food in it, and the test blamed the app (Dec 30)
+{ const d = new Date(); if (d.getHours() === 23 && d.getMinutes() >= 50) d.setHours(12); await p.clock.install({time: d}); }
 await ctx.addInitScript(() => { try { localStorage.setItem("hp-token", "a".repeat(64)); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); } catch(e){} });
 await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo|accounts\.google/, r => r.abort());
 await p.route(/hybrid-api\.hybridapp\.workers\.dev/, async r => { const u = new URL(r.request().url()).pathname, m = r.request().method();
@@ -47,4 +48,8 @@ t(!(await rows()).includes("f1") && !dels.length, "a food deleted here a second 
 await p.clock.runFor(4500); await p.waitForTimeout(300); await back();
 await settle(() => { const i = [...document.querySelectorAll('[data-act="fdel"]')].map(e => e.dataset.id); return i.includes("f4") && !i.includes("f1"); });
 const ids = await rows(); t(dels.includes("f1") && ids.includes("f4") && !ids.includes("f1"), "once the delete is sent, the next read catches up again", JSON.stringify([dels, ids]));
+// the app is left while Undo is still up: the delete is sent on the way out, as a request that outlives the page
+await p.evaluate(() => { const f = window.fetch; window.__left = []; window.fetch = (u, o) => { if (o && o.method === "DELETE") window.__left.push([String(u).split("/").pop(), !!o.keepalive, /^Bearer a+$/.test((o.headers || {}).Authorization || "")].join()); return f(u, o); }; });
+await p.locator('[data-act="fdel"][data-id="f4"]').first().click(); await p.evaluate(() => window.dispatchEvent(new Event("pagehide"))); await p.waitForTimeout(300);
+const left = await p.evaluate(() => window.__left); t(left.length === 1 && left[0] === "f4,true,true" && dels.filter(x => x === "f4").length === 1, "leaving the app during Undo still sends the delete, once", JSON.stringify([left, dels]));
 await b.close(); srv.close(); console.log(bad ? bad + " failed" : "Two phones OK"); process.exit(bad ? 1 : 0);

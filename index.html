@@ -20350,7 +20350,7 @@ function setTab_(t, scroll, bar){
 const WK_MS = 260, WK_EASE = "cubic-bezier(.2,.8,.2,1)";
 let wkBusy = false, wkNoClick = 0;
 const foodDelWait = {};
-addEventListener("pagehide", () => { for (const k of Object.keys(foodDelWait)) if (k.endsWith(":send")) foodDelWait[k](); });
+addEventListener("pagehide", () => { for (const k of Object.keys(foodDelWait)) if (k.endsWith(":send")) foodDelWait[k](true); });   // true: the page is going away, so the delete has to outlive it
 function wkTrack(){ return $(".weekhead-card .strip-track"); }
 function wkCommit(dir){
   const cur = wkSel != null ? wkSel : Math.max(0, weekOf(TODAY)); wkSel = Math.max(0, Math.min(plan.weeks.length - 1, cur + dir));
@@ -20946,7 +20946,7 @@ document.addEventListener("click", ev => {
   if (act === "fdel"){   // Dec 19 (build 11, the Mac's review): 5 seconds to Undo; the server is told once they're up
     captureFood(); const L = food[fdate] || [], i = L.findIndex(x => x.id === a.dataset.id); if (i < 0) return;
     const [gone] = L.splice(i, 1); save(); render(); haptic("medium");
-    const send = () => { delete foodDelWait[gone.id]; delete foodDelWait[gone.id + ":send"]; if (mode === "account") api("DELETE", "/api/food/" + gone.id).catch(e => { if (!L.some(x => x.id === gone.id)){ L.splice(Math.min(i, L.length), 0, gone); save(); render(); } toast(e.message); }); };
+    const send = bye => { delete foodDelWait[gone.id]; delete foodDelWait[gone.id + ":send"]; if (mode === "account" && bye === true && navigator.onLine !== false && !obMine().length) fetch(API + "/api/food/" + gone.id, {method: "DELETE", keepalive: true, headers: {Authorization: "Bearer " + token}}).catch(() => {}); else if (mode === "account") api("DELETE", "/api/food/" + gone.id).catch(e => { if (!L.some(x => x.id === gone.id)){ L.splice(Math.min(i, L.length), 0, gone); save(); render(); } toast(e.message); }); };
     foodDelWait[gone.id] = setTimeout(send, 5200); foodDelWait[gone.id + ":send"] = send;
     toast(gone.name.length > 28 ? "Food deleted" : gone.name + " deleted", () => { clearTimeout(foodDelWait[gone.id]); delete foodDelWait[gone.id]; delete foodDelWait[gone.id + ":send"];
       if (!L.some(x => x.id === gone.id)){ L.splice(Math.min(i, L.length), 0, gone); save(); render(); } }, 5000);
