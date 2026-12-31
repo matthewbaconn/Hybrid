@@ -8653,7 +8653,16 @@ let fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual
 function mealNow(){ const h = new Date().getHours(); return h < 11 ? "Breakfast" : h < 15 ? "Lunch" : h < 21 ? "Dinner" : "Snack"; }
 const n0 = x => { x = +x; return isFinite(x) && x >= 0 ? Math.round(x) : 0; };
 function eaten(date){ return (food[date] || []).reduce((a, x) => ({cal: a.cal + n0(x.cal), protein: a.protein + n0(x.protein), carbs: a.carbs + n0(x.carbs), fat: a.fat + n0(x.fat)}), {cal:0, protein:0, carbs:0, fat:0}); }
+/* A food number as people type it (Dec 30): "1,200" is 1200, "45,5" is 45.5, "30 g" is 30, an empty box is 0. null: it can't be read, so it's
+   asked about, never saved as 0. */
+function foodNum(v){
+  v = String(v == null ? "" : v).trim().toLowerCase().replace(/\s*(k?cal|calories|g|grams?)\.?$/, ""); if (!v) return 0;
+  v = /^\d{1,3}([.,\s]\d{3})+$/.test(v) ? v.replace(/[.,\s]/g, "") : v.replace(",", ".");
+  return /^(\d+\.?\d*|\.\d+)$/.test(v) ? Math.round(+v) : null;
+}
+const FOOD_MAX = {cal: 10000, protein: 1000, carbs: 1500, fat: 1000};   // for one food, the same as the server
 function captureFood(){
+  if (document.getElementById("m-name")) fs.man = Object.fromEntries(["name", "cal", "protein", "carbs", "fat"].map(k => [k, (document.getElementById("m-" + k) || {}).value || ""]));   // a redraw keeps what was typed
   const t = document.getElementById("food-text"), m = document.getElementById("food-meal");
   if (t) fs.text = t.value;
   if (m) fs.meal = m.value;
@@ -8663,7 +8672,7 @@ function captureFood(){
       if (nm) it.name = nm.value.slice(0, 80);
       ["cal", "protein", "carbs", "fat"].forEach(k => {
         const el = document.getElementById("est-" + k + "-" + i);
-        if (el) it[k] = n0(el.value);
+        const n = el && foodNum(el.value); if (el && n != null) it[k] = n;
       });
     });
   }
@@ -8795,7 +8804,7 @@ function foodAddNow(){
 /* Dec 15 (build 9 audit): a double tap on Save, Add (barcode) or a recent food logged the food twice (double calories), since none of
    them blocks a second tap while the first save is on its way. The same food for the same meal and day, while it is still saving,
    shares the first save instead of starting another. A different food, or the same one once saved, goes through as usual. */
-const addFoodBusy = new Map();
+const addFoodBusy = new Map(), addFoodCid = new Map();   // the id stays the same while the same food is tried again, so a save whose reply was lost isn't added twice
 function addFood(meal, items){
   const k = fdate + "|" + meal + "|" + JSON.stringify(items);
   if (addFoodBusy.has(k)) return addFoodBusy.get(k);
@@ -8804,7 +8813,8 @@ function addFood(meal, items){
 }
 async function addFood0(meal, items){
   const list = food[fdate] = food[fdate] || [];
-  if (mode === "account"){ const j = await api("POST", "/api/food", {date: fdate, meal, items}); j.items.forEach(x => list.push(x)); }
+  if (mode === "account"){ const k = fdate + "|" + meal + "|" + JSON.stringify(items), cid = addFoodCid.get(k) || Date.now().toString(36) + Math.random().toString(36).slice(2, 8); addFoodCid.set(k, cid);
+    const j = await api("POST", "/api/food", {date: fdate, meal, items, cid}); addFoodCid.delete(k); j.items.forEach(x => list.push(x)); }
   else { items.forEach((x, i) => list.push({id: Date.now().toString(36) + i, meal, name: String(x.name).slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)})); save(); }
   haptic("success");
   if (isNativeIOS && hkState.connected && hkState.nutrition_write){
@@ -9078,7 +9088,7 @@ function foodFailHtml(){
 }
 function openFoodAdd(quick, fromRing = false){
   closeMenu(); bc = null; fsh = {view: fs.est && isNativeIOS && !quick ? "estimate" : fs.photo && !quick ? (isNativeIOS && !hasFoodAiConsent() ? "aiconsent" : "describe") : "menu", n: (food[fdate] || []).length, quick: !!quick};
-  if (quick){ fs.photo = null; fs.text = ""; fs.err = ""; fs.errKind = ""; fs.est = null; fs.note = ""; }
+  fs.man = null; if (quick){ fs.photo = null; fs.text = ""; fs.err = ""; fs.errKind = ""; fs.est = null; fs.note = ""; }
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   if (fromRing) b.classList.add("t6detail");
   b.innerHTML = '<div class="sheet fadd" role="dialog" aria-modal="true" aria-labelledby="fa-h"></div>';
@@ -9097,9 +9107,9 @@ function foodSheetRender(){
   const photoRow = (t, s) => isNativeIOS ? row("camera", t, s, "nativephoto", "") : file("camera", t, s, "food-photo", !!fsh.quick);
   const scanRow = () => liveOn() ? row("barcode", "Scan a barcode", "Packaged food, from a public food database", "bclive") : file("barcode", "Scan a barcode", "Packaged food, from a public food database", "food-barcode", true);
   const rec = recentFoods();
-  const manual = '<div class="fa-grp"><input id="m-name" class="fa-name" maxlength="80" placeholder="Food name, like chicken burrito bowl" aria-label="Food name" autocomplete="off"></div>' +
+  const manual = '<div class="fa-grp"><input id="m-name" class="fa-name" maxlength="80" placeholder="Food name, like chicken burrito bowl" aria-label="Food name" autocomplete="off" value="' + esc((fs.man || {}).name || "") + '"></div>' +
     '<p class="fa-gh" id="fa-ps">Per serving</p><div class="fa-grp" role="group" aria-labelledby="fa-ps">' + [['cal', 'Calories', ''], ['protein', 'Protein', 'g'], ['carbs', 'Carbs', 'g'], ['fat', 'Fat', 'g']].map(([k, l, u]) =>
-      '<label class="fa-r"><span>' + l + '</span><input id="m-' + k + '" inputmode="numeric" placeholder="0" aria-label="' + l + (u ? ' in grams' : '') + '">' + (u ? '<i aria-hidden="true">' + u + '</i>' : '') + '</label>').join("") + '</div>' +
+      '<label class="fa-r"><span>' + l + '</span><input id="m-' + k + '" inputmode="numeric" placeholder="0" aria-label="' + l + (u ? ' in grams' : '') + '" value="' + esc((fs.man || {})[k] || "") + '">' + (u ? '<i aria-hidden="true">' + u + '</i>' : '') + '</label>').join("") + '</div>' +
     '<p class="fa-gf">Leave any you don\'t know at 0.</p>';
   let body = '';
   // from Today's Add food (Dec 8, Matthew: "three options ... scan a bar code ... put the food in manually or just scan the food")
@@ -9562,8 +9572,8 @@ function fuelPlanHtml(){
     '<p class="fine">Based on ' + (measured ? 'your measured sweat rate of ' + uF(sweat) + ' an hour' : 'an estimate of ' + uF(est) + ' an hour for your weight and the heat. Do the sweat test below for a real number') + '. Fluid is capped at ' + uF(27) + ' an hour: drinking more than you sweat can be dangerous. Drink to thirst, practice this in long training sessions, and use nothing new on race day.</p></section>';
   h += '<section class="card form"><div class="card-h" style="--tone:var(--easy)"><span class="lbl">Sweat test</span><span class="r">' + (measured ? uF(sweat) + '/h saved' : 'not done yet') + '</span></div>' +
     '<p class="sub">Weigh yourself without clothes, go for a steady 60-minute session in race-like weather, note what you drink, then weigh again after drying off.</p>' +
-    '<div class="two"><label>Weight before<span class="unit"><input id="sw-pre" inputmode="decimal"> ' + uWU() + '</span></label><label>Weight after<span class="unit"><input id="sw-post" inputmode="decimal"> ' + uWU() + '</span></label></div>' +
-    '<div class="two"><label>Drank during<span class="unit"><input id="sw-oz" inputmode="decimal" value="0"> ' + HU.fu(units()) + '</span></label><label>Minutes<input id="sw-min" inputmode="numeric" value="60"></label></div>' +
+    '<div class="two"><label>Weight before<span class="unit"><input id="sw-pre" inputmode="decimal" value="' + esc((fp.sw || {}).pre || "") + '"> ' + uWU() + '</span></label><label>Weight after<span class="unit"><input id="sw-post" inputmode="decimal" value="' + esc((fp.sw || {}).post || "") + '"> ' + uWU() + '</span></label></div>' +
+    '<div class="two"><label>Drank during<span class="unit"><input id="sw-oz" inputmode="decimal" value="' + esc((fp.sw || {}).oz || "0") + '"> ' + HU.fu(units()) + '</span></label><label>Minutes<input id="sw-min" inputmode="numeric" value="' + esc((fp.sw || {}).min || "60") + '"></label></div>' +
     (v.err ? '<p class="err" role="alert">' + esc(v.err) + '</p>' : '') + '<button class="btn primary block" type="button" data-act="swsave">Save my sweat rate</button></section>';
   return h;
 }
@@ -20842,12 +20852,13 @@ document.addEventListener("click", ev => {
     fp = {min, temp: isFinite(t) ? Math.max(20, Math.min(115, Math.round(t))) : 70}; render(); return;
   }
   if (act === "swsave"){
+    fp.sw = Object.fromEntries(["pre", "post", "oz", "min"].map(k => [k, ($("#sw-" + k) || {}).value || ""]));   // kept when it can't be saved (Dec 30)
     const g = id => parseFloat(($(id) || {}).value), pre = HU.weightIn(($("#sw-pre") || {}).value, units()), post = HU.weightIn(($("#sw-post") || {}).value, units()), oz = HU.fluidIn(($("#sw-oz") || {}).value, units()) || 0, min = g("#sw-min");
     if (!(pre > 70 && post > 70 && Math.abs(pre - post) < 10 && min >= 20 && min <= 300 && oz >= 0)){ fp.err = "Check the numbers: weights in " + (uM() ? "kilograms" : "pounds") + ", and at least 20 minutes."; render(); return; }
     const rate = Math.round(((pre - post) * 16 + oz) / (min / 60));
     if (!(rate >= 5 && rate <= 80)){ fp.err = "That works out to " + uF(rate) + " an hour, which doesn't look right. Check the numbers."; render(); return; }
     fp.err = ""; uset = {...uset, sweat_oz: rate};
-    if (mode === "account") api("PUT", "/api/settings", {sweat_oz: rate}).then(j => { uset = j.settings || uset; toast("Sweat rate saved: " + uF(rate) + " an hour."); render(); }).catch(e => { fp.err = e.message; render(); });
+    if (mode === "account") api("PUT", "/api/settings", {sweat_oz: rate}).then(j => { uset = j.settings || uset; fp.sw = null; toast("Sweat rate saved: " + uF(rate) + " an hour."); render(); }).catch(e => { fp.err = e.message; render(); });
     else { toast("Sweat rate: " + uF(rate) + " an hour."); render(); }
     return;
   }
@@ -21033,10 +21044,14 @@ document.addEventListener("click", ev => {
   if (act === "fmanual"){ captureFood(); fs.manual = !fs.manual; render(); return; }
   if (act === "fsave"){
     captureFood();
-    const v = id => (document.getElementById(id) || {}).value || "", name = v("m-name").trim(), cal = n0(v("m-cal"));
-    if (!name || !cal){ fs.err = "Add a food name and its calories."; fs.errKind = ""; render(); return; }
-    addFood(fs.meal || mealNow(), [{name, cal, protein: n0(v("m-protein")), carbs: n0(v("m-carbs")), fat: n0(v("m-fat"))}])
-      .then(() => { fs.err = ""; fs.manual = false; render(); }).catch(e => { fs.err = e.message; fs.errKind = ""; render(); });
+    const m = fs.man || {}, name = (m.name || "").trim(), x = {name}, no = msg => { fs.err = msg; fs.errKind = ""; render(); };
+    for (const [k, l] of [["cal", "calories"], ["protein", "protein"], ["carbs", "carbs"], ["fat", "fat"]]){
+      x[k] = foodNum(m[k]);
+      if (x[k] == null) return no("Check the " + l + ": use a number, like " + (k === "cal" ? "250." : "30."));
+      if (x[k] > FOOD_MAX[k]) return no("That's too " + (k === "cal" ? "many " : "much ") + l + " for one food. Check the number.");
+    }
+    if (!name || !x.cal) return no("Add a food name and its calories.");
+    addFood(fs.meal || mealNow(), [x]).then(() => { fs.err = ""; fs.manual = false; fs.man = null; render(); }).catch(e => no(e.message));
     return;
   }
   if (act === "fdel"){   // Dec 19 (build 11, the Mac's review): 5 seconds to Undo; the server is told once they're up
