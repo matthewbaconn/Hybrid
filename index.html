@@ -1601,7 +1601,8 @@ a.scard{text-decoration:none;color:var(--ink)}
 .gt-ic{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:0}
 .gt-ic .ic{width:22px;height:22px}.gt-ic[aria-pressed="false"]{color:var(--muted);background:transparent}
 .gt-prog{height:4px;border-radius:var(--r-xs);background:var(--line);margin:10px 0 0;overflow:hidden}.gt-prog i{display:block;height:100%;background:var(--pt);border-radius:var(--r-xs);transition:width .3s}
-.gt-now{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;min-height:250px;padding:12px 0}
+#gtimer > *{flex-shrink:0}   /* short of room (the number keyboard, the largest text): it scrolls, nothing is squeezed into the next thing */
+.gt-now{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;text-align:center;min-height:250px;padding:12px 0}
 .gt-now small{color:var(--pt-t);font-weight:700;font-size:var(--fs-13)}.gt-now h2{font-size:var(--fs-28);margin:8px 0 2px;line-height:1.15;overflow-wrap:anywhere}
 .gt-now .pl-big{margin:14px 0 6px;font-family:var(--f-num);font-weight:600;font-size:var(--fs-clock);line-height:1}.gt-now .pl-big.gt-reps{font-size:var(--fs-clock-long)}.gt-now .pl-big.gt-cd{color:var(--pt-t)}
 .gt-sub{color:var(--muted);margin:2px 0;font-size:var(--fs-15)}.gt-sets{display:flex;justify-content:center;gap:6px;margin:10px 0 0}.gt-sets i{width:10px;height:10px;border-radius:50%;border:2px solid var(--muted)}.gt-sets i.d{background:var(--ink);border-color:var(--ink)}.gt-sets i.c{border-color:var(--pt)}
@@ -1624,7 +1625,7 @@ html:not([data-theme="light"]) .gt-end ~ .gt-main{color:var(--on-ink)}   /* dark
 .gt-lh button{min-height:44px;padding:0 14px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--surface);color:var(--ink);font:600 var(--fs-15)/1 var(--f-body);white-space:nowrap}
 .gt-lr{display:grid;grid-template-columns:1fr 96px 96px;gap:8px;align-items:center;margin-top:8px}.gt-lr > span{color:var(--muted);font-size:var(--fs-15)}
 #gtimer .gt-lr label{flex-direction:row;gap:4px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface)}
-#gtimer .gt-back{position:sticky;bottom:0;margin-top:16px;flex:none}
+#gtimer .gt-back{position:sticky;bottom:0;margin-top:16px;flex:none;box-shadow:0 14px 0 14px var(--bg)}   /* the list goes behind plain background, not behind the button's round ends */
 .gt-note{text-align:center;color:var(--muted);font-size:var(--fs-13);margin:2px 0 0}
 .gt-end h2{font-size:var(--fs-28);margin:6px 0}.gt-end .gt-sum{color:var(--muted);margin:0 0 6px}.gt-end .tgl{justify-content:center;margin:8px 0 14px}
 .gt-end .gt-sec{width:100%;margin-top:10px}
@@ -1812,6 +1813,7 @@ body.kb-open .obg-foot{position:static}body.kb-open .obg-foot::before{display:no
 /* A01 welcome: one centre line, even spacing, safe-area aware, 320x568 to 430x932 */
 .welcome.wel-a{position:relative;isolation:isolate;overflow-x:clip;display:flex;flex-direction:column;align-items:center;text-align:center;gap:0;min-height:calc(100vh - 34px - var(--sat) - env(safe-area-inset-bottom,0px));min-height:calc(100dvh - 34px - var(--sat) - env(safe-area-inset-bottom,0px))}
 .ob-glow{position:absolute;z-index:-1;pointer-events:none;left:-30%;top:-18%;width:130%;height:62%;background:radial-gradient(closest-side,var(--accent-soft),var(--accent-soft) 55%,transparent);filter:blur(8px)}
+.ob-glow:not(.wel-glow){-webkit-mask-image:linear-gradient(transparent 29%,#000 62%);mask-image:linear-gradient(transparent 29%,#000 62%)}   /* 29% down the glow is the top of the page: it fades in from there, never cut off in a line under the clock */
 .wel-a .wel-glow{left:-15%;width:130%;top:-6%;height:70%}
 @media (display-mode:standalone){.wel-a .wel-glow{-webkit-mask-image:linear-gradient(transparent 32px,#000 130px);mask-image:linear-gradient(transparent 32px,#000 130px)}}   /* Home Screen app: the glow fades in under the clock, never cut off in a line */
 .wel-a .wel-top{position:relative;align-self:stretch;justify-content:center;margin-top:clamp(10px,3vh,28px);min-height:44px}
@@ -1994,7 +1996,7 @@ html[data-theme="light"] .ob-psheet{background:var(--sunk);box-shadow:0 -8px 28p
 .ob-dimmed{pointer-events:none;filter:brightness(.34) saturate(.8);transition:filter .3s ease}
 .ob-dimmed .obg-foot{visibility:hidden}
 .ob-sheet-back{position:fixed;inset:0;z-index:40;background:var(--shade)}
-.ob-sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;margin:0 auto;max-width:520px;display:grid;gap:10px;padding:8px 20px calc(18px + env(safe-area-inset-bottom,0px));border-radius:var(--r-sheet) var(--r-sheet) 0 0;border-bottom:0;background:var(--lg-bg-strong);animation:ob-sheet .42s cubic-bezier(.32,.72,0,1) both}
+.ob-sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;margin:0 auto;max-width:520px;display:grid;gap:10px;padding:8px 20px calc(18px + env(safe-area-inset-bottom,0px));border-radius:var(--r-sheet) var(--r-sheet) 0 0;border-bottom:0;background:var(--lg-bg-strong);animation:ob-sheet .42s cubic-bezier(.32,.72,0,1) both;max-height:calc(100vh - var(--sat) - 12px);max-height:calc(100dvh - var(--sat) - 12px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}   /* a small phone with the largest text: the sheet scrolls, its title is never above the screen */
 @keyframes ob-sheet{from{transform:translateY(100%)}}
 .ob-grab{justify-self:center;width:36px;height:5px;border-radius:var(--r-xs);background:var(--mark);margin-bottom:6px}
 .ob-sheet h2{margin:0;font:700 var(--fs-22)/1.15 var(--f-body);letter-spacing:-.02em}
@@ -4219,6 +4221,8 @@ button.qx-r{cursor:pointer}button.qx-r:active{background:var(--press)}
 .qx-r.two{min-height:58px;padding-block:7px}.qx-r.two .qx-v{flex-direction:column;flex-wrap:nowrap;align-items:flex-end;min-width:4.75rem}.qx-r.two .qx-v em{font-size:var(--fs-13)}
 .qx-r .rchev{flex:none;display:grid;width:14px;height:14px;color:var(--muted);opacity:.6}.qx-r .rchev svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 .qx-m{flex:none;width:60px;height:26px;overflow:visible}.qx-m rect{fill:var(--muted);opacity:.6}.qx-m rect.on{fill:var(--ink);opacity:1}.qx-m circle{fill:var(--ink)}.qx-m path{fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+/* the largest text on a phone: the number goes under the name, as on the iPhone's own lists, never into it */
+@container (max-width:15rem){.qx-r:not(.qx-ac):has(> .qx-i):has(> .qx-v){display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:1px 10px}.qx-r:not(.qx-ac):has(> .qx-i) > .qx-t{min-width:0;overflow-wrap:anywhere}.qx-r:not(.qx-ac):has(> .qx-i) > .qx-v{grid-area:2/2;flex-flow:row wrap!important;justify-content:flex-start;align-items:baseline;text-align:left;min-width:0}.qx-r:not(.qx-ac):has(> .qx-i):has(> .qx-v) > .rchev{grid-area:1/3/3/4;align-self:center}}
 @container (max-width:20rem){.qx-r .qx-m{display:none}}   /* a small phone or larger text: the words come first */
 .qx-head .pa-seg button[aria-selected="true"],.qx-seg button[aria-pressed="true"]{background:var(--mark);color:var(--ink)}
 .pa-rec.qx-rec{gap:8px;padding-block:14px}.qx-rec .pa-sub,.qx-rec .pa-say{text-align:left}.qx-rec.qx-rec > .gattr{text-align:left}
@@ -9351,7 +9355,9 @@ const mywList = () => (plan && Array.isArray(plan.profile.myWorkouts) ? plan.pro
 const mywGet = id => mywList().find(w => w.id === id) || null;
 const mywHist = ex => liftLog.filter(x => x.ex.toLowerCase() === String(ex).toLowerCase()).sort((a, b) => a.date.localeCompare(b.date));
 const mywE1 = x => x.weight ? x.weight * (1 + Math.min(12, x.reps || 0) / 30) : (x.reps || 0);
-function mywLast(w){ let d = ""; w.ex.forEach(e => { const h = mywHist(e.n); if (h.length && h[h.length - 1].date > d) d = h[h.length - 1].date; }); return d; }
+// the last day it was done. The same exercise logged before this workout was made (with the plan's lift that morning, say) isn't this workout: `had` is what was logged already on the day it was made
+const mywMade = w => { const t = /^w[0-9a-z]{8}$/.test(w.id) ? parseInt(w.id.slice(1), 36) : 0; return t > 1.6e12 && t < 1e13 ? isoLocal(new Date(t)) : ""; };
+function mywLast(w){ const made = mywMade(w), had = w.had || []; let d = ""; w.ex.forEach(e => { const h = mywHist(e.n).filter(x => x.date > made || (x.date === made && !had.includes(e.n.toLowerCase()))); if (h.length && h[h.length - 1].date > d) d = h[h.length - 1].date; }); return d; }
 function mywChange(e){
   const h = mywHist(e.n); if (h.length < 2) return null;
   const f = h[0], l = h[h.length - 1];
@@ -9485,7 +9491,7 @@ function mywAct(act, a){
       .filter(e => e.n && !seen[e.n.toLowerCase()] && (seen[e.n.toLowerCase()] = 1));
     if (!name){ mywEd.err = "Give the workout a name, like Shoulder day."; mywEdRender(); return true; }
     if (!ex.length){ mywEd.err = "Add at least one exercise."; mywEdRender(); return true; }
-    const L = mywList().slice(), id = mywEd.id || ("w" + Date.now().toString(36)), w = {id, name, ex}, k = L.findIndex(x => x.id === id);
+    const L = mywList().slice(), id = mywEd.id || ("w" + Date.now().toString(36)), w = {id, name, ex}, k = L.findIndex(x => x.id === id), had = k < 0 ? [...new Set(liftLog.filter(x => x.date === TODAY).map(x => x.ex.toLowerCase()))].slice(0, 40) : L[k].had; if (had && had.length) w.had = had;
     if (k >= 0) L[k] = w; else L.unshift(w);
     const isNew = k < 0; mywEd = null; mywDraftDrop(); closeMenu();
     if (isNew){ mywSel = id; scr = "mywdo"; }
@@ -10770,7 +10776,7 @@ function sessHtml(s, key, big){
       (rpx ? '<div><b>' + (rpx.rough ? 'By feel' : uPn(rpx.pace) + '<small>' + uPU() + '</small>') + '</b><span>' + (rpx.rough ? 'Effort' : 'Pace') + '</span></div>' : feel ? '<div><b>' + (paceSay().own && s.type !== "workout" ? 'About ' + uPn(paceSay().own) + uPU() : 'By feel') + '</b><span>Pace</span></div>' : HP.targetOf(plan.profile) === "hr" && HP.hrFor(s.type === "race" ? "G" : s.k, zonesNow(), plan.profile.goal) ? (r0 => '<div><b>Z' + r0.zone + '</b><span>' + r0.lo + '–' + r0.hi + ' bpm</span></div>')(HP.hrFor(s.type === "race" ? "G" : s.k, zonesNow(), plan.profile.goal)) :
       (tm ? '<div><b>' + headSpeed(s, offs, P) + '<small> ' + uSU() + '</small></b><span>Treadmill speed</span></div>' : '<div><b>' + headPace(s, offs, P) + '</b><span>' + (s.type === "race" ? "Goal pace" : "Target pace") + '</span></div>'));
   if (big && isClean()) return sxHtml({s, key, date, idx, match, isDone, stats, F, offs, tm, P, future, feel, hp, heat, ven, play, note, adj, r, as, rv});
-  return '<div class="sess t-' + s.type + '">' + (big ? '<span class="chip">' + esc(s && s.label ? s.label : typeName(s)) + '</span>' : '') +
+  return '<div class="sess t-' + s.type + '"' + (big ? ' data-ses="' + key + '"' : '') + '>' + (big ? '<span class="chip">' + esc(s && s.label ? s.label : typeName(s)) + '</span>' : '') +
     '<h3 class="sess-t">' + heroTitle(s.title) + '</h3>' + (ven ? venueHtml(s, key) : '') + '<div class="stats">' + stats + '</div><ul class="steps">' + rpSteps(s).map((st, i) => isLiftS(s) && s.o && !match && !isDone && date >= TODAY ? exStepHtml(s, st, i, key) : stepHtml(st, offs, tm, P)).join("") + '</ul>' +
     (future && s.k && F.offs[s.k] && !feel ? '<p class="fbnote">' + ic("gauge") + '<span>Reps ' + Math.abs(uPO(F.offs[s.k])) + ' s' + uPU() + ' ' + (F.offs[s.k] < 0 ? 'faster' : 'slower') + ' than the original plan, from how your last workouts went.</span></p>' : '') +
     (hp && !feel ? '<p class="fbnote">' + ic("sun") + '<span>Outdoors today: paces include ' + Math.round(hp * 1000) / 10 + '% for ' + weatherWhy(heat) + ' around ' + hr12(heat.hour) + '.' + (ven ? ' Running inside? Tap Treadmill.' : '') + '</span></p>' + wxCredit(true) : '') +
@@ -10803,7 +10809,7 @@ function sxHtml(x){
   const full = rpSteps(s).map((st, i) => lift && s.o && open ? exStepHtml(s, st, i, key) : stepHtml(st, x.offs, tm, P)).join(""); sxSteps[idx] = '<ul class="steps">' + full + '</ul>';
   const talk = full.includes('class="talk"'), go = gt ? '<button class="btn primary block" type="button" data-act="gtstart" data-key="' + key + '">' + ic("timer") + ' Start guided</button>' : x.play ? startHtml(s, key, 1) : '', ph = !gt && x.play && (awLive() || garminPush() || watchRec());
   const q = (k, i, t, v) => qxRow({i, t, w: v, a: 'data-act="qsopen" data-k="' + k + ':' + idx + '"'}), act = (a, i, t) => qxRow({i, t, a: 'data-act="' + a + '" data-key="' + key + '"'});
-  return '<section class="qx-s qx-sess">' + (one ? '' : '<h3 class="qx-h">' + esc(uX(s.title)) + '</h3>') + '<div class="qx-l qx-pad"><div class="stats">' + x.stats + '</div><div class="qx-steps' + (tm ? ' qx-tm' : '') + '">' + sxSteps[idx] + '</div>' +
+  return '<section class="qx-s qx-sess" data-ses="' + key + '">' + (one ? '' : '<h3 class="qx-h">' + esc(uX(s.title)) + '</h3>') + '<div class="qx-l qx-pad"><div class="stats">' + x.stats + '</div><div class="qx-steps' + (tm ? ' qx-tm' : '') + '">' + sxSteps[idx] + '</div>' +
     (x.future && s.k && F.offs[s.k] && !x.feel ? nt("gauge", 'Reps ' + Math.abs(uPO(F.offs[s.k])) + ' s' + uPU() + ' ' + (F.offs[s.k] < 0 ? 'faster' : 'slower') + ' than the original plan, from how your last workouts went.') : '') +
     (x.hp && !x.feel ? nt("sun", 'Paces include ' + Math.round(x.hp * 1000) / 10 + '% for ' + weatherWhy(x.heat) + ' around ' + hr12(x.heat.hour) + '.' + (x.ven ? ' Running inside? Tap Where.' : '')) + wxCredit(true) : '') +
     (s.custom && s.was !== s.title ? nt("spark", (HP.isHardEased(s) ? 'Easier after yesterday\'s hard workout.' : isEased(s) ? 'Easier because of low recovery.' : s.added ? 'Added by you.' : s.own ? 'Your own workout.' : 'Your pick.') + (s.was ? ' Planned: ' + esc(s.was) + '.' : '')) + (HP.isHardEased(s) ? hdCredit() : '') : '') +
@@ -11528,11 +11534,18 @@ function wuStart(key){
   const day = dayOf(key.slice(0, 10)), s = day && day.sessions[+key.slice(11)], k = s && wuFor(s); if (!k) return;
   closeMenu(); gtOpen({type: "warmup", title: "Warm-up", steps: []}, key, {warm: k, tl: WU[k].map(x => ({label: x[0], sec: x[1], how: x[2], kind: "work", r: 0, n: 0}))});
 }
-function d1Start(key){ const x = dayOne(); if (x && x.key === key && x.s.type !== "lift" && gtCan(x.s)) gtOpen(x.s, x.key); else if (x && x.key === key && x.play) playerOpen(x.s, x.key); else go("session"); }
+function d1Start(key){ const x = dayOne(); if (x && x.key === key && x.s.type !== "lift" && gtCan(x.s)) gtOpen(x.s, x.key); else if (x && x.key === key && x.play) playerOpen(x.s, x.key); else goSess(key); }
 /* Start a day's session: the guided timer or the phone coach, else the session (Today's Start, and after a warm-up) */
 function startSess(key){
   const day = dayOf(key.slice(0, 10)), sx = day && day.sessions[+key.slice(11)]; if (!sx) return;
-  if (sx.type !== "lift" && gtCan(sx)) gtOpen(sx, key); else if (sx.type !== "lift" && sx.type !== "race" && !ownSess(sx) && sx.steps && sx.steps.length) playerOpen(sx, key); else go("session");
+  if (sx.type !== "lift" && gtCan(sx)) gtOpen(sx, key); else if (sx.type !== "lift" && sx.type !== "race" && !ownSess(sx) && sx.steps && sx.steps.length) playerOpen(sx, key); else goSess(key);
+}
+/* today's page, opened on this workout: with a run above it, Start on strength used to open on the run and its big Start (iPhone Simulator, Dec 30) */
+let sessAt = null;
+function goSess(key){ sessAt = key; go("session"); }
+function sessTo(){
+  const k = sessAt, el = k && document.querySelector('[data-ses="' + k + '"]'); sessAt = null; if (!el || el === document.querySelector("[data-ses]")) return false;   // the first one: the top of the page, with its title
+  el.style.scrollMarginTop = "calc(var(--sat) + 60px)"; el.scrollIntoView({block: "start", behavior: "auto"}); return true;
 }
 /* ---------- Pro moments on Today and Food (Dec 21, Boss's pick A, the big number) ----------
    One card for a member on Free, when something real happened: their runs point to a faster race, or a long race is up to 3 days out. It never shows the paces, calories or carbs Pro sells. At most one a
@@ -17093,12 +17106,13 @@ function plEnd(end){
 function plForm(){ go("workouts"); setTimeout(() => { const f = qa(".aform").find(e => e.getClientRects().length), t = f && (f.querySelector("label") || f); if (!f) return;
   if (aw && aw.err){ f.scrollIntoView({behavior: "smooth", block: "center"}); return; }
   t.scrollIntoView({behavior: reduceMotion ? "auto" : "smooth", block: "start"}); }, 60); }   // from its first field, never the middle of a long form (Dec 23)
-function plLog(x, key, pre, after){
+function plLog(x, key, pre, after, first){   // first: a save the finish sheet shows too (the sets); it opens once that is in, or after 3 seconds
   const firstEver = !trainedYet();
   if (key && !done[key]){ done[key] = 1; if (mode === "account") api("PUT", "/api/done", {key, done: true, variant: frGet() || undefined}).catch(e => { delete done[key]; render(); toast(e.message); }); }
   save(); nav("back", () => { scr = null; render(); }); window.scrollTo(0, 0);   // back to the page you came from, sliding like Back does (Dec 15)
   const cid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);   // one workout, however many times it's sent
   (mode === "account" ? api("POST", "/api/activity", {...x, cid}).then(j => j.queued ? {...x, route: undefined, cid, id: "q" + cid, source: "manual", queued: true} : j.activity) : Promise.resolve({...x, route: undefined, id: Date.now().toString(36), source: "manual"}))
+    .then(saved => first ? Promise.race([first, new Promise(z => setTimeout(z, 3000))]).then(() => saved) : saved)
     .then(saved => {
       acts.push(saved); save(); render();
       if (saved.queued) return toast("No signal. Your run is saved on your phone and checked off. It syncs when you're back online.");
@@ -17363,12 +17377,12 @@ function gtClose(){ const el = document.getElementById("gtimer"); if (el) el.rem
 function gtSave(){
   if (!GT) return; const g = GT, s = g.s, key = g.key, min = Math.max(1, Math.round(((g.endAt || Date.now()) - g.start) / 60000)), weights = g.lift && g.wantW, logs = gtSets().sets, date = String(key || "").slice(0, 10) || TODAY;
   const pre = {name: uX(s.title), minutes: min, mi: "", venue: ""}, type = g.lift ? "lift" : "other";
+  const apply = () => { logs.forEach(x => { liftLog = liftLog.filter(y => !(y.date === date && y.ex.toLowerCase() === x.ex.toLowerCase())); liftLog.push(liftRow(date, x)); }); save(); render();
+    const a = apl && apl.d && $(".back.apl:not(.out)") && acts.find(x => x.id === apl.id); if (a && a.type === "lift" && a.date === date){ aplKeep(); apl.d = null; aplDraw(a); } };   // the finish sheet got there first: it shows the sets now
+  const sent = !logs.length ? null : mode === "account" ? api("PUT", "/api/lifts", {date, sets: logs}).then(apply).catch(e => { if (!s.own && key){ liftPre = {key, sets: logs}; liftOpen[key] = 1; render(); } toast("Your weights didn't save. " + e.message); }) : Promise.resolve().then(apply);
   gtClose();
   plLog({type, name: uX(s.title), mi: 0, minutes: min, cal: 0, avg_hr: 0, work_pace: 0, date: String(key || "").slice(0, 10) || TODAY, sport: type === "other" ? (TYPE[s.type] || "") : "", venue: "", rpe: 0}, key, pre,
-    weights ? () => { if (s.own){ mywSel = s.own; go("mywdo"); return; } liftOpen[key] = 1; go("session"); setTimeout(() => { const f = $(".liftlog"); if (f) f.scrollIntoView({behavior: "smooth", block: "center"}); }, 80); } : null);
-  if (!logs.length) return;
-  const apply = () => { logs.forEach(x => { liftLog = liftLog.filter(y => !(y.date === date && y.ex.toLowerCase() === x.ex.toLowerCase())); liftLog.push(liftRow(date, x)); }); save(); render(); };
-  if (mode === "account") api("PUT", "/api/lifts", {date, sets: logs}).then(apply).catch(e => { if (!s.own && key){ liftPre = {key, sets: logs}; liftOpen[key] = 1; render(); } toast("Your weights didn't save. " + e.message); }); else apply();
+    weights ? () => { if (s.own){ mywSel = s.own; go("mywdo"); return; } liftOpen[key] = 1; go("session"); setTimeout(() => { const f = $(".liftlog"); if (f) f.scrollIntoView({behavior: "smooth", block: "center"}); }, 80); } : null, sent);
 }
 function gtAct(k){
   if (!GT) return; beepUnlock();
@@ -19505,7 +19519,7 @@ function go(s){
   if (s === "invites" && inv) inv.stale = true;
   if (s === "notifs"){ if (ntFrom !== scr){ nt.fresh.clear(); nt.gone.clear(); } ntFrom = null; }   // coming back from a row keeps this visit's dots
   if (s === "set-notif" && mode === "account" && pushOK() && !pushState.checked) checkPush().then(() => { if (scr === "set-notif") render(); });
-  nav(dir, () => { scr = s; if (s === "notifs" && nt.d) ntTake(nt.d); render(); if (dir === "back") restoreScroll(viewKey()); else window.scrollTo(0, 0); });
+  nav(dir, () => { scr = s; if (s === "notifs" && nt.d) ntTake(nt.d); render(); if (dir === "back") restoreScroll(viewKey()); else { window.scrollTo(0, 0); if (s === "session") sessTo(); } });
 }
 /* Screen titles that follow the plan (Dec 6 journey sweep): a plan counted in hours says Weekly hours, a non-running race says Race day,
    and a plan with no running sets a workout time, not a run time */
@@ -19526,12 +19540,15 @@ const TAB_T = {plan: "Plan", food: "Food", today: "Today", training: "Progress",
 function ibarBack(s){ const up = upOf(s), t = (up && scrTitle(up)) || (pfRoot() && "Profile") || (DP_M[s] && tab === "recovery" && "Recovery") || TAB_T[tab] || "Back"; return t.length > 24 ? "Back" : t; }   // Dec 22: a name too long for the room it has (larger text, a small phone) says Back instead of being cut: ibarFit, run with fitHs
 /* the bar turns solid (blurred) and shows its small title once the large title has gone under it */
 function ibarSync(){
-  const b = $("#app .ibar"); if (!b) return;
-  b.classList.toggle("moved", (window.scrollY || -parseFloat(document.body.style.top) || 0) > 3);   // a sheet holds the page still by its top
+  const b = $("#app .ibar"), y = window.scrollY || -parseFloat(document.body.style.top) || 0; if (!b) return;   // a sheet holds the page still by its top
+  /* drawn again behind an open sheet (Dark to Light, Units): the new bar is pinned where the old one was. Before this it was off the
+     screen and the large title came back, so the page showed its name twice around the switch (iPhone Simulator, Dec 30) */
+  if (_bgScrollY !== null) qa("#app .ibar").forEach(x => { if (x.style.transform) return; const t = x.getBoundingClientRect().top; if (t < -.5) x.style.transform = "translateY(" + -t + "px)"; });
+  b.classList.toggle("moved", y > 3);
   let t = null;
   if (b.classList.contains("ibar-tab")){ const v = b.parentElement && b.parentElement.querySelector(":scope > .view"); t = v && v.querySelector(".sec-t, .tdy .dhead h1"); }
   else { const n = b.nextElementSibling; t = n && (n.classList.contains("ibar-lt") ? n : n.classList.contains("adet-h") ? n.querySelector("h1, .an-form") : null); }
-  const on = b.matches('[class*="tbx-"]') ? !b.classList.contains("tbx-today") && window.scrollY > 16 : t ? t.getBoundingClientRect().bottom < b.getBoundingClientRect().bottom + 2 : window.scrollY > 24;
+  const on = b.matches('[class*="tbx-"]') ? !b.classList.contains("tbx-today") && y > 16 : t ? t.getBoundingClientRect().bottom < b.getBoundingClientRect().bottom + 2 : y > 24;
   if (b.classList.contains("on") === on) return;
   b.classList.remove("tight"); b.classList.toggle("on", on);
   /* a small title too long for the middle of the bar takes the back button's words' room, like an iPhone does; the arrow stays */
@@ -20069,19 +20086,25 @@ function moreDetail(all){
     R("p-load", "trend", "Training load", "Fitness, fatigue and form") + R("t-easy", "heart", "Easy and hard time", planRuns() ? "Pace, heart rate and zones" : "Your mix and heart rate zones") +
     R("t-body", "scale", "Weight and calories", aw ? uW(aw) + ', 7-day average' : "Trends and calorie check") + R("t-setup", "setup", "Your setup", (planRuns() ? "Paces, weekly " + uDW() : "Weekly " + (plan.multi ? "hours" : uDW())) + ", goal") + '</div></section>';
 }
+// how fitness moved, over the time there really is: "Steady for 6 weeks" on a half-hour-old account (iPhone Simulator, Dec 30) wasn't true
+function paSix(d6, first){
+  const n = Math.round(d6), six = first && first <= addDays(TODAY, -42); if (!six && !(first && first <= addDays(TODAY, -13))) return '';
+  return n ? (n > 0 ? "Up " : "Down ") + Math.abs(n) + (six ? " in 6 weeks" : " since " + shortD(first)) : six ? "Steady for 6 weeks" : "Steady since " + shortD(first);
+}
 function paProgress(){
   const all = feedActs(), p = plan.profile;
   if (!all.length) return '<section class="pa-card pa-empty"><h3>Your progress starts with your first workout.</h3><p class="pa-say">Log one or connect your watch and your fitness, load and records build up here.</p><button class="btn primary block" type="button" data-act="go" data-scr="set-watch">Connect a watch</button></section>' + (simple() ? '' : paRace(p) + (liftLog.length ? paStrength() : '') + progressHtml(true));   /* logged lifts show even before the first synced workout */
   const fs_ = fitnessSeries(90, all), F = fitState(fs_), cur = F.cur, n = fs_.length, ago6 = fs_[Math.max(0, n - 43)].ctl, d6 = cur.ctl - ago6;
   const first = all.reduce((m, a) => !m || a.date < m ? a.date : m, null), older = first && first <= addDays(TODAY, -13);
+  const d6w = paSix(d6, first);   // '' until there are two weeks to compare
   const ST = older ? paStatus(F) : null, mx = Math.max(1, ...fs_.map(x => x.ctl));
   const fk = F.form >= -5 ? "good" : F.form > -20 ? "watch" : "alert", fsg = F.sg(F.form);
-  if (isClean()) return pgClean(all, F, ST, mx, d6);
+  if (isClean()) return pgClean(all, F, ST, mx, d6w);
   let h = '<section class="pa-card pa-fit">' + (ST ? '<div class="pa-st"><span class="pa-lbl">Status</span><b class="pa-stw">' + ST.w + '</b><p class="pa-say">' + ST.say + '</p>' +
       (simple() ? '' : paChip(ST.k, ST.chip)) + '</div>' : '') +
     paRing(cur.ctl / mx, ST && ST.k !== "low" ? "c-" + ST.k : "c-run", String(Math.round(cur.ctl)), "Fitness", "Fitness " + Math.round(cur.ctl) + (ST ? ", " + ST.w : "")) +
-    (simple() ? '<div class="pa-ctr">' + paWd(Math.round(d6) ? (d6 > 0 ? "Up " : "Down ") + Math.abs(Math.round(d6)) + " in 6 weeks" : "Steady for 6 weeks") + '</div>' + (ST ? '' : '<p class="pa-say">' + F.say[1] + '</p>') + srcBtn("load") + '</section>' :
-    '<div class="pa-ctr">' + paWd((d6 >= 0 ? "▲ " : "▼ ") + Math.abs(Math.round(d6)) + " in 6 wks") + paWd("Form " + fsg) + '</div>' +
+    (simple() ? '<div class="pa-ctr">' + (d6w ? paWd(d6w) : '') + '</div>' + (ST ? '' : '<p class="pa-say">' + F.say[1] + '</p>') + srcBtn("load") + '</section>' :
+    '<div class="pa-ctr">' + (d6w ? paWd((d6 >= 0 ? "▲ " : "▼ ") + Math.abs(Math.round(d6)) + (first <= addDays(TODAY, -42) ? " in 6 wks" : " since " + shortD(first))) : '') + paWd("Form " + fsg) + '</div>' +
     '<p class="pa-say">' + F.say[1] + '</p>' + F.figs + srcBtn("load") + '</section>');
   // three tiles
   const L = paLoad(all), pd = paPlanDone(), sk = paStreak(all);
@@ -20100,12 +20123,12 @@ function paProgress(){
 }
 /* Simpler Progress (Build 13, `clean`): Fitness on top, then rows that carry their own number. Boss, Dec 30: one useful number each on
    Strength progress, Training load and Easy and hard time, from what the app really has; a row stays plain when there's nothing yet */
-function pgClean(all, F, ST, mx, d6){
-  const cur = F.cur, up = Math.round(d6) ? (d6 > 0 ? "Up " : "Down ") + Math.abs(Math.round(d6)) + " in 6 weeks." : "Steady for 6 weeks.", say = ST ? (ST.k === "good" ? ST.say.split(". ")[0] + "." : ST.say) : F.say[1];
+function pgClean(all, F, ST, mx, d6w){
+  const cur = F.cur, up = d6w ? ' ' + d6w + '.' : '', say = ST ? (ST.k === "good" ? ST.say.split(". ")[0] + "." : ST.say) : F.say[1];
   const wk = Array.from({length: 8}, (_, i) => { const a = addDays(mondayOf(TODAY), -7 * (7 - i)), z = addDays(a, 6); return all.filter(x => x.date >= a && x.date <= z).reduce((t, x) => t + (x.minutes || 0), 0); });
   const pd = paPlanDone(), sk = paStreak(all);
   return '<section class="pa-card pa-fit qx-fit">' + paRing(cur.ctl / mx, ST && ST.k !== "low" ? "c-" + ST.k : "c-run", String(Math.round(cur.ctl)), "Fitness", "Fitness " + Math.round(cur.ctl) + (ST ? ", " + ST.w : "")) +
-    '<div class="qx-fs">' + (ST ? '<b>' + ST.w + '</b>' : '') + '<p>' + say + ' ' + up + '</p></div>' + srcBtn("load") + '</section>' +
+    '<div class="qx-fs">' + (ST ? '<b>' + ST.w + '</b>' : '') + '<p>' + say + up + '</p></div>' + srcBtn("load") + '</section>' +
     qxList([wk.some(q => q > 0) ? qxRow({i: "timer", t: "Time trained", m: qxMini(wk, 1), two: 1, v: hmin(wk[7]), w: "this week", a: 'data-act="qsopen" data-k="vol"'}) : '',
       pd == null ? '' : qxRow({i: "check", t: "Plan done", v: pd + '%', w: pd >= 80 ? "On track" : pd >= 60 ? "Some missed" : "Behind"}),
       qxRow({i: "bolt", t: "Streak", v: sk.cur + (sk.cur === 1 ? ' week' : ' weeks'), w: sk.cur > 1 && sk.cur >= sk.best ? "Best yet" : sk.best > 1 ? "Best " + sk.best : ''})], "Training") + histLock();
