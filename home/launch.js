@@ -31,7 +31,9 @@
     ["Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features.", "Mileset has a free plan. Mileset Pro is $12.99 a month or $79.99 a year with 7 days free."],
     ["Join by December 31", "Your plan"],
     ["Free for life", "Free to start"],
-    ["Join now, never pay", "Free to start"], ["Try the beta", "Get the app"]
+    ["Join now, never pay", "Free to start"], ["Try the beta", "Get the app"],
+    // /get-the-app only (every other page has these words in its own text)
+    ["Strava spots are limited right now (join the waitlist in one tap)", "Strava has a waitlist you can join in one tap"], ["WHOOP and Oura connect right away", "WHOOP and Oura all connect to Mileset"]
   ];
   var say = function(t){ WORDS.forEach(function(w){ if (t.indexOf(w[0]) >= 0) t = t.split(w[0]).join(w[1]); }); return t; };
   function dropOffer(){
