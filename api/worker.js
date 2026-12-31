@@ -34,7 +34,7 @@ import {
 } from "./billing.mjs";
 import { trainedIn, trainedEver, trained7d, trainedCounts, memberTraining, startedEver, COUNTED, COUNTED_DONE } from "./trained.mjs";
 import { linksByMember } from "./member_links.mjs";
-import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, keepKind, noName, RANK, baseOf, uaFetch, openFor as deviceOpen, wahooAct, sleepStages } from "./devices.mjs";
+import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, keepKind, noName, RANK, baseOf, uaFetch, capOf as deviceCap, fullLine, openFor as deviceOpen, wahooAct, sleepStages } from "./devices.mjs";
 import { checkNewPassword, generateTotpSecret, otpauthUri, verifyTotp, generateBackupCodes } from "./totp.mjs";
 import { autoDone, IN_APP as DONE_IN_APP } from "./autodone.mjs";   // watch workouts check themselves off (Dec 11, migration 0065)
 import { budgetCheck, joinDay, pendingKinds, EVENING_AT, eveningCopy, day1Copy, recapCopy, loggedCopy, foodNudge, statsLine, deviceOff, isQuiet, FOOD_AT, liftedOf, liftEachOf, workoutPush, nextLine, dayPhrase, tidy } from "./member_push.mjs";   // the daily push budget and the new pushes
@@ -5322,6 +5322,10 @@ async function route(req, env, path, ctx){
       if (!deviceOpen(env, id, (await ownerId(env)) === user.id)) throw new HttpError(503, d.name + " connection isn't set up yet.");
       await requireDeviceSlot(env, user, id);
       await limit(env, "devstart:" + user.id);
+      // Dec 31: full, and this member has no link yet (someone already linked can always sign in again)
+      const cap = deviceCap(env, id);
+      if (cap){ const c = await env.DB.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(user_id = ?), 0) AS mine FROM device_links WHERE provider = ?").bind(user.id, id).first();
+        if (!c.mine && c.n >= cap){ await logEvent(env, "device_full", true, id); throw new HttpError(409, fullLine(id)); } }
       const st = rand(16);
       await env.DB.prepare("INSERT INTO oauth_states (state, user_id, created, ret, provider) VALUES (?, ?, ?, ?, ?)").bind(st, user.id, now(), retFor(req), id).run();
       return {url: authorizeUrl(env, id, new URL(req.url).origin + "/api/device/" + id + "/callback", st)};

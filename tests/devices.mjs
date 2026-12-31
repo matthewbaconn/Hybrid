@@ -90,6 +90,22 @@ try {
   const wr = await fetch(API + "/api/device/oura/callback?state=wrongdev123&code=c", {redirect: "manual"});
   ok(/r=expired/.test(wr.headers.get("location") || "") && !sql("SELECT 1 FROM device_links").length, "a state made for another device is refused");
 
+  // Dec 31: WHOOP and Oura are full at 10. Whoever is already linked can still sign in again.
+  const at = new Date().toISOString(), start = id => fetch(API + "/api/device/" + id + "/start", {method: "POST", headers: H(token)});
+  const ten = [...Array(10).keys()];
+  sql("INSERT INTO users (id, email, pass_hash, salt, created) VALUES " + ten.map(i => `('full-${i}', 'full-${i}@example.com', 'x', 'x', '${at}')`).join(", "));
+  sql("INSERT INTO device_links (user_id, provider, ext_user_id, access_token, connected, status) VALUES " + ten.flatMap(i => ["whoop", "oura"].map(p => `('full-${i}', '${p}', 'x${i}', 't', '${at}', 'ok')`)).join(", "));
+  for (const [p, n] of [["whoop", "WHOOP"], ["oura", "Oura"]]){
+    const full = await start(p), fj = await full.json();
+    ok(full.status === 409 && (fj.error || "").startsWith(n + " is full for now") && !fj.url, n + " at 10: a new member is told it's full, no sign-in opens " + JSON.stringify(fj));
+    ok(!sql(`SELECT 1 FROM oauth_states WHERE user_id = '${uid}' AND provider = '${p}' AND state != 'wrongdev123'`).length, n + " at 10: no sign-in was started");
+    sql(`UPDATE device_links SET user_id = '${uid}', status = 'reconnect' WHERE user_id = 'full-0' AND provider = '${p}'`);
+    ok(!!(await (await start(p)).json()).url, n + " at 10: someone already linked can sign in again");
+    sql(`DELETE FROM device_links WHERE user_id = '${uid}'`);
+    ok(!!(await (await start(p)).json()).url, n + " at 9: the next member can link");
+  }
+  sql("DELETE FROM device_links"); sql("DELETE FROM users WHERE id LIKE 'full-%'"); sql("DELETE FROM oauth_states");
+
   // what's already there before the first sync
   sql(`INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, start_local, title, rpe, created) VALUES ('stv1', '${uid}', 'strava', 's-99', '${Y}', 'run', 'Morning Run', 5.02, 43, '${Y}T07:02', 'Tempo with Sam', 7, '${new Date().toISOString()}')`);
   sql(`INSERT INTO reviews (activity_id, user_id, date, data, created) VALUES ('stv1', '${uid}', '${Y}', '{"headline":"Done"}', '${new Date().toISOString()}')`);
