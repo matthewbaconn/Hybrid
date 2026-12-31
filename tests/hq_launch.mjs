@@ -15,6 +15,9 @@ import {dayStart, healthBlock, refusedDetail, fromApp, launchState} from "../api
 const leaks = t => /@|hl\.test|[a-f0-9]{32}/i.test(t);
 const {chromium} = createRequire(import.meta.url)("playwright");
 let failed = 0; const ok = (c, m) => { console.log((c ? "ok " : "::error::") + m); if (!c) failed++; };
+// The local server drops a connection it kept open while this file was busy (a browser starting, a database write), and Node then
+// answers "fetch failed" without asking (seen Dec 31). Ask again on a new one; every call here is safe to repeat. An HTTP answer is never repeated.
+const call = async (url, o) => { for (let i = 0; ; i++) try { return await fetch(url, o); } catch(e){ if (i >= 3) throw new Error("no connection: " + (e.cause && (e.cause.code || e.cause.message) || e.message)); console.log("asked again: " + (e.cause && (e.cause.code || e.cause.message))); await sleep(500 * (i + 1)); } };
 const sleep = ms => new Promise(r => setTimeout(r, ms)), iso = t => new Date(t).toISOString();
 
 // ---------- the pure parts ----------
@@ -44,14 +47,14 @@ const SHOTS = process.env.SHOTS; if (SHOTS) mkdirSync(SHOTS, {recursive: true});
 const KEY = crypto.randomBytes(32).toString("base64url"); let browser;
 try {
   for (let i = 0; i < 60; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1000); }
-  const post = (p, b, o = "http://localhost:8000") => fetch(API + p, {method: "POST", headers: {"Content-Type": "application/json", Origin: o}, body: JSON.stringify(b)});
+  const post = (p, b, o = "http://localhost:8000") => call(API + p, {method: "POST", headers: {"Content-Type": "application/json", Origin: o}, body: JSON.stringify(b)});
   const PW = "Launch-page-123!", up = async (email, name, o, x) => (await post("/api/signup", {email, password: PW, name, agree: true, ...x}, o)).status;
   // the browser works out its own mailbox name from the key: let it, and use that one everywhere
   browser = await chromium.launch();
   let BOX = ""; { const p = await browser.newPage(); await p.route(/^https:\/\//, r => { const m = /box=([a-f0-9]{64})/.exec(r.request().url()); if (m) BOX = m[1]; r.fulfill({status: 404, headers: {"access-control-allow-origin": "*"}, body: ""}); });
     await p.goto(HQURL + "#k=" + KEY); for (let i = 0; i < 50 && !BOX; i++) await sleep(100); await p.close(); }
   ok(/^[a-f0-9]{64}$/.test(BOX), "HQ asks with its own mailbox name");
-  const read = async box => { const r = await fetch(API + "/api/hq/launch?box=" + box), t = await r.text(); return {s: r.status, t, j: r.ok ? JSON.parse(t) : null}; };
+  const read = async box => { const r = await call(API + "/api/hq/launch?box=" + box), t = await r.text(); return {s: r.status, t, j: r.ok ? JSON.parse(t) : null}; };
   ok((await read("xyz")).s === 400 && (await read(BOX)).s === 404, "no mailbox, no numbers");
   sql(`INSERT INTO hq_box (box, d, iv, ct, created) VALUES ('${BOX}', 'tel', 'AAAAAAAAAAAAAAAA', 'Q2lwaGVy', '${iso(Date.now())}');`);
 
@@ -94,7 +97,7 @@ try {
   const open = async (opt, answer) => { const ctx = await browser.newContext(opt), pg = await ctx.newPage(), bad = [], reads = []; pg.setDefaultTimeout(15000); pg.on("pageerror", e => bad.push(String(e))); pg.on("console", c => { if (/Content Security/i.test(c.text())) bad.push(c.text()); });
     await ctx.route(/^https:\/\//, async r => { const u = new URL(r.request().url()), H = {"access-control-allow-origin": "*"}; if (u.pathname !== "/api/hq/launch") return r.fulfill({status: 404, headers: H, body: ""}); reads.push(r.request().method()); if (answer) await sleep(140);   // a phone's usual wait
       if (answer) return r.fulfill(typeof answer === "number" ? {status: answer, headers: H, body: ""} : {contentType: "application/json", headers: H, body: JSON.stringify(answer)});
-      const a = await fetch(API + u.pathname + u.search); return r.fulfill({status: a.status, contentType: "application/json", headers: H, body: await a.text()}); });
+      const a = await call(API + u.pathname + u.search); return r.fulfill({status: a.status, contentType: "application/json", headers: H, body: await a.text()}); });
     await pg.goto(HQURL + "#k=" + KEY); await pg.click('#tabs [data-tab="overview"]'); await pg.click('[data-subtab="launch"]'); await pg.waitForSelector(typeof answer === "number" ? "#launch" : "#ld-missing"); await sleep(400);
     return {ctx, pg, bad, reads, text: async () => (await pg.innerText("#t-overview")).replace(/\s+/g, " ")}; };
   const fits = pg => pg.evaluate(() => { const bad = [...document.querySelectorAll("#t-overview *")].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || (!e.children.length && e.textContent.trim() && e.tagName !== "STYLE" && parseFloat(getComputedStyle(e).fontSize) < 12)); }).map(e => e.outerHTML.slice(0, 90)); return document.documentElement.scrollWidth > innerWidth + 1 ? "page scrolls sideways" : bad.join(" | "); });
