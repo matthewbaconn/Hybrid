@@ -1,6 +1,6 @@
 # App Review Notes — Mileset (iOS)
 
-## Paste this into App Store Connect (Build 13)
+## Paste this into App Store Connect (version 1.1)
 Apple's Notes box holds about 4,000 characters, and the sections further down are longer than that together. Paste only this block. The rest of this file is background.
 
 ```
@@ -11,40 +11,38 @@ SIGN IN
 Use the demo account in the Sign-In Information above. It has a half marathon and lifting plan, sample workouts, check-ins, food logs, two friends, one friend request and a run club. Other people in it are made up.
 
 SETTINGS
-Profile photo at the top, then All settings.
+Tap the profile photo at the top. That page is the settings.
 
 PAID PLANS
-- Paid plans open to everyone on Jan 1, 2027. Until then only this demo account has the free limits on, so you can see the paywall now.
-- Open it signed in as the demo account, not a new account: profile photo > All settings > Membership > Upgrade to Mileset Pro.
-- Monthly $12.99 and Yearly $79.99, each with a 7-day free trial. Restore purchases is in All settings.
+- Paid plans opened on Jan 1, 2027. The demo account is on the free plan, so you can see the paywall: profile photo > Upgrade to Mileset Pro.
+- Monthly $12.99 and Yearly $79.99, each with a 7-day free trial. Restore purchases is right below it.
 - Free: training plan, manual food log, 1 connected device, 1 meal photo a day, 3 coach questions a week.
 - Pro: a plan that adjusts itself, all devices, up to 30 meal photos and 40 coach questions a day, meal prep and grocery list.
-- Members who joined before Jan 1, 2027 are free for life, so they see no purchase screen. The demo account is not one.
+- Members who joined before Jan 1, 2027 are free for life, so they see no purchase screen.
 
-NEW IN BUILD 13
+NEW IN THIS VERSION
 On for this demo account now, for all members at release.
+- New bottom bar. The coach sits above it, and + starts or logs things.
+- Simpler main screens. Sleep, HRV and Resting heart rate open full pages from Progress > Recovery.
 - Race day plan: Today > the race name at the top.
-- VO2 max and effort: Progress > More detail > Easy and hard time shows a VO2 max estimate, labelled not a lab test. Any workout in Activities shows effort out of 10.
-- Next meal: Food, under today's calories.
-- Week in review: a card on Today, Sunday evening to Wednesday only, after a full week on a plan.
-- Classes: Plan > Adjust plan > Classes. Triathlon plans have Each week and Long days too.
-- Moving workouts: Plan, hold and drag a day. Adjust plan > Swap two weeks.
-- Set order: Plan > a strength workout.
-- Friends: auto sharing, maps.
-- Food > Scan: reads barcodes live, on the phone only.
+- VO2 max and effort: Progress > Easy and hard time shows a VO2 max estimate, labelled not a lab test. Any workout in Activities shows effort out of 10.
+- Next meal: Food > More. Food > Scan reads barcodes live, on the phone only.
+- Week in review: Today, Sunday evening to Wednesday only, after a full week on a plan.
+- Plan > Adjust plan: Classes, Swap two weeks. Hold a day to drag it or move one workout.
+- Strength: choose the set order, log weight and reps for each set.
+- Friends: auto sharing, maps. Share overlays: any workout > Share.
 - Widget (workout, calories left): hold the Home Screen > Edit > Add Widget > Mileset.
-- Simpler main screens. Share overlays: any workout > Share.
 - Tab guide with Skip. Shorter setup.
 - Today offers an easier session after a hard workout, or a better day when strength lands two days in a row.
 
 APPLE HEALTH
-Never asked for at launch. All settings > Devices and apps > Apple Health > Connect, then Sync now. Saving meals to Apple Health is a separate switch, off by default.
+Never asked for at launch. Profile photo > Devices and apps > Apple Health > Connect, then Sync now. Saving meals to Apple Health is a separate switch, off by default.
 
 NOTIFICATIONS
-One switch: All settings > Notifications. iOS asks for permission only after the member taps Allow at sign-up, turns the switch on, or starts a free trial.
+One switch: profile photo > Notifications. iOS asks for permission only after the member taps Allow at sign-up, turns the switch on, or starts a free trial.
 
 AI
-Meal photos and coach questions go to our AI provider, Anthropic, only after the member agrees on a permission screen. The coach can be turned off in All settings > Coaching and training. Report answer, under every answer, asks why. Health advice is general, not medical.
+Meal photos and coach questions go to our AI provider, Anthropic, only after the member agrees on a permission screen. The coach can be turned off in profile photo > Coaching and training. Report answer, under every answer, asks why. Health advice is general, not medical.
 
 FRIENDS AND CLUBS (GUIDELINE 1.2)
 Activities > Friends. Optional and off until turned on. No public feed, no search by name, no private messages. Friends can comment on a workout shared with them. Accounts are 18+.
@@ -55,7 +53,7 @@ Activities > Friends. Optional and off until turned on. No public feed, no searc
 - Contact: hello@milesetapp.com
 
 ACCOUNT DELETION
-All settings > Account and profile > Delete account. It deletes the member's data, revokes Sign in with Apple, and links to Apple subscription settings if there is one.
+Profile photo > the name at the top > Delete account. It deletes the member's data, revokes Sign in with Apple, and links to Apple subscription settings if there is one.
 
 STRAVA
 Strava may say it is at capacity. All of the above works without it.
