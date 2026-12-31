@@ -40,7 +40,7 @@ const iso = m => new Date(Date.now() - m * 60000).toISOString().slice(0, 19) + "
 const now = () => Date.now() / 1000;
 
 const TABS = [
-  {tab: "overview", file: "01-home", subs: ["overview", "incidents"]},
+  {tab: "overview", file: "01-home", subs: ["overview", "launch", "incidents"]},
   {tab: "approvals", file: "02-approvals", subs: ["queue", "approved"]},
   {tab: "members", file: "03-members", subs: ["people", "all", "training", "quiet", "problems"]},
   {tab: "app", file: "04-app", subs: ["builds", "shipped", "checks", "store"]},
