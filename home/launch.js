@@ -13,7 +13,7 @@
    Prices and the free plan's list are the app's own (index.html, terms, support): change them there and here together. */
 (function(){
   var ON = true;
-  var APP_STORE = "https://apps.apple.com/us/app/mileset/id6845660114";                                     // e.g. https://apps.apple.com/us/app/mileset/id0000000000
+  var APP_STORE = "https://apps.apple.com/us/app/mileset-training-nutrition/id6845660114";                                     // e.g. https://apps.apple.com/us/app/mileset/id0000000000
   var START = Date.parse("2027-01-01T05:00:00Z");
   var pv = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? (/[?&]launch=(1|jan1)\b/.exec(location.search) || [])[1] : "";
   if (!pv && Date.now() < START) return;

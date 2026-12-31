@@ -9565,7 +9565,7 @@ function openGetAppNow(){
 const TESTFLIGHT = "https://testflight.apple.com/join/yDUYpv7V";
 /* Dec 30: once Apple lists the app, put its real address here (the same one as APP_STORE in home/launch.js; tests/app_store_link.mjs
    checks they match). Every iPhone button below then opens the App Store and says "iPhone app" instead of "iPhone beta". Empty = the beta. */
-const APP_STORE_URL = "https://apps.apple.com/us/app/mileset/id6845660114";
+const APP_STORE_URL = "https://apps.apple.com/us/app/mileset-training-nutrition/id6845660114";
 const IOS_APP_URL = APP_STORE_URL || TESTFLIGHT, IOS_APP_LABEL = APP_STORE_URL ? "Get the iPhone app" : "Get the iPhone beta";
 const isIPhone = /iPhone/.test(ua);
 const getAppSrc = () => { try { const s = String(localStorage.getItem("hp-src") || "").trim().toLowerCase(); return s && s !== "direct" ? s : ""; } catch(e){ return ""; } };
@@ -16510,7 +16510,8 @@ async function pushOn(set){
 const NEW_BASE = "2026-12-29", NEW_ID = NL && NEW_BASE < "2027-01-01" ? "2027-01-01" : NEW_BASE;   // a release bumps NEW_BASE; the new logo's entry counts from January 1
 const NEWS_PRO = ["Low recovery days adjust themselves", "Strength that builds", "Your week adjusts when you miss a day"];   // the Pro ones get the Pro label
 const NEWS = [
-  ...(NL ? [["star", "A new Mileset logo", "The app has a new logo and a new opening. If Mileset is on your iPhone's Home Screen from Safari, remove the icon and add it again to get the new one.", null, null, "2027-01-01"]] : []),
+  ...(NL ? [["star", "A new Mileset logo", "The app has a new logo and a new opening. If Mileset is on your iPhone's Home Screen from Safari, remove the icon and add it again to get the new one.", null, null, "2027-01-01"],
+    ["download", "Mileset is on the App Store", "On an iPhone? Get the Mileset app from the App Store and log in with this same account. Your plan and food log are already there.", null, null, "2027-01-01"]] : []),
   ["star", "Free for life before January 1", "Everyone who joins before January 1 gets Mileset free for life, not only the first 100. A good week to invite a training partner.", null, null, "2026-12-29"],
   ["moon", "Your morning message waits for your sleep", "With notifications on, it comes when last night's sleep reaches Mileset. It shows your sleep, your readiness and today's workout, and says so if we made the workout easier. Still three a day at most, all messages together.", "recovery", null, "2026-12-28"],
   ["cal", "Adjust plan", "Tap Adjust plan at the top of Plan to change your run and lift days, weekly miles or long run day. Then tap Update my plan.", "plan", null, "2026-12-23"],
