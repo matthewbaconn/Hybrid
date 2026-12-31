@@ -3,20 +3,22 @@
 // an AI bill, a phone, an inbox, Garmin, Strava or Stripe: globalThis.fetch itself is replaced before the app is loaded.
 import http from "node:http";
 import {createECDH, randomBytes} from "node:crypto";
-const {SOCK, DB_SOCK, AT, DB_MS = "5", AI_MS = "3000", PUSH_MS = "60", CAP = "10000", VARS = "{}"} = process.env;
+const {SOCK, DB_SOCK, AT, DB_MS = "5", AI_MS = "3000", PUSH_MS = "60", CAP = "10000", VARS = "{}", MAIL_RATE = "0", AI_BUSY = "0", ID_KEY = ""} = process.env;
 const RealDate = Date, off = AT ? RealDate.parse(AT) - RealDate.now() : 0;
 if (off){ globalThis.Date = class extends RealDate { constructor(...a){ a.length ? super(...a) : super(RealDate.now() + off); } static now(){ return RealDate.now() + off; } }; }
 // Cloudflare lets one request or one run of the 15-minute job make 10,000 calls (database and outside) on the paid plan
 // (developers.cloudflare.com/workers/platform/limits, "Subrequests"); past that every call fails. Outside calls made by the job are
 // counted by hand (job), since only one job runs at a time here.
 let job = null; const over = c => { if (++c.calls > +CAP) throw new Error("Too many API requests by single Worker invocation."); };
-const wait = ms => new Promise(r => setTimeout(r, ms)), out = {};
+const mail = {s: 0, n: 0}, wait = ms => new Promise(r => setTimeout(r, ms)), out = {};
 const json = (o, s = 200) => new Response(JSON.stringify(o), {status: s, headers: {"Content-Type": "application/json"}});
 globalThis.fetch = async (u, o = {}) => {
   const url = new URL(typeof u === "string" ? u : u.url), h = url.hostname; if (job) over(job); out[h] = (out[h] || 0) + 1;
   if (h === "push.crowd.invalid"){ await wait(+PUSH_MS); return new Response(null, {status: 201}); }
-  if (h === "ai.crowd.invalid"){ await wait(+AI_MS); return json({stop_reason: "end_turn", content: [{type: "text", text: '{"title":"Easy day","body":"Keep it easy today.","answer":"Keep it easy today.","actions":[],"items":[{"name":"Oats","cal":300,"protein":10,"carbs":50,"fat":6}]}'}], usage: {input_tokens: 900, output_tokens: 80}}); }
-  if (h === "mail.crowd.invalid"){ await wait(80); return json({id: "crowd"}); }
+  if (h === "ai.crowd.invalid"){ if (Math.random() < +AI_BUSY) return json({type: "error", error: {type: "overloaded_error"}}, 529); await wait(+AI_MS); return json({stop_reason: "end_turn", content: [{type: "text", text: '{"title":"Easy day","body":"Keep it easy today.","answer":"Keep it easy today.","actions":[],"items":[{"name":"Oats","cal":300,"protein":10,"carbs":50,"fat":6}]}'}], usage: {input_tokens: 900, output_tokens: 80}}); }
+  // Resend takes 10 requests a second for the whole team, a batch counting as one (resend.com/docs/api-reference/rate-limit)
+  if (h === "mail.crowd.invalid"){ await wait(80); const s = Math.floor(RealDate.now() / 1e3); if (s !== mail.s) Object.assign(mail, {s, n: 0}); if (+MAIL_RATE && ++mail.n > +MAIL_RATE){ out.mail429 = (out.mail429 || 0) + 1; return json({name: "rate_limit_exceeded"}, 429); } return json({id: "crowd"}); }
+  if (ID_KEY && (/^www\.googleapis\.com$/.test(h) || url.pathname === "/auth/keys")) return json({keys: [JSON.parse(ID_KEY)]});
   if (/garmin/.test(h)){ await wait(150); return json({workoutId: 1, workoutScheduleId: 1, permissions: ["WORKOUT_IMPORT"]}); }
   if (h === "mileset-site.pages.dev"){ await wait(20); return new Response("<!doctype html><title>Mileset</title><main id=\"top\"></main>", {headers: {"Content-Type": "text/html"}}); }
   return json({error: "not in the crowd test"}, 503);

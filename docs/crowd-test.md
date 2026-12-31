@@ -23,3 +23,21 @@ them with each other, never with the live app.
 Next limits, in order: the 10,000 calls again (a setting in wrangler.toml, needs the paid plan); the hourly sign-up numbers,
 one question that holds the database for over a second at 5,000 members; check-offs from watches, 25 members a run
 (`api/autodone.mjs`); 20 AI answers at once (`AI_INFLIGHT`).
+
+## Launch day (Dec 31, 2026)
+
+A crowd of new people on top of 5,000 members, each doing the whole first visit: website, questions, account (email, Google or
+Apple in turn), plan, food, workout, Apple Health, coach, check-in. `tests/crowd/launch.mjs` has the four ways to run it.
+
+    node tests/crowd/launch.mjs 5000 rush 3,8,15       # that many new people every second
+    node tests/crowd/launch.mjs 2000 midnight 300      # across January 1, midnight Eastern
+    node tests/crowd/launch.mjs 1000 wifi 40           # that many people on one network in 20 seconds
+    node tests/crowd/launch.mjs 2000 full              # what a member reads when each limit is reached
+
+- 15 new people a second plus 60 members opening the app every second: everyone got an account, accounts took under 0.1 s,
+  the database was 23% busy with about 3,000 questions a second. Cloudflare's own rule of thumb for the kind of store under D1 is
+  about 1,000 a second, so count on about 5 new people a second (18,000 an hour), not 15.
+- Midnight: 300 sign-ups in the 12 seconds around it, nobody on the wrong side of the offer.
+- AI answers wait in line from about 5 new people a second (20 at once), then "Lots of people are logging right now".
+- Dec 31 fix: when D1's line is full it refuses new questions. Each is asked again with growing pauses for up to 8 seconds
+  (`api/d1_busy.mjs`). With one question in five refused, 21 of 60 people got an account before and all 60 after.

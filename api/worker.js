@@ -1918,7 +1918,7 @@ let lastCoachError = "";
 /* health log for the nightly check: cron runs, Strava notices and syncs, notifications, AI calls */
 function retryExports(env, ctx){
   // Log through the original binding so the counter cannot count itself.
-  return withExportRetry(env, () => ctx.waitUntil(logEvent(env, "db_rescued", true, "")));
+  return withExportRetry(env, why => ctx.waitUntil(logEvent(env, "db_rescued", true, why || "")));
 }
 async function logEvent(env, kind, ok, detail){
   try { await env.DB.prepare("INSERT INTO events (ts, kind, ok, detail) VALUES (?, ?, ?, ?)").bind(now(), kind, ok ? 1 : 0, safeDetail(detail)).run(); } catch(e){}

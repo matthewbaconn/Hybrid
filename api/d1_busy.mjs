@@ -4,6 +4,12 @@
 export const D1_BUSY = /\bCurrently processing a long-running export\b/i;
 /** true when e is D1 refusing a query because an export is running (also when it's wrapped as e.cause) */
 export const isD1Busy = e => !!e && (D1_BUSY.test(String(e.message || e)) || !!(e.cause && D1_BUSY.test(String(e.cause.message || e.cause))));
+/* Dec 31 (launch day test, tests/crowd/launch.mjs): D1 answers one question at a time and turns new ones away when its line is full:
+   "D1 DB is overloaded. Too many requests queued." or "Requests queued for too long." (developers.cloudflare.com/d1/observability/debug-d1).
+   The question was refused before it ran, so asking again can't save anything twice. Before this, one refused question ended a
+   sign-up or a plan save with "Something went wrong". */
+export const D1_FULL = /\bD1 DB is overloaded\b/i;
+export const isD1Full = e => !!e && (D1_FULL.test(String(e.message || e)) || !!(e.cause && D1_FULL.test(String(e.cause.message || e.cause))));
 /** seconds HQ is told to wait before asking again */
 export const BUSY_RETRY_AFTER = 5;
 // Preserve the existing Retry-After response for these routes. Never replay a handler.
@@ -17,33 +23,38 @@ export const answersBusy = (method, path) => retriesWhenBusy(method, path) || fo
 // food and plan save notes). Retry just that operation, including an atomic batch.
 // All calls in one request share the deadline, including error logging.
 export async function whileExportRuns(fn, {remaining, sleep = ms => new Promise(r => setTimeout(r, ms)), rescued}){
-  let retried = false;
+  let retried = false, waits = 0;
   for (;;){
     let result;
     try { result = await fn(); }
     catch(e){
-      if (!isD1Busy(e)) throw e;
+      const full = isD1Full(e);
+      if (!full && !isD1Busy(e)) throw e;
       const left = remaining();
       if (left <= 0) throw e;
-      await sleep(Math.min(left, 400 + Math.floor(Math.random() * 201)));
-      retried = true;
+      // a full line gets longer and longer pauses, each a little different, so everyone waiting doesn't come back at once
+      const ms = full ? Math.min(2000, 150 * 2 ** waits++) * (0.5 + Math.random()) : 400 + Math.random() * 201;
+      await sleep(Math.min(left, Math.floor(ms)));
+      retried = full ? retried || "full" : true;
       continue;
     }
-    if (retried) rescued?.();
+    if (retried) rescued?.(retried);
     return result;
   }
 }
 
+let fullAt = -Infinity;   // a full line is written down once a minute per copy of the Worker: more notes would only make it longer
 export function withExportRetry(env, rescued){
   const db = env.DB;
   if (!db) return env;
+  const told = rescued && (why => { if (why !== "full") return rescued(); if (Date.now() - fullAt >= 60e3){ fullAt = Date.now(); rescued(why); } });
   let deadline;
   const remaining = () => {
     const now = Date.now();
     deadline ??= now + 8000;
     return deadline - now;
   };
-  const run = fn => whileExportRuns(fn, {remaining, rescued});
+  const run = fn => whileExportRuns(fn, {remaining, rescued: told});
   const originals = new WeakMap();
   function wrap(stmt){
     const wrapped = {

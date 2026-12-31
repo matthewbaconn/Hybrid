@@ -2,7 +2,7 @@
 import worker from "../api/worker.js";
 import {readFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
-import {isD1Busy, withExportRetry, whileExportRuns, retriesWhenBusy, foodWrite, answersBusy, BUSY_RETRY_AFTER} from "../api/d1_busy.mjs";
+import {isD1Busy, isD1Full, withExportRetry, whileExportRuns, retriesWhenBusy, foodWrite, answersBusy, BUSY_RETRY_AFTER} from "../api/d1_busy.mjs";
 
 let failed = 0;
 const ok = (cond, msg) => { console.log((cond ? "ok " : "::error::") + msg); if (!cond) failed++; };
@@ -85,6 +85,15 @@ ok(stops.length > 0 && !stops.includes(503) && !stops.includes(500), "HQ never s
     ok(isD1Busy(err) && elapsed === 8000, "later statements share the remaining time");
   } finally { Date.now = start; globalThis.setTimeout = timer; }
 }
+// Dec 31: the database's line is full ("overloaded"): asked again with longer and longer pauses, written down once a minute
+const FULL = "D1_ERROR: D1 DB is overloaded. Too many requests queued.";
+ok(isD1Full(new Error(FULL)) && isD1Full(new Error("D1_ERROR: D1 DB is overloaded. Requests queued for too long.")) && !isD1Full(new Error(BUSY)) && !isD1Full(new Error("D1_ERROR: no such table")) && !isD1Full(null), "a full line is its own kind of busy");
+{ const slept = []; let n = 0, why = null;
+  await whileExportRuns(async () => { if (++n < 6) throw new Error(FULL); return 1; }, {remaining: () => 8000, sleep: async ms => { slept.push(ms); }, rescued: w => { why = w; }});
+  ok(n === 6 && why === "full" && slept[0] < 230 && slept[4] >= 1000 && slept.every(ms => ms <= 3000), "a full line: the pauses grow (" + slept.join(", ") + " ms)"); }
+{ const notes = []; let writes = 0;
+  for (let k = 0; k < 5; k++){ let n = 0; const {DB} = withExportRetry({DB: {prepare: () => ({run: async () => { if (!n++) throw new Error(FULL); writes++; }})}}, w => notes.push(w)); await DB.prepare("x").run(); }
+  ok(writes === 5 && notes.join() === "full", "five saves meet a full line: each saved once, one note in all"); }
 await checkWorker();
 console.log(failed ? failed + " failed" : "all passed");
 process.exit(failed ? 1 : 0);
@@ -149,6 +158,10 @@ async function checkWorker(){
       const r = await request(path, Infinity), legacy = path !== "/api/founding";
       ok(r.elapsed === 8000 && !r.rescued.length && r.response.status === (legacy ? 503 : 500) && r.reports === (legacy ? 0 : 1), "one eight-second budget and existing reporting for " + path);
       if (legacy) ok(r.response.headers.get("Retry-After") === String(BUSY_RETRY_AFTER), "busy response includes Retry-After");
+    }
+    for (const path of ["/api/founding", food]){
+      const r = await request(path, 3000, FULL);
+      ok(r.response.status === 200 && r.elapsed < 6000 && !r.reports, path + " survives three seconds of a full line");
     }
     const r = await request(health, Infinity, "D1_ERROR: no such column");
     ok(r.response.status === 500 && r.attempts === 1 && !r.elapsed && r.reports === 1, "different write error fails immediately");
