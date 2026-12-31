@@ -51,7 +51,7 @@ const b = await chromium.launch();
 async function open({sess = LIFT, on = true, order, light = false, w = 393, h = 852, fail = false} = {}){
   const ctx = await b.newContext({viewport: {width: w, height: h}, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: "block", reducedMotion: "reduce"}), p = await ctx.newPage(), errs = [], puts = []; p.setDefaultTimeout(8000); p.on("pageerror", e => errs.push(e.message));
   const mk = longDay => ({name: "T", goal: "half", start: day(MON - 7), raceDate: day(70), goalSec: 6240, weekly: 20, longest: 8, prDist: "10k", prSec: 2910, weight: 178, lifts: 2, liftExp: "Some", days: [0, 1, 2, 3, 4, 5, 6], longDay, custom: {[TODAY + "-0"]: sess}, ...(order ? {liftOrder: order} : {})});
-  const pr = [6, 5, 4, 3, 2, 1, 0].map(mk).find(q => { const x = HP.dayOf(HP.buildPlan(q, TODAY), TODAY); return x && x.sessions.length && x.sessions[0].type === "lift"; });   // some days of the week are rest days on some plans
+  const pr = [6, 5, 4, 3, 2, 1, 0].map(mk).find(q => { const x = HP.dayOf(HP.buildPlan(q, TODAY), TODAY); return x && x.sessions.length && x.sessions[0].type === "lift" && x.sessions.filter(y => y.type === "lift").length === 1; });   // some days of the week are rest days on some plans
   if (!pr) throw new Error("no plan with a workout today");
   await ctx.route(/^https:\/\//, r => { const u = new URL(r.request().url()), m = r.request().method(); if (!/workers\.dev$/.test(u.hostname)) return r.abort();
     if (u.pathname === "/api/profile"){ puts.push(r.request().postDataJSON().profile); return fail ? r.fulfill({status: 500, json: {error: "No."}}) : r.fulfill({json: {ok: true}}); }
