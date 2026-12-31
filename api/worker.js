@@ -39,6 +39,7 @@ import { budgetCheck, joinDay, pendingKinds, EVENING_AT, eveningCopy, day1Copy, 
 import { nightCopy, lateCopy, noneCopy, noneAt, nightEarly, morningOpen, inHalfHour, todayOf, LATE_AT } from "./morning.mjs";   // the morning check-in waits for the night (Dec 28)
 import { packTrack, garminRows, stravaRows, pointRows} from "./track.mjs";   // colored route maps (Dec 21, migration 0071)
 import { SWIM_X, garminSwim, garminDist, poolOf, swimNumbers, swimForCoach, swimAsk, showSwims } from "./swims.mjs";   // a swim's yards, time without rest and pace per 100 (Dec 29)
+import {checkWorkout, checkLift} from "./number_sense.mjs";
 import { garminSummary, garminDetail, stravaStats, stravaLaps } from "./act_stats.mjs";   // full workout details (Dec 22, migration 0073)
 import { getWeather, findPlace } from "./weather.mjs";
 import { sendApns, apnsReady, TOKEN_RE as APNS_TOKEN_RE } from "./apns.mjs";
@@ -4965,8 +4966,12 @@ async function route(req, env, path, ctx){
   }
   if (M === "POST" && path === "/api/activity"){
     const b = await body(req), type = ["run", "lift", "bike", "swim", "other"].includes(b.type) ? b.type : "other";
-    const mi = Math.max(0, Math.min(200, Number(b.mi) || 0)), minutes = n0(b.minutes);
+    const minutes = n0(b.minutes), auto = /^[a-z0-9]{6,40}$/.test(String(b.cid || ""));
+    // Dec 30: a distance nobody could cover in that time is a mistake, not a workout (api/number_sense.mjs)
+    const sane = checkWorkout({type, mi: Math.max(0, Number(b.mi) || 0), minutes, avg_hr: n0(b.avg_hr)}, {auto, route: Array.isArray(b.route) && b.route.length > 1});
+    const mi = Math.min(200, sane.mi);
     if (!isDate(b.date) || (!mi && !minutes)) throw new HttpError(400, "Add a distance or a time.");
+    if (sane.err) throw new HttpError(400, sane.err);
     const x = {id: rand(10), source: "manual", date: b.date, type, name: String(b.name || "").trim().slice(0, 80) || String(b.sport || "").replace(/[^\w .&'-]/g, "").trim().slice(0, 30) || ({run: "Run", lift: "Strength", bike: "Ride", swim: "Swim", other: "Workout"})[type],
       mi: Math.round(mi * 100) / 100, minutes, cal: n0(b.cal), avg_hr: n0(b.avg_hr), work_pace: n0(b.work_pace) > 150 && n0(b.work_pace) < 1200 ? n0(b.work_pace) : 0,
       sport: String(b.sport || "").replace(/[^\w .&'-]/g, "").trim().slice(0, 30) || null, rpe: n0(b.rpe) >= 1 && n0(b.rpe) <= 10 ? n0(b.rpe) : null, venue: ["treadmill", "outside"].includes(b.venue) ? b.venue : null};
@@ -5310,6 +5315,7 @@ async function route(req, env, path, ctx){
     const ops = b.sets.filter(x => x && String(x.ex || "").trim()).map(x => {
       const w = x.weight === null || x.weight === "" ? null : Number(x.weight);
       if (w != null && !(w >= 0 && w <= 2000)) throw new HttpError(400, "Weights should be in pounds.");
+      const slip = checkLift(x.ex, w); if (slip) throw new HttpError(400, slip);
       const r = x.reps == null || x.reps === "" ? null : Math.round(Number(x.reps)), n = x.sets == null || x.sets === "" ? null : Math.round(Number(x.sets));
       if (r != null && !(r >= 0 && r <= 1000)) throw new HttpError(400, "Reps should be a number.");
       if (n != null && !(n >= 1 && n <= 20)) throw new HttpError(400, "Sets should be 1 to 20.");
