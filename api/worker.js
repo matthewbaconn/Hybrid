@@ -504,7 +504,7 @@ async function analyze(env, user, b){
       const t = (await r.text()).slice(0, 300); console.log("anthropic error", r.status, t);
       fail = {kind: "api", why: r.status + " " + apiErrType(t)};
       if (r.status === 400 && !noEffort && /effort|output_config/i.test(t)){ noEffort = true; tries--; continue; }   // a model that refuses the effort setting
-      if (r.status === 429 || r.status >= 500) continue;
+      if (r.status === 429 || r.status >= 500){ if (!tries) await new Promise(ok => setTimeout(ok, 1000 + Math.random() * 1000)); continue; }   // Dec 31: a busy AI needs a moment, not the same question again at once
       break;                                   // a bad request won't get better on a second try
     }
     const out = await r.json().catch(() => ({}));
@@ -2896,12 +2896,23 @@ async function foundingLeft(env, at = Date.now()){
    Returns Resend's response, or null on a network error. */
 const MAIL_NEW = "Mileset <hello@milesetapp.com>";
 const resendUrl = (env, batch) => (env.RESEND_URL || "https://api.resend.com/emails").replace(/\/emails$/, batch ? "/emails/batch" : "/emails");
+/* Dec 31 (launch day test): Resend takes 10 requests a second for the whole team and answers 429 to the rest, which it did not send
+   (resend.com/docs/api-reference/rate-limit). Nothing asked again, so in a rush a password link or a welcome email was simply lost.
+   Now a 429 is asked again after a growing, uneven pause, for about 15 seconds (Cloudflare gives a request 30 more after its answer). Only a 429: after any other answer the email may
+   have gone out. A used-up quota doesn't come back in seconds, so that isn't asked again. tests/mail_rush.mjs */
+const MAIL_WAITS = [500, 1000, 2000, 3000, 4000, 4000];
+async function resendPost(env, url, body, opts = {}){
+  for (let i = 0; ; i++){
+    const r = await fetch(url, {method: "POST", headers: {Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json"}, body: JSON.stringify(body), ...(opts.ms ? {signal: AbortSignal.timeout(opts.ms)} : {})}).catch(() => null);
+    if (!r || r.status !== 429 || i >= (opts.tries || MAIL_WAITS.length) || /quota/.test(await r.clone().text().catch(() => ""))) return r;
+    await new Promise(ok => setTimeout(ok, MAIL_WAITS[i] * (0.5 + Math.random())));
+  }
+}
 async function sendMail(env, payload, batch = false){
   const url = resendUrl(env, batch);
   const from = env.MAIL_FROM_NEW || MAIL_NEW;
   const items = (batch ? payload : [payload]).map(withMessageId);   // Dec 7: each email gets its own Message-ID for its copy to thread on
-  const r = await fetch(url, {method: "POST", headers: {Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json"},
-    body: JSON.stringify(batch ? items.map(m => ({from, ...m})) : {from, ...items[0]})}).catch(() => null);
+  const r = await resendPost(env, url, batch ? items.map(m => ({from, ...m})) : {from, ...items[0]});
   if (!r || !r.ok){ console.log("mail: send from " + from + " failed (" + (r ? r.status : "net") + "), not retrying from another sender"); return r; }
   await sendCopies(env, items).catch(() => {});   // only after Resend took the real email; never throws, never resends it
   return r;
@@ -2935,11 +2946,7 @@ async function sendCopies(env, items){
   const copies = items.map(m => copyOf(env, m)).filter(Boolean);
   if (!copies.length) return;
   const many = copies.length > 1, url = resendUrl(env, many);
-  let r = null;
-  try {
-    r = await fetch(url, {method: "POST", headers: {Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json"},
-      body: JSON.stringify(many ? copies : copies[0]), signal: AbortSignal.timeout(8000)});
-  } catch(e){ r = null; }
+  const r = await resendPost(env, url, many ? copies : copies[0], {ms: 8000, tries: 3});
   if (!r || !r.ok) await logEvent(env, "copy_failed", false, r ? "HTTP " + r.status : "net");
 }
 /* the look of every member email is api/mail_look.mjs; the words are api/member_mail.mjs, trial_mail.mjs and weekly_mail.mjs */
@@ -3692,7 +3699,7 @@ async function route(req, env, path, ctx){
   if (M === "GET" && path === "/api/auth/google/config") return {client_id: env.GOOGLE_CLIENT_ID || null, ios_client_id: env.GOOGLE_IOS_CLIENT_ID || null};
   if (M === "POST" && path === "/api/auth/google"){
     if (!env.GOOGLE_CLIENT_ID && !env.GOOGLE_IOS_CLIENT_ID) throw new HttpError(404, "Sign in with Google isn't switched on yet. Use your email and password.");
-    await limit(env, "auth:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    await limitBurst(env, "signin-ip:" + (req.headers.get("CF-Connecting-IP") || "x"));   // Dec 31: 120 a minute, as with email; see /api/auth/apple
     const b = await body(req), g = await googleIdToken(env, b.credential);
     const u = (await emailFind(env, "*", g.email)).user;
     if (u) return {token: await newSession(env, u.id), user: userOut(u)};
@@ -3714,7 +3721,9 @@ async function route(req, env, path, ctx){
   /* Sign in with Apple (Build 2, Apple guideline 4.8): verifies identityToken (RS256 against Apple JWKS),
      matches by apple_sub first, then links by verified email, or creates a new account when terms agreed. */
   if (M === "POST" && path === "/api/auth/apple"){
-    await limit(env, "auth:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    // Dec 31 (launch day test): it was 10 a minute per network, shared with wrong passwords, so at a gym or on a campus the 11th person
+    // couldn't join. There is no password to guess here: Apple's or Google's signature decides. tests/shared_wifi.mjs
+    await limitBurst(env, "signin-ip:" + (req.headers.get("CF-Connecting-IP") || "x"));
     const b = await body(req);
     let claims;
     try { claims = await verifyAppleIdToken(env, b.identityToken); }
@@ -4391,7 +4400,7 @@ async function route(req, env, path, ctx){
   if (M === "POST" && path === "/api/guest-step"){
     // Guest steps (Dec 2): a signed-out visitor reached one step of plan-first sign-up (door, q1-q4, form, made).
     // Counts only, per day and tag group; nothing about the person. Unknown steps are dropped quietly.
-    await limit(env, "gstep:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    await limitBurst(env, "gstep:" + (req.headers.get("CF-Connecting-IP") || "x"));
     const b = await body(req).catch(() => ({})), st = String(b.step || "");
     if (!GUEST_STEPS.includes(st)) return {ok: true};
     await env.DB.prepare("INSERT INTO guest_steps (day, src, step, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, src, step) DO UPDATE SET n = n + 1")
@@ -4409,7 +4418,7 @@ async function route(req, env, path, ctx){
   if (M === "POST" && path === "/api/first-run"){
     // First run steps (Dec 4): a signed-out visitor reached one step of the first run. Goes to PostHog (off until POSTHOG_KEY) under a
     // hashed random id the browser made; nothing is stored here. Same rate limit as guest steps. Unknown steps, variants or ids are dropped quietly.
-    await limit(env, "frstep:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    await limitBurst(env, "frstep:" + (req.headers.get("CF-Connecting-IP") || "x"));
     const b = await body(req).catch(() => ({})), v = String(b.variant || ""), st = String(b.step || "");
     if (!FR_VARIANTS.includes(v) || !FR_STEP_NAMES[v].includes(st) || !/^[a-f0-9]{32}$/.test(String(b.id || ""))) return {ok: true};
     if (ctx) ctx.waitUntil(trackFirstRun(env, b.id, st, v, guestSrc(b.src)));
