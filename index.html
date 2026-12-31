@@ -1968,7 +1968,7 @@ html[data-theme="light"] .ob-psheet{background:var(--sunk);box-shadow:0 -8px 28p
 .ob-first h3 em{font-style:normal;color:var(--ink)}
 .ob-first p{margin:4px 0 0;font-size:var(--fs-15);color:var(--muted)}
 /* A06 "Save your plan": a Liquid Glass sheet over the dimmed last question */
-.ob-dimmed{pointer-events:none;filter:brightness(.42) saturate(.8);transition:filter .3s ease}
+.ob-dimmed{pointer-events:none;filter:brightness(.34) saturate(.8);transition:filter .3s ease}
 .ob-dimmed .obg-foot{visibility:hidden}
 .ob-sheet-back{position:fixed;inset:0;z-index:40;background:var(--shade)}
 .ob-sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;margin:0 auto;max-width:520px;display:grid;gap:10px;padding:8px 20px calc(18px + env(safe-area-inset-bottom,0px));border-radius:var(--r-sheet) var(--r-sheet) 0 0;border-bottom:0;background:var(--lg-bg-strong);animation:ob-sheet .42s cubic-bezier(.32,.72,0,1) both}
@@ -4810,6 +4810,7 @@ html.native-ios #ptr svg{display:none} html.native-ios #ptr .ptr-i{display:block
 /* Dec 21 (simulator, largest text): a button label never breaks mid-word ("Detail / s"); Details drops under Start instead */
 .tdy.t6 .t6go2{flex-wrap:wrap}.tdy.t6 .t6btn{overflow-wrap:normal}.tdy.t6 .t6go{flex:2 1 8rem}.tdy.t6 .t6det{flex:1 1 auto;white-space:nowrap}
 .tdy.t6 .t6done{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:8px;background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--track)}
+.tdy.t6 .t6go2 .t6done{flex:1 1 6.5rem;width:auto;margin-top:0;white-space:nowrap}
 .tdy.t6 .t6done .ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4}
 .tdy.t6 .t6mark{justify-self:center;min-height:44px;padding:4px 10px;background:none;border:0;color:var(--muted);font:inherit;font-size:var(--fs-13);cursor:pointer}
 .tdy.t6 .t6mark b{color:var(--ink);font-weight:600}
@@ -5048,41 +5049,63 @@ html .ios-note{margin:-4px 0 4px;font-size:var(--fs-13);line-height:1.4;color:va
 /* ---------- One-row bar, a + that knows your day, and Today in tiles (Build 13, held as `nav`; Boss, Dec 30, 2026) ----------
    html.nv is on only while the switch is (navSync). Off: nothing here matches and the bars are built exactly as before.
    The bars open and fold by sliding layers against each other (transform and opacity only), so nothing is laid out while they move. */
-html.nv{--nvx:max(14px,calc((100% - 520px)/2));--nvb:56px;--nvs:136px;--nve:cubic-bezier(.32,.72,0,1)}
-html.nv body::before,html.nv body::after{display:none}
-.nv-pl{position:fixed;left:0;right:0;bottom:0;height:calc(var(--tbb) + 160px);z-index:28;pointer-events:none;background:linear-gradient(to top,var(--bg) calc(100% - 34px),transparent);transition:transform .42s var(--nve)}
-body:not(.has-ask) .nv-pl,.nv-min .nv-pl{transform:translateY(62px)}
-html.nv .tabbar.tbf{display:block;left:var(--nvx);right:calc(var(--nvx) + var(--nvb) + 8px);bottom:var(--tbb);max-width:none;height:64px;margin:0;padding:0;border:0;border-radius:var(--r-pill);background:none;box-shadow:none;overflow:hidden;pointer-events:none}
+html.nv{--tbb:max(10px,env(safe-area-inset-bottom,0px) - 14px);--nvx:max(14px,calc((100% - 520px)/2));--nvb:50px;--nvs:116px;--nve:cubic-bezier(.32,.72,0,1);--nvg:color-mix(in srgb,var(--surface) 78%,transparent);--nvq:blur(8px) contrast(.55) brightness(.34) saturate(1.4)}
+html.nv[data-theme="light"]{--nvq:blur(8px) contrast(.55) brightness(1.55) saturate(1.4)}
+/* nothing is painted behind the bars (Boss, Dec 30: "pretty much transparent behind it"): the page runs to the bottom of the screen and only
+   the bars are frosted. --nvq pulls what passes under them toward the theme's own shade, so the words stay 4.5:1 even over a black or white
+   photo. One solid fill for Reduce Transparency (.solid-bars comes from the iPhone app; Safari has no media query for it), more contrast, or no blur. */
+html.nv.solid-bars.solid-bars{--nvg:var(--surface);--nvq:none}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){html.nv{--nvg:var(--surface)!important;--nvq:none!important}}
+@supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){html.nv{--nvg:var(--surface)}}
+html.nv :is(.nv-f,.nv-add){box-shadow:0 4px 16px var(--shade);background:var(--nvg);-webkit-backdrop-filter:var(--nvq);backdrop-filter:var(--nvq)}
+.nv-f{position:absolute;inset:0;border-radius:var(--r-pill);pointer-events:none;transition:opacity .3s linear}.nv-f.f{opacity:0;right:var(--nvs)}.tabbar .nv-f.f{right:auto;width:var(--nvb)}
+:is(.tabbar,.askbar).min .nv-f{opacity:0}:is(.tabbar,.askbar).min .nv-f.f{opacity:1}
+.nv-cl{position:absolute;inset:0;overflow:hidden;border-radius:var(--r-pill);pointer-events:none}
+html.nv .tabbar{view-transition-name:none}
+html.nv .tabbar.tbf button:not([aria-current="page"]),html.nv .askbar.askbar .qct .t{color:var(--ink)}
+html.nv body::before{display:none}
+html.nv body::after{content:"";left:0;right:0;bottom:0;max-width:none;height:calc(var(--tbb) + 106px);background:linear-gradient(to top,color-mix(in srgb,var(--bg) 70%,transparent),transparent)}   /* a light tint, never a strip: a sliver of text between the bars stays quiet */
+html.nv body:not(.has-ask)::after,html.nv body.nv-min::after{height:calc(var(--tbb) + 50px)}
+html.nv .tabbar.tbf{display:block;left:var(--nvx);right:calc(var(--nvx) + var(--nvb) + 8px);bottom:var(--tbb);max-width:none;height:50px;margin:0;padding:0;border:0;border-radius:var(--r-pill);background:none;box-shadow:none;overflow:visible;pointer-events:none}
 html.nv .tabbar.tbf[hidden]{display:none}
-.tbf-mv{position:absolute;inset:0;overflow:hidden;border-radius:var(--r-pill);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);pointer-events:auto;will-change:transform;transition:transform .42s var(--nve)}
-.tbf-ct{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:6px;align-items:center;will-change:transform;transition:transform .42s var(--nve)}
-.tbf::after{content:"";position:absolute;inset:0;border-radius:var(--r-pill);box-shadow:inset 0 0 0 1px var(--line);clip-path:inset(0 calc(100% - 32px) 0 0);pointer-events:none}
-html.nv .tabbar.tbf button{min-height:52px;transition:opacity .22s,transform .2s}
-html.nv .tabbar.tbf .tb-lens{transition-property:transform,opacity}
+.tbf-mv{position:absolute;inset:0;overflow:hidden;border-radius:var(--r-pill);box-shadow:inset 0 0 0 1px var(--line);pointer-events:auto;will-change:transform;transition:transform .42s var(--nve)}
+.tbf-ct{position:absolute;inset:0;display:grid;grid-template-columns:1fr .92fr .92fr 1.08fr 1.12fr;gap:2px;padding:3px;align-items:center;will-change:transform;transition:transform .42s var(--nve)}
+.tbf::after{content:"";position:absolute;inset:0;border-radius:var(--r-pill);box-shadow:inset 0 0 0 1px var(--line);clip-path:inset(0 calc(100% - 25px) 0 0);pointer-events:none}
+html.nv .tabbar.tbf button{min-height:44px;padding:2px 0;gap:2px;transition:opacity .22s,transform .2s}
+/* folded, the round button is the tab's icon alone: "Activities" and "Progress" are wider than it is. Its name stays for VoiceOver (aria-label) */
+html.nv .tabbar.tbf button .ic{transition:transform .42s var(--nve)}html.nv .tabbar.tbf.min button.one .ic{transform:translateY(9px) scale(1.12)}html.nv .tabbar.tbf button span{transition:opacity .2s}html.nv .tabbar.tbf.min button.one span{opacity:0}
+html.nv .tabbar.tbf .tb-lens{top:3px;height:44px;background-color:var(--surface);transition-property:transform,opacity}
+html.nv:not([data-theme="light"]) .tabbar.tbf .tb-lens{background-image:radial-gradient(130% 100% at 50% 0%,color-mix(in srgb,var(--lg-hi) 70%,transparent),color-mix(in srgb,var(--accent-2) 13%,transparent) 55%,color-mix(in srgb,var(--accent) 18%,transparent))}
 html.nv .tabbar.tbf.min .tb-lens,html.nv .tabbar.tbf.min button:not(.one){opacity:0}
-html.nv .askbar.askbar{display:block;left:var(--nvx);right:var(--nvx);bottom:calc(var(--tbb) + 72px);width:auto;max-width:none;height:54px;min-height:54px;margin:0;padding:0;border:0;border-radius:var(--r-pill);background:none;box-shadow:none;overflow:hidden;pointer-events:none;transition:translate .42s var(--nve),opacity .2s}
+html.nv .askbar.askbar{display:block;left:var(--nvx);right:var(--nvx);bottom:calc(var(--tbb) + 56px);width:auto;max-width:none;height:44px;min-height:44px;margin:0;padding:0;border:0;border-radius:var(--r-pill);background:none;box-shadow:none;overflow:visible;pointer-events:none;transition:translate .42s var(--nve),opacity .2s}
 html.nv .askbar.askbar[hidden]{display:none}
 html.nv .askbar.askbar:active{transform:none}
-html.nv .askbar.min{translate:calc(var(--nvb) + 16px) 67px}
-.askbar .qmv{position:absolute;inset:0;overflow:hidden;border-radius:var(--r-pill);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);pointer-events:auto;will-change:transform;transition:transform .42s var(--nve)}
-.askbar .qct{position:absolute;inset:0;display:flex;align-items:center;gap:11px;padding:0 7px;will-change:transform;transition:transform .42s var(--nve)}
+html.nv .askbar.min{translate:calc(var(--nvb) + 8px) 53px}
+.askbar .qmv{position:absolute;inset:0;overflow:hidden;border-radius:var(--r-pill);box-shadow:inset 0 0 0 1px var(--line);pointer-events:auto;will-change:transform;transition:transform .42s var(--nve)}
+.askbar .qct{position:absolute;inset:0;display:flex;align-items:center;gap:10px;padding:0 6px;will-change:transform;transition:transform .42s var(--nve)}
 .askbar.min .qmv{transform:translateX(calc(-1*var(--nvs)))}.askbar.min .qct{transform:translateX(var(--nvs))}
-.askbar:has(.qmv)::after{content:"";position:absolute;inset:0;border-radius:var(--r-pill);box-shadow:inset 0 0 0 1px var(--line);clip-path:inset(0 calc(100% - 27px) 0 0);pointer-events:none}
-html.nv .askbar.askbar .qct .cav{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:var(--accent);color:var(--on-accent)}
-.askbar .qct .cav svg{width:21px;height:16px}
-html.nv .askbar .qct .t{display:block;flex:none;font:500 min(var(--fs-15),22px)/1.2 var(--f-body);color:var(--muted);white-space:nowrap;overflow:visible}
-.nv-add{position:fixed;right:var(--nvx);bottom:calc(var(--tbb) + 4px);z-index:31;display:grid;place-items:center;width:var(--nvb);height:var(--nvb);padding:0;border:0;border-radius:50%;background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);cursor:pointer;transition:opacity .2s}
+.askbar:has(.qmv)::after{content:"";position:absolute;inset:0;border-radius:var(--r-pill);box-shadow:inset 0 0 0 1px var(--line);clip-path:inset(0 calc(100% - 22px) 0 0);pointer-events:none}
+html.nv .askbar.askbar .qct .cav{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:var(--accent);color:var(--on-accent)}
+.askbar .qct .cav svg{width:17px;height:13px}
+html.nv .askbar .qct .t{display:block;flex:none;font:500 min(var(--fs-15),22px)/1.2 var(--f-body);white-space:nowrap;overflow:visible}
+.nv-add{position:fixed;right:var(--nvx);bottom:var(--tbb);z-index:31;display:grid;place-items:center;width:var(--nvb);height:var(--nvb);padding:0;border-radius:50%;color:var(--ink);border:1px solid var(--line);cursor:pointer;transition:opacity .2s}
 .nv-add .ic{width:24px;height:24px;transition:transform .3s var(--nve)}
 .nv-menu .nv-add{z-index:60}.nv-menu .nv-add .ic{transform:rotate(45deg)}
 .nv-s{position:fixed;inset:0;z-index:58;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .26s linear;will-change:opacity}
 .nv-menu .nv-s{opacity:1;pointer-events:auto}
-.nv-m{position:fixed;left:14px;right:var(--nvx);bottom:calc(var(--tbb) + 74px);z-index:59;max-width:460px;max-height:calc(100vh - var(--tbb) - 74px - var(--sat) - 12px);overflow-y:auto;margin-left:auto;padding:12px;border-radius:var(--r-sheet);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);transform-origin:calc(100% - 28px) 100%;transform:translateY(26px) scale(.9);opacity:0;visibility:hidden;will-change:transform,opacity;transition:transform .32s var(--nve),opacity .16s linear,visibility 0s .32s;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.nv-m{position:fixed;left:14px;right:var(--nvx);bottom:calc(var(--tbb) + 60px);z-index:59;max-width:460px;max-height:calc(100vh - var(--tbb) - 60px - var(--sat) - 12px);overflow-y:auto;margin-left:auto;padding:12px;border-radius:var(--r-sheet);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);transform-origin:calc(100% - 28px) 100%;transform:translateY(26px) scale(.9);opacity:0;visibility:hidden;will-change:transform,opacity;transition:transform .32s var(--nve),opacity .16s linear,visibility 0s .32s;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .nv-menu .nv-m{transform:none;opacity:1;visibility:visible;transition:transform .32s var(--nve),opacity .16s linear}
-body:has(#tabbar[hidden]) :is(.nv-pl,.nv-s,.nv-m,.nv-add),html.native-ios body.kb-open :is(.nv-pl,.nv-s,.nv-m,.nv-add){display:none}
-@media (hover:none) and (pointer:coarse){body.kb-open :is(.nv-pl,.nv-s,.nv-m,.nv-add){display:none}}
+body:has(#tabbar[hidden]) :is(.nv-s,.nv-m,.nv-add),html.native-ios body.kb-open :is(.nv-s,.nv-m,.nv-add){display:none}
+@media (hover:none) and (pointer:coarse){body.kb-open :is(.nv-s,.nv-m,.nv-add){display:none}}
 html.nv .still-ask{display:none}
-html.nv .wrap{padding-bottom:calc(var(--tbb) + 92px)}html.nv body.has-ask .wrap{padding-bottom:calc(var(--tbb) + 146px)}
-html.nv :is(.toast,#wnpill),html.nv body.has-ask.nv-min :is(.toast,#wnpill){bottom:calc(var(--tbb) + 76px)}html.nv body.has-ask :is(.toast,#wnpill){bottom:calc(var(--tbb) + 138px)}
+html.nv .wrap{padding-bottom:calc(var(--tbb) + 78px)}html.nv body.has-ask .wrap{padding-bottom:calc(var(--tbb) + 120px)}
+html.nv :is(.toast,#wnpill),html.nv body.has-ask.nv-min :is(.toast,#wnpill){bottom:calc(var(--tbb) + 62px)}html.nv body.has-ask :is(.toast,#wnpill){bottom:calc(var(--tbb) + 112px)}
+@media (min-width:1024px){html.nv{--tbb:16px}}
+/* one slim row under today's workout (Dec 30): notifications or the watch, never both */
+.slm{display:flex;align-items:center;min-height:48px;margin:0 16px 10px;padding-right:2px;border-radius:var(--r-card);background:var(--surface);color:var(--ink)}.slm button{border:0;background:none;color:inherit;cursor:pointer}
+.slm-go{flex:1;min-width:0;display:flex;align-items:center;gap:11px;min-height:48px;padding:6px 0 6px 14px;font:500 var(--fs-15)/1.2 var(--f-body);text-align:left}.slm-go svg{flex:none;width:20px;height:20px;color:var(--muted)}.slm-go span{flex:1;min-width:0}.slm-go b{flex:none;font-weight:600;color:var(--accent-2)}
+.slm-x{flex:none;display:grid;place-items:center;width:44px;min-height:48px;padding:0}.slm .slm-x{color:var(--muted)}.slm-x svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.slm button:active{opacity:.6}
+@media (max-width:360px){.slm-go{gap:8px;padding-left:12px;font-size:var(--fs-13)}.slm-go svg{width:18px;height:18px}}
 /* the menu */
 .nv-m button{border:0;color:var(--ink);font-family:var(--f-body);cursor:pointer}
 .nx-go{display:flex;align-items:center;gap:13px;width:100%;min-height:76px;padding:12px 14px;border-radius:var(--r-card);background:var(--accent);text-align:left}.nv-m .nx-go{color:var(--on-accent)}
@@ -5123,15 +5146,15 @@ html.nv :is(#app,.still-pg) .a6-ttl.a6-ttl{display:flex;align-items:center;justi
 .nvk-a,.nvk-t,.nvk-c{border-radius:var(--r-pill);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}.nvk-a{display:flex;align-items:center;gap:9px;height:36px;padding:0 6px;font-size:var(--fs-13);color:var(--muted)}.nvk-a i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--press);color:var(--ink)}.nvk-a i.r{background:var(--accent);color:var(--on-accent)}.nvk-a svg{width:15px;height:12px}
 .nvk-r{display:flex;gap:6px}.nvk-t{flex:1;display:grid;grid-template-columns:repeat(5,1fr);padding:4px}.nvk-t span{display:grid;place-items:center;height:32px;border-radius:var(--r-pill);color:var(--muted)}.nvk-t .on{color:var(--accent-2);background:color-mix(in srgb,var(--accent-2) 16%,transparent)}.nvk-t svg{width:19px;height:19px}.nvk-t svg.mark{width:24px;height:18px}.nvk-c{display:grid;place-items:center;width:40px;height:40px}.nvk-c svg{width:19px;height:19px}
 .nvk ul{display:grid;gap:14px;margin:0;padding:0;list-style:none}.nvk li{display:flex;align-items:center;gap:14px}.nvk li>.ic{flex:none;width:28px;height:28px;color:var(--accent-2)}.nvk li b{font-size:var(--fs-17)}.nvk li p{margin:2px 0 0;font-size:var(--fs-15);line-height:1.35;color:var(--muted)}
-.nvtip{position:fixed;left:var(--nvx);right:14px;bottom:calc(var(--tbb) + 78px);z-index:50;display:flex;gap:8px;max-width:320px;padding:14px 6px 14px 16px;border-radius:var(--r-card);background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--mark)}.nvtip div{flex:1}.nvtip b{font-size:var(--fs-17)}.nvtip p{margin:3px 0 0;font-size:var(--fs-15);line-height:1.35;color:var(--muted)}.nvtip button{display:grid;place-items:center;width:44px;height:44px;margin:-10px 0;border:0;background:none;color:var(--muted)}.nvtip svg{width:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.nvtip{position:fixed;left:var(--nvx);right:14px;bottom:calc(var(--tbb) + 64px);z-index:50;display:flex;gap:8px;max-width:320px;padding:14px 6px 14px 16px;border-radius:var(--r-card);background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--mark)}.nvtip div{flex:1}.nvtip b{font-size:var(--fs-17)}.nvtip p{margin:3px 0 0;font-size:var(--fs-15);line-height:1.35;color:var(--muted)}.nvtip button{display:grid;place-items:center;width:44px;height:44px;margin:-10px 0;border:0;background:none;color:var(--muted)}.nvtip svg{width:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 @media (max-width:360px),(max-height:600px){.nx-go{min-height:66px;padding:10px 12px}.nx-go b{font-size:var(--fs-17)}.nx-g button{min-height:66px;gap:5px}}
-@media (max-width:360px){html.nv{--nvb:52px;--nvs:130px}.nv-add{bottom:calc(var(--tbb) + 6px)}html.nv .tabbar.tbf{right:calc(var(--nvx) + var(--nvb) + 6px)}html.nv .askbar.min{translate:72px 67px}.tbf-ct{gap:0;padding:4px;grid-template-columns:.85fr .75fr .8fr 1.2fr 1.2fr}html.nv .tabbar.tbf button span{letter-spacing:-.04em}.askbar .qct{gap:7px;padding-left:6px}html.nv .askbar .qct .t{font-size:var(--fs-13)}.tdy.t6 .t6w{padding-inline:0}.tdy.t6 .t6w .t6rs{font-size:var(--fs-11);letter-spacing:-.02em}}
+@media (max-width:360px){html.nv{--nvb:46px;--nvs:108px}.nv-add{bottom:calc(var(--tbb) + 2px)}html.nv .tabbar.tbf{right:calc(var(--nvx) + var(--nvb) + 6px)}html.nv .askbar.min{translate:56px 53px}.tbf-ct{gap:0;padding:3px;grid-template-columns:.85fr .75fr .8fr 1.2fr 1.2fr}html.nv .tabbar.tbf button span{letter-spacing:-.04em}.askbar .qct{gap:7px;padding-left:6px}html.nv .askbar .qct .t{font-size:var(--fs-13)}.tdy.t6 .t6w{padding-inline:0}.tdy.t6 .t6w .t6rs{font-size:var(--fs-11);letter-spacing:-.02em}}
 @media (max-height:600px){html.nv .t6hero .t6shape{display:none}}   /* the smallest iPhone: Start stays above the bars */
-@media (prefers-reduced-motion:reduce){.nv-pl,.nv-m,.nv-s,.nv-add,.nv-add .ic,.tbf-mv,.tbf-ct,.askbar .qmv,.askbar .qct,html.nv .askbar.askbar,.tb-big{transition:none}}
+@media (prefers-reduced-motion:reduce){html.nv .tabbar.tbf button :is(.ic,span),.nv-f,.nv-m,.nv-s,.nv-add,.nv-add .ic,.tbf-mv,.tbf-ct,.askbar .qmv,.askbar .qct,html.nv .askbar.askbar,.tb-big{transition:none}}
 .nvk h2:focus-visible{outline:none}@media (max-height:680px){.nvk-p>small:first-child,.nvk-p>small:first-child+.nvk-a,.nvk-p>small:first-child+.nvk-a+.nvk-t,.nvk-p>small:first-child+.nvk-t{display:none}}
 /* the coach screen (held as `nav`): the coach writes first, a page of its own that grows out of the coach bar */
 .back.askback.ckb.ckb{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;animation:none}.ck-scrim{position:absolute;inset:0;background:var(--scrim)}.ck-mv .ck-scrim,.ck-mv .sheet,.ck-mv .ask-h .cav{will-change:transform,opacity}
-html.nv body.asking :is(.tabbar,.askbar,.nv-add,.nv-pl){opacity:1}body.asking :is(.nv-add,.nv-pl,.nv-add *,.askbar *,.tabbar *){will-change:auto}.askbar.nofr:focus-visible,.nofr:focus-visible{outline:none}
+html.nv body.asking :is(.tabbar,.askbar,.nv-add){opacity:1}body.asking :is(.nv-add,.nv-add *,.askbar *,.tabbar *){will-change:auto}.askbar.nofr:focus-visible,.nofr:focus-visible{outline:none}
 html.nv .ckb .sheet.asks.asks{-webkit-backdrop-filter:none;backdrop-filter:none;--g:calc(var(--sat) + 10px);position:absolute;left:0;right:0;top:var(--g);margin:0 auto;max-width:620px;height:calc(100% - var(--g));max-height:none;padding:0 16px calc(10px + env(safe-area-inset-bottom,0px));border-radius:var(--r-sheet) var(--r-sheet) 0 0;background:var(--bg);animation:none;transform-origin:0 0;overflow:visible;gap:0;touch-action:none;pointer-events:auto}
 html.nv .ckb .sheet.asks.asks::after{content:"";position:absolute;left:0;right:0;top:100%;height:120px;background:var(--bg)}html.nv .ckb .sheet.asks.asks::before{position:absolute;z-index:3;left:50%;top:7px;width:38px;height:5px;margin:0 0 0 -19px}
 .ck-gl{position:absolute;left:0;right:0;top:0;height:330px;border-radius:var(--r-sheet) var(--r-sheet) 0 0;pointer-events:none;background:radial-gradient(82% 80% at 50% 0,color-mix(in srgb,var(--accent) 66%,transparent),color-mix(in srgb,var(--accent) 22%,transparent) 50%,transparent 80%)}html[data-theme="light"] .ck-gl{background:radial-gradient(82% 80% at 50% 0,color-mix(in srgb,var(--accent) 27%,transparent),color-mix(in srgb,var(--accent) 9%,transparent) 50%,transparent 80%)}
@@ -6050,7 +6073,7 @@ function loadAccount(j){
   restoreUnsavedDraft();
   setTimeout(() => { cmLoad(); cmJoinCheck(); }, 0);   // community: who I am there, and an invite link that was opened before signing in
 }
-function signedOut(keepDraft){ wgClear(); hkSleepSet(false); tgEnd(); tipHold = false; cm = cmNew(); pfpC = null; try { localStorage.removeItem("hy-pfp"); } catch(e){} cmSeg = "you"; cmWho = ""; ntReset(); dropLate(); try { awOff(); } catch(e){} HP.setFree(null); twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} tab = "today"; wkSel = null; actSel = null; try { for (const k in tabMem) delete tabMem[k]; swipeSnaps.length = 0; } catch(e){}   /* Dec 21: whoever logs in next starts on Today, not the last tab and screen kept from before (e2e "Log out and back in") */ calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, fuel_extras: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); gsiCfg(); }
+function signedOut(keepDraft){ caRow = ""; wgClear(); hkSleepSet(false); tgEnd(); tipHold = false; cm = cmNew(); pfpC = null; try { localStorage.removeItem("hy-pfp"); } catch(e){} cmSeg = "you"; cmWho = ""; ntReset(); dropLate(); try { awOff(); } catch(e){} HP.setFree(null); twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} tab = "today"; wkSel = null; actSel = null; try { for (const k in tabMem) delete tabMem[k]; swipeSnaps.length = 0; } catch(e){}   /* Dec 21: whoever logs in next starts on Today, not the last tab and screen kept from before (e2e "Log out and back in") */ calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, fuel_extras: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); gsiCfg(); }
 /* ============ tracking: check-ins, weigh-ins, workouts, Strava ============ */
 const checkins = S.checkins || {};          // date -> {sleep_h, sleep_q, soreness, energy, stress}
 const weights = S.weights || {};            // date -> lb
@@ -11087,6 +11110,7 @@ function t6Rings(day, w){
   const sg = sigOn(TODAY), sh = sg && sg.sleep_h ? Math.round(sg.sleep_h * 10) / 10 + ' h sleep' : c && c.sleep_h ? c.sleep_h + ' h sleep (check-in)' : '';
   const why = r ? [].concat(sg && sg.notes ? sg.notes.slice(0, 2) : [], sh ? [sh] : []).join(', ') : '';
   const lead = why ? '<p class="t6why">' + esc(why.charAt(0).toUpperCase() + why.slice(1)) + '</p>'
+    : noW() && fwNoWatch() ? '<button class="t6why t6wl" type="button" data-act="ringsci">Check in for recovery' + D_CHEV + '</button>'
     : !watchLinked() && mode === "account" ? '<button class="t6why t6wl" type="button" data-act="go" data-scr="set-watch">Connect a watch for recovery' + D_CHEV + '</button>' : '<span></span>';
   const add = fu ? '<button class="t6add" type="button" data-act="todayfood" data-hap="light" aria-label="Add food">' + ic("plus") + 'Add food</button>' : '';
   const fromGarmin = !!(r && sg && dev && dev[TODAY] && dev[TODAY].source === "garmin");   // Garmin's brand rules: credit device-sourced numbers where they show
@@ -11148,6 +11172,7 @@ function t6Hero(day, d1o, sub, own1){
     const d1 = !i && x && x.key === key ? x : null, canStart = !isDone && s.type !== "race";
     const start = !canStart || swap || s.cls ? '' : d1 ? '<button class="t6btn t6go" type="button" data-act="d1start" data-key="' + key + '" data-hap="medium">' + esc(d1.btn) + '</button>'
       : '<button class="t6btn t6go" type="button" data-act="t6start" data-key="' + key + '" data-hap="medium" aria-label="Start ' + escU(s.title) + '">Start</button>';
+    const doneB = big => '<button class="t6btn t6done hcheck' + big + '" type="button" data-act="' + (isLiftS(s) ? 'ldone' : 'done') + '" data-key="' + key + '" data-hap="success" aria-label="Done: check off ' + escU(s.title) + '">' + ic("check") + 'Done</button>';
     return '<article class="t6hero t-' + esc(s.type) + (isDone ? ' t6dn' : '') + '">' +
       (N ? '<button class="t6hd" type="button" data-act="go" data-scr="session" data-hap="light" aria-label="Open ' + escU(s.title) + '"><span class="t6l2"><span class="t6lab">' : '<div class="t6lab">') + (i !== lead ? 'Also today · ' : !isDone && uset.run_time && /^\d\d:\d\d$/.test(uset.run_time) ? esc(t6Clock(uset.run_time)) + ' · ' : '') + esc(nm.kind) + (N ? '</span>' + (i === lead ? wd : '') + '</span><span class="t6t">' + esc(nm.main) + '</span>' + (more.length ? '<span class="t6d">' + more.map(esc).join(' · ') + '</span>' : '') + T6_GO + '</button>' : '</div><h3 class="t6t">' + esc(nm.main) + '</h3>' + (more.length ? '<p class="t6d">' + more.map(esc).join(' · ') + '</p>' : '')) +
       (isDone || od || (N && !(feel && feelNote(s))) ? '' : feel && feelNote(s) ? '<p class="t6note t6coach">' + feelNote(s) + '</p>' : d1 && calm() ? '' : (w => w ? '<p class="t6note t6coach">' + w + '</p>' : '')(own1 || i ? esc(whatFor(s)) || (i ? '' : sub) : sub)) +
@@ -11159,11 +11184,14 @@ function t6Hero(day, d1o, sub, own1){
       (od ? '<p class="t6ok hdone t6od">' + ic("check") + '<b>You did ' + escU(insteadTxt(od)) + '</b></p><p class="t6note">' + (swap ? 'That covers today\'s training, so this workout won\'t be moved to another day.' : 'It counts toward your week. This workout is still here if you want it.') + '</p>' : '') +
       (free ? '<p class="t6note t6opt"><b>Optional today.</b> Your class already had some strength work in it.</p>' : '') +
       (d1 ? '<p class="t6note t6first">' + (simple() ? 'Your first workout. ' + (d1.play ? (garminPush() ? 'It\'s on your Garmin, or Start talks you through it on your phone. ' : 'Start talks you through it, no watch needed. ') : '') + 'Already did it? Tap Done.' : escU(d1.line) + ' ' + (d1.play ? (garminPush() ? 'It\'s on your Garmin, or Start talks you through it on your phone. ' : 'Start talks you through it on your phone, no watch needed. ') : '') + 'Already did it? Tap Done. Workouts from your watch or ring check off on their own.') +
-        (watchAsk() && fwS !== "watch" && !calm() ? ' <button class="t6inl" type="button" data-act="go" data-scr="set-watch">Link your watch</button>' : '') + '</p>' : '') +
+        (watchAsk() && fwS !== "watch" && !calm() && !(noW() && fwNoWatch()) ? ' <button class="t6inl" type="button" data-act="go" data-scr="set-watch">Link your watch</button>' : '') + '</p>' : '') +
       (i === wuI && !N ? '<div class="t6wur"><button class="t6wu" type="button" data-act="wuopen" data-key="' + key + '" data-hap="light">' + ic("timer") + '<span>Warm up first</span><small>5 min, optional</small></button></div>' : '') +
-      (N ? (canStart ? '<div class="t6go2">' + start + '<button class="t6btn t6dn2" type="button" data-act="' + (isLiftS(s) ? 'ldone' : 'done') + '" data-key="' + key + '" data-hap="success" aria-label="Done: check off ' + escU(s.title) + '">' + ic("check") + 'Done</button></div>' : '') + '</article>' : '<div class="t6go2">' + start + '<button class="t6btn t6det' + (start ? '' : ' t6full') + '" type="button" data-act="go" data-scr="session" aria-label="Details for ' + escU(s.title) + '">Details</button></div>' +
+      (N ? (canStart ? '<div class="t6go2">' + start + '<button class="t6btn t6dn2" type="button" data-act="' + (isLiftS(s) ? 'ldone' : 'done') + '" data-key="' + key + '" data-hap="success" aria-label="Done: check off ' + escU(s.title) + '">' + ic("check") + 'Done</button></div>' : '') + '</article>' :
+      // no watch (Dec 30): Done is how their workouts get counted, so it sits beside Start, and the details are one row below
+      (start && noW() ? '<div class="t6go2">' + (d1 && d1.play ? start.replace('>' + esc(d1.btn) + '<', ' aria-label="' + esc(d1.btn) + '">Start<') : start) + doneB('') + '</div><button class="t6link" type="button" data-act="go" data-scr="session" aria-label="See the workout: ' + escU(s.title) + '">See the workout' + D_CHEV + '</button></article>' :
+      '<div class="t6go2">' + start + '<button class="t6btn t6det' + (start ? '' : ' t6full') + '" type="button" data-act="go" data-scr="session" aria-label="Details for ' + escU(s.title) + '">Details</button></div>' +
       // the big Done (Dec 11) stays on every open workout, full width under Start and Details; a lift asks how it went
-      (canStart ? '<button class="t6btn t6done hcheck hbig" type="button" data-act="' + (isLiftS(s) ? 'ldone' : 'done') + '" data-key="' + key + '" data-hap="success" aria-label="Done: check off ' + escU(s.title) + '">' + ic("check") + 'Done</button>' : '') + '</article>');
+      (canStart ? doneB(' hbig') : '') + '</article>'));
   }).join("") + '</section>' + (d1o && wxPaced(day) ? wxCredit(true, true) : '');   // day one has no weather line, which carries the credit on other days
 }
 /* Fuel ahead's number (Dec 30): the food for the whole workout, and how much of it today's target already has. It used to show only what
@@ -11232,20 +11260,25 @@ function t6Chips(day){
    Setup asks for a meal, a watch and a first workout, then used to vanish. For a new member's first 7 days Today shows the next
    one of the three that isn't done, under the session, with how many are done. Gone once all three are, or after 7 days. Having
    no watch counts as an answer. */
-const fwNoWatch = () => { try { return localStorage.getItem("hy-nowatch") === "1"; } catch(e){ return false; } };
+const fwNoWatch = () => { if (uset.nowatch) return true; try { return localStorage.getItem("hy-nowatch") === "1"; } catch(e){ return false; } };
+/* Day one without a watch (Dec 30, the owner said yes to the pictures; held, docs/build13-preview.md): nothing connected, so the first-week
+   watch step becomes the check-in once they say they have none, and Done sits beside Start. No card is added. tests/no_watch.mjs */
+const noGear = () => mode === "account" && !watchLinked() && !garmin.connected && !strava.connected && !hkState.connected && !devices.some(d => d.connected);
+const noW = () => !!(feat && feat.nowatch) && noGear();
 function fwSteps(){
   if (mode !== "account" || !plan || plan.profile.sample) return null;
   const j0 = me && me.created ? HP.localDay(String(me.created)) || "" : ""; if (!/^\d{4}-\d\d-\d\d$/.test(j0) || daysBetween(j0, TODAY) > 7) return null;
-  const s = {meal: foodEver(), watch: watchLinked() || !!strava.connected || hkState.connected || devices.some(d => d.connected) || fwNoWatch(), train: trainedYet()};
+  const s = {meal: foodEver(), watch: watchLinked() || !!strava.connected || hkState.connected || devices.some(d => d.connected) || (fwNoWatch() && (!(feat && feat.nowatch) || Object.keys(checkins).length > 0)), train: trainedYet()};
   return s.meal && s.watch && s.train ? null : s;
 }
-function fwStep(){ const s = fwSteps(); return s ? ["meal", "watch", "train"].find(k => !s[k]) : null; }
+function fwStep(){ const s = fwSteps(); return s ? (feat && feat.nowatch && morningNow() ? ["watch", "meal", "train"] : ["meal", "watch", "train"]).find(k => !s[k]) : null; }
 function firstWeekCard(day, d1o){
   const s = fwSteps(); if (!s || (HP.pauseOn(plan, TODAY) && day.paused)) return '';
   const k = fwStep(), n = [s.meal, s.watch, s.train].filter(Boolean).length;
   let row;
   if (k === "meal") row = '<button class="t6nx" type="button" data-act="fwmeal" data-hap="light">' + ic("fork") + '<span><b>Log one meal</b><small>See what\'s left for the day</small></span>' + D_CHEV + '</button>';
-  else if (k === "watch") row = '<button class="t6nx" type="button" data-act="go" data-scr="set-watch" data-hap="light">' + ic("watch") + '<span><b>Connect a watch</b><small>Garmin or Apple Watch</small></span>' + D_CHEV + '</button><button class="t6no" type="button" data-act="fwnowatch">I don\'t have a watch</button>';
+  else if (k === "watch" && noW() && fwNoWatch()) row = '<button class="t6nx" type="button" data-act="ringsci" data-hap="light">' + ic("heart") + '<span><b>Check in ' + (morningNow() ? 'this morning' : 'today') + '</b><small>Sleep and how you feel, 20 seconds</small></span>' + D_CHEV + '</button><button class="t6no" type="button" data-act="go" data-scr="set-watch">I have a watch</button>';
+  else if (k === "watch") row = '<button class="t6nx" type="button" data-act="go" data-scr="set-watch" data-hap="light">' + ic("watch") + '<span><b>Connect a watch</b><small>Garmin or Apple Watch</small></span>' + D_CHEV + '</button><button class="t6no" type="button" data-act="fwnowatch">' + (noW() ? 'No watch? Check in instead' : 'I don\'t have a watch') + '</button>';
   else {
     const nx = day.sessions.some(x => !x.skipped) ? null : firstWorkout(); if (nx && firstCard(day)) return '';   // the rest-day card below already leads with it
     row = '<div class="t6nx">' + ic("run") + '<span><b>Do your first workout</b><small>' + (nx ? escU(dayName(nx.date) + ': ' + nx.day.sessions[0].title.split(" ·")[0]) : 'It\'s on today\'s card, just above') + '</small></span></div>';
@@ -11559,7 +11592,8 @@ function todayCards(day, d1o){   // {top: the card on its turn, more: [[key, htm
   // only ever in More for you: today's fuel and numbers, a cycle they already track, and inviting someone
   const M = all ? [["fuel", () => t6Fuel(day)], ["nums", () => t6Tiles("link")], ["cyc", () => cyc.on ? cycleCard(day) : '']] : [], M2 = all ? [["friends", () => partnerCard() || inviteCard()]] : [];
   let top = '', topK = ''; const more = [], peek0 = tdPeek;
-  for (const [k, f] of Q){ if (top) tdPeek = true; const h = f(); tdPeek = peek0; if (!h) continue; if (!top){ top = h; topK = k; } else more.push([k, h]); }
+  let wait = false;   // a slim row is up: the asks that shared its place (link a watch, a question, their city) wait behind it, in More for you
+  for (const [k, f] of Q){ if (top || wait) tdPeek = true; const h = f(); tdPeek = peek0; if (h && !top && !wait){ top = h; topK = k; } else if (h) more.push([k, h]); if (k === "apple") wait = !!slimRow(); }
   tdPeek = scr !== "foryou"; const [m, m2] = [M, M2].map(a => a.map(([k, f]) => [k, f()]).filter(x => x[1])); tdPeek = peek0;
   const wk = more.findIndex(x => x[0] === "shift"); if (wk >= 0) m.push(...more.splice(wk, 1));   // fuel, your numbers, your week, friends, then the rest
   return {top, topK, more: m.concat(m2, more)};
@@ -11622,9 +11656,9 @@ function simpleToday(hd, day, d1o, w){
     (n ? sxRow('data-act="go" data-scr="foryou"', "menu", "More for you", n === 1 ? cap1(names[0]) : n + " things: " + names.slice(0, 3).join(", ")) : '');
   if (isNav()){ const rw = (at, i, t, x) => '<button class="srow" type="button" ' + at + ' data-hap="light">' + ic(i) + '<b>' + t + '</b>' + (x ? '<span class="t6n">' + x + '</span>' : '') + D_NEXT + '</button>',   // adding food, a workout or a weight is on the +
       l = (ch.length === 1 ? rw(ch[0][0], "swap", ch[0][1]) : ch.length ? rw('data-act="tdopen" data-v="change"', "swap", "Change today") : '') + (n ? rw('data-act="go" data-scr="foryou"', "menu", "More for you", n) : '');
-    return '<div class="tdy t6 sx">' + hd + '<div class="dcol">' + t6Rings(day, w) + (ck ? '<section class="ds" id="d-ready">' + ck + '</section>' : '') + hurtCard() + t6Hero(day, d1o, g.sub, g.own1) + (C.top ? mBox(C.top, C.topK) : '') +
+    return '<div class="tdy t6 sx">' + hd + '<div class="dcol">' + t6Rings(day, w) + (ck ? '<section class="ds" id="d-ready">' + ck + '</section>' : '') + hurtCard() + t6Hero(day, d1o, g.sub, g.own1) + slimRow() + (C.top ? mBox(C.top, C.topK) : '') +
       '<section class="ds">' + (l ? '<div class="slist sx-list t6bl">' + l + '</div>' : '') + srcBtn("ready", "Sources for these numbers") + '</section></div></div>'; }
-  return '<div class="tdy t6 sx">' + hd + '<div class="dcol">' + t6Rings(day, w) + hurtCard() + t6Hero(day, d1o, g.sub, g.own1) + (ck ? '<section class="ds" id="d-ready">' + ck + '</section>' : '') +
+  return '<div class="tdy t6 sx">' + hd + '<div class="dcol">' + t6Rings(day, w) + hurtCard() + t6Hero(day, d1o, g.sub, g.own1) + connectRow() + (ck ? '<section class="ds" id="d-ready">' + ck + '</section>' : '') +
     (C.top ? mBox(C.top, C.topK) : '') + '<section class="ds"><div class="slist sx-list">' + rows + '</div></section></div></div>';
 }
 function forYouHtml(){
@@ -11658,10 +11692,10 @@ function renderToday(){
   const pro = d1o ? '' : proRecapCard() || pmCard("today"), proS = pro ? '<section class="ds t6s">' + pro + '</section>' : '';
   const asks = S(aiCard()) + (d1o ? '' : S(autoCard()) + appleNudge());
   const g = drillGreet(greeting(p, w)), rings = t6Rings(day, w), hero = t6Hero(day, d1o, g.sub, g.own1);
-  if (d1o) return col(head + upr, asks + rings + hurtCard() + hero + firstWeekCard(day) + ckS + S(liftAskCard()) + S(firstCard(day)) + S(shiftCard()) + S(missedCard()) + S(nudgeCard()) + S(blockedCard()) + logS + (feat && feat.source && !srcSent ? S(sourceCard()) : S(q7Card())) + t6Chips(day));
+  if (d1o) return col(head + upr, asks + rings + hurtCard() + hero + connectRow() + firstWeekCard(day) + ckS + S(liftAskCard()) + S(firstCard(day)) + S(shiftCard()) + S(missedCard()) + S(nudgeCard()) + S(blockedCard()) + logS + (feat && feat.source && !srcSent ? S(sourceCard()) : S(q7Card())) + t6Chips(day));
   const pmHtml = partnerCard();
   const extra = S(liftAskCard()) + S(firstCard(day)) + S(sleepAskCard()) + S(cycleCard(day)) + weighS + S(shiftCard()) + S(missedCard()) + S(foodWorkoutCard()) + S(keepGoingCard()) + (fwStep() === "watch" ? '' : S(linkCard())) + S(nudgeCard()) + S(blockedCard()) + S(tmAskCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
-  return col(head + wxl, asks + rings + hurtCard() + proS + hero + S(weekRevCard()) + firstWeekCard(day) + ckS + t6Fuel(day) + t6Tiles(d1o && !wxPaced(day)) + extra + t6Chips(day));
+  return col(head + wxl, asks + rings + hurtCard() + proS + hero + connectRow() + S(weekRevCard()) + firstWeekCard(day) + ckS + t6Fuel(day) + t6Tiles(d1o && !wxPaced(day)) + extra + t6Chips(day));
 }
 /* Pick your start day (Dec 3, Matthew: "Build it"). The plan builder asks when Day 1 is: today (as before), tomorrow, next
    Monday or, in December, Jan 1, so a visitor waiting for the new year can claim a Founding spot now. ?start=jan1 (the
@@ -12458,15 +12492,18 @@ function navSync(){
   if (nv) nvOff();
   if (mode === "account" && me && plan) try { if (localStorage.getItem("hy-oldbar") !== me.id) localStorage.setItem("hy-oldbar", me.id); } catch(e){}   // they've used the old bar on this phone: they'll be told when it changes
 }
+/* the frosting sits beside the sliding layers, never inside their rounded clip: a browser can't blur the page through that. One shape for open
+   and one for folded, faded across, so nothing is laid out or reshaped while the bars move. */
+const NV_F = '<span class="nv-f"></span><span class="nv-f f"></span><span class="nv-cl"></span>';
 function nvOn(){
   const q = $("#askbar"), T = bar.querySelector('[data-tab="today"]'), kids = [...bar.childNodes], el = (tag, cls, html) => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html || ""; if (tag === "button") e.type = "button"; q.after(e); return e; };
   nv = {min: false, q, T, kids, t0: T.innerHTML, q0: [...q.childNodes], ql: q.getAttribute("aria-label"), ask: 0, n: 0, quick: 0};
   T.innerHTML = nvSvg("home") + '<span>Today</span>'; T.classList.remove("tb-today");
   const ct = document.createElement("div"), mv = document.createElement("div"); ct.className = "tbf-ct"; mv.className = "tbf-mv";
-  ct.append(bar.querySelector(".tb-lens"), T, ...bar.querySelectorAll('[data-tab]:not([data-tab="today"])')); mv.append(ct); bar.replaceChildren(mv); bar.classList.add("tbf");
+  ct.append(bar.querySelector(".tb-lens"), T, ...bar.querySelectorAll('[data-tab]:not([data-tab="today"])')); mv.append(ct); bar.innerHTML = NV_F; bar.lastChild.append(mv); bar.classList.add("tbf");
   nv.ct = ct; nv.mv = mv; nv.tabs = [...ct.querySelectorAll("[data-tab]")];
-  q.innerHTML = '<span class="qmv"><span class="qct"><span class="cav" aria-hidden="true">' + LOGO_MARK + '</span><span class="t">Ask your coach</span></span></span>'; q.setAttribute("aria-label", "Ask your coach");
-  nv.m = el("div", "nv-m"); nv.s = el("div", "nv-s"); nv.add = el("button", "nv-add", nvSvg("plus")); nv.pl = el("div", "nv-pl");
+  q.innerHTML = NV_F; q.lastChild.innerHTML = '<span class="qmv"><span class="qct"><span class="cav" aria-hidden="true">' + LOGO_MARK + '</span><span class="t">Ask your coach</span></span></span>'; q.setAttribute("aria-label", "Ask your coach");
+  nv.m = el("div", "nv-m"); nv.s = el("div", "nv-s"); nv.add = el("button", "nv-add", nvSvg("plus"));
   nv.m.setAttribute("role", "dialog"); nv.m.setAttribute("aria-label", "Add or start"); nv.m.inert = true; nv.add.setAttribute("aria-haspopup", "dialog"); nvMenu(false);
   nv.add.onclick = () => { haptic("light"); nvMenu(!nvOpen()); }; nv.s.onclick = () => { nvMenu(false); nv.add.focus({preventScroll: true}); };
   for (const e of ["touchmove", "wheel"]) nv.s.addEventListener(e, ev => ev.preventDefault(), {passive: false});   // the page behind stays put
@@ -12474,7 +12511,7 @@ function nvOn(){
 }
 function nvOff(){
   const {q, T} = nv; nvMenu(false); nvFold(false); nv.tabs.forEach(b => { b.classList.remove("one"); b.inert = false; b.removeAttribute("aria-expanded"); });
-  for (const e of [nv.m, nv.s, nv.add, nv.pl, $(".nvtip")]) if (e) e.remove();
+  for (const e of [nv.m, nv.s, nv.add, $(".nvtip")]) if (e) e.remove();
   T.innerHTML = nv.t0; T.classList.add("tb-today"); T.setAttribute("aria-label", "Today"); nv.tabs.forEach(b => { if (b !== T) b.removeAttribute("aria-label"); });
   bar.replaceChildren(...nv.kids); bar.classList.remove("tbf"); q.replaceChildren(...nv.q0); if (nv.ql) q.setAttribute("aria-label", nv.ql); else q.removeAttribute("aria-label");
   nv = null; document.documentElement.classList.remove("nv"); document.body.classList.remove("nv-min"); foldAt = "";
@@ -17658,7 +17695,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "471";
+const APP_VERSION = "473";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -18188,7 +18225,35 @@ function nlNext(a){
   const car = a.closest(".nlk").querySelector(".nlk-car"), i = nlAt(car); if (i === NL_S.length - 1){ closeMenu(); return; }
   car.scrollTo({left: (i + 1) * car.clientWidth, behavior: reduceMotion ? "auto" : "smooth"});
 }
-const nlLater = () => { clearTimeout(nlT); if (nlDue()) nlT = setTimeout(newLook, 1200); };   // another card was up first: once Today is clear again
+/* The one reminder to connect, a week into the plan (Dec 30, the owner: "via notification and pop up, and then never again"). The server says
+   yes once in the life of the account (api/connect_ask.mjs), so a second phone, a reinstall or a new plan never brings it back. */
+let caBusy = false, caT = 0, caRow = "";   // caRow: whose row is up on this phone (hy-cask keeps it until it's closed)
+const caOn = () => { if (!me) return false; if (caRow === me.id) return true; try { return localStorage.getItem("hy-cask") === me.id; } catch(e){ return false; } };
+const caShut = () => { caRow = ""; try { localStorage.removeItem("hy-cask"); } catch(e){} };
+const caDue = () => !!(feat && feat.connectask) && !uset.connect_asked && noGear() && !!plan && !plan.profile.sample && TODAY >= (HP.connectDay(plan.profile, (me && me.created && HP.localDay(String(me.created))) || "") || "9999");
+const caClear = () => !!plan && !loading && !setup && !authv && !needsConsent() && !daysAsk && !obPost && !onb && !PL && !GT && !tg && !tipHold && !iosUp && !HP.pauseOn(plan, TODAY) && tab === "today" && !scr && !$(".back") && !notifUp();   // notifications first: only one row at a time
+async function connectAsk(){
+  if (caOn() && !noGear()) caShut();   // connected meanwhile
+  if (caBusy || !caDue() || !caClear()) return;
+  caBusy = true; const who = me && me.id, j = await api("POST", "/api/connect-ask").catch(() => null); caBusy = false;
+  if (!j || !me || me.id !== who) return;
+  if (j.show || j.done) uset = {...uset, connect_asked: true};
+  if (!j.show) return;
+  caRow = who; try { localStorage.setItem("hy-cask", who); } catch(e){}
+  safeRender();
+}
+/* One slim row under today's workout (Dec 30, the owner: "Build them both"): notifications first, then the watch. Its X closes it for good;
+   both stay in Profile. tests/slim_rows.mjs */
+const slimHtml = (icon, t, go, act, x) => '<section class="slm" aria-label="' + t + '"><button class="slm-go" type="button" data-act="' + act + '">' + ic(icon) + '<span>' + t + '</span><b>' + go + '</b></button><button class="slm-x" type="button" data-act="' + x + '" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></section>';
+const connectRow = () => caOn() && feat && feat.connectask && noGear() && !notifUp() ? slimHtml("watch", "Got a watch or ring?", "Connect", "cago", "cax") : '';
+function notifRow(){
+  if (!isNav() || nbShut()) return '';
+  const k = blockedKind(); return k ? slimHtml("bell", "Notifications are off", k === "home" ? "Show how" : "Turn on", k === "home" ? "naskapp" : "nsettings", "nrowno") : nudgeDue() ? slimHtml("bell", "Notifications are off", "Turn on", "nudgeon", "nrowno") : '';
+}
+const notifUp = () => !!(notifRow() || nudgeCard() || blockedCard()), slimRow = () => notifRow() || connectRow();
+const caLater = ms => { clearTimeout(caT); if (caOn() || caDue()) caT = setTimeout(connectAsk, ms || 1200); };
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") caLater(4000); });
+const nlLater = () => { caLater(); clearTimeout(nlT); if (nlDue()) nlT = setTimeout(newLook, 1200); };   // another card was up first: once Today is clear again
 function whatsNew(force){
   if (!force && mvDue()) return;   // the card about the buttons goes first; this waits for the next open
   if (!force && nlDue()){ newLook(); return; }
@@ -18429,11 +18494,14 @@ function keepGoingCard(){
     '<h3 class="sec-t" style="font-size:var(--fs-20);margin:2px 0 4px">Your next session is ready.</h3><p><b>' + escU(s.title) + '</b>. The second workout is the one that makes it a habit. Tap Done when you\'ve finished it.</p>' +
     '<div class="row"><button class="btn primary" type="button" data-act="go" data-scr="session">See the workout</button><button class="linkbtn" type="button" data-act="kgno">Not now</button></div></section>';
 }
-function nudgeCard(){
-  if (mode !== "account" || !plan || plan.profile.sample || pushAnyOn() || !nudgeCan()) return '';
+function nudgeDue(){
+  if (mode !== "account" || !plan || plan.profile.sample || pushAnyOn() || !nudgeCan()) return false;
   // Dec 16 (Build lead, activation): 14 of the 18 members with a plan and no workout after 48h had logged nothing at all, and only 3 of 19
   // stuck members had reminders on. A member who has never trained is re-asked after 2 days instead of 7; trained members keep 7. tests/nudge_early.mjs
-  const a = uset.notif_ask; if (!/^\d{4}-\d{2}-\d{2}$/.test(a || "") || daysBetween(a, TODAY) < (trainedYet() ? 7 : 2)) return '';
+  const a = uset.notif_ask; return /^\d{4}-\d{2}-\d{2}$/.test(a || "") && daysBetween(a, TODAY) >= (trainedYet() ? 7 : 2);
+}
+function nudgeCard(){
+  if (isNav() || !nudgeDue()) return '';   // the new Today says it in one slim row (notifRow)
   return '<section class="card mcard nudge" style="--tone:var(--accent)"><div class="card-h">' + ic("bell") + '<span class="lbl">Notifications are off</span></div>' +
     '<h3 class="sec-t" style="font-size:var(--fs-20);margin:2px 0 4px">Want a nudge to train?</h3><p>' + nudgeText() + '</p>' +
     '<div class="row"><button class="btn primary" type="button" data-act="nudgeon">Turn on</button><button class="linkbtn" type="button" data-act="nudgeno">Not now</button></div></section>';
@@ -18448,10 +18516,9 @@ function blockedKind(){
   if (pushOK()) return pushInfo.key && Notification.permission === "denied" ? "web" : "";
   return isIOS && !standalone() && pushInfo.key ? "home" : "";
 }
+const nbShut = () => { let a = ""; try { a = localStorage.getItem("hy-nblock") || ""; } catch(e){} return a === "ever" || /^\d{4}-\d\d-\d\d$/.test(a) && daysBetween(a, TODAY) < 14; };   // "ever": the slim row's X
 function blockedCard(){
-  const k = blockedKind(); if (!k) return '';
-  let a = ""; try { a = localStorage.getItem("hy-nblock") || ""; } catch(e){}
-  if (/^\d{4}-\d\d-\d\d$/.test(a) && daysBetween(a, TODAY) < 14) return '';
+  const k = isNav() ? "" : blockedKind(); if (!k || nbShut()) return '';
   const line = k === "home" ? "Add Mileset to your Home Screen to get today's plan each morning." : "Turn them on to get today's plan each morning.";
   return '<section class="card nblock"><span class="nb-i">' + ic("bell") + '</span><div class="nb-t"><b>Notifications are off</b><span>' + line + '</span></div>' +
     '<div class="nb-b"><button class="btn sm primary" type="button" data-act="' + (k === "home" ? 'naskapp' : 'nsettings') + '">' + (k === "home" ? 'Show me how' : 'Turn on notifications') + '</button>' +
@@ -18479,6 +18546,7 @@ function notifSettingsOpen(){
 function linkCardOn(){
   if (mode !== "account" || !plan || plan.profile.sample || !watchAsk() || hkState.connected || (healthLink && healthLink.on)) return false;
   const j0 = me && me.created ? HP.localDay(String(me.created)) || "" : ""; if (!/^\d{4}-\d\d-\d\d$/.test(j0)) return false;
+  if (uset.connect_asked || (noW() && fwNoWatch())) return false;   // Dec 30: they said they have none, or had the one reminder
   const d = daysBetween(j0, TODAY); if (d < 1 || d > 14) return false;
   let a = ""; try { a = localStorage.getItem("hy-wask") || ""; } catch(e){}
   return !(/^\d{4}-\d\d-\d\d$/.test(a) && daysBetween(a, TODAY) < 4);
@@ -20769,7 +20837,12 @@ document.addEventListener("click", ev => {
   if (act === "feelopen"){ openFeel(); return; }
   if (act === "hurtpick"){ setFeel(a.dataset.v); return; }
   if (act === "hurtend"){ endHurt(); return; }
-  if (act === "fwnowatch"){ try { localStorage.setItem("hy-nowatch", "1"); } catch(e){} render(); return; }
+  if (act === "fwnowatch"){ try { localStorage.setItem("hy-nowatch", "1"); } catch(e){}
+    if (feat && feat.nowatch){ uset = {...uset, nowatch: true}; api("PUT", "/api/settings", {nowatch: true}).then(j => { uset = j.settings || uset; }).catch(() => {}); }   // so their iPhone knows too
+    render(); return; }
+  if (act === "cago"){ caShut(); go("set-watch"); return; }
+  if (act === "cax"){ caShut(); render(); return; }
+  if (act === "nrowno"){ try { localStorage.setItem("hy-nblock", "ever"); } catch(e){} if (nudgeDue()) nudgeLater(); render(); caLater(); return; }
   if (act === "fwmeal"){ fdate = TODAY; scr = null; tab = "food"; render(); openFoodAdd(); return; }
   if (act === "t6rough"){ if (!askOn()) return; if (a.closest(".tds")) closeMenu(); askOpen("", "rough"); askSend(ROUGH_Q); return; }
   if (act === "t6ask"){ if (!askOn()) return; askOpen(); askSend(a.dataset.q || ""); return; }
@@ -20883,13 +20956,13 @@ document.addEventListener("click", ev => {
   if ((act === "nudgeon" || act === "naskyes") && isNativeIOS){ closeMenu(); iosPushStart().then(ok => { iosPermCheck().then(safeRender); if (ok) toast("Notifications are on."); }); return; }   // Dec 18: Apple's prompt itself
   if (act === "nsettings"){ closeMenu(); notifSettingsOpen(); return; }
   if (act === "nblockno"){ try { localStorage.setItem("hy-nblock", TODAY); } catch(e){} render(); return; }
-  if (act === "nudgeon"){ a.disabled = true; a.textContent = "One moment…"; nudgeOn().then(ok => { if (ok) toast("Notifications are on."); else nudgeLater(); render(); }).catch(e => { nudgeLater(); render(); toast(e.message || "Couldn't turn on notifications."); }); return; }
+  if (act === "nudgeon"){ a.disabled = true; (a.querySelector("b") || a).textContent = "One moment…"; nudgeOn().then(ok => { if (ok) toast("Notifications are on."); else nudgeLater(); render(); }).catch(e => { nudgeLater(); render(); toast(e.message || "Couldn't turn on notifications."); }); return; }
   if (act === "naskapp"){ closeMenu(); openInstall(); return; }
   if (act === "nlnext"){ nlNext(a); return; }
   if (act === "wndone"){ wnSeen(); wnPill(false); return; }
   if (act === "wngo"){ const low = a.dataset.to === "plan-tools", to = low ? "plan" : a.dataset.to; wnSeen(); if (to === "progress" || to === "recovery" || to === "activities" || to === "plan" || to === "food"){ scr = null; actSel = null; tab = to === "progress" ? "training" : to; render(); const g = low && document.getElementById("plan-tools"); if (g) g.scrollIntoView({block: "center"}); else window.scrollTo(0, 0); } else go(to); wnPill(true); return; }
   if (act === "wnback" || act === "wnopen"){ wnPill(false); whatsNew(true); return; }
-  if (act === "naskyes"){ a.disabled = true; a.textContent = "One moment…"; nudgeOn().then(ok => { closeMenu(); if (ok) toast("Notifications are on."); else nudgeLater(); render(); }).catch(e => { closeMenu(); nudgeLater(); toast(e.message || "Couldn't turn on notifications."); }); return; }
+  if (act === "naskyes"){ a.disabled = true; (a.querySelector("b") || a).textContent = "One moment…"; nudgeOn().then(ok => { closeMenu(); if (ok) toast("Notifications are on."); else nudgeLater(); render(); }).catch(e => { closeMenu(); nudgeLater(); toast(e.message || "Couldn't turn on notifications."); }); return; }
   if (act === "pushtest"){ api("POST", "/api/push/test").then(j => toast(j.sent ? "Test sent. It should arrive in a few seconds." : "Couldn't reach this phone. Turn notifications off and on again.")).catch(e => toast(e.message)); return; }
   if (act === "wxgeo"){
     if (!navigator.geolocation){ wxErr = "This phone can't share location here. Type your city instead."; wxState = "pick"; render(); return; }
@@ -21190,6 +21263,15 @@ document.addEventListener("submit", ev => { if (ev.target.id === "cm-cf"){ ev.pr
    check-in. Tabs (#recovery, #training) and #recap=<id> already had their own links. */
 var ckinDay = null;   // var: Today can render before this line runs
 function notifLink(h){
+  if (h === "#connect"){   // the reminder's notification opens Devices and apps, and counts as the one reminder: the card on Today never comes after it
+    try { history.replaceState(null, "", location.pathname + location.search + "#today"); } catch(e){}
+    if (!plan || setup || authv || loading || needsConsent()) return true;
+    if ($(".back:not(.out)")) closeMenu();
+    if (noGear() && (uset.connect_asked || caOn() || caDue())){ caShut();
+      if (!uset.connect_asked){ uset = {...uset, connect_asked: true}; api("POST", "/api/connect-ask").catch(() => {}); }
+      go("set-watch"); return true; }
+    if (tab !== "today" || scr) setTab_("today", true); return true;
+  }
   const own = /^#(club|shared)=([a-f0-9]{16}|[a-f0-9]{24})$/.exec(h || "");   // #club=<club>: that club. #shared=<shared workout>: your own workout, with its kudos
   if (own){
     try { history.replaceState(null, "", location.pathname + location.search + "#" + tab); } catch(e){}
@@ -21278,7 +21360,7 @@ if (!token) gsiCfg();   // ask about Google before the log-in screen opens, so i
 /* More is gone (Dec 21): opened from an old #more link, the app shows Today with the Profile sheet up */
 function oldMoreLink(){ if (hash0 !== "#more") return false; try { history.replaceState(null, "", location.pathname + location.search + "#" + tab); } catch(e){} profileSheet(); return true; }
 if (isNativeIOS) iosLocalOff();
-if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; render(); if (upd && upd.y) window.scrollTo(0, upd.y); hideSplash(); stravaReturn(); garminReturn(); deviceReturn(); plRestore(); onbAuto(); if (location.hash === "#members"){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} if (isOwner) go("members"); } { const rc0 = recapHash(hash0); if (rc0) recapOpen(rc0); else if (!oldMoreLink()) notifLink(hash0); } autoSync(true); setTimeout(actPop, 700); setTimeout(whatsNew, 900); if (pushOK()) checkPush().then(() => { safeRender(); setTimeout(askNotif, 1800); }); else if (isNativeIOS){ iosPushResume(); setTimeout(pushFirstOpen, 1500); } if (isNativeIOS) iosLocalListen(); })
+if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; render(); if (upd && upd.y) window.scrollTo(0, upd.y); hideSplash(); stravaReturn(); garminReturn(); deviceReturn(); plRestore(); onbAuto(); if (location.hash === "#members"){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} if (isOwner) go("members"); } { const rc0 = recapHash(hash0); if (rc0) recapOpen(rc0); else if (!oldMoreLink()) notifLink(hash0); } autoSync(true); setTimeout(actPop, 700); setTimeout(whatsNew, 900); caLater(2600); if (pushOK()) checkPush().then(() => { safeRender(); setTimeout(askNotif, 1800); }); else if (isNativeIOS){ iosPushResume(); setTimeout(pushFirstOpen, 1500); } if (isNativeIOS) iosLocalListen(); })
   .catch(e => { loading = false; const c = e && e.net && token && meCacheGet();
     if (c){ loadAccount(c); obApply(); offlineBoot = true; render(); hideSplash(); oldMoreLink(); setTimeout(plRestore, 300); toast("No signal. Showing what's on your phone; it updates when you're back online."); return; }
     if (token){ mode = "none"; plan = null; } render(); hideSplash(); toast(e.message); });
