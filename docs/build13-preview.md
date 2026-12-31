@@ -66,7 +66,7 @@ What's new for `nowatch`, ready to paste: `["heart", "No watch? Check in instead
 
 ## Release, once Apple approves Build 13
 List the names to open in `BUILD13_OPEN` in `api/wrangler.toml`, comma-separated, and add the What's new entries in
-the same pull request. Never use `"all"`: names that can show Garmin data open one by one, after Garmin has had notice. Missing or empty means held. Later, take the names and checks out.
+the same pull request. Never use `"all"`: names that can show Garmin data open one by one, after Garmin has had notice. As a safety net, `"all"` skips `depth`, `friendmap`, `nav` and `hrpace` (`GARMIN_WAIT` in `api/build13.mjs`), and `hardgarmin` and `connectask`. Missing or empty means held. Later, take the names and checks out.
 
 **Don't leave these out:** `setorder`, `eachset`, `liftgap`, `moveone`, `countday` and `tabtips` were promised to the member who asked for
 them. All six must be named, or that member gets only part of the list.
