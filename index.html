@@ -17073,7 +17073,7 @@ function plResume(r){
   plSay("Back on. " + plCue(PL.steps[PL.i])); plDraw(); plSave();
 }
 function plRestore(){
-  const r = plStored(); if (!r || PL || !plan || mode === "sample" || $(".back:not(.out)")) return;
+  const r = plStored(); if (!r) return gtRestore(); if (PL || !plan || mode === "sample" || $(".back:not(.out)")) return;
   const old = Date.now() - r.at > 6 * 3600e3, min = Math.max(1, Math.round((+r.run || 0) / 60));
   const b = document.createElement("div"); b.className = "back"; b.id = "plres";
   b.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-label="Your run is saved"><h2 class="sec-t" style="margin:0">Your run is saved</h2>' +
@@ -17286,19 +17286,48 @@ function gtOpen(s, key, w){   // w: {warm: "run" | "lift", tl}: the warm-up, tim
   if (!w && !gtCan(s)) return toast("This session has no sets or rounds to time.");
   beepUnlock();
   const lift = s.type === "lift", now = Date.now();
-  GT = {s, key, lift, start: now, last: now, paused: false, wake: null, phase: "work", left: 0, full: 0, last3: 99, said10: false};
+  GT = {s, key, lift, day: TODAY, start: now, last: now, paused: false, wake: null, phase: "work", left: 0, full: 0, last3: 99, said10: false};
   if (lift){ GT.ex = gtLift(s); GT.sets = GT.ex.map(() => 0); GT.e = 0; GT.set = 1; GT.seq = gtTurns(s); GT.q = 0; GT.turn = !!GT.seq; if (setsOn()) GT.log = GT.ex.map(() => []); }
   else if (w){ GT.warm = w.warm; GT.tl = [{label: "Get ready", sec: 5, kind: "ready", r: 0, n: 0}].concat(w.tl); GT.notes = []; GT.i = 0; GT.left = GT.full = 5; GT.seg = 0; }
   else { const R = gtRounds(s.steps.map(st => st[0])); GT.tl = [{label: "Get ready", sec: 10, kind: "ready", r: 0, n: 0}].concat(R.tl); GT.notes = R.notes; GT.i = 0; GT.left = GT.full = 10; GT.seg = 0; }
+  gtMount();
+  say("Starting " + s.title.split(" ·")[0] + ". " + (lift ? gtSetCue() : "Get ready. First: " + gtSegCue(GT.tl[1]))); gtDraw();
+}
+/* Dec 30: a guided workout is never lost, like a run (plSave). It's written to this phone at every change and when the app is hidden,
+   and the next open offers to keep going or save it. The warm-up isn't kept: it's never logged. */
+const GTKEY = "hy-gt";
+function gtKeep(){ if (!GT || GT.warm || mode === "sample") return; const {wake, tick, ...g} = GT; try { localStorage.setItem(GTKEY, JSON.stringify({u: me ? me.id : null, at: Date.now(), g})); } catch(e){} }
+const gtStored = () => { try { const r = JSON.parse(localStorage.getItem(GTKEY) || "null"); return r && r.g && r.g.s && r.g.start && (r.g.ex || r.g.tl) && (!r.u || (me && r.u === me.id)) ? r : null; } catch(e){ return null; } };
+const gtForget = () => { try { localStorage.removeItem(GTKEY); } catch(e){} };
+document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") gtKeep(); });
+addEventListener("pagehide", gtKeep);
+function gtRestore(){
+  const r = gtStored(); if (!r || GT || PL || !plan || mode === "sample" || $(".back:not(.out)")) return;
+  const g = r.g, ended = g.phase === "end", end = ended ? g.endAt : g.paused && g.pausedAt || r.at, min = Math.max(1, Math.round((end - g.start) / 60000)), n = g.lift ? g.sets.reduce((a, b) => a + b, 0) : 0;
+  const b = document.createElement("div"); b.className = "back"; b.id = "gtres";
+  b.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-label="Your workout is saved"><h2 class="sec-t" style="margin:0">Your workout is saved</h2>' +
+    '<p class="sub">Mileset closed during <b>' + escU(g.s.title) + '</b>: ' + min + ' min' + (g.lift ? ', ' + n + (n === 1 ? ' set' : ' sets') : '') + ' so far. Nothing is lost.</p>' +
+    (ended || Date.now() - r.at > 6 * 3600e3 ? '' : '<button class="btn primary block" type="button" data-r="go">Keep going</button>') +
+    '<button class="btn block" type="button" data-r="save">Save what I did</button>' +
+    '<button class="btn ghost block" type="button" data-r="drop">Throw it away</button></div>';
+  document.body.appendChild(b);
+  b.addEventListener("click", e => { const x = e.target.closest("[data-r]"); if (!x) return; b.remove();
+    if (x.dataset.r === "drop"){ gtForget(); toast("Workout thrown away."); return; }
+    GT = {...g, wake: null, sheet: false, late: false};
+    if (x.dataset.r === "save"){ GT.endAt = end; GT.phase = "end"; GT.over = true; GT.wantW = GT.lift && (!GT.log || gtSets().miss > 0); return gtSave(); }   // ends at the last moment it was seen
+    const gap = Date.now() - r.at; GT.last = Date.now();   // strength: the time closed counts, as for a run. Timed rounds go on from where they stopped
+    if (!g.paused){ if (GT.lift){ if (GT.phase !== "work") GT.left = Math.max(.1, GT.left - gap / 1000); } else { GT.start += gap; if (GT.segAt) GT.segAt += gap; } }
+    gtMount(); say("Back on."); gtDraw(); });
+}
+function gtMount(){
   const el = document.createElement("div"); el.id = "gtimer"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Guided timer"); document.body.appendChild(el);
   el.addEventListener("click", e => { const b = e.target.closest("[data-gt]"); if (b) gtAct(b.dataset.gt); });
   el.addEventListener("input", e => { const f = GT && GT.log && e.target.dataset.gi; if (!f) return; const [x, k, w] = f.split(","), v = e.target.value.trim(), n = v === "" ? null : w === "w" ? HU.weightIn(v, units()) : Math.round(parseFloat(v));
     if (v !== "" && !(n >= 0 && n <= (w === "w" ? 2000 : 1000))){ e.target.value = e.target.dataset.ok != null ? e.target.dataset.ok : e.target.defaultValue; return; }   // what the box shows is always what is saved
-    e.target.dataset.ok = e.target.value; gtPut(+x, +k, w, n || (w === "r" ? n : null)); });
+    e.target.dataset.ok = e.target.value; gtPut(+x, +k, w, n || (w === "r" ? n : null)); gtKeep(); });
   el.addEventListener("focusout", () => setTimeout(gtLate, 150));
   el.addEventListener("change", e => { if (e.target.id === "gt-w" && GT) GT.wantW = e.target.checked; });
   keepAwake(GT); GT.tick = setInterval(gtTick, 250);
-  say("Starting " + s.title.split(" ·")[0] + ". " + (lift ? gtSetCue() : "Get ready. First: " + gtSegCue(GT.tl[1]))); gtDraw();
 }
 const gtCur = () => GT.ex[GT.e];
 /* each set's own weight and reps while training. Not touched yet: the weight of the set before, else what Mileset suggests; the planned reps */
@@ -17351,7 +17380,7 @@ function gtSetCue(){ if (GT.seq && !GT.seq[GT.q].free){ const q = GT.seq[GT.q], 
 function gtSegCue(st){ if (!st) return ""; return (st.kind === "rest" ? "Rest" + (st.label !== "Rest" ? ". " + st.label : "") : (st.n && st.kind !== "rest" ? "Round " + st.r + " of " + st.n + ". " : "") + st.label) + (st.sec ? ". " + gtSaySec(st.sec) : ". Tap done when you finish") + "."; }
 function gtTick(){
   if (!GT || GT.over) return;
-  const now = Date.now(), dt = (now - GT.last) / 1000; GT.last = now; if (GT.paused) return;
+  const now = Date.now(), dt = (now - GT.last) / 1000; GT.last = now; if (now - (GT.kept || 0) > 5000){ GT.kept = now; gtKeep(); } if (GT.paused) return;
   const timed = GT.lift ? GT.phase === "rest" || GT.phase === "hold" : !!GT.tl[GT.i].sec;
   if (!timed){ gtDraw(true); return; }
   const before = GT.left; GT.left -= dt;
@@ -17397,12 +17426,12 @@ function gtFinish(all){
   GT.endAt = GT.paused && GT.pausedAt || Date.now(); GT.phase = "end"; GT.all = all; GT.sheet = false; GT.wantW = GT.lift && (!GT.log || gtSets().miss > 0);
   say(GT.warm ? "Warm-up done." : all ? "Done. Nice work." : "Ended. Save it if you did some."); buzz([300]); gtDraw();
 }
-function gtClose(){ const el = document.getElementById("gtimer"); if (el) el.remove(); if (GT){ clearInterval(GT.tick); GT.over = true; try { GT.wake && GT.wake.release(); } catch(e){} } GT = null; }
+function gtClose(){ if (GT && !GT.warm) gtForget(); const el = document.getElementById("gtimer"); if (el) el.remove(); if (GT){ clearInterval(GT.tick); GT.over = true; try { GT.wake && GT.wake.release(); } catch(e){} } GT = null; }
 function gtSave(){
-  if (!GT) return; const g = GT, s = g.s, key = g.key, min = Math.max(1, Math.round(((g.endAt || Date.now()) - g.start) / 60000)), weights = g.lift && g.wantW, logs = gtSets().sets, date = String(key || "").slice(0, 10) || TODAY;
+  if (!GT) return; const g = GT, s = g.s, key = g.key, min = Math.max(1, Math.round(((g.endAt || Date.now()) - g.start) / 60000)), weights = g.lift && g.wantW, logs = gtSets().sets, date = String(key || "").slice(0, 10) || g.day || TODAY;
   const pre = {name: uX(s.title), minutes: min, mi: "", venue: ""}, type = g.lift ? "lift" : "other";
   gtClose();
-  plLog({type, name: uX(s.title), mi: 0, minutes: min, cal: 0, avg_hr: 0, work_pace: 0, date: String(key || "").slice(0, 10) || TODAY, sport: type === "other" ? (TYPE[s.type] || "") : "", venue: "", rpe: 0}, key, pre,
+  plLog({type, name: uX(s.title), mi: 0, minutes: min, cal: 0, avg_hr: 0, work_pace: 0, date, sport: type === "other" ? (TYPE[s.type] || "") : "", venue: "", rpe: 0}, key, pre,
     weights ? () => { if (s.own){ mywSel = s.own; go("mywdo"); return; } liftOpen[key] = 1; go("session"); setTimeout(() => { const f = $(".liftlog"); if (f) f.scrollIntoView({behavior: "smooth", block: "center"}); }, 80); } : null);
   if (!logs.length) return;
   const apply = () => { logs.forEach(x => { liftLog = liftLog.filter(y => !(y.date === date && y.ex.toLowerCase() === x.ex.toLowerCase())); liftLog.push(liftRow(date, x)); }); save(); render(); };
@@ -17437,6 +17466,7 @@ function gtLate(){ if (GT && GT.late && !gtTyping() && !heldForTap(gtLate)){ GT.
 function gtDraw(light){
   const el = document.getElementById("gtimer"); if (!el || !GT) return;
   if (!light && GT.auto && gtTyping()){ GT.late = true; return; }
+  if (!light) gtKeep();
   if (light){ const b = el.querySelector(".pl-big[data-live]"); if (!b) return; const v = b.dataset.live === "up" ? plFmt((Date.now() - GT.segAt) / 1000) : GT.left <= 3.05 && GT.left > 0 ? String(Math.ceil(GT.left)) : plFmt(Math.ceil(GT.left));
     if (b.textContent !== v){ b.textContent = v; if (GT.left <= 3.05 && b.dataset.live !== "up"){ el.classList.remove("gt-on"); void el.offsetWidth; el.classList.add("gt-on"); } }
     const p = el.querySelector(".gt-prog i"); if (p) p.style.width = gtPct() + "%"; return; }
