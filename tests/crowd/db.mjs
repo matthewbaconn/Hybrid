@@ -8,6 +8,7 @@ db.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA cache_si
 // a question that reads a whole table to answer: noted once, with its plan
 const scans = new Map(), look = q => { try { const p = db.prepare("EXPLAIN QUERY PLAN " + q).all().map(x => x.detail).filter(d => /^SCAN (?!CONSTANT|\(|.*json_each)/.test(d)); if (p.length) scans.set(q.slice(0, 400), p); } catch(e){} };
 let st = {trips: 0, stmts: 0, busy: 0, by: new Map(), errors: {}};
+let full = 0;
 const clean = r => { const o = {}; for (const k in r) o[k] = typeof r[k] === "bigint" ? Number(r[k]) : r[k]; return o; };
 function one({q, a}){
   if (a.length > 100) throw new Error("D1_ERROR: too many SQL variables at offset 0: SQLITE_ERROR");
@@ -23,8 +24,9 @@ function one({q, a}){
 http.createServer((req, res) => {
   if (req.url === "/stats"){ res.end(JSON.stringify({...st, by: [...st.by].map(([q, b]) => ({q, ...b, ...(scans.has(q) ? {scan: scans.get(q)} : {})})).sort((x, y) => y.ms - x.ms)})); return; }
   if (req.url === "/reset"){ st = {trips: 0, stmts: 0, busy: 0, by: new Map(), errors: {}}; res.end("ok"); return; }
+  if (req.url.startsWith("/full")){ full = +req.url.slice(6); res.end("ok"); return; }   // share of questions turned away, as D1 does when its line is full
   const parts = []; req.on("data", c => parts.push(c)); req.on("end", () => {
-    let out; st.trips++;
+    let out; st.trips++; if (Math.random() < full){ st.errors.full = (st.errors.full || 0) + 1; return res.end(JSON.stringify({error: "D1_ERROR: D1 DB is overloaded. Too many requests queued."})); }
     const list = JSON.parse(Buffer.concat(parts));
     try {
       if (list.length > 1){ db.exec("BEGIN"); try { out = list.map(one); db.exec("COMMIT"); } catch(e){ db.exec("ROLLBACK"); throw e; } } else out = [one(list[0])];
