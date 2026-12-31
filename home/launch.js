@@ -92,16 +92,16 @@
      Pro, plan.js PRO_PLAN), so this never says "the full plan". tests/launch_night.mjs */
   var PLAN_FREE = "Your plan is free, every week to race day. Pro is optional.", home = $(".page[data-page=home]"), app = $(".page[data-page=app]");
   var ls = d.createElement("style");
-  ls.textContent = ".lfree,.lnote{max-width:27em;margin:18px auto 0;color:var(--muted);font-size:15px;line-height:1.45;text-align:center;text-wrap:balance}.lfree + .lnote{margin-top:8px}.lold{display:none}html.oldapp .lold{display:block}.lnote b{color:var(--ink);font-weight:600}" +
-    ".page[data-page=app] .inner>.lfree{max-width:none;margin:-12px 0 clamp(24px,4vh,40px);text-align:left;font-size:17px}.path .lnote{margin:0;text-align:left;font-size:15px}.how3-press{margin-top:26px;text-align:center}.how3-press a{color:var(--ink);display:inline-block;padding:10px 0}";
+  ls.textContent = ".lnote{max-width:27em;margin:18px auto 0;color:var(--muted);font-size:15px;line-height:1.45;text-align:center;text-wrap:balance}.lv-u{display:none!important}.lnote b{color:var(--ink);font-weight:600}" +
+    ".page[data-page=app] .inner>.lnote{max-width:none;margin:-12px 0 clamp(24px,4vh,40px);text-align:left;font-size:17px}.path .lnote{margin:0;text-align:left;font-size:15px}.how3-press{margin-top:26px;text-align:center}.how3-press a{color:var(--ink);display:inline-block;padding:10px 0}";
   d.head.appendChild(ls);
   if (home){
     $(".how3-apps").insertAdjacentElement("afterend", make('<p class="how3-press"><a href="https://sustainhealth.fit/lifestyle/mileset-app/" target="_blank" rel="noopener">Read about us in Sustain Health Magazine</a></p>'));
     $(".how3-item h3").textContent = "Connect your watch, if you have one";
-    $(".hero .ctas").insertAdjacentElement("afterend", make('<p class="lfree">' + PLAN_FREE + '</p>'));
+    $(".hero .ctas").insertAdjacentElement("afterend", make('<p class="lnote">' + PLAN_FREE + '</p>'));
   }
   if (app){
-    $("h1", app).insertAdjacentElement("afterend", make('<p class="lfree">' + PLAN_FREE + '</p>'));
+    $("h1", app).insertAdjacentElement("afterend", make('<p class="lnote">' + PLAN_FREE + '</p>'));
     // the first three questions, the same words on the page and for search engines. Facts: terms, support and index.html
     var QA = [["Is Mileset free?", "Yes. The free plan has every week of your plan to race day, food targets that rise on training days, food and workout logging by hand, barcode scanning, Strava, one more connected device, 1 meal photo estimate a day, 3 coach questions a week and your last 30 days of history. Mileset Pro is optional: $12.99 a month or $79.99 a year."],
       ["What does Pro add?", "Up to 30 meal photo estimates and 40 coach questions a day, every connected device, workouts sent to your watch, a plan that adjusts itself, sets and reps that change through your plan, HYROX race simulations, race-week carb targets, meal prep plans, race search and a longer history. New subscribers get 7 days free."],
@@ -156,10 +156,7 @@
     if (n["@type"] === "SoftwareApplication"){ n.operatingSystem = "iOS, Web"; n.downloadUrl = STORE; n.sameAs = [STORE]; }
     if (n["@type"] === "WebPage" && ip) n.name = "Get Mileset: iPhone app and web app";
   });
-  /* While the App Store still has 1.0, it shows the old icon beside this site's new one: say what to look for. The line shows only when our
-     server, which asks Apple, answers so (class "oldapp", /api/founding?store=1). It goes by itself once 1.1 is out (Boss, Dec 31, 2026). */
-  var LOOK = '<p class="lnote lold">Look for <b>Mileset Training &amp; Nutrition</b>. Its new icon and look arrive as a free update.</p>';
-  if (hero) $(".ctas", hero).nextElementSibling.insertAdjacentElement("afterend", make(LOOK));
-  if (ip) $(".t", ip).appendChild(make(LOOK));
+  /* Nothing here says the new look is still on its way to the iPhone app, whatever the App Store has (Boss, Dec 31, 2026: "Just leave that line
+     out regardless, everywhere."). The homepage's own line under the launch video (.lv-u) is switched off in the style above. */
   d.documentElement.setAttribute("data-launched", "");
 })();

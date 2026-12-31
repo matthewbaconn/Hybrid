@@ -482,7 +482,7 @@ if (Date.now() >= Date.parse("2027-01-01T05:00:00Z") || (location.hostname === "
   cdTick(); setInterval(cdTick, 1000);
   function setLeft(n, m){ [].forEach.call(document.querySelectorAll("[data-left]"), function(e){ e.textContent = n; }); if (m) [].forEach.call(document.querySelectorAll("[data-members]"), function(e){ e.textContent = m; var l = e.closest(".proof"); if (l) l.hidden = false; }); }
   setLeft(19);
-  try { fetch("https://hybrid-api.hybridapp.workers.dev/api/founding?store=1").then(function(r){ return r.json(); }).then(function(j){ document.documentElement.classList.toggle("oldapp", !!j && j.oldlook === true); if (j && typeof j.left === "number") setLeft(j.left, j.members); }).catch(function(){}); } catch(e){}
+  try { fetch("https://hybrid-api.hybridapp.workers.dev/api/founding").then(function(r){ return r.json(); }).then(function(j){ if (j && typeof j.left === "number") setLeft(j.left, j.members); }).catch(function(){}); } catch(e){}
   (function(){ var cards = [].slice.call(document.querySelectorAll(".wnc")); if (!cards.length) return;
     if (!("IntersectionObserver" in window) || reduce){ cards.forEach(function(c){ c.classList.add("in"); }); return; }
     var io = new IntersectionObserver(function(es){ es.forEach(function(e){ if (e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } }); }, {rootMargin: "0px 0px -12% 0px"}); cards.forEach(function(c){ io.observe(c); }); })();
