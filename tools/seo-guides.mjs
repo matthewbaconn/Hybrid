@@ -94,7 +94,7 @@ ${header.replace(/\?src=5k[a-z0-9-]*/, "?src=" + o.src)}
 ${o.body}
 <section class="card cta">
   <h2 style="margin:0">${o.ctaTitle}</h2>
-  <p>${o.ctaText} Garmin, Apple Health (native in the iPhone app, iPhone Shortcut on the website), WHOOP and Oura connect right away; Strava spots are limited right now. ${o.offer || "Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features."}</p>
+  <p>${o.ctaText} Garmin, Apple Health (native in the iPhone app, iPhone Shortcut on the website), WHOOP and Oura all connect to Mileset; Strava has a waitlist. ${o.offer || "Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features."}</p>
   ${cta.replace('<a href', '<a class="btn" href')}
 </section>
 
@@ -412,7 +412,7 @@ ${rows.map(r => `    <tr><td><b>${r.day}</b></td><td>${r.what}</td><td>${n(r.cal
     faq: [
       ["What is the best app for running and lifting?", "The one that plans both in the same week instead of tracking them side by side. Mileset is built for that: it places runs and lifts so hard days don't clash, sets food targets for each day and suggests an easier session when recovery is low. If you only run or only lift, an app made for that one thing may suit you better."],
       ["Is there one app for running, lifting and food tracking?", "Yes. Mileset puts a running plan, strength sessions and a food log in one app. Your calorie and macro targets come from the same plan, so they go up on long-run days and down on rest days."],
-      ["Which watches does Mileset work with?", "Garmin, WHOOP and Oura connect directly, and Apple Watch data comes in through Apple Health. Strava spots are limited right now, with a waitlist. With any other watch, or none, you can log workouts by hand."],
+      ["Which watches does Mileset work with?", "Garmin, WHOOP and Oura connect directly, and Apple Watch data comes in through Apple Health. Strava has a waitlist. With any other watch, or none, you can log workouts by hand."],
       ["Does it work on iPhone and Android?", "It runs in the browser on any phone, and you can add it to your Home Screen. The iPhone app also connects to Apple Health."],
       ["Is it only for marathon runners?", "No. Plans cover 5K to marathon and 50K trail, HYROX, triathlon, swimming and cycling events, and general fitness. It's fine for beginners too: early weeks can use run-walk intervals."],
     ],
