@@ -2791,7 +2791,7 @@ const FUEL_FROM = "2026-12-22";   // days before this keep the targets members a
    run that burns 180. Under 45 min the day's extra carbs (and the smaller cut on hard days) stop at what the training burns; from 75 min,
    where raceFuel starts too, nothing changes; in between it grows evenly. Never under the rest-day target. tests/fuel_size.mjs.
    Days before SIZE_FROM keep the targets members already saw: set it to the day Build 13 reaches members. */
-const SIZE_FROM = "2099-01-01";   // the server only: food targets must not change before the web app and the iPhone app do. #877 replaces this file
+const SIZE_FROM = "2027-01-04";
 function daySize(plan, day){
   const min = day.sessions.reduce((t, s) => t + (s.skipped || s.type === "lift" ? 0 : Math.max(sessionMinutes(plan, s) || 0, s.min || (s.mi || 0) * 10) * (s.type === "walk" ? .5 : 1)), 0);
   return Math.max(0, Math.min(1, (min - 45) / 30));

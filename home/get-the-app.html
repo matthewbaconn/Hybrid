@@ -365,6 +365,7 @@ html[data-live] .cd1 .cells,html[data-live] .cd1 .lbl{display:none}html[data-liv
 .path:hover .go-l::after{width:40px}
 .path.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.7fr);gap:20px;padding-bottom:0}
 .path.main .t{display:flex;flex-direction:column;gap:12px;padding-bottom:clamp(24px,3.2vw,44px)}
+.look{margin-top:22px;text-align:center;color:var(--muted);font-size:17px}.look a{display:inline-block;padding:10px 4px;color:var(--ink);font-weight:600;text-underline-offset:4px}
 .path .shot{align-self:end;margin-bottom:-6%}
 .path .shot img{width:100%;height:auto;border-radius:22px 22px 0 0;box-shadow:0 0 0 1.5px #3b3c42}
 .paths + .spots{text-align:center}
@@ -399,6 +400,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 <div class="page" data-page="app"><section class="inner"><h1>Two ways to start.</h1>
  <div class="paths"><a class="path main" href="https://testflight.apple.com/join/yDUYpv7V" target="_blank" rel="noopener" data-src="app-iphone"><div class="t"><h2>On your iPhone</h2><p>Join the beta on TestFlight. Apple Health connects natively in the app.</p><span class="go-l">Open TestFlight</span></div><div class="shot" aria-hidden="true"><picture><source media="(prefers-color-scheme: light)" srcset="/today-light.webp" type="image/webp"><img src="/today.webp" alt="" width="640" height="1385" draggable="false"></picture></div></a>
  <a class="path web" href="https://app.milesetapp.com/?src=home-calm&amp;go=plan" data-src="app-web" data-web="1"><h2>In your browser</h2><p>Answer a few questions and your plan is ready in about two minutes. Works on any phone or computer.</p><span class="go-l">Start on the web</span></a></div>
+ <p class="look">Want to look around first? <a href="/">Visit the website</a></p>
  <section class="faq" aria-labelledby="faq-h"><h2 id="faq-h">Questions, answered.</h2><details><summary>Is Mileset free?</summary><p>Yes. Join before January 1, 2027 and it's free for life, including anything paid we add later.</p></details><details><summary>What do I need to start?</summary><p>Your goal, how fit you are now and which days you can train. Answer a few questions and your plan is ready in about two minutes, with Day 1 ready the moment it's built. You create an account with your email, and Mileset is for adults 18 and older. No watch needed: tap “Start with my phone” and your phone is enough.</p></details><details><summary>Which watches and apps does it work with?</summary><p><strong>Garmin, Apple Health, WHOOP and Oura connect right away</strong>. In the iPhone app, Apple Health connects natively; on the website, it sends sleep, heart rate, HRV and weight through an iPhone Shortcut. Wear two, like a Garmin and an Oura? Pick which one Mileset uses for your sleep and recovery. Strava spots are limited right now (join the waitlist in one tap). With any other watch, or none, you can log workouts by hand.</p></details><details><summary>What happens to my data?</summary><p>Mileset uses your training data to build and adjust your plan. It doesn't sell your data and doesn't show ads. You can disconnect Garmin, Strava, Apple Health, Oura or WHOOP any time, and if you delete your account, everything goes with it. Read the <a href="/privacy.html">full privacy policy</a>.</p></details><details><summary>How is it different from a generic plan?</summary><p>Mileset leads with nutrition and training together: snap a meal photo for macros, scan a barcode, and watch your calorie and carb targets shift around your runs and lifts, with a readiness score each morning from your sleep and HRV.</p></details></section></section></div>
 <script>/* Jan 1 App Store launch: before that date this page never asks for /launch.js, and its App Store part is switched off (see its top) */
 if (Date.now() >= Date.parse("2027-01-01T05:00:00Z") || (location.hostname === "localhost" && /[?&]launch=(1|jan1)\b/.test(location.search))) document.write('<script src="/launch.js"><\/script>');</script>
@@ -442,7 +444,7 @@ if (Date.now() >= Date.parse("2027-01-01T05:00:00Z") || (location.hostname === "
     go(0);
   }
   [].forEach.call(document.querySelectorAll("[data-sc]"), SC);
-  var stkUpd = function(){ var stk = document.getElementById("stk"); if (!stk) return; var h = document.querySelector(".page.on .ctas.two"); var appPg = /app/.test(location.hash) || /get-the-app/.test(location.pathname); var gone = h ? h.getBoundingClientRect().bottom < 0 : scrollY > 500; var on = gone && !appPg; stk.classList.toggle("show", on); stk.setAttribute("aria-hidden", on ? "false" : "true"); stk.tabIndex = on ? 0 : -1; };
+  var stkUpd = function(){ var stk = document.getElementById("stk"); if (!stk) return; var h = document.querySelector(".page.on .ctas.two"); var gone = h ? h.getBoundingClientRect().bottom < 0 : scrollY > 500; var on = gone; stk.classList.toggle("show", on); stk.setAttribute("aria-hidden", on ? "false" : "true"); stk.tabIndex = on ? 0 : -1; };
   addEventListener("scroll", stkUpd, {passive: true}); addEventListener("hashchange", function(){ setTimeout(stkUpd, 50); }); addEventListener("load", stkUpd);
   var lo = document.querySelector(".bgv .lo"), bgv = document.querySelector(".bgv"), tick = false, btn = document.querySelector(".bgpause"), held = false;
   if (lo){
@@ -490,7 +492,8 @@ if (Date.now() >= Date.parse("2027-01-01T05:00:00Z") || (location.hostname === "
   var lastIn = ""; try { lastIn = sessionStorage.getItem("cta_in") || ""; } catch(e){}
   document.addEventListener("click", function(e){ var a = e.target.closest && e.target.closest("a[data-src]"); if (!a) return; var t = a.dataset.src;
     if (/^[#/]/.test(a.getAttribute("href"))){ lastIn = t; try { sessionStorage.setItem("cta_in", t); } catch(x){} return; }
-    if (a.dataset.web){ try { var u = new URL(a.href); u.searchParams.set("src", "home-calm-" + (t === "app-web" ? "app-web-after-" + (lastIn || "direct") : t)); a.href = u.toString(); } catch(x){} } });
+    if (a.dataset.web){ try { if (localStorage.getItem("ms-src") || localStorage.getItem("ms-ref")) return; } catch(x){}   // a visitor who came with a tag or an invite keeps it
+      try { var u = new URL(a.href); u.searchParams.set("src", "home-calm-" + (t === "app-web" ? "app-web-after-" + (lastIn || "direct") : t)); a.href = u.toString(); } catch(x){} } });
   var SEO = {"home":{"path":"/","title":"Mileset: AI Food Tracking + Running & Lifting Plan","desc":"Snap a meal photo for macros, get calorie and macro targets that shift with your workouts, and follow one running and lifting plan built around your week."},"how":{"path":"/how-it-works","title":"How Mileset works: one plan for running, lifting and food","desc":"See your whole week laid out, get a readiness score each morning, and food targets that move with every run and lift. Slept badly? Mileset suggests an easier day."},"new":{"path":"/whats-new","title":"What's new in Mileset: new features every Friday","desc":"The newest Mileset features, updated every Friday: one-tap lift logging, changing your training days by asking the coach, weight trends and cardiac drift."},"founder":{"path":"/founder","title":"Meet the founder: built by someone who lifts and runs | Mileset","desc":"Matthew played D1 football, ran the Marine Corps Marathon and is a full-time nursing student. He built Mileset because no app could plan lifting, running and food together."},"ambassadors":{"path":"/ambassadors","title":"Founding ambassadors | Mileset","desc":"Train on Mileset free for life and get a spot on the site. Apply to be one of the first Founding ambassadors."},"app":{"path":"/get-the-app","title":"Get Mileset: iPhone beta and web app, free for life if you join before January 1","desc":"Try the Mileset iPhone beta or the web app. Join before January 1 and it's free for life."}}, ORIGIN = "https://milesetapp.com";
   function setSeo(r){ var d = SEO[r] || SEO.home, url = ORIGIN + d.path;
     var set = function(sel, attr, val){ var el = document.querySelector(sel); if (el) el.setAttribute(attr, val); };
@@ -515,6 +518,14 @@ if (Date.now() >= Date.parse("2027-01-01T05:00:00Z") || (location.hostname === "
 })();
 </script>
 <a class="stk" id="stk" href="/get-the-app" data-src="sticky" aria-hidden="true" tabindex="-1"><span class="l-free">Try Mileset free</span><span class="l-get">Get the app</span><small class="l-free">Join now, never pay</small></a>
+<script>/* On this page the red buttons open Mileset itself (Boss, Dec 31, 2026): on an iPhone what the iPhone card opens (the beta, and from
+   Jan 1 the App Store, set by /launch.js), anywhere else the web app. Runs before the first-touch script below, which adds the visitor's
+   own ?src= to the web app links. tests/get_the_app.mjs */
+(function(){
+  var ios = /iPhone|iPod/.test(navigator.userAgent), to = document.querySelector(ios ? ".path.main" : ".path.web"); if (!to) return;
+  [].forEach.call(document.querySelectorAll("header .gt, #stk, footer .ftry"), function(a){ a.href = to.href; if (!ios) a.dataset.web = "1"; });
+  if (!ios) document.querySelector("header .gt .l-free").textContent = "Start free";   // the beta is only on iPhone
+})();</script>
 <script>/* First-touch source (Nov 27 tracking audit): a visit that lands with ?src=, utm_source, fbclid or an invite ?ref= keeps it
    (this site's localStorage, first one wins) and every "open the app" link carries it, so the app records the real channel
    instead of this page's own tag. No tag: the page's own ?src= stays. Nothing but the tag is stored. tests/src_persist.mjs */

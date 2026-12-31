@@ -23,6 +23,7 @@ import { MAX_PER_DAY } from "./member_push.mjs";   // on its own line: the claim
 import { weekCard, weeklyMail, WEEKLY_FROM } from "./weekly_mail.mjs";
 import { REPLY_TO } from "./mail_look.mjs";
 import { parseNews, pickFeatures, editionFor } from "./weekly_features.mjs";   // the Friday email: light, personal, from Matthew (Dec 11)   // the Monday "Week done" push, in the plan's own unit (Dec 7)
+import { jan1Read, jan1Path } from "./jan1.mjs";   // Jan 1: the new app and its features, by date
 import { logoOn, logoPath, logoHtml } from "./logo_switch.mjs";   // Jan 1: the new logo, by date
 import { SITE_HOSTS, isStoreHook, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW, sharedRoot, repoInternal } from "./domains.mjs";
 import { weekSleepAvg } from "./sleep_week.mjs";
@@ -35,7 +36,7 @@ import {
 } from "./billing.mjs";
 import { trainedIn, trainedEver, trained7d, trainedCounts, memberTraining, startedEver, COUNTED, COUNTED_DONE } from "./trained.mjs";
 import { linksByMember } from "./member_links.mjs";
-import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, keepKind, noName, RANK, baseOf, uaFetch, openFor as deviceOpen, wahooAct, sleepStages } from "./devices.mjs";
+import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, keepKind, noName, RANK, baseOf, uaFetch, capOf as deviceCap, fullLine, openFor as deviceOpen, wahooAct, sleepStages } from "./devices.mjs";
 import { checkNewPassword, generateTotpSecret, otpauthUri, verifyTotp, generateBackupCodes } from "./totp.mjs";
 import { autoDone, IN_APP as DONE_IN_APP } from "./autodone.mjs";   // watch workouts check themselves off (Dec 11, migration 0065)
 import { budgetCheck, joinDay, pendingKinds, EVENING_AT, eveningCopy, day1Copy, recapCopy, loggedCopy, foodNudge, statsLine, deviceOff, isQuiet, FOOD_AT, liftedOf, liftEachOf, workoutPush, nextLine, dayPhrase, tidy } from "./member_push.mjs";   // the daily push budget and the new pushes
@@ -608,8 +609,11 @@ async function site(req, host, env, ctx){
     if (cm) return await creatorLanding(req, env, ctx, u, cm[1]); }
   { const jm = siteKind(host) === "app" && u.pathname.match(/^\/j\/([a-z0-9]{6,8})\/?$/i); if (jm) return await joinLanding(req, env, jm[1].toUpperCase()); }   // club and friend links (Dec 21)
   if (repoInternal(u.pathname)) return new Response("Not found", {status: 404});   // repo internals stay off the live domains
+  if (/^\/jan1(\/|$)/i.test(u.pathname)) return new Response("Not found", {status: 404});   // handed out only at the app's own addresses, from midnight (api/jan1.mjs)
   const shared = sharedRoot(u.pathname);   // brand, icons and the privacy policy come from the root (api/domains.mjs)
-  const target = PAGES + logoPath((host.startsWith("app.") || shared ? "" : "/home") + u.pathname) + u.search;
+  await jan1Read(env);
+  const next = host.startsWith("app.") ? jan1Path(u.pathname, env) : null;   // from midnight on January 1 the new web app (api/jan1.mjs)
+  const target = PAGES + (next || logoPath((host.startsWith("app.") || shared ? "" : "/home") + u.pathname)) + u.search;
   let r = await fetch(target, {headers: {"Accept": req.headers.get("Accept") || "*/*"}, redirect: "manual", cf: {cacheTtl: 60, cacheEverything: true}});
   const h = new Headers(r.headers);
   if (logoOn() && req.method === "GET" && (siteKind(host) === "site" || shared) && /html/i.test(h.get("Content-Type") || "")){   // the website's pages (never the app's): the new top bar and tab icons
@@ -1194,20 +1198,29 @@ const healthOps = (env, userId, date, saved, src) => [healthUpsert(env, userId, 
 async function saveHealth(env, userId, date, saved, src){ const qs = healthOps(env, userId, date, saved, src); if (qs.length) await env.DB.batch(qs); }
 // trackers a member can pick for sleep: Garmin, Apple Health and the directly linked devices
 const sleepSrcOk = v => v === "garmin" || v === "apple" || isDevice(v);
+/* The coach's copy of the Garmin days (Dec 31): Apple Health fills what a Garmin day left empty, and the merged day can't say which
+   number came from where. So its sleep, HRV and resting heart rate come from the night Garmin itself sent, or are left out.
+   The other trackers' days are dropped by noStrava. */
+async function garminOnly(env, userId, rows, since){
+  if (!rows.some(r => r.source === "garmin")) return rows;
+  const by = {}; (await env.DB.prepare("SELECT date, " + NIGHT_KEYS.join(", ") + " FROM health_nights WHERE user_id = ? AND date >= ? AND source = 'garmin'").bind(userId, since).all()).results.forEach(x => by[x.date] = x);
+  return rows.map(r => { if (r.source !== "garmin") return r; const o = {...r}, x = by[r.date] || {}; NIGHT_KEYS.forEach(k => { o[k] = x[k] ?? null; }); return o; });
+}
 /* Show the member's pick: on each day their chosen tracker has a night, its numbers replace the merged ones; a night it
    missed keeps whatever the other trackers brought, so nothing goes blank. forAi: the coach's copy. Device numbers never
-   reach the AI (api/devices.mjs), so there only Garmin and Apple Health can swap with each other, and never on a device day. */
+   reach the AI (api/devices.mjs), so there a Garmin day holds Garmin's own night and nothing else. */
 async function sleepPick(env, userId, rows, pref, since, forAi){
-  const pick = sleepSrcOk(pref) && !(forAi && (isDevice(pref) || NO_AI.has(pref)));
+  if (forAi) return await garminOnly(env, userId, rows, since);
+  const pick = sleepSrcOk(pref);
   // Dec 30: a Garmin worn by day owns the day (steps, stress) without a night, and the Oura or WHOOP night beside it showed
   // nowhere. A day with no sleep gets the night its other tracker brought. Never in the coach's copy.
-  const gap = !forAi && rows.some(r => r.source === "garmin" && r.sleep_h == null);
+  const gap = rows.some(r => r.source === "garmin" && r.sleep_h == null);
   if (!pick && !gap) return rows;
   const n = (await env.DB.prepare("SELECT date, source, " + NIGHT_KEYS.join(", ") + " FROM health_nights WHERE user_id = ? AND date >= ? AND sleep_h > 0" + (gap ? "" : " AND source = ?")).bind(...(gap ? [userId, since] : [userId, since, pref])).all()).results;
   const by = {}, any = {}; n.forEach(x => { if (pick && x.source === pref) by[x.date] = x; if (isDevice(x.source)) any[x.date] = x; });
   return rows.map(r => {
     const x = by[r.date] || (gap && r.source === "garmin" && r.sleep_h == null ? any[r.date] : null);
-    if (!x || r.source === x.source || (forAi && (isDevice(r.source) || NO_AI.has(r.source)))) return r;
+    if (!x || r.source === x.source) return r;
     const o = {...r, sleep_src: x.source}; NIGHT_KEYS.forEach(k => { if (x[k] != null) o[k] = x[k]; }); return o;
   });
 }
@@ -2171,7 +2184,7 @@ async function askAnything(env, user, b){
   while (hist.length && hist[0].role !== "user") hist.shift();
   const msgs = []; for (const m of hist){ if (msgs.length && msgs[msgs.length - 1].role === m.role) msgs[msgs.length - 1].content += "\n" + m.content; else msgs.push(m); }
   if (msgs.length && msgs[msgs.length - 1].role === "user") msgs.pop();
-  const about = (typeof b.about === "string" ? b.about : "").replace(/\s+/g, " ").trim().slice(0, 500);
+  const about = await aboutForAi(env, user.id, U0, (typeof b.about === "string" ? b.about : "").replace(/\s+/g, " ").trim().slice(0, 500), L.date);
   const system = COACH_STYLE + " You are the coach inside the Mileset training app, talking with one member. They can ask you anything: their training and plan, racing, fueling, recovery, gear, how the app works, or how you reached something you said. Answer every question as well as you can; the only things you turn down are the ones the safety rules above forbid. " +
     "For their own numbers use the context JSON (calendar, readiness and its points, paces, fuel target and how it was built); for everything else use general knowledge and say when you are giving a general answer. Never invent a number about them. " +
     "When they ask why or how you decided something, show your working: name the rule and the exact numbers of theirs that went into it, so they can check you and disagree. If they tell you the rule doesn't fit them, say honestly what they can change (a setting, a move, a different workout) and what is fixed. " + ASK_HOW + (U0.free ? freeCoachNote() : "") +
@@ -2240,19 +2253,56 @@ const COACH_STYLE = "You are a friendly, plain-spoken running and strength coach
 // their days of sleep, heart rate and recovery are left out of every AI prompt.
 // the readiness score with recent training in it: own is never Strava's data, and in the coach's copy (noStrava) only sources the AI may read
 const readyOf = (U, date, c, sig) => HP.readiness(c === undefined ? U.checkins[date] : c, sig === undefined ? HP.devSignals(U.dev, date) : sig, HP.trainLoad(U.own, date, HP.maxHrFor(U.profile)));
-const noStrava = (U, today) => { const acts = U.acts.filter(a => !NO_AI.has(a.source));
-  return {...U, acts, own: (U.own || []).filter(a => !NO_AI.has(a.source)), dev: Object.fromEntries(Object.entries(U.devAi || U.dev || {}).filter(([, x]) => !(x && (NO_AI.has(x.source) || NO_AI.has(x.sleep_src))))),
-    plan: U.plan && U.plan.P0 ? (U.free ? HP.applySafe : HP.applyAuto)({...U.plan}, acts, today, U.done) : U.plan}; };
+// shown: the member's own plan on those runs, with every eased day as they see it. plan: the one the AI gets (plannedForAi). hid: the days that differ
+const noStrava = (U, today) => { const acts = U.acts.filter(a => !NO_AI.has(a.source)), paced = pl => pl && pl.P0 ? (U.free ? HP.applySafe : HP.applyAuto)({...pl}, acts, today, U.done) : pl;
+  const A = {...U, acts, own: (U.own || []).filter(a => !NO_AI.has(a.source)), dev: Object.fromEntries(Object.entries(U.devAi || U.dev || {}).filter(([, x]) => !(x && (NO_AI.has(x.source) || NO_AI.has(x.sleep_src)))))};
+  const shown = paced(U.plan), x = plannedForAi(U, A, today);
+  return {...A, shown, hid: x ? x.hid : new Set(), profile: x ? x.profile : U.profile, plan: x ? paced(U.rebuild(x.profile)) : shown}; };
+/* Dec 31: a day eased by an Oura, WHOOP or Apple Health night (or after a workout from one of them) says something about that data by
+   itself: the shorter session, "Eased for a low recovery day", the lower food target. So the AI gets that day as it was planned, without
+   the reason. The easing stays in the AI's copy only when the numbers it may read call for it on their own. */
+function plannedForAi(U, A, today){
+  const p = U.profile || {}, cu = p.custom && typeof p.custom === "object" && !Array.isArray(p.custom) ? p.custom : {}, eased = {};
+  Object.entries(cu).forEach(([k, c]) => { const s = {...c, custom: 1}, kind = HP.isLowEased(s) ? "low" : HP.isHardEased(s) ? "hard" : ""; if (kind) eased[k] = {kind, date: k.slice(0, 10)}; });
+  if (!Object.keys(eased).length || !U.rebuild) return null;
+  const nums = x => JSON.stringify(x ? [x.source, ...NIGHT_KEYS.map(k => x[k] ?? null)] : null);
+  const other = A.own.length !== (U.own || []).length || Object.keys(U.dev || {}).some(d => nums(U.dev[d]) !== nums(A.dev[d]));   // is there anything here the AI may not read?
+  const recent = HP.addDays(today, -13);   // further back the check-ins and the 14-day normals aren't loaded, so the score can't be worked out again
+  const level = d => { const x = (Array.isArray(p.autoEz) ? p.autoEz : []).find(y => Array.isArray(y) && y[0] === d); return x && x[1] > 0 ? x[1] : 1; };
+  const own = ({kind, date}) => { if (date < recent) return !other; if (kind === "hard") return !!HP.hardBefore(U.plan, A.acts, date);
+    const r = readyOf(A, date); return !!r && (!other || r.level >= level(date)); };
+  const drop = Object.keys(eased).filter(k => !own(eased[k])); if (!drop.length) return null;
+  const left = Object.fromEntries(Object.entries(cu).filter(([k]) => !drop.includes(k))), profile = {...p, custom: left}; if (!Object.keys(left).length) delete profile.custom;
+  return {profile, hid: new Set(drop.map(k => eased[k].date))};
+}
+// the app's meal target is the average of the next 7 days, today's logged workouts and eased sessions included: the same average from the days as the AI may see them
+async function mealCalForAi(env, userId, today, cal){
+  const U = await loadUser(env, userId, today); if (!U || !U.plan) return cal;
+  const A = noStrava(U, today), sum = X => { let t = 0; for (let k = 0; k < 7; k++) t += fuelOf(X, HP.addDays(today, k)).cal; return t; };
+  return Math.max(1500, Math.min(6000, cal + Math.round((sum(A) - sum(U)) / 70) * 10));
+}
+/* What the member taps "Ask about this" on goes along with the question. The app leaves it out for Strava only, so a note on a WHOOP, Oura
+   or Apple Health workout ("Averaged 9:00/mi ...") came with it. The server checks, because the iPhone app can't be changed from here. */
+async function aboutForAi(env, userId, U, about, today){
+  if (!about) return "";
+  const HID = "A workout the member did. You can't see its name or numbers: say so if they ask about them.", named = a => about.startsWith(a.name + " on " + a.date) || (a.date === today && about.startsWith(a.name + " today"));
+  if (U.acts.some(a => NO_AI.has(a.source) && named(a)) && !U.acts.some(a => !NO_AI.has(a.source) && named(a))) return HID;
+  const src = [...NO_AI], rows = (await env.DB.prepare("SELECT r.data FROM reviews r JOIN activities a ON a.id = r.activity_id WHERE r.user_id = ? AND a.source IN (" + src.map(() => "?").join(", ") + ") ORDER BY r.date DESC LIMIT 400").bind(userId, ...src).all()).results;
+  const has = x => { let m = ""; try { m = String(JSON.parse(x.data).meaning || ""); } catch(e){} m = m.replace(/\s+/g, " ").trim().replace(/[.\s]+$/, "").slice(0, 80); return m.length > 11 && about.includes(m); };
+  return rows.some(has) ? HID : about;
+}
 /* Dec 21: the AI is given {check: {verdict: "ok"}} and sometimes wrote "check: ok" into the numbers line members read. Only
    real numbers stay: a part naming a check, verdict or explanation is dropped. */
 const cleanNumbers = x => String(x || "").split(/\s*·\s*/).filter(p => p && !/^(check|verdict|explanation|status)\b|:\s*(ok|easy|hard|unknown)$/i.test(p.trim())).join(" · ");
 async function runReview(env, userId, U, act, today, feel, noAI){   // noAI: the member's AI coach is off, so the fixed-rule review only
-  const strava = NO_AI.has(act.source), A = noStrava(U, today), P = A.plan;   // "strava": any source the AI may not read; paces from the AI-readable runs only
+  const strava = NO_AI.has(act.source), A = noStrava(U, today), P = A.shown;   // "strava": any source the AI may not read; paces from the AI-readable runs only. P: the plan as the member sees it, for the fixed-rule text; the AI gets A.plan
   const fbkAll = feedbackOf(U, P, U.acts, HP.addDays(act.date, 1));
   const m = HP.dayMatches(P, U.acts, act.date), idx = Object.keys(m).find(i => m[i].id === act.id);
   const day = HP.dayOf(P, act.date), s = idx != null && day ? day.sessions[idx] : null;
   const as = s ? fbkAll.assess[act.date + "-" + idx] : null;
-  const next = feedbackOf(U, P, (strava ? A : U).acts, HP.addDays(act.date, 1)), nextKeys = Object.keys(next.notes).slice(0, 2).map(k => next.notes[k]);
+  const eased = A.hid.has(act.date);   // eased for a reason the AI may not know: it would call the easier session cut short, so the fixed rules review it
+  // Dec 31: with the coach on, what comes next is worked out from the AI-readable workouts only. It goes into the prompt, and into "Ask about this"
+  const next = feedbackOf(U, noAI ? P : A.plan, (strava || !noAI ? A : U).acts, HP.addDays(act.date, 1)), nextKeys = Object.keys(next.notes).slice(0, 2).map(k => next.notes[k]);
   // units (Dec 7): what the member reads is in their units; imperial members get exactly the old text
   const u = (await settingsOf(env, userId)).units_pref, met = HU.isM(u), tx = t => HU.text(t, u);
   let facts = null, swim = null;
@@ -2266,9 +2316,11 @@ async function runReview(env, userId, U, act, today, feel, noAI){   // noAI: the
   const ruleBased = {headline: as ? ({ok: "On target", easy: "Came in fast", hard: "Too hard", unknown: "Done"})[as.verdict] : "Done", numbers: swim ? swimNumbers(act, swim, u) : facts ? HU.sportNumbers(act, facts) : [shown.mi, shown.pace, act.avg_hr ? act.avg_hr + " bpm" : ""].filter(Boolean).join(" · "),
     meaning: as ? tx(as.why) : "", next: tx(nextKeys[0]) || "Next sessions stay as planned.", verdict: as ? as.verdict : "extra", title: s ? tx(s.title) : act.name};
   let review;
-  if (noAI) review = ruleBased;
+  if (noAI || (eased && !strava)) review = ruleBased;
   else if (strava && !feel) review = {...ruleBased, askFeel: true};
   else {
+    const aiActs = strava ? A.acts.concat(act) : A.acts, mAi = HP.dayMatches(A.plan, aiActs, act.date), iAi = Object.keys(mAi).find(i => mAi[i].id === act.id), dAi = HP.dayOf(A.plan, act.date);
+    const s = iAi != null && dAi ? dAi.sessions[iAi] : null, as = s ? feedbackOf(U, A.plan, aiActs, HP.addDays(act.date, 1)).assess[act.date + "-" + iAi] : null;   // the AI's own copy of the planned session and the check
     const data = strava
       ? {planned: s ? {title: s.title, steps: s.steps.map(x => x[0]), type: s.type} : {title: "Extra workout"}, athlete_says: {how_it_felt: feel.feel, notes: feel.note || ""}, tomorrow: sessionsText(A, HP.addDays(act.date, 1), next)}
       : {activity: {name: act.name, type: act.type, ...(act.said && act.said !== "other" ? {athlete_says_it_was: HP.sportOf(act).label} : {}), ...(swim ? {} : {minutes: act.seconds ? HP.runSecs(act) / 60 : act.minutes}), ...(facts || {miles: act.mi, avg_pace: pace}), avg_hr: act.avg_hr || null},
@@ -2283,7 +2335,7 @@ async function runReview(env, userId, U, act, today, feel, noAI){   // noAI: the
     const out = await askCoach(env, prompt + " " + guidance, data, {feature: "review", user: userId});
     // HU.text: a safety net for a mile the model left in (a no-op for imperial members)
     review = out && out.headline
-      ? {headline: tx(String(out.headline).slice(0, 60)), numbers: strava || facts ? ruleBased.numbers : clip(tx(cleanNumbers(out.numbers)), 140), meaning: clip(tx(String(out.meaning || "")), 240), next: clip(tx(String(out.next || "")), 240), verdict: as ? as.verdict : "extra", title: s ? tx(s.title) : act.name, ...(strava ? {feel: feel.feel} : {})}
+      ? {headline: tx(String(out.headline).slice(0, 60)), numbers: strava || facts ? ruleBased.numbers : clip(tx(cleanNumbers(out.numbers)), 140), meaning: clip(tx(String(out.meaning || "")), 240), next: clip(tx(String(out.next || "")), 240), verdict: ruleBased.verdict, title: ruleBased.title, ...(strava ? {feel: feel.feel} : {})}
       : {...ruleBased, ...(strava ? {feel: feel.feel} : {})};
   }
   await env.DB.prepare("INSERT INTO reviews (activity_id, user_id, date, data, created) VALUES (?, ?, ?, ?, ?) ON CONFLICT (activity_id) DO UPDATE SET data = excluded.data")
@@ -2369,7 +2421,7 @@ async function morningNote(env, userId, today){
   const recent = U.acts.filter(a => a.date >= HP.addDays(today, -3) && a.date < today).map(a => a.name + " " + (a.mi ? a.mi + " mi" : a.minutes + " min"));
   const a7 = HP.avgW(U.weights, today), a14 = HP.avgW(U.weights, HP.addDays(today, -7));
   const data = {name: (U.name || "").split(" ")[0], readiness: r ? (c ? {score: r.score, call: r.word, sleep_h: c.sleep_h, soreness_1to5: c.soreness, energy_1to5: c.energy, stress_1to5: c.stress} : {score: r.score, call: r.word, based_on: "watch only, no check-in yet"}) : null,
-    today: sessionsText(U, today, fbk), adjustment_rule: r && r.level && easedOn(U, today).length ? "Today was already made easier for them because of low recovery (the plan had " + easedOn(U, today).map(s => s.was).filter(Boolean).join(" + ") + "). Say so plainly; they can undo it in the app." : r && r.level ? "Suggest an easier day (nothing was changed for them): " + (r.level === 1 ? "one rep fewer, long run 2 mi shorter, easy runs strictly easy" : "easy or rest, and move the workout to a better day") : "train as planned",
+    today: sessionsText(U, today, fbk), adjustment_rule: r && r.level && easedOn(U, today).length ? "Today was already made easier for them because of low recovery (the plan had " + easedOn(U, today).map(s => s.was).filter(Boolean).join(" + ") + "). Say so plainly; they can undo it in the app." : r && r.level ? "Suggest an easier day: " + (r.level === 1 ? "one rep fewer, long run 2 mi shorter, easy runs strictly easy" : "easy or rest, and move the workout to a better day") : "train as planned",
     plan_notes_today: Object.keys(fbk.notes).filter(k => k.startsWith(today)).map(k => fbk.notes[k]),
     calories_today_target: f.cal, protein_g: f.pro, yesterday: U.eaten[yday] ? {eaten: U.eaten[yday], target: fy.cal} : "no food logged",
     weight_7day_avg: a7 ? Math.round(a7 * 10) / 10 : null, weight_change_vs_last_week: a7 && a14 ? Math.round((a7 - a14) * 10) / 10 : null, goal_weight: U.profile.goalWeight || null,
@@ -5335,6 +5387,10 @@ async function route(req, env, path, ctx){
       if (!deviceOpen(env, id, (await ownerId(env)) === user.id)) throw new HttpError(503, d.name + " connection isn't set up yet.");
       await requireDeviceSlot(env, user, id);
       await limit(env, "devstart:" + user.id);
+      // Dec 31: full, and this member has no link yet (someone already linked can always sign in again)
+      const cap = deviceCap(env, id);
+      if (cap){ const c = await env.DB.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(user_id = ?), 0) AS mine FROM device_links WHERE provider = ?").bind(user.id, id).first();
+        if (!c.mine && c.n >= cap){ await logEvent(env, "device_full", true, id); throw new HttpError(409, fullLine(id)); } }
       const st = rand(16);
       await env.DB.prepare("INSERT INTO oauth_states (state, user_id, created, ret, provider) VALUES (?, ?, ?, ?, ?)").bind(st, user.id, now(), retFor(req), id).run();
       return {url: authorizeUrl(env, id, new URL(req.url).origin + "/api/device/" + id + "/callback", st)};
@@ -5484,11 +5540,12 @@ async function route(req, env, path, ctx){
     }
     await limit(env, "ai:" + user.id);
     if (!env.ANTHROPIC_API_KEY) throw new HttpError(503, "Meal prep isn't set up yet.");
-    const b = await body(req), cal = Math.round(Number(b.cal)), pro = Math.round(Number(b.protein));
+    const b = await body(req), pro = Math.round(Number(b.protein)); let cal = Math.round(Number(b.cal));
     if (!(cal >= 1500 && cal <= 6000) || !(pro >= 40 && pro <= 400)) throw new HttpError(400, "Missing calorie target.");
     const diet = ["any", "vegetarian", "vegan", "pescatarian", "dairy-free", "gluten-free"].includes(b.diet) ? b.diet : "any";
     const avoid = String(b.avoid || "").replace(/[^\w ,'-]/g, "").slice(0, 120), time = b.time === "quick" ? "quick (20 min or less per prep session)" : "normal";
     const st = await settingsOf(env, user.id), today = localNow(st.tz).date, day = "meal:" + today;
+    cal = await mealCalForAi(env, user.id, today, cal);
     if (!(await AI.takeQuota(env, user.id, day, 3))) throw new HttpError(429, "You've made 3 meal plans today. Try again tomorrow.");
     const system = "You write simple, budget-friendly meal prep plans for a training app. General healthy-eating ideas for active adults, not a medical or therapeutic diet. " +
       "Reply with ONLY JSON: {\"preps\":[{\"label\":\"Prep 1 · Sun (covers Mon–Wed)\",\"meals\":[{\"slot\":\"Breakfast|Lunch|Dinner|Snack\",\"name\":\"...\",\"cal\":0,\"protein\":0,\"how\":\"one short sentence\"}]}],\"grocery\":[{\"section\":\"Produce|Protein|Dairy & eggs|Grains & bread|Pantry|Frozen\",\"items\":[\"2 lb chicken thighs\"]}],\"tips\":[\"...\"]}. " +
@@ -5790,7 +5847,7 @@ export default {
   // Sentry (off until SENTRY_DSN): a failed cron run is reported, scrubbed, then fails exactly as before (api/growth_tools.mjs)
   async scheduled(event, env, ctx){ try { env = await withDb(env, Date.now(), "cron"); } catch(e){ if (e instanceof Moving) return; throw e; }   // moving: the next run, 15 minutes on, does it
     env = retryExports(env, ctx);
-    logMissed(env, ctx);
+    logMissed(env, ctx); await jan1Read(env);
     ctx.waitUntil(cron(env, ctx).catch(async e => { await reportError(env, e, "cron"); throw e; })); },
   async fetch(req, env, ctx){
     const host = new URL(req.url).hostname;
@@ -5798,6 +5855,7 @@ export default {
     if (SITE_HOSTS.has(host) && !isStoreHook(host, req.method, new URL(req.url).pathname)){
       try { return await site(req, host, env, ctx); } catch(e){ ctx.waitUntil(reportError(env, e, "site")); return new Response("Mileset is having a moment. Try again in a minute.", {status: 502}); }
     }
+    await jan1Read(env);   // nothing before January 1; after it one short read every 30 seconds
     const h = corsFor(req, env), path = new URL(req.url).pathname.replace(/\/+$/, "");
     if (path.startsWith("/mcp/food/")){ try { return await foodMcp(req, env, path.slice(10)); } catch(e){ return new Response(JSON.stringify({jsonrpc: "2.0", id: null, error: {code: -32603, message: "Server error"}}), {status: 500, headers: {"Content-Type": "application/json"}}); } }
     if (req.method === "OPTIONS") return new Response(null, {status: 204, headers: h});
