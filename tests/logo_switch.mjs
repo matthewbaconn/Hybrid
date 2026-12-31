@@ -35,6 +35,11 @@ const pages = [...fs.readdirSync(path.join(ROOT, "home")).filter(f => /\.html$/.
 for (const f of pages){ const o = rd(f).toString(), n = logoHtml(o); if (/<a class="(mark|brand)"/.test(o)){ bars++; if (!n.includes('aria-label="Mileset home"><svg') || /<a class="(mark|brand)"[^>]*><(img|span)/.test(n)) wrong.push(f); } if (/favicon\.(ico|svg)\?v=[^4]|apple-touch-icon\.png\?v=[^3]/.test(n)) wrong.push(f + " tab icon"); if (/\/og-[a-z]+\.jpg"/.test(n)) wrong.push(f + " link preview"); if (n.length < o.length - 60) wrong.push(f + " short"); }
 t(!wrong.length && bars >= 34, bars + " website pages get the word alone in the top bar, " + pages.length + " get the new tab icon " + wrong);
 
+/* the iPhone frames wait for the same moment: every page that draws a phone links them, and they apply only with the drawn word in the top bar */
+{ const css = rd("home/iphone.css").toString().replace(/\/\*[\s\S]*?\*\//g, ""), ON = "html:has(a.mark>svg,a.brand>svg) ", phones = pages.filter(f => /class="(phone|ph|shot)[" ]/.test(rd(f)));
+  t([...css.matchAll(/([^{}]+)\{/g)].every(m => m[1].trim().split(",\n").every(x => x.startsWith(ON))), "home/iphone.css changes nothing before the new top bar");
+  t(phones.length >= 7 && phones.every(f => rd(f).includes('href="/iphone.css"') && !/<a class="(mark|brand)"[^>]*><svg/.test(rd(f)) && /<a class="(mark|brand)"[^>]*><svg/.test(logoHtml(rd(f).toString()))), phones.length + " pages with a phone on them get the iPhone frame at midnight, not before"); }
+
 /* 4. emails */
 t(mailHead(MIDNIGHT - 1) === MAIL_HEAD && /mileset-mark-192\.png/.test(mailHead(MIDNIGHT)) && mailHead(MIDNIGHT).indexOf("<img") < mailHead(MIDNIGHT).indexOf("</tr><tr>") && mailHead(MIDNIGHT).indexOf("MILESET<") > mailHead(MIDNIGHT).indexOf("</tr><tr>"), "emails: today's header until midnight, then the M above MILESET");
 
