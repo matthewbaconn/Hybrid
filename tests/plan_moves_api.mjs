@@ -6,7 +6,7 @@ import {d1exec} from "./d1_local.mjs"; import {freshDb} from "./d1_template.mjs"
 let failed = 0; const ok = (c, m, x) => { console.log((c ? "ok " : "::error::") + m + (c || x == null ? "" : " " + JSON.stringify(x).slice(0, 400))); if (!c) failed++; };
 const one = async (port, open) => {
   const API = "http://127.0.0.1:" + port, dir = mkdtempSync(join(tmpdir(), "moves-")); freshDb(dir);
-  const dev = spawn("npx", ["wrangler", "dev", "--port", String(port), "--inspector-port", String(port + 1000), "--local-upstream", "127.0.0.1:" + port, "--persist-to", dir, "--var", "OUTBOX_URL:http://127.0.0.1:1/none", ...(open ? ["--var", "BUILD13_OPEN:weekswap,dragday"] : [])], {stdio: "ignore", detached: true});
+  const dev = spawn("npx", ["wrangler", "dev", "--port", String(port), "--inspector-port", String(port + 1000), "--local-upstream", "127.0.0.1:" + port, "--persist-to", dir, "--var", "OUTBOX_URL:http://127.0.0.1:1/none", "--var", "BUILD13_OPEN:" + (open ? "weekswap,dragday" : "none")], {stdio: "ignore", detached: true});
   try {
     for (let i = 0; i < 90; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await new Promise(r => setTimeout(r, 1000)); }
     const call = async (tok, method, path, data) => (await fetch(API + path, {method, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(tok ? {Authorization: "Bearer " + tok} : {})}, body: data ? JSON.stringify(data) : undefined})).json();

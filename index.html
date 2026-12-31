@@ -1590,7 +1590,7 @@ a.scard{text-decoration:none;color:var(--ink)}
 .scards > .scard.hi .mi{background:color-mix(in srgb,var(--accent) 35%,var(--sunk));color:var(--ink)}
 #player{position:fixed;inset:0;z-index:200;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding:calc(var(--sat) + 16px) 20px calc(env(safe-area-inset-bottom) + 20px);overflow-y:auto;overscroll-behavior:contain}
 /* Dec 30: on a small phone with the largest text (or on its side) this ran off the bottom, with Pause and Finish out of reach. It scrolls now, and the buttons stay in view. */
-#player > *{flex-shrink:0}#player .pl-btns button{padding:0 6px;font-size:min(var(--fs-17),6vw)}#player .pl-btns{position:sticky;bottom:0;z-index:1;background:var(--bg);box-shadow:0 -6px 0 var(--bg),0 24px 0 var(--bg)}
+#player > *{flex-shrink:0}#player .pl-btns button{padding:0 6px;font-size:min(var(--fs-17),6vw)}#player .pl-btns{position:sticky;bottom:0;z-index:1;background:var(--bg);box-shadow:0 -6px 0 var(--bg),0 24px 0 var(--bg)}#player .pl-opts{position:relative;z-index:2}   /* the strip under the buttons above covered the top of Voice and GPS */
 .pl-top{display:flex;justify-content:space-between;font-size:var(--fs-13);color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
 .pl-now{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center}
 .pl-now small{color:var(--pt-t);font-weight:700;letter-spacing:.12em;text-transform:uppercase}.pl-now h2{font-size:var(--fs-28);margin:8px 0 4px;line-height:1.2}
@@ -10877,7 +10877,7 @@ function sessHtml(s, key, big){
 const sxSteps = {}, sxOf = i => { const d = plan && dayOf(TODAY), s = d && d.sessions[i]; return s && !s.skipped ? s : null; };
 const sxOne = () => { const l = ((plan && dayOf(TODAY)) || {sessions: []}).sessions.filter(s => !s.skipped); return l.length === 1 ? l[0] : null; };
 function sxHtml(x){
-  const {s, key, date, idx, match, isDone, F, tm, P} = x, open = !match && !isDone, gt = open && gtCan(s), lift = isLiftS(s), one = sxOne(), nt = (i, t) => '<p class="fbnote">' + ic(i) + '<span>' + t + '</span></p>';
+  const {s, key, date, idx, match, isDone, F, tm, P} = x, open = !match && !isDone, gt = open && gtCan(s), lift = isLiftS(s), one = scr === "session" && sxOne(), nt = (i, t) => '<p class="fbnote">' + ic(i) + '<span>' + t + '</span></p>';
   const full = rpSteps(s).map((st, i) => lift && s.o && open ? exStepHtml(s, st, i, key) : stepHtml(st, x.offs, tm, P)).join(""); sxSteps[idx] = '<ul class="steps">' + full + '</ul>';
   const talk = full.includes('class="talk"'), go = gt ? '<button class="btn primary block" type="button" data-act="gtstart" data-key="' + key + '">' + ic("timer") + ' Start guided</button>' : x.play ? startHtml(s, key, 1) : '', ph = !gt && x.play && (awLive() || garminPush() || watchRec());
   const q = (k, i, t, v) => qxRow({i, t, w: v, a: 'data-act="qsopen" data-k="' + k + ':' + idx + '"'}), act = (a, i, t) => qxRow({i, t, a: 'data-act="' + a + '" data-key="' + key + '"'});
@@ -18164,7 +18164,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "478";
+const APP_VERSION = "479";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -18590,9 +18590,24 @@ async function pushOn(set){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-29";
+const NEW_ID = "2027-01-01.2";
 const NEWS_PRO = ["Low recovery days adjust themselves", "Strength that builds", "Your week adjusts when you miss a day"];   // the Pro ones get the Pro label
 const NEWS = [
+  ["plus", "A new bottom bar", "Today is on the left and your coach is right above it. Tap + from any tab to add food, a workout or your weight. The tabs fold as you scroll; tap the round button to open them.", "today", null, "2027-01-01.2"],
+  ["check", "Cleaner screens", "Each screen shows the main thing on top, then short rows with a number each. Tap a row for the details.", "training", null, "2027-01-01.2"],
+  ["heart", "Sleep, HRV and resting heart rate", "Each has its own page now, with your week, month and 3 months. Open Progress, then Recovery, and tap one.", "training", null, "2027-01-01.2"],
+  ["fork", "What to eat, in your plan", "Plan shows how many calories to eat each day, and Food shows how big your next meal should be, from what you've eaten so far.", "plan", null, "2027-01-01.2"],
+  ["barcode", "Just point at the barcode", "Tap Scan on Food and hold the camera over the barcode. It reads by itself, no photo needed.", "food", null, "2027-01-01.2"],
+  ["swap", "Your plan reacts to hard workouts", "Hard legs yesterday? If today's workout would clash, Pro makes it easier and Today says why, with Undo. On Free, Today suggests the easier version.", "today", null, "2027-01-01.2"],
+  ["swap", "Move workouts by dragging", "Hold a day on Plan and drag it to another day, or move just the run or the strength. To trade two whole weeks, tap Adjust plan, then Swap two weeks.", "plan", null, "2027-01-01.2"],
+  ["cal", "Classes, long days and your week's mix", "Tap Adjust plan. Add a class you go to every week. Training for a triathlon? Pick your long ride and long run days, and how many swims, rides and runs you want.", "plan", null, "2027-01-01.2"],
+  ["dumbbell", "Strength, set by set", "Log a weight and reps for each set, or go around your exercises one set at a time. Change workout now has plyometric sessions too. If a move puts strength two days in a row, Mileset offers a better day.", "plan", null, "2027-01-01.2"],
+  ["check", "Did a workout early or late?", "Open it in Activities and tap the link under Was this from another day. Your plan counts it for the day you meant. Workouts that weren't planned show on Plan in gray with a plus.", "activities", null, "2027-01-01.2"],
+  ["flag", "Race day plan and your week in review", "Tap your race at the top of Today, then Race day plan: a pace for every mile, your fuel and your race morning. From Sunday evening, Today also looks back at your week.", "today", null, "2027-01-01.2"],
+  ["trend", "VO2 max, effort and pace at one heart rate", "On Progress, tap Easy and hard time for your VO2 max estimate and your pace at a heart rate you pick. Every workout now shows its effort out of 10.", "training", null, "2027-01-01.2"],
+  ["share", "New share overlays", "Open any workout and tap Share. Tap a design to copy it, then paste it over your photo or Story. Stats picks what shows.", "activities", null, "2027-01-01.2"],
+  ["user", "Friends see your training", "On Activities, tap Friends to post your workouts on their own, with a real street map if you want. Where you start and finish stays hidden.", "activities", null, "2027-01-01.2"],
+  ["star", "A new Mileset logo", "The app has a new logo and a new opening. If Mileset is on your iPhone's Home Screen from Safari, remove the icon and add it again to get the new one.", null, null, "2027-01-01"],
   ["star", "Free for life before January 1", "Everyone who joins before January 1 gets Mileset free for life, not only the first 100. A good week to invite a training partner.", null, null, "2026-12-29"],
   ["moon", "Your morning message waits for your sleep", "With notifications on, it comes when last night's sleep reaches Mileset. It shows your sleep, your readiness and today's workout, and says so if we made the workout easier. Still three a day at most, all messages together.", "recovery", null, "2026-12-28"],
   ["cal", "Adjust plan", "Tap Adjust plan at the top of Plan to change your run and lift days, weekly miles or long run day. Then tap Update my plan.", "plan", null, "2026-12-23"],
@@ -18610,7 +18625,6 @@ const NEWS = [
   ["watch", "Every workout on your watch", "Garmin now gets your strength, rides, swims and HYROX step by step, not just runs. In the iPhone app, Plan > Send to watch has a new switch that puts your next 7 days in the Workout app on your Apple Watch.", "plan", null, "2026-12-22.7"],
   ["watch", "A cleaner Devices and Settings", "Each device you connect has its own card with its last sync. Tap a card to see what it sends or to disconnect it.", "set-watch", null, "2026-12-22.9"],
   ["bars", "Full workout details", "Open a workout from Activities to see what its sport is about: pace per 100 for swims, splits for rides, every lift with its volume and records, HYROX runs and stations. Tap More details for heart rate, pace and hill charts, time in zones, cadence and power, whenever your watch sends them.", "activities", null, "2026-12-22.7"],
-  ["share", "New pictures to share", "Open a workout and tap Share. Pick a see-through picture, tap Copy, then paste it over your own photo. Stats lets you choose what shows.", "activities", null, "2026-12-22.6"],
   ["cal", "Everything has moved to where you use it", "The More page is gone. Change your goal, find a race and open My workouts under your week in Plan. Meal prep, race fueling and food targets are at the bottom of Food. Invites, What's new and FAQ are in your profile.", "plan-tools", null, "2026-12-22.6"],
   ["check", "Did something else? It counts", "When a synced workout isn't the one you had planned, the save card asks what it was. Pick Class, Ride, Yoga or whatever fits, and your plan counts it. Mileset remembers your answer for the next one like it.", "today", null, "2026-12-22.7"],
   ["flag", "Your race, one tap from Today", "Tap your race at the top of Today to see the days left, your goal time and race pace, every week of your plan and race fueling. No race? It shows your plan week and opens Plan.", "today", null, "2026-12-22.6"],

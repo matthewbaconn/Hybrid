@@ -81,7 +81,7 @@ try {
 
   // as it ships: held for Build 13 (api/build13.mjs), so only Apple's review account and the owner's have it
   process.kill(-dev.pid); await sleep(1500);
-  dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--var", "OUTBOX_URL:http://127.0.0.1:1/none", "--var", "OWNER_EMAIL:cat-auto@mileset-test.dev"], {stdio: "ignore", detached: true});
+  dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--var", "OUTBOX_URL:http://127.0.0.1:1/none", "--var", "BUILD13_OPEN:none", "--var", "OWNER_EMAIL:cat-auto@mileset-test.dev"], {stdio: "ignore", detached: true});
   for (let i = 0; i < 60; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1000); }
   await C("dan", "/profile", {name: "Dan", handle: "dan_runs"}); await C("ben", "/friend", {handle: "dan_runs", do: "add"}); await C("dan", "/friend", {handle: "ben_runs", do: "accept"});
   ok((await C("dan", "")).on && !("auto" in await C("dan", "")) && (await C("dan", "/auto", {on: true})).s === 404, "switched off for members: no switch, and it can't be turned on");

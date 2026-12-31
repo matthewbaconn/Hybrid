@@ -30,7 +30,7 @@ await run(8894, ["--var", "BUILD13_OPEN:depth"], async ({call, tok, sql}) => {
   ok((await call(null, "GET", "/api/nights")).s === 401, "signed out: nothing");
   ok(sql("SELECT count(*) n FROM health_daily")[0].n === n0, "nothing was written");
 });
-await run(8895, [], async ({call, tok}) => {
+await run(8895, ["--var", "BUILD13_OPEN:none"], async ({call, tok}) => {
   const a = await call(tok.ann, "GET", "/api/nights"); ok(a.s === 404 && !a.nights, "held: a member gets nothing", a);
   const f = (await call(tok.ann, "GET", "/api/me")).features || {}; ok(!f.depth && !f.clean, "held: the app isn't told to draw the new screens", f);
 });

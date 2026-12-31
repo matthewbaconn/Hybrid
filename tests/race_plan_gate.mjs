@@ -4,7 +4,7 @@ import {spawn} from "node:child_process"; import crypto from "node:crypto"; impo
 import {d1exec} from "./d1_local.mjs"; import {freshDb} from "./d1_template.mjs";
 const dir = mkdtempSync(join(tmpdir(), "rplan-")), PASS = "made-up-pass-" + Date.now(), salt = "00112233445566778899aabbccddeeff", hash = crypto.pbkdf2Sync(PASS, salt, 100000, 32, "sha256").toString("hex");
 let failed = 0; const ok = (c, m) => { console.log((c ? "ok " : "::error::FAIL ") + m); if (!c) failed++; };
-ok(/^BUILD13_OPEN = ""$/m.test(readFileSync(new URL("../api/wrangler.toml", import.meta.url), "utf8")), "ships switched off");
+{ const o = (/^BUILD13_OPEN = "([^"]*)"$/m.exec(readFileSync(new URL("../api/wrangler.toml", import.meta.url), "utf8")) || ["", ""])[1].split(","); ok(["raceplan", "effort", "nextmeal", "weekreview"].every(k => o.includes(k)), "open to every member since January 1, 2027"); }
 freshDb(dir); const WHO = ["owner", "member", "review"];
 d1exec(dir, "DELETE FROM not_members; INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at) VALUES " + WHO.map((w, i) => `('${w}', '${w}@mileset.test', 'P', '${hash}', '${salt}', '2026-11-1${i}T00:00:00Z', '2026-11-1${i}T00:00:00Z')`).join(",") + "; INSERT INTO not_members VALUES ('review', 'review', '2026-12-01T00:00:00Z')");
 async function run(v, port, want){

@@ -1,5 +1,10 @@
 # Build 13 preview list
 
+**Released January 1, 2027 with version 479 (#877): every name below is open to members, listed one by one in `BUILD13_OPEN`
+(`api/wrangler.toml`); `connectask` starts counting on `CONNECT_FROM` (2027-01-01).** To switch one feature off, take its name out of that
+list and deploy; nothing else changes and nothing a member saved is lost. `nav` needs `simple`. The rest of this page is how the features
+were held, and how to hold the next ones.
+
 Matthew, Dec 23, 2026: new Build 13 features stay off for members, on the web and in the beta, until Apple approves Build 13.
 Bug fixes don't wait; they ship as usual.
 
