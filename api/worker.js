@@ -12,7 +12,7 @@ import { pixelId, pixelTag, capiReady, capiWarnOnce, capiSignupEvent, capiMatcha
 import { track, reportError, trackFirstRun, linkFirstRun, FR_VARIANTS, FR_STEP_NAMES } from "./growth_tools.mjs";
 import { appError, APP_ERRORS_DAY } from "./growth_tools.mjs";
 import { hqState, ID_ONLY } from "./hq_state.mjs";
-import { launchState, fromApp, refusedDetail } from "./hq_launch.mjs";
+import { launchState, fromApp, refusedDetail, noteDoor } from "./hq_launch.mjs";
 import { paidCheck, noteApplePurchase } from "./paid_check.mjs";   // everyone who pays has Pro (Dec 24, migration 0080)
 import { isD1Busy, withExportRetry, answersBusy, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
 import {withDb, withoutDb, hold, release, takeMissed, Moving, PAUSE_RETRY} from "./db_move.mjs";   // Dec 24: which database is in use while it moves
@@ -157,7 +157,8 @@ async function body(req){
     while (rd){ const {done, value} = await rd.read(); if (done) break; n += value.length; if (n > max){ rd.cancel().catch(() => {}); throw big(); } raw += dec.decode(value, {stream: true}); }
     raw += dec.decode(); }
   catch(e){ if (e instanceof HttpError) throw e; throw new HttpError(400, "Bad request."); }
-  try { return JSON.parse(raw); } catch { throw new HttpError(400, "Bad request."); }
+  let out; try { out = JSON.parse(raw); } catch { throw new HttpError(400, "Bad request."); }
+  noteDoor(req, new URL(req.url).pathname.replace(/\/+$/, ""), out); return out;   // Dec 31: our own test accounts aren't counted as turned away
 }
 /* Dec 7 security review: text people type for others to see (names, crew names, nicknames) is NFKC-normalised, and
    invisible, direction-changing and control characters are taken out, so two names can't differ only by look. */
@@ -5882,7 +5883,7 @@ export default {
         const smoke = e instanceof HttpError && new URL(req.url).searchParams.get("key") === SMOKE_LINK;
         ctx.waitUntil((smoke ? logEvent(env, "health_import_test", true, "HTTP " + e.status) : logEvent(env, HEALTH_REFUSALS[path], false, refusalWhy(e))).catch(() => {}));
       }
-      if (e instanceof HttpError){ const no = refusedDetail(req.method, path, e.status, routeOf(path)); if (no) ctx.waitUntil(logEvent(env, "auth_refused", true, no)); }   // Dec 31: turned-away sign-ups and log-ins, counted for HQ
+      if (e instanceof HttpError){ const no = refusedDetail(req.method, path, e.status, routeOf(path), Date.now(), e.message, req); if (no) ctx.waitUntil(logEvent(env, "auth_refused", true, no)); }   // Dec 31: turned-away sign-ups and log-ins, counted for HQ
       if (e instanceof HttpError) return reply(e.retry_after ? {...h, "Retry-After": String(e.retry_after)} : h, {error: e.message, ...(e.code ? {code: e.code} : {}), ...(e.feature ? {feature: e.feature} : {}), ...(e.retry_after ? {retry_after: e.retry_after} : {})}, e.status);
       // Dec 2: the nightly backup's export is running (api/d1_busy.mjs). Busy, not broken: 503 + Retry-After, no Sentry.
       // Other routes keep their existing error response and report once after exhaustion.
