@@ -51,7 +51,10 @@ class MilesetViewController: CAPBridgeViewController {
             webView.allowsLinkPreview = false
             if webView.pageZoom != 1.0 { webView.pageZoom = 1.0 }
             applyTextSize(force: true)
+            applySolidBars()
         }
+        NotificationCenter.default.addObserver(self, selector: #selector(applySolidBars),
+                                               name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(textSizeChanged),
                                                name: UIContentSizeCategory.didChangeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(textSizeChanged),
@@ -106,6 +109,20 @@ class MilesetViewController: CAPBridgeViewController {
     }
 
     static let maxTextScale = 1.75
+
+    // iPhone Settings > Accessibility > Display & Text Size > Reduce Transparency: the page's frosted bottom bars turn solid
+    // (html.solid-bars in index.html). Safari has no media query for it, so the app has to say so.
+    @objc private func applySolidBars() {
+        guard let webView = webView else { return }
+        let on = UIAccessibility.isReduceTransparencyEnabled ? "true" : "false"
+        let js = "/* mileset-solid-bars */ document.documentElement && document.documentElement.classList.toggle('solid-bars', \(on));"
+        let controller = webView.configuration.userContentController
+        let existing = controller.userScripts.filter { !$0.source.contains("mileset-solid-bars") }
+        controller.removeAllUserScripts()
+        for script in existing { controller.addUserScript(script) }
+        controller.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        webView.evaluateJavaScript(js, completionHandler: nil)
+    }
 
     // iPhone Settings > Display & Brightness > Text Size (and Larger Text): scale root rem font size instead of
     // webView.pageZoom so text grows/shrinks with Dynamic Type while the viewport stays exact device width and centered.
