@@ -9,10 +9,10 @@ const NOW = "2027-01-13";   // a Wednesday, a rest day in this plan
 const prof = (start, x) => ({name: "Casey", goal: "half", race: "half", raceDate: add(start, 84), weekly: 12, longest: 5, prDist: "none", days: [0, 1, 3, 5, 6], liftDays: [1, 3], longDay: 5, lifts: 2, liftExp: "Some", weight: 170, height: 69, age: 30, sex: "f", start, built: start, pv: 7, ...x});
 const SIX = ["04", "05", "07", "09", "10", "11"].map(d => "2027-01-" + d + "-0");
 const b = await chromium.launch();
-async function open({start = "2027-01-04", so, done = [], dark = true, at = NOW, acts = [], free = true, w = 393}){
+async function open({start = "2027-01-04", so, done = [], dark = true, at = NOW, acts = [], free = true, w = 393, race}){
   const ctx = await b.newContext({viewport: {width: w, height: 852}, deviceScaleFactor: 2, colorScheme: dark ? "dark" : "light", timezoneId: "America/New_York", isMobile: true, hasTouch: true, serviceWorkers: "block"}), p = await ctx.newPage(), puts = [];
   await p.clock.install({time: new Date(at + "T09:00:00-05:00")}); p.on("pageerror", e => t(false, "page error", e.message));
-  const me = {user: {id: "u1", name: "Casey", email: "c@t.test", created: (so || start) + "T12:00:00Z", terms_at: start + "T10:00:00Z"}, profile: prof(start, so ? {startOn: so} : {}), activities: acts, done, features: F, settings: {tips: ["moved", "today", "plan", "food", "progress", "acts", "activities"], tz: "America/New_York"}, strava: {available: true, connected: false}, garmin: {available: true, connected: false}, entitlement: {tier: "free"}, ...(free ? {subscription: {tier: "free"}, limits: {}} : {})};
+  const me = {user: {id: "u1", name: "Casey", email: "c@t.test", created: (so || start) + "T12:00:00Z", terms_at: start + "T10:00:00Z"}, profile: prof(start, {...(so ? {startOn: so} : {}), ...(race ? {raceDate: race} : {})}), activities: acts, done, features: F, settings: {tips: ["moved", "today", "plan", "food", "progress", "acts", "activities"], tz: "America/New_York"}, strava: {available: true, connected: false}, garmin: {available: true, connected: false}, entitlement: {tier: "free"}, ...(free ? {subscription: {tier: "free"}, limits: {}} : {})};
   await p.route(/fonts\.g|openstreetmap|open-meteo|maps/, r => r.abort());
   await p.route(/hybrid-api\.hybridapp\.workers\.dev|\/api\//, r => { const u = new URL(r.request().url()); if (u.pathname === "/api/me") return r.fulfill({json: me}); if (u.pathname === "/api/done") puts.push(r.request().postDataJSON()); return r.fulfill({json: {ok: true}}); });
   await ctx.addInitScript(th => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-tips", "all"); localStorage.setItem("hy-theme", th); } catch(e){} }, dark ? "dark" : "light");
@@ -38,6 +38,8 @@ for (const dark of [true, false]){
     t(!/behind|failed|missed/i.test(h), w + ": without blame", h); t(!/Not checked off/i.test(await A.text("#app")), w + ": and doesn't also ask about yesterday");
     await A.tap('[data-act="quietok"]'); t(!(await A.p.$(".qspell")), w + ": Got it puts it away"); await A.go(); t(!(await A.p.$(".qspell")), w + ": and it stays away after a reload"); await A.ctx.close(); }
 }
+for (const race of ["2027-01-14", NOW]){ const A = await open({start: "2026-11-02", done: ["2026-11-02-0"], race}), x = await A.text("#app"), on = !!(await A.p.$(".qspell"));   // race day is about the race, not the quiet week before it
+  t(on === (race !== NOW) && !(race === NOW && /Not checked off/i.test(x)), race === NOW ? "on race day nobody is asked to pick up from here" : "the day before a race, the way back in still shows", x); await A.ctx.close(); }
 { const A = await open({start: "2026-12-28", done: ["2026-12-28-0"]}); t(/I did yesterday's/.test(await A.text(".qspell")), "someone who trained and forgot to tap can still say so");
   await A.tap('.qspell [data-act="mdid"]'); t(A.puts.some(x => x.done === true && /^2027-01-12/.test(x.key)), "it checks off yesterday's workout", JSON.stringify(A.puts)); t(!(await A.p.$(".qspell")), "and the card is gone"); await A.ctx.close(); }
 { const A = await open({start: "2026-12-28", done: ["2026-12-28-0", "2026-12-29-0"], free: false}), h = await A.text(".qspell"); await A.snap("quiet-week-adjusting");

@@ -11058,7 +11058,7 @@ function quietSpell(){
 const quietSeen = () => { try { return localStorage.getItem("hy-quiet") === mondayOf(TODAY); } catch(e){ return false; } };
 function missedCard(){
   const q = quietSpell(), ld = q && [1, 2, 3].map(k => addDays(TODAY, -k)).find(d => missedDay(d));   // trained but never tapped: I did it stays one tap away (Nov 22)
-  if (q) return quietSeen() ? '' : '<section class="card mcard qspell"><div class="card-h">' + ic("cal") + '<span class="lbl">Pick up from here</span></div>' +
+  if (q) return quietSeen() || dayOf(TODAY).sessions.some(x => x.type === "race") ? '' : '<section class="card mcard qspell"><div class="card-h">' + ic("cal") + '<span class="lbl">Pick up from here</span></div>' +
     '<p>' + (q.why ? 'This week is lighter, so you build back up instead of jumping to the full plan. ' : '') + (q.am ? (q.am === 1 ? 'One workout' : q.am + ' workouts') + ' moved to open days this week. Let anything older go.' : 'You don\'t need to make anything up.') + ' Already did some of it? Check it off ' + (ld ? 'here or ' : '') + 'on Plan.</p>' +
     '<div class="row"><button class="btn primary" type="button" data-act="gotab" data-tab="plan">See this week</button>' + (ld ? '<button class="btn" type="button" data-act="mdid" data-date="' + ld + '">' + ic("check") + 'I did ' + (/^yesterday$/i.test(dayName(ld)) ? 'yesterday' : dayName(ld)) + '\'s</button>' : '') + '<button class="linkbtn" type="button" data-act="quietok">Got it</button></div></section>';
   for (let k = 1; k <= 3; k++){
