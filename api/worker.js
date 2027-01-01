@@ -2222,6 +2222,10 @@ const ASK_KIND_OF = Object.fromEntries(Object.entries(ASK_KINDS).flatMap(([type,
 const askShape = a => a && typeof a === "object" && typeof a.type === "string" && Object.hasOwn(ASK_KIND_OF, a.type) ? {...a, type: ASK_KIND_OF[a.type], what: a.type} : a;
 const askCode = a => !a || typeof a !== "object" ? "bad" : a.sports ? "sports" : a.type === "day" ? "day_" + a.do : ["log", "off", "lift", "food", "set"].includes(a.type) ? a.type + "_" + a.what : a.type;   // for the event log, which keeps code words only
 const ASK_BUTTON = /\bbuttons? below\b|\btap the buttons?\b/i;   // an answer that promises a button
+/* Nothing has happened until they tap, but the coach still wrote "I've set up a marathon" above its button once in a real run (Jan 1, 2027),
+   rule or no rule. With a button under the answer those words become "I can set up a marathon". tests/ask.mjs 19 */
+const ASK_DONE = {logged: "log", added: "add", moved: "move", skipped: "skip", swapped: "swap", changed: "change", set: "set", saved: "save", updated: "update", turned: "turn", paused: "pause", cancelled: "cancel", canceled: "cancel", deleted: "delete", switched: "switch"};
+const askNotYet = s => s.replace(/\bI(?:['\u2019]ve| have)?(?: (?:already|just|now|gone ahead and))? (logged|added|moved|skipped|swapped|changed|set|saved|updated|turned|paused|cancell?ed|deleted|switched)\b/gi, (m, v) => "I can " + ASK_DONE[v.toLowerCase()]);
 /* One-day changes (Jan 1, 2027): the workout has to be on that day of their plan. The app checks the rest (done, logged, a free day) when it
    draws the button. */
 const ASK_DAY = ["skip", "unskip", "remove", "move", "replace", "done", "undone"];
@@ -2426,7 +2430,7 @@ async function askAnything(env, user, b){
     if (again && again.answer && /^\s*(```[a-z]*\s*)?\{/.test(again.raw)) got = again;
     if (!got.actions.length) got.answer = got.answer.split(/(?<=[.!?])\s+/).filter(x => !/\bbuttons?\b/i.test(x)).join(" ") || "I couldn't set that up from your message. Ask me again with the details, like the day or the date.";
   }
-  const {answer, actions} = got;
+  const {actions} = got, answer = actions.some(a => a.type !== "open") ? askNotYet(got.answer) : got.answer;
   await logEvent(env, "ai_ask", true, actions.length ? actions.map(a => a.sports ? "sports" : a.type === "day" ? a.do : a.type === "log" ? "log_" + a.what : ["off", "lift", "food", "set"].includes(a.type) ? a.type + "_" + a.what : a.type).join(",") : "");
   // Garmin attribution: the app shows Garmin's line under an answer when Garmin device data was part of what the coach was given
   const d10 = HP.addDays(L.date, -10), garmin = U0.acts.some(a => a.source === "garmin" && a.date >= d10 && a.date <= L.date) || Object.values(U0.dev || {}).some(x => x && x.source === "garmin" && x.date >= HP.addDays(L.date, -21));
