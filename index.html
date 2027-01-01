@@ -11133,7 +11133,7 @@ if (isNativeIOS){
    Nothing but these few words and numbers leaves the app, and logging out clears them. ios/App/MilesetWidget, tests/widget.mjs */
 const WG = {DAYS: 14, WAIT: 1200};
 let wgT = 0, wgSent = "";
-const wgWord = s => s.cls ? "class" : ({lift: "lift", hyrox: "HYROX", swim: "swim", bike: "ride", walk: "walk", race: "race", cardio: "cardio"}[s.type] || "run");
+const wgWord = s => s.cls && !s.solo ? "class" : ({lift: "lift", hyrox: "HYROX", swim: "swim", bike: "ride", walk: "walk", race: "race", cardio: "cardio"}[s.type] || "run");
 function wgName(s){ if (s.type === "race") return HP.raceName(plan.profile); const x = uX(String(s.title || "")).split(" · "), n = isLiftS(s) && x[1] ? x[1] : x[0]; return n.charAt(0).toUpperCase() + n.slice(1); }
 function wgWork(s, date, isDone){   // the same distance and time as the workout card on Today
   const P = HP.paceOn(plan, date, isDone), dist = s.cls || isLiftS(s) ? "" : t6Dist(s).replace(/^about /, "");
@@ -11322,7 +11322,7 @@ function t6Ring(o){   // {frac, cls, val, lab, sub, act, tab, scr, aria, empty}
 const t6Min = m => m >= 100 ? Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, "0") : m + 'm';
 function t6SessMin(s){ if (!s) return 0; try { return HP.sessionMinutes(plan, s) || 0; } catch(e){ return s.min || 0; } }
 const t6Clock = hm => { const h = +hm.slice(0, 2), m = hm.slice(3, 5); return (h % 12 || 12) + ':' + m + ' ' + (h < 12 ? 'AM' : 'PM'); };
-function t6Name(s){ if (s.cls) return {kind: "Your class", main: String(s.title).split(" · ")[0]}; const t = uX(String(s.title || "")), m = /^(.*?) · ([^·]+)$/.exec(t); return m ? {kind: m[1], main: m[2].charAt(0).toUpperCase() + m[2].slice(1)} : {kind: typeLab(s) || "", main: t}; }
+function t6Name(s){ if (s.cls && !s.solo) return {kind: "Your class", main: String(s.title).split(" · ")[0]}; const t = uX(String(s.title || "")), m = /^(.*?) · ([^·]+)$/.exec(t); return m ? {kind: m[1], main: m[2].charAt(0).toUpperCase() + m[2].slice(1)} : {kind: typeLab(s) || "", main: t}; }
 /* Recovery ring tap: today's readiness card as it was on Today (the watch's numbers against your normal, the coach's morning
    note, Edit or Add how you feel), then one tap to the Recovery trends in Progress */
 /* The line over the Today title (Dec 21, Boss picked C: "N days to race" did nothing when tapped). The date, then one tap
@@ -12921,7 +12921,7 @@ function nxNext(){
   const i = nxOpen();
   if (i >= 0){ const s = day.sessions[i], key = TODAY + "-" + i, n = t6Name(s), nm = n.kind && n.main !== n.kind && /\d/.test(n.main) ? n.kind + ", " + n.main : n.main;
     if (s.type === "race") return {k: "cal", t: rpNow() ? "Open your race day plan" : "See your race", s: uX(s.title), go: () => go(rpNow() ? "raceplan" : "session")};
-    if (s.cls) return {k: "log", t: "Log " + nm.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase()), s: "Your class today", go: () => go("workouts")};
+    if (s.cls) return {k: "log", t: "Log " + nm.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase()), s: s.label + " today", go: () => go("workouts")};
     const P = HP.paceOn(plan, TODAY, false), offs = heatOffs(s, TODAY, fb().offs, P), tt = byFeel(s) ? feelTime(s) : estTime(s, offs, P), pace = s.mi > 0 && !minOnly(s) && !byFeel(s) && s.type !== "bike" && s.venue !== "treadmill", x = dayOne();
     return {k: "start", t: "Start " + nm.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase()), s: isLiftS(s) ? s.steps.length + " exercises, about " + (s.min || 50) + " min" : tt ? "About " + (tt >= 3600 ? fmtTime(tt).replace(/:\d\d$/, "") + " h" : Math.round(tt / 60) + " min") + (pace ? " at " + headPace(s, offs, P) + uPU() : "") : s.min ? "About " + s.min + " min" : "",
       go: () => x && x.key === key ? d1Start(key) : startSess(key)}; }
@@ -14098,6 +14098,7 @@ function loadGauge(st){
 // the Today card's one line on a level-1 day (Dec 21, Build 11 test: the card said "trimmed for how you feel" but the sets and minutes were the plan's own)
 function easierTip(s){ const t = String(adjOf(1, s) || "").replace(/^Easier today: /, ""); return "Go easier today: " + t.charAt(0).toLowerCase() + t.slice(1); }
 function adjOf(level, s){
+  if (s.solo) return level === 1 ? "Easier today: keep it gentle, or stop early if you feel flat." : "Recovery day: skip it today, or take an easy walk instead.";
   if (s.cls) return level === 1 ? "Easier today: take it easy in class, or leave early if you feel flat." : "Recovery day: skip class today, or take an easy walk instead.";
   const own = plan && plan.profile.cardio === "own" && s.type === "cardio" && !/^Circuit/.test(s.title) ? s.title.split(" ·")[0] : "";
   const nm = own === "Your sport" ? "your sport" : own;
@@ -15669,8 +15670,8 @@ function edTips(st, w, pl){
   if (w.runs.includes(p.longDay) && w.lifts.includes((p.longDay + 6) % 7)) out.push("You lift the day before your " + (w.k === "run" ? "long run" : ldOn(p) ? "long ride" : "longer session") + ". That day gets upper body when your week has one.");
   if (new Set(w.runs.concat(w.lifts)).size === 7) out.push("No rest day. One day off a week helps your body absorb the training.");
   const cl = HP.cleanClasses(p.classes), cd = [...new Set(cl.flatMap(c => c.days))], busy = new Set(w.runs.concat(w.lifts)), big = !pl || !cl.length ? [] : [0, 1, 2, 3, 4, 5, 6].filter(d => pl.weeks.filter(x => x.days[d].sessions.some(s => s.cls) && x.days[d].sessions.length > 2).length * 3 > pl.weeks.length);
-  if (cl.length && busy.size < 7 && new Set([...busy, ...cd]).size === 7) out.push("With your classes there's no rest day. One day off a week helps your body absorb the training.");
-  if (big.length) out.push(edAnd(big.map(d => DAYF[d])) + (big.length === 1 ? " has" : " have") + " three workouts with your class. Spread them out, or untick one.");
+  if (cl.length && busy.size < 7 && new Set([...busy, ...cd]).size === 7) out.push("With " + clsYour(cl) + " there's no rest day. One day off a week helps your body absorb the training.");
+  if (big.length) out.push(edAnd(big.map(d => DAYF[d])) + (big.length === 1 ? " has" : " have") + " three workouts" + (cl.some(c => c.own) ? "" : " with your class") + ". Spread them out, or untick one.");
   const ln = edLiftNote(st, w, pl); if (ln) out.push(ln);
   return out;
 }
@@ -15687,10 +15688,11 @@ const clsMin = m => m < 60 ? m + " min" : Math.floor(m / 60) + " h" + (m % 60 ? 
    settings. Nothing is gone: the rest of the old Training plan page is More settings, and Goals opens from the Goal row. Held as `easyplan`
    (api/build13.mjs). tests/change_plan.mjs */
 const easyP = () => mode === "account" && !!(feat && feat.easyplan);
-const clsLine = p => { const a = HP.cleanClasses(p.classes); return a.length > 2 ? a.length + " classes" : a.length === 1 ? clsNm(a[0]) + ", " + edDays(a[0].days) : edAnd(a.map(clsNm)); };
+const clsYour = l => l.some(c => c.own) ? "your other sports" : "your classes";
+const clsLine = p => { const a = HP.cleanClasses(p.classes); return a.length > 2 ? a.length + (a.some(c => c.own) ? " sports" : " classes") : a.length === 1 ? clsNm(a[0]) + ", " + edDays(a[0].days) : edAnd(a.map(clsNm)); };
 function edClsOpen(){
   const l = HP.cleanClasses(setup.p.classes); if (l.length < 2) return edClsSheet(l.length ? 0 : -1);
-  edChoose("Classes", [["", l.map((c, i) => [i, HP.classTitle(c), edDays(c.days) + ", " + clsMin(c.min), "", 1]).concat(l.length < HP.CLASSES_MAX ? [["add", "Add another class", "", "", 1]] : [])]], "", v => setTimeout(() => edClsSheet(v === "add" ? -1 : +v), 0));
+  edChoose(easyP() ? "Other sports" : "Classes", [["", l.map((c, i) => [i, HP.classTitle(c), edDays(c.days) + ", " + clsMin(c.min), "", 1]).concat(l.length < HP.CLASSES_MAX ? [["add", easyP() ? "Add a sport" : "Add another class", "", "", 1]] : [])]], "", v => setTimeout(() => edClsSheet(v === "add" ? -1 : +v), 0));
 }
 function edClsSheet(i){
   const st = setup, p = st.p, all = HP.cleanClasses(p.classes), old = all[i] || null, rest = all.filter(c => c !== old), d = {sport: old ? old.sport : "", days: old ? old.days.slice() : []};
@@ -15698,8 +15700,8 @@ function edClsSheet(i){
   const own = () => !!base && base.weeks.filter(w => w.days.some(x => x.sessions.some(s => HP.classFits(p, d, s)))).length * 2 > nW;   // does the plan have this sport itself
   const h = t => '<h3 class="cls-h">' + t + '</h3>';
   edSheet({t: !easyP() ? "Classes" : old ? clsNm(old) + " every week" : "Add a sport", cls: d, html: h("Sport") + '<div class="eds-chips cls-c" role="group" aria-label="Sport">' + CLS_SP.map(([k, l]) => '<button type="button" data-act="gp-csport" data-v="' + k + '" aria-pressed="' + (d.sport === k) + '">' + l + '</button>').join("") + '</div>' +
-      '<input class="eds-in cls-n" id="eds-t" maxlength="30" aria-label="What class is it?" autocomplete="off" placeholder="CrossFit, yoga, soccer" value="' + esc(old && old.name || "") + '"' + (d.sport === "other" ? '' : ' hidden') + '>' +
-      h("Every week on") + '<div class="ed-ds" role="group" aria-label="Class days">' + DAYS.map((x, n) => '<button type="button" class="ed-d run" data-act="gp-cday" data-v="' + n + '" aria-pressed="' + d.days.includes(n) + '" aria-label="' + DAYF[n] + '">' + x.slice(0, 1) + '</button>').join("") + '</div>' + h("About how long"),
+      '<input class="eds-in cls-n" id="eds-t" maxlength="30" aria-label="' + (easyP() ? 'What is it?' : 'What class is it?') + '" autocomplete="off" placeholder="CrossFit, yoga, soccer" value="' + esc(old && old.name || "") + '"' + (d.sport === "other" ? '' : ' hidden') + '>' +
+      h("Every week on") + '<div class="ed-ds" role="group" aria-label="' + (easyP() ? 'Days' : 'Class days') + '">' + DAYS.map((x, n) => '<button type="button" class="ed-d run" data-act="gp-cday" data-v="' + n + '" aria-pressed="' + d.days.includes(n) + '" aria-label="' + DAYF[n] + '">' + x.slice(0, 1) + '</button>').join("") + '</div>' + h("About how long"),
     cols: [edCol(["Length", clsMin], [30, 45, 60, 75, 90, 105, 120, 150, 180].map(n => [n, clsMin(n)]), old ? old.min : 60)],
     note: () => !d.sport ? easyP() ? "Tap the sport, then your days. It can be a class or on your own." : "Go to a class or practice every week? Tap the sport, then your days." : !d.days.length ? easyP() ? "Tap the days you do it." : "Tap the days you have class." : own() ? "Your plan counts " + (easyP() ? d.days.length === 1 ? "it" : d.days.length === 2 ? "both" : "all " + d.days.length : d.days.length === 1 ? "this class" : "these " + d.days.length + " classes") + " and builds the rest of your week around " + (d.days.length === 1 ? "it." : "them.")
       : "Your plan has no " + ({swim: "swims", bike: "rides", run: "easy runs", lift: "lifting", hyrox: "HYROX sessions"}[d.sport] || "sessions like this") + " of its own, so " + (d.days.length === 1 ? "this is an extra workout" : "these are extra workouts") + ". Your week is built around " + (d.days.length === 1 ? "it." : "them."),
@@ -15730,7 +15732,7 @@ function ldSheet(){
     note: (a, b) => { if (a === b) return ""; const mv = ldMoves(o, a, b), many = mv.length > 1;
       if (mv.length) return edAnd(mv.map(m => DAYF[m[1]])) + (many ? " aren't training days yet. " : " isn't a training day yet. ") + edAnd(mv.map(m => DAYF[m[0]])) + (many ? " move" : " moves") + " there, so you still train " + p.days.length + " days.";
       const c = [[a, "bike"], [b, "run"]].flatMap(([d, sp]) => cl.filter(c => c.days.includes(d)).map(c => ({d, c, two: c.sport === sp}))).sort((x, y) => y.two - x.two)[0];
-      return !c ? "The rest of your week is planned around them." : HP.classTitle(c.c) + " is on " + DAYF[c.d] + " too. " + (c.two ? "That makes two " + (c.c.sport === "bike" ? "rides" : "runs") + " that day." : "Your plan keeps both."); },
+      return !c ? "The rest of your week is planned around them." : (c.c.own ? HP.classLabel(c.c) : HP.classTitle(c.c)) + " is on " + DAYF[c.d] + " too. " + (c.two ? "That makes two " + (c.c.sport === "bike" ? "rides" : "runs") + " that day." : "Your plan keeps both."); },
     done: (a, b) => same(a, b) || (ldSet(st, a, b), "")});
 }
 /* ----- each week (Dec 24, 2026; Boss picked version A: its own row) -----
@@ -15747,7 +15749,7 @@ function mixSheet(){
   const cols = K.map(k => { const v = []; for (let n = Math.min(r.min[k], o[k]); n <= Math.max(r.max[k], o[k]); n++) v.push([n, String(n)]); return {l: {swim: "Swims", bike: "Rides", run: "Runs"}[k] + " each week", v, at: v.findIndex(x => x[0] === o[k])}; });
   const mk = (a, b, c) => ({swim: a, bike: b, run: c}), same = m => K.every(k => m[k] === o[k]), lifts = r.other > 0 && !HP.cleanClasses(p.classes).some(c => /lift|other|hyrox/.test(c.sport)), num = n => ["", "one", "two", "three", "four", "five", "six"][n] || n;
   const over = (a, b, c) => { const m = mk(a, b, c), t = HP.mixSum(m) + r.other, off = t - r.all; if (same(m) && !p.weekMix) return "";
-    if (off > 0) return "That's " + t + " workouts" + (r.other ? lifts ? " with strength" : " with your classes" : "") + ". " + r.days + " days fit up to " + r.all + ". Take " + num(off) + " off" + (r.days < 6 ? ", or add a training day." : ".");
+    if (off > 0) return "That's " + t + " workouts" + (r.other ? lifts ? " with strength" : " with " + clsYour(HP.cleanClasses(p.classes)) : "") + ". " + r.days + " days fit up to " + r.all + ". Take " + num(off) + " off" + (r.days < 6 ? ", or add a training day." : ".");
     const k = K.find(x => m[x] > r.max[x]); return k ? r.days + " days fit up to " + r.max[k] + " " + nm[k] + "s." : ""; };
   edSheet({t: "Each week", html: '<div class="eds-cap" aria-hidden="true"><span>Swims</span><span>Rides</span><span>Runs</span></div>', cols, warn: over,
     note: (a, b, c) => { const m = mk(a, b, c); if (over(a, b, c)) return "";
