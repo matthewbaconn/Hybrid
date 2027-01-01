@@ -202,7 +202,7 @@ await check("First workout: one tap on Today checks it off (then undone)", async
   await shot("02c-first-workout"); await btn.click();
   // Dec 11: on a lift day the big Done asks how it went first; "Did it as planned" saves the plan's lifts and checks it off
   if (await page.locator(".sheet.ldone").count() || await page.waitForSelector(".sheet.ldone", {timeout: 800}).then(() => true, () => false)) await page.click('.sheet.ldone [data-act="liftplan"]');
-  await page.waitForSelector(".dhero .hdone", {timeout: 5000});
+  await page.waitForSelector(".dhero :is(.hdone, .dwr.t6dn)", {timeout: 5000});
   const msg = await page.innerText(".toast"); if (!/First workout checked off/.test(msg)) throw new Error("toast: " + msg);
   if (await page.locator(".dhero .t6first").count()) throw new Error("tip still shown after the check-off"); await shot("02d-first-done");
   await open("session"); await page.click(':is(.hero, .qx-sess) [data-act="done"]:visible >> nth=0'); await back();   // undo: later checks expect today's workout open
@@ -462,11 +462,12 @@ await check("Today shows the weather and the best time to run", async () => {
     await toWeather();
     if (!(await page.$("#wx-city"))) await page.click('[data-act="wxchange"]');
     await page.fill("#wx-city", "Testville"); await page.click('[data-act="wxcity"]'); await page.waitForSelector(".wx-t", {timeout: 10000});
-    await toTop(); await tab("today"); await page.waitForSelector(".t6wx:not(.t6wxa)");
-    const t = (await page.innerText(".t6wx >> visible=true")).replace(/\s+/g, " ");
-    if (!/64°/.test(t) || !/clear/i.test(t) || !/best tomorrow 6–9 AM/.test(t)) throw new Error("weather line wrong: " + t);
+    await toTop(); await tab("today"); const LN = ":is(.t6wx:not(.t6wxa), .dwl)"; await page.waitForSelector(LN);   // .dwl: the one line under the week row, which carries the weather until something else matters more
+    const t = (await page.innerText(LN + " >> visible=true")).replace(/\s+/g, " ");
+    if (await page.locator(".dwl:visible").count() && !/°/.test(t)){ if (!/^(Rest day|All done|.{2,40} (done\.|at \d)|Carb snack)/i.test(t)) throw new Error("the day's line is wrong: " + t); return "the day's line says: " + t; }   // rest day, done for the day, or a start time: tests/week_row.mjs has the weather in it
+    if (!/64°/.test(t) || !/clear/i.test(t) || !/best tomorrow 6–9 AM/i.test(t)) throw new Error("weather line wrong: " + t);
     await noOverflow(); await shot("03-today-weather");
-    await page.reload({waitUntil: "networkidle"}); await page.waitForSelector(".t6wx:not(.t6wxa)", {timeout: 8000});   // a saved forecast shows straight away after reopening
+    await page.reload({waitUntil: "networkidle"}); await page.waitForSelector(LN, {timeout: 8000});   // a saved forecast shows straight away after reopening
     return t;
   } finally { await page.unroute("**/api/places?**", geo); await page.unroute("**/api/weather?**", fc); while (await page.$('[data-act="back"]')) await back(); }
 }, {needs: "Build a plan (4 steps)"});
