@@ -52,7 +52,7 @@ const block = (src, start) => { const i = src.indexOf(start); if (i < 0) return 
 {
   const src = IDX.slice(IDX.indexOf("const addFoodBusy"), IDX.indexOf("function fuelCard"));
   let posts = 0, release;
-  const env = {food: {}, fdate: "2026-12-15", mode: "account", isNativeIOS: false, hkState: {}, haptic(){}, save(){}, n0: x => +x || 0,
+  const env = {food: {}, fdate: "2026-12-15", TODAY: "2026-12-15", faOn: () => false, faPass: false, faEnd(){}, mode: "account", isNativeIOS: false, hkState: {}, haptic(){}, save(){}, n0: x => +x || 0,
     api: () => { posts++; return new Promise(r => { release = () => r({items: [{id: "f" + posts}]}); }); }};
   const mk = new Function(...Object.keys(env), src + "; return addFood;");
   const addFood = mk(...Object.values(env));

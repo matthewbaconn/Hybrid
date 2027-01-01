@@ -3370,6 +3370,16 @@ html[data-theme="light"] body:has(:is(#app,.still-pg) .fz){background:var(--bg)}
 .fz-ai{flex:none;display:grid;place-items:center;width:2rem;height:2rem;border-radius:50%;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent-2)}.fz-ai .ic{width:1rem;height:1rem}
 .fz-at{flex:1;min-width:0}.fz-at b{display:block;font:600 var(--fs-15)/1.25rem var(--f-body);color:var(--ink)}.fz-at span{display:block;font:400 var(--fs-15)/1.25rem var(--f-body);color:var(--muted)}
 .fz-nx{margin:16px -16px -16px;padding:12px 16px;border-top:.5px solid var(--line)}.fz-nx small{display:block;margin-top:2px;font:400 var(--fs-13)/1.125rem var(--f-body);color:var(--muted)}
+/* the fasting timer on Food (Jan 1, 2027; faCard, faSheet) */
+.fa-go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:max(44px,2.75rem);margin-top:8px;padding:0 14px;border:0;border-radius:var(--r-pill);background:var(--surface);color:var(--ink);font:600 var(--fs-15)/1.2 var(--f-body)}.fa-go .ic{width:1.125rem;height:1.125rem}
+.fa-box{display:grid;gap:14px;padding:18px 16px 16px}.fa-box .btn,.fa-sh .btn{width:100%;min-height:48px}
+.fa-ring{position:relative;width:min(232px,64vw);aspect-ratio:1;margin:2px auto 0}.fa-ring svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}.fa-ring circle{fill:none;stroke-width:12;stroke:var(--sunk)}.fa-ring circle + circle{stroke:var(--ink);stroke-linecap:round}
+.fa-ring div{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:4px;text-align:center}.fa-ring b{font:700 var(--fs-44)/1 var(--f-num);letter-spacing:-1px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.fa-ring span,.fa-two span,.fa-sub{font:400 var(--fs-15)/1.25rem var(--f-body);color:var(--muted)}.fa-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center}.fa-two b{display:block;font:600 var(--fs-17)/1.4rem var(--f-body);color:var(--ink)}
+.fa-p{display:grid;gap:3px}.fa-p b{font:600 var(--fs-17)/1.375rem var(--f-body);color:var(--ink)}
+.fa-n{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:var(--r-in);background:var(--sunk);font:400 var(--fs-15)/1.3125rem var(--f-body);color:var(--ink)}.fa-n .ic{flex:none;width:1.25rem;height:1.25rem;color:var(--accent-2)}.fd-s > .fa-n{background:var(--surface)}
+.fa-sh h2{margin:6px 0 0;font:700 var(--fs-22)/1.2 var(--f-body)}.fa-sh p{margin:0}.fa-ln{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;border-bottom:.5px solid var(--line);font:400 var(--fs-17)/1.3 var(--f-body);color:var(--ink)}.fa-ln b{font-weight:600;text-align:right}
+.fa-ln input{width:auto;min-height:44px;padding:0 10px;border:0;border-radius:var(--r-in);background:var(--sunk);color:var(--ink);font:600 var(--fs-17)/1 var(--f-body)}.fa-fine{font:400 var(--fs-13)/1.125rem var(--f-body);color:var(--muted)}
 .fz-log{flex:none;min-height:44px;min-width:44px;padding:0 14px;border:0;border-radius:var(--r-sheet);background:var(--sunk);color:var(--ink);font:600 var(--fs-15)/1 var(--f-body)}
 .fz-mt{display:flex;justify-content:space-between;gap:12px;padding:12px 16px 2px;font:600 var(--fs-13)/1.125rem var(--f-body);color:var(--muted)}
 .fz-none{display:flex;align-items:center;gap:10px;padding:16px;font:400 var(--fs-15)/1.25rem var(--f-body);color:var(--muted)}.fz-none .ic{width:1.25rem;height:1.25rem;flex:none}
@@ -6184,7 +6194,7 @@ function loadAccount(j){
   clearObj(weights); (j.weights || []).forEach(w => weights[w.date] = w.lb);
   acts = j.activities || []; strava = {...(j.strava || strava), full: !!j.strava_full}; stravaWait = j.strava_wait || null; garmin = j.garmin || {available: false, connected: false, last_push: null}; devices = j.devices || [];
   reviews = j.reviews || {}; notes = j.notes || []; uset = j.settings || uset; pushInfo = j.push || pushInfo; coachOn = !!j.coach; aiSt = j.ai || {on: true, asked: true, needs: false, available: !!j.coach}; healthLink = j.health_link || {on: false}; iosBeta = typeof j.ios_beta_url === "string" && IOS_BETA_RE.test(j.ios_beta_url) ? j.ios_beta_url : null; dev = devMap(j.health) || {}; sleepSrc = j.sleep || {pref: null, sources: []}; isOwner = !!j.owner; if (isOwner) markOwnBrowser(); feat = j.features || {}; oops.ios = !!(j.features && j.features.apperr); setTimeout(ntLoad, 0); founding = j.founding || null; reports = j.reports || [];
-  takeTier(j); tzFresh();
+  takeTier(j); tzFresh(); fast = j.fast || null; setTimeout(faTell, 0);
   hkState.paused = !!(j.healthkit && j.healthkit.paused);
   setTimeout(shiftTick, 0);   // self-adjusting week: after this account's fresh data is in
   twoFactor = j.two_factor || {enabled: false, backup_remaining: 0}; tfaView = null;
@@ -6208,7 +6218,7 @@ function loadAccount(j){
   restoreUnsavedDraft();
   setTimeout(() => { cmLoad(); cmJoinCheck(); }, 0);   // community: who I am there, and an invite link that was opened before signing in
 }
-function signedOut(keepDraft){ caRow = ""; wgClear(); hkSleepSet(false); tgEnd(); tipHold = false; cm = cmNew(); pfpC = null; try { localStorage.removeItem("hy-pfp"); } catch(e){} cmSeg = "you"; cmWho = ""; ntReset(); dropLate(); try { awOff(); } catch(e){} HP.setFree(null); twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} if (!keepDraft) try { localStorage.removeItem(liftDrKey); } catch(e){} liftDr = null; liftPre = null; liftOpen = {}; tab = "today"; wkSel = null; actSel = null; try { for (const k in tabMem) delete tabMem[k]; swipeSnaps.length = 0; } catch(e){}   /* Dec 21: whoever logs in next starts on Today, not the last tab and screen kept from before (e2e "Log out and back in") */ calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, fuel_extras: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); gsiCfg(); }
+function signedOut(keepDraft){ fast = null; caRow = ""; wgClear(); hkSleepSet(false); tgEnd(); tipHold = false; cm = cmNew(); pfpC = null; try { localStorage.removeItem("hy-pfp"); } catch(e){} cmSeg = "you"; cmWho = ""; ntReset(); dropLate(); try { awOff(); } catch(e){} HP.setFree(null); twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} if (!keepDraft) try { localStorage.removeItem(liftDrKey); } catch(e){} liftDr = null; liftPre = null; liftOpen = {}; tab = "today"; wkSel = null; actSel = null; try { for (const k in tabMem) delete tabMem[k]; swipeSnaps.length = 0; } catch(e){}   /* Dec 21: whoever logs in next starts on Today, not the last tab and screen kept from before (e2e "Log out and back in") */ calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, fuel_extras: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); gsiCfg(); }
 /* ============ tracking: check-ins, weigh-ins, workouts, Strava ============ */
 const checkins = S.checkins || {};          // date -> {sleep_h, sleep_q, soreness, energy, stress}
 const weights = S.weights || {};            // date -> lb
@@ -8945,6 +8955,7 @@ async function addFood0(meal, items){
   if (mode === "account"){ const k = fdate + "|" + meal + "|" + JSON.stringify(items), cid = addFoodCid.get(k) || Date.now().toString(36) + Math.random().toString(36).slice(2, 8); addFoodCid.set(k, cid);
     const j = await api("POST", "/api/food", {date: fdate, meal, items, cid}); addFoodCid.delete(k); j.items.forEach(x => list.push(x)); }
   else { items.forEach((x, i) => list.push({id: Date.now().toString(36) + i, meal, name: String(x.name).slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)})); save(); }
+  if (fdate === TODAY && faOn() && !faPass) faEnd();   // eating is what ends a fast, whichever way the food was logged
   haptic("success");
   if (isNativeIOS && hkState.connected && hkState.nutrition_write){
     const hk = capPlugin("MilesetHealthKit");
@@ -9088,11 +9099,11 @@ function renderFood(){
     '</div><p class="fd-fine">From your body weight. Rules of thumb, not medical advice.</p>' + srcBtn("fuel") + '</section>';
   // meals: every food of the day, grouped by meal, with an Add row at the end
   const addRow = '<button class="fz-addrow" type="button" data-act="faddopen" aria-label="Add food: photo, describe it, barcode, recent foods or enter the numbers">' + ic("plus") + '<span>Add food</span><small>' + (aiOn() ? 'Photo, words, barcode, recent, numbers' : 'Barcode, recent, numbers') + '</small></button>';
-  let meals = ''; const cps = cl && ready ? MEALS.filter(m => !list.some(x => x.meal === m) && fzYest(sel, m).length) : [];
+  let meals = ''; const cps = cl && ready && !(sel === TODAY && faOn()) ? MEALS.filter(m => !list.some(x => x.meal === m) && fzYest(sel, m).length) : [];
   if (!ready) meals = '<div class="fd-box fd-in">' + skBox("Loading your food", 3, true) + '</div>';
   else {
     let rows = '';
-    MEALS.forEach(m => { const xs = list.filter(x => x.meal === m); if (!xs.length){ if (cps.length < 2) rows += fzCopyRow(sel, m); return; }
+    MEALS.forEach(m => { const xs = list.filter(x => x.meal === m); if (!xs.length){ if (cps.length < 2 && !(sel === TODAY && faOn())) rows += fzCopyRow(sel, m); return; }
       rows += '<div class="fz-mt"><span>' + MEAL_H[m] + '</span><span>' + comma(xs.reduce((t, x) => t + n0(x.cal), 0)) + ' cal</span></div>' + xs.map(x => '<div class="fd-r' + (foodNew && foodNew.has(x.id) ? ' fd-new' : '') + '" data-fid="' + esc(x.id) + '"><div class="fd-n"><b>' + esc(x.name) + '</b><span>P ' + n0(x.protein) + ' · C ' + n0(x.carbs) + ' · F ' + n0(x.fat) + '</span></div><span class="fd-c">' + comma(n0(x.cal)) + '</span><button class="fd-x" type="button" data-act="fdel" data-id="' + esc(x.id) + '" aria-label="Remove ' + esc(x.name) + '">' + D_X + '</button></div>').join(""); });
     if (!list.length && rows) rows = '<div class="fz-none">' + ic("fork") + '<span>Nothing logged ' + (sel === TODAY ? 'yet today' : 'this day') + '</span></div>' + rows;
     meals = '<div class="fd-box">' + (rows || '<div class="fz-none">' + ic("fork") + '<span>Nothing logged ' + (sel === TODAY ? 'yet today' : 'this day') + '</span></div>') + (cl ? '' : addRow) + (cps.length > 1 ? qxRow({i: "plus", t: 'Copy a meal from ' + (sel === TODAY ? 'yesterday' : 'the day before'), a: 'data-act="qsopen" data-k="copy"'}) : '') + '</div>';
@@ -9109,18 +9120,20 @@ function renderFood(){
     '<button class="fz-way" type="button" data-act="fztype" aria-label="Type in the calories and macros">' + ic("pencil") + '<span>Type</span></button></div>' +
     (cl ? '<div class="fz-rec qx-rec1" role="group" aria-label="Log a recent food again"><button class="fz-rc" type="button" data-act="faddopen" aria-label="All ways to add food">' + (recent.length ? 'All' : ic("plus") + '<span>More ways to add</span>') + '</button>' : recent.length ? '<div class="fz-rec" role="group" aria-label="Log a recent food again">' : '') + (cl || recent.length ? recent.map((x, i) => '<button class="fz-rc" type="button" data-act="frecent" data-i="' + i + '" aria-label="Log ' + esc(x.name) + ' again, ' + Math.round(x.cal) + ' cal">' + ic("plus") + '<span>' + esc(x.name) + '</span></button>').join("") + '</div>' : '') +
     (ai ? '' : mode === "sample" ? '<p class="fd-fine">Create an account to log food from a few words or a photo. Barcode and typed entries work now.</p>' : '');
+  const fa = sel === TODAY && ready && faOn();   // the fasting timer: it takes the calories' place and the log row waits
+  const top = fa ? faCard() : hero, log = fa ? faPaused(f) : input + (sel === TODAY && ready ? faBtn() : '');
   const avg = fzWeek(p, sel);
   const card = (scrTo, title, sub, icon, at) => '<button class="scard" type="button" data-act="gofood" data-scr="' + scrTo + '"' + (at ? ' data-at="' + at + '"' : '') + '><i class="mi">' + ic(icon) + '</i><div><b>' + title + '</b><span>' + sub + '</span></div>' + D_NEXT + '</button>';
   const ahead = card("meals", "Meal prep" + proTag(), mealplan ? "Your plan is ready" : "Two preps a week, sized to your targets", "fork") + card("meals", "Grocery list" + proTag(), mealplan ? "The shopping list for your meal prep" : "Comes with your meal prep plan", "check", "groc-list") +
     (plan.raceDate ? card("fuelplan", "Race fueling", "Carbs, fluid, sodium and a sweat test", "bolt") : "") +
     card("fuel", "Food targets", "How your calories and macros are set", "scale");
-  const pmc = sel === TODAY && ready ? pmCard("food") : '', nn = ready ? nxFood(sel) : '';
+  const pmc = sel === TODAY && ready ? pmCard("food") : '', nn = ready ? fa ? faNote() : nxFood(sel) : '';
   if (cl){
-    const nm = ready && nextMealRow(f, sel), nk = nm && nm.match(/: about ([\d,]+) cal/), end = sel === TODAY ? addDays(TODAY, -1) : sel, wk = Array.from({length: 7}, (_, i) => addDays(end, i - 6)).map(d => (food[d] || []).length ? eaten(d).cal : 0), lg = wk.filter(x => x > 0);
+    const nm = ready && !fa && nextMealRow(f, sel), nk = nm && nm.match(/: about ([\d,]+) cal/), end = sel === TODAY ? addDays(TODAY, -1) : sel, wk = Array.from({length: 7}, (_, i) => addDays(end, i - 6)).map(d => (food[d] || []).length ? eaten(d).cal : 0), lg = wk.filter(x => x > 0);
     fzSheet = {next: nm ? '<div class="fd-box">' + nm.replace("fz-ar fz-nx", "fz-ar") + '</div>' + srcBtn("food") : '', around, word: rf ? rf.word : '', copy: cps.length > 1 ? '<div class="fd-box">' + cps.map(m => fzCopyRow(sel, m)).join("") + '</div>' : '', avg: fzWeek(p, sel, 1)};
     const to = (k, i, t, at) => qxRow({i, t, a: 'data-act="gofood" data-scr="' + k + '"' + (at ? ' data-at="' + at + '"' : '')});
-    return '<div class="fz qx-food">' + (isNav() ? '' : '<div class="ttl-b"><h2 class="sec-t">Food</h2></div>') + '<section class="fd-s">' + strip + '</section>' + (pmc ? '<section class="fd-s">' + pmc + '</section>' : '') + nn + '<section class="fd-s"' + (sel === TODAY ? '' : ' aria-label="' + esc(foodDayWord(sel)) + '"') + '>' + (sel === TODAY ? '' : '<h3 class="qx-h">' + esc(foodDayWord(sel)) + '</h3>') + hero + '</section>' +
-      '<section class="fd-s">' + input + '</section><section class="fd-s"><h3 class="qx-h">' + (sel === TODAY ? "Today's meals" : "Meals") + '</h3>' + meals + '</section>' +
+    return '<div class="fz qx-food">' + (isNav() ? '' : '<div class="ttl-b"><h2 class="sec-t">Food</h2></div>') + '<section class="fd-s">' + strip + '</section>' + (pmc ? '<section class="fd-s">' + pmc + '</section>' : '') + nn + '<section class="fd-s"' + (sel === TODAY ? '' : ' aria-label="' + esc(foodDayWord(sel)) + '"') + '>' + (sel === TODAY ? '' : '<h3 class="qx-h">' + esc(foodDayWord(sel)) + '</h3>') + top + '</section>' +
+      '<section class="fd-s">' + log + '</section><section class="fd-s"><h3 class="qx-h">' + (sel === TODAY ? "Today's meals" : "Meals") + '</h3>' + meals + '</section>' +
       qxList([nm ? qxRow({i: "fork", t: "Next meal", v: nk ? 'about ' + nk[1] + ' cal' : '', a: 'data-act="qsopen" data-k="next"'}) : '', around ? qxRow({i: "run", t: 'Around your ' + rf.word, v: rf.carbPre + ' g carbs', a: 'data-act="qsopen" data-k="around"'}) : '',
         qxRow({i: "bars", t: "Weekly average", two: lg.length ? 1 : 0, m: qxMini(wk, 1), v: lg.length ? comma(Math.round(lg.reduce((a, b) => a + b, 0) / lg.length)) + ' cal' : '', w: lg.length ? 'a day' : '', a: 'data-act="qsopen" data-k="avg"'}),
         to("meals", "fork", "Meal prep" + proTag()), to("meals", "check", "Grocery list" + proTag(), "groc-list"), plan.raceDate ? to("fuelplan", "bolt", "Race fueling") : '', to("fuel", "scale", "Food targets")], "More") + '</div>';
@@ -9128,12 +9141,98 @@ function renderFood(){
   return '<div class="fz"><div class="ttl-b"><h2 class="sec-t">Food</h2><p class="tsub">What you\'ve eaten, and what\'s next</p></div>' +
     '<section class="fd-s">' + strip + '</section>' +
     (pmc ? '<section class="fd-s">' + pmc + '</section>' : '') + nn +
-    '<section class="fd-s"><h3 class="gh"><span>' + esc(foodDayWord(sel)) + '</span></h3>' + hero + '</section>' +
-    '<section class="fd-s"><h3 class="gh"><span>Log food</span></h3>' + input + '</section>' + around +
+    '<section class="fd-s"><h3 class="gh"><span>' + esc(foodDayWord(sel)) + '</span></h3>' + top + '</section>' +
+    '<section class="fd-s"><h3 class="gh"><span>Log food</span></h3>' + log + '</section>' + around +
     '<section class="fd-s"><h3 class="gh"><span>' + (sel === TODAY ? "Today's meals" : "Meals") + '</span></h3>' + meals + '</section>' +
     '<section class="fd-s"><h3 class="gh"><span>Weekly average</span></h3>' + avg + '</section>' +
     '<section class="mgrp"><h3 class="gh">Plan ahead</h3><div class="scards">' + ahead + '</div></section></div>';
 }
+/* The fasting timer (Jan 1, 2027; api/fast.mjs, held as `fasting`). Matthew: "a fasting button for the food tab ... that locks the food
+   tracking section and holds a timer and sends a notification on when its done." While it runs the timer takes the calories' place and the
+   ways to log food for today ask first (the click listener below); one tap ends it, so nobody is ever locked out. Other days stay open. Targets never change.
+   No fasting in the 3 carb-load days or on race day, and a long or hard day says to eat first. tests/fast_app.mjs */
+let fast = null, faS = null, faPass = false;   // fast: {start, end, hours} from the server; faS: the start sheet; faPass: the add sheet is open for food eaten before the fast
+const FA_ACTS = new Set(["faddopen", "fztype", "frecent", "bclive", "nativephoto", "fagain", "fzcopy", "fzlog", "todayfood", "fwmeal"]), FA_TODAY = new Set(["todayfood", "fwmeal", "fagain"]), FA_NX = new Set(["photo", "scan", "words"]);
+const faOn = () => mode === "account" && !!feat.fasting && !!fast && Date.now() < Date.parse(fast.end);
+const faCan = () => mode === "account" && !!feat.fasting && !!plan && !(+plan.profile.age > 0 && +plan.profile.age < 18);
+const faClock = ms => { const d = new Date(ms); return t6Clock(String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0")); };
+const faDay = ms => { const k = daysBetween(isoLocal(new Date(ms)), TODAY); return k === 0 ? "Today" : k === -1 ? "Tomorrow" : k === 1 ? "Yesterday" : DAYF[dow(isoLocal(new Date(ms)))]; };
+const faLeft = () => { const m = Math.max(1, Math.ceil((Date.parse(fast.end) - Date.now()) / 60e3)); return {m, t: Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0"), say: (m >= 60 ? Math.floor(m / 60) + " h " : "") + (m % 60 ? m % 60 + " min" : "")}; };
+const FA_C = 2 * Math.PI * 104, faDash = () => (FA_C * Math.min(1, Math.max(.001, 1 - (Date.parse(fast.end) - Date.now()) / (fast.hours * 3600e3)))).toFixed(1) + " " + FA_C.toFixed(1);
+// what training says about not eating: {stop} on a race or carb-load day, else the first hard or long session the fast reaches, else the first easy one.
+// From 6 PM today's session no longer counts: tomorrow's is the one a fast can hurt
+function faTrain(from, to){
+  let easy = null;
+  for (let d = isoLocal(new Date(Math.max(from, Date.now()))), end = isoLocal(new Date(to)); d <= end; d = addDays(d, 1)){
+    const day = dayOf(d); if (!day) continue; let load = ""; try { load = fuelFor(plan.profile, day, d).load; } catch(e){}
+    if (load === "load" || day.sessions.some(s => s.type === "race" && !s.skipped)) return {stop: true, d};
+    const ss = day.sessions.map((s, i) => ({s, i})).filter(x => x.s.type !== "rest" && x.s.type !== "walk" && !x.s.skipped && !done[d + "-" + x.i]).map(x => x.s); if (!ss.length) continue;
+    if (d === TODAY && new Date().getHours() >= 18) continue;
+    const at = Date.parse(d + "T" + (/^\d\d:\d\d$/.test(uset.run_time || "") ? uset.run_time : "07:00") + ":00");
+    if (d === end && d !== TODAY && at >= to) continue;   // they train after the fast is over
+    const names = [...new Set(ss.map(s => TYPE[s.type] || "Workout"))].join(" + ");
+    const t = {d, big: /^(hard|long|huge)$/.test(load), name: names.charAt(0) + names.slice(1).toLowerCase()}; if (t.big) return t; easy = easy || t;
+  }
+  return easy;
+}
+const faBtn = () => faCan() ? '<button class="fa-go" type="button" data-act="faopen">' + ic("timer") + '<span>Start a fast</span></button>' : '';
+function faCard(){
+  const l = faLeft();
+  return '<div class="fd-box fa-box" id="fa-card"><div class="fa-ring" role="timer" aria-label="' + l.say + ' left of your ' + fast.hours + ' hour fast"><svg viewBox="0 0 232 232" aria-hidden="true"><circle cx="116" cy="116" r="104"/><circle id="fa-arc" cx="116" cy="116" r="104" stroke-dasharray="' + faDash() + '"/></svg><div><b id="fa-left">' + l.t + '</b><span>left of ' + fast.hours + ' hours</span></div></div>' +
+    '<div class="fa-two"><div><span>Started</span><b>' + faClock(Date.parse(fast.start)) + '</b></div><div><span>Ends</span><b>' + faClock(Date.parse(fast.end)) + '</b></div></div>' +
+    '<button class="btn" type="button" data-act="faend">End fast</button></div>';
+}
+const faPaused = f => '<div class="fd-box fa-box"><div class="fa-p"><b>Food logging is paused</b><span class="fa-sub">It opens at ' + faClock(Date.parse(fast.end)) + '. Your target stays at ' + comma(f.cal) + ' cal.</span></div><button class="btn" type="button" data-act="faate">I ate something</button></div>';
+// food comes first around a long or hard session, and after any workout
+function faNote(){
+  const a = nxAfter(), t = a ? null : faTrain(Date.now(), Date.now());
+  const say = a ? "Workout done. End the fast and eat " + a.proPost + " g protein and " + a.carbPost + " g carbs." : t && t.stop ? "Race coming up. End the fast and eat." : t && t.big ? t.name + " today. End the fast and eat before you train." : "";
+  return say ? '<section class="fd-s"><div class="fa-n" role="note">' + ic("bolt") + '<span>' + esc(say) + '</span></div></section>' : '';
+}
+function faStart(){ const [h, m] = faS.t.split(":").map(Number), d = new Date(); d.setHours(h, m - m % 15, 0, 0); if (d > Date.now()) d.setDate(d.getDate() - 1); return d.getTime(); }
+function faBack(cls, html){ if ($(".back:not(.out)")) closeMenu(); const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1"; b.innerHTML = '<div class="sheet fa-sh ' + cls + '" role="dialog" aria-modal="true" aria-labelledby="fas-h">' + html + '</div>'; document.body.appendChild(b); }
+function faSheetHtml(){
+  const s = faStart(), e = s + faS.h * 3600e3, over = e <= Date.now(), t = over ? null : faTrain(s, e), when = t && !t.stop ? t.d === TODAY ? "today" : t.d === addDays(TODAY, 1) ? "tomorrow" : "on " + DAYF[dow(t.d)] : "";
+  const note = over ? "That fast would already be over. Pick a longer one or a later time." : !t ? "" : t.stop ? "You're close to a race, so eat as planned. The timer is back after race day." :
+    t.big ? t.name + " " + when + ". We'd skip this one. If you still fast, end it in time to eat before you train." : t.name + " " + when + ". Train after you eat, or end the fast early.";
+  return '<h2 id="fas-h">Start a fast</h2><p class="fa-sub">Food logging pauses until it\'s over. You can end it any time.</p>' +
+    '<div class="fa-seg" role="radiogroup" aria-label="How long">' + [12, 14, 16].map(h => '<button type="button" role="radio" data-act="fahrs" data-h="' + h + '" aria-checked="' + (h === faS.h) + '">' + h + ' hours</button>').join("") + '</div>' +
+    '<div><label class="fa-ln"><span>Last ate</span><input type="time" id="fa-t" step="900" value="' + faS.t + '"></label><div class="fa-ln"><span>Ends</span><b>' + faDay(e) + ', ' + faClock(e) + '</b></div></div>' +
+    (note ? '<div class="fa-n" role="note">' + ic("bolt") + '<span>' + esc(note) + '</span></div>' : '') +
+    '<button class="btn primary" type="button" data-act="fago"' + (over || t && t.stop || faS.busy ? ' disabled' : '') + '>' + (faS.busy ? "Starting…" : "Start fast") + '</button>' +
+    '<p class="fa-fine">Your food targets don\'t change. Don\'t fast if you\'re under 18, pregnant or breastfeeding, have or had an eating disorder, or take medicine for diabetes.' + (faPings() ? '' : ' Notifications are off, so we can\'t tell you when it ends.') + '</p>' + srcBtn("food", "Sources");
+}
+const faPings = () => isNativeIOS ? iosPushOn() : pushState.on || (pushInfo.devices || 0) + (pushInfo.ios || 0) > 0;
+const faDraw = () => { const el = $(".back:not(.out) .sheet.fas"); if (el && faS){ const y = el.scrollTop; el.innerHTML = faSheetHtml(); el.scrollTop = y; } };
+function faOpen(){ const d = new Date(), m = d.getMinutes() - d.getMinutes() % 15; faS = {h: 14, t: String(d.getHours()).padStart(2, "0") + ":" + String(m).padStart(2, "0")}; faBack("fas", faSheetHtml()); }
+async function faGo(){
+  if (!faS || faS.busy) return; faS.busy = true; faDraw();
+  try { const j = await api("POST", "/api/fast", {start: new Date(faStart()).toISOString(), hours: faS.h}); fast = j.fast; faS = null; closeMenu(); fdate = TODAY; render(); window.scrollTo(0, 0); }
+  catch(e){ if (faS) faS.busy = false; faDraw(); toast(e.message); }
+}
+// ends here at once; the server is told, and asked again if the phone was offline, so "Fast done" never comes for a fast that was ended
+function faEnd(){ fast = null; try { localStorage.setItem("hy-faend", me ? me.id : "1"); } catch(e){} faTell(); if (tab === "food" && !scr) safeRender(); }
+function faTell(){ let w = null; try { w = localStorage.getItem("hy-faend"); } catch(e){} if (!w || mode !== "account" || !me || w !== me.id) return; fast = null; api("DELETE", "/api/fast").then(() => { try { localStorage.removeItem("hy-faend"); } catch(e){} }).catch(() => {}); }
+function faAsk(){ faPass = false; if (nv) nvMenu(false); faBack("faa", '<h2 id="fas-h">You\'re fasting</h2><p class="fa-sub">' + faLeft().say + ' left. When did you eat?</p><button class="btn primary" type="button" data-act="fanow">Just now, end my fast</button><button class="btn" type="button" data-act="fabefore">Before the fast</button><button class="btn ghost" type="button" data-act="close">Keep fasting</button>'); }
+document.addEventListener("click", ev => {
+  const t = ev.target.closest && ev.target.closest("[data-act],[data-nx],.fz-way"); if (!t) return; const a = t.dataset.act, n = t.dataset.nx, stop = () => { ev.preventDefault(); ev.stopImmediatePropagation(); };
+  if (faOn() && !$(".back:not(.out) .sheet.fadd") && (a ? FA_ACTS.has(a) && (FA_TODAY.has(a) || fdate === TODAY) : n ? !nxPick && (FA_NX.has(n) || n === "next" && nxNow.k === "meal") : false)){ stop(); haptic("light"); faAsk(); return; }
+  if (!a || a.slice(0, 2) !== "fa") return;
+  if (a === "faopen"){ stop(); haptic("light"); faOpen(); }
+  else if (a === "fahrs"){ stop(); haptic("selection"); faS.h = +t.dataset.h; faDraw(); }
+  else if (a === "fago"){ stop(); haptic("medium"); faGo(); }
+  else if (a === "faate"){ stop(); haptic("light"); faAsk(); }
+  else if (a === "faend"){ stop(); haptic("medium"); faEnd(); toast("Fast ended. Food logging is open."); }
+  else if (a === "fanow"){ stop(); haptic("medium"); closeMenu(); faEnd(); fdate = TODAY; if (tab !== "food" || scr) setTab("food", true); else render(); openFoodAdd(true); }
+  else if (a === "fabefore"){ stop(); haptic("light"); closeMenu(); faPass = true; fdate = isoLocal(new Date(fast ? Date.parse(fast.start) : Date.now())); if (tab !== "food" || scr) setTab("food", true); else render(); openFoodAdd(true); }
+}, true);
+document.addEventListener("change", ev => { if (ev.target.id === "fa-t" && faS && /^\d\d:\d\d/.test(ev.target.value)){ faS.t = ev.target.value.slice(0, 5); faDraw(); } });
+function faTick(){
+  if (!fast) return;
+  if (Date.now() >= Date.parse(fast.end)){ const was = fast; fast = null; if (mode === "account" && feat.fasting && Date.now() - Date.parse(was.end) < 2 * 60e3) toast("Fast done. Food logging is open."); if (tab === "food" && !scr) safeRender(); return; }
+  const l = $("#fa-left"); if (l){ l.textContent = faLeft().t; $("#fa-arc").setAttribute("stroke-dasharray", faDash()); }
+}
+setInterval(faTick, 10e3); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible"){ faTick(); faTell(); } }); addEventListener("online", () => faTell());
 /* Copy yesterday's meal (Build 11, Dec 21): a meal that's empty on the shown day but was logged the day before gets one row,
    "Yesterday's breakfast · Oats, banana · 540 cal", and Copy logs those same foods again (one POST, the server keeps 12 at most). */
 function fzYest(sel, m){ return (food[addDays(sel, -1)] || []).filter(x => x.meal === m && String(x.name || "").trim()).slice(0, 12); }
@@ -13020,8 +13119,8 @@ function nxNext(){
   const a = nxAfter(); if (a) return {k: "meal", t: "Log your recovery meal", s: "Aim for " + a.proPost + " g protein and " + a.carbPost + " g carbs" + (a.ago < 60 ? " within an hour" : ""), go: () => nxFoodAdd(mealNow())};
   let f = null; try { f = fuelFor(plan.profile, day, TODAY); } catch(e){}
   const nm = f && f.cal > 0 ? HP.nextMeal({cal: f.cal, pro: f.pro, carb: f.carb}, food, TODAY, H) : null, now = mealNow();
-  if (nm && nm.meal !== "Snack") return {k: "meal", t: "Log " + nm.meal.toLowerCase(), s: "About " + comma(nm.cal) + " cal" + (nm.pro ? " and " + nm.pro + " g protein" : ""), go: () => nxFoodAdd(nm.meal)};
-  if (!f && now !== "Snack" && !(food[TODAY] || []).some(x => x.meal === now)) return {k: "meal", t: "Log " + now.toLowerCase(), s: "", go: () => nxFoodAdd(now)};
+  if (nm && nm.meal !== "Snack" && !faOn()) return {k: "meal", t: "Log " + nm.meal.toLowerCase(), s: "About " + comma(nm.cal) + " cal" + (nm.pro ? " and " + nm.pro + " g protein" : ""), go: () => nxFoodAdd(nm.meal)};
+  if (!f && !faOn() && now !== "Snack" && !(food[TODAY] || []).some(x => x.meal === now)) return {k: "meal", t: "Log " + now.toLowerCase(), s: "", go: () => nxFoodAdd(now)};
   const t = dayOf(addDays(TODAY, 1)), ts = t && t.sessions.find(s => !s.skipped && s.type !== "rest"); if (!t) return week;
   return {k: "cal", t: ts ? "See tomorrow's workout" : "See your week", s: ts ? uX(ts.title) : "Tomorrow is a rest day", go: () => setTab("plan", true)};
 }
@@ -18207,6 +18306,7 @@ const SRC = {
     ["<b>Carbs</b> rise with training, from about 3 to 8 grams per kilogram a day. <b>Fat</b> is about 0.3 grams per pound, with a daily minimum.", ["Dietitians of Canada, AND and ACSM: nutrition and athletic performance", "https://www.dietitians.ca/DietitiansOfCanada/media/Documents/Resources/noap-position-paper.pdf?ext=.pdf"], ["National Academies: carbohydrate, fat and protein ranges", "https://nap.nationalacademies.org/read/11537/chapter/7"]],
     ["<b>Short workouts</b> add less food. Under 45 minutes, the extra stops at what the workout burns, and from 75 minutes you get the full amount. Matching carbs to the work comes from research. The 45 and 75 minutes are our own.", ["Impey and others, 2018: fuel for the work required", "https://pmc.ncbi.nlm.nih.gov/articles/PMC5889771"]],
     srcIf(() => feat.nextmeal, ["<b>Your next meal</b> splits what's left of today's target. We count breakfast as about 25% of the day, lunch 30%, dinner 35% and snacks 10%. It stays between 60% and 150% of your usual meal. These numbers are our own."]),
+    srcIf(() => faCan(), ["<b>Fasting</b> doesn't change your targets. A 2024 review of 25 studies found fasting didn't lower sports performance overall, but the groups varied a lot and more research is needed. 12, 14 and 16 hours, and never longer, are our own choice.", ["Conde-Pipó and others, 2024: intermittent fasting and sports performance", "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10780856/"]]),
     ["<b>Food you log</b> comes from barcodes (Open Food Facts), what you type, or an AI estimate from a photo or a few words. AI estimates can be wrong, so check the label when you can."]],
   fuel: ["Fueling, fluids and sodium",
     ["<b>Before and after</b> training: about 1 gram of carbs per kilogram before, then about 1 gram per kilogram and some protein after.", ["Dietitians of Canada, AND and ACSM: nutrition and athletic performance", "https://www.dietitians.ca/DietitiansOfCanada/media/Documents/Resources/noap-position-paper.pdf?ext=.pdf"], ["International Society of Sports Nutrition: protein and exercise", "https://pmc.ncbi.nlm.nih.gov/articles/PMC5477153"]],
@@ -18294,7 +18394,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "490";
+const APP_VERSION = "494";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
