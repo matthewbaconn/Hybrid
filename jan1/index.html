@@ -10443,8 +10443,9 @@ function betaGo(a){ betaCount(); storeWatch(); location.href = a.href; }
 /* Instagram's own browser on iPhone can ignore an App Store link without a word (developers' reports since July 2026). If the page is still
    here a moment after the tap, this box shows the ways out. Never in Safari or Chrome, where the link opens. */
 let storeT = 0;
-function storeWatch(){ clearTimeout(storeT); if (inApp && isIPhone && inStore()) storeT = setTimeout(() => { if (!document.hidden) storeHelp(); }, 1500); }
-addEventListener("pagehide", () => clearTimeout(storeT)); document.addEventListener("visibilitychange", () => { if (document.hidden) clearTimeout(storeT); });
+function storeWatch(){ clearTimeout(storeT); if (!inApp || !isIPhone || !inStore()) return; const t = Date.now();
+  storeT = setTimeout(() => { if (!document.hidden && Date.now() - t < 2500) storeHelp(); }, 1500); }   // later than that: the phone was away in the App Store and is back
+for (const ev of ["pagehide", "blur"]) addEventListener(ev, () => clearTimeout(storeT)); document.addEventListener("visibilitychange", () => { if (document.hidden) clearTimeout(storeT); });
 function storeHelp(){
   if ($(".back:not(.out) .storehelp")) return; if ($(".back:not(.out)")) closeMenu();
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
