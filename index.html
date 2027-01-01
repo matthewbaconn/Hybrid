@@ -1607,21 +1607,20 @@ a.scard{text-decoration:none;color:var(--ink)}
 .pl-pace{color:var(--muted);margin:2px 0}.pl-big{font:700 var(--fs-clock)/1 var(--f-body);font-variant-numeric:tabular-nums;margin:18px 0 4px;letter-spacing:-.03em}
 .pl-mi{min-height:22px;color:var(--muted);font-variant-numeric:tabular-nums}.pl-next{text-align:center;color:var(--muted);margin:0 0 14px}
 .pl-btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.pl-btns button,.pl-opts button{min-height:56px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--surface);color:var(--ink);font:700 var(--fs-17)/1 var(--f-body)}
-.pl-btns .pl-end{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}.pl-opts{display:flex;gap:10px;justify-content:center;margin-top:10px}.pl-opts button{min-height:40px;padding:0 16px;font-size:var(--fs-13);color:var(--muted)}
+.pl-btns.two{grid-template-columns:1fr 1fr}.pl-btns .pl-end{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}.pl-opts{display:flex;gap:10px;justify-content:center;margin-top:10px}.pl-opts button{min-height:40px;padding:0 16px;font-size:var(--fs-13);color:var(--muted)}
 /* guided timer for lift and class days (Dec 7): the phone coach's full-screen look, with 44px controls and one big number */
 #gtimer{position:fixed;inset:0;z-index:200;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding:calc(var(--sat) + 12px) 20px calc(env(safe-area-inset-bottom) + 18px);overflow-y:auto;overscroll-behavior:contain}
 .gt-top{display:flex;align-items:center;gap:8px;min-height:44px}.gt-top .gt-ttl{flex:1;min-width:0;font-size:var(--fs-13);font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gt-ic{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:0}
 .gt-ic .ic{width:22px;height:22px}.gt-ic[aria-pressed="false"]{color:var(--muted);background:transparent}
-.gt-prog{height:4px;border-radius:var(--r-xs);background:var(--line);margin:10px 0 0;overflow:hidden}.gt-prog i{display:block;height:100%;background:var(--pt);border-radius:var(--r-xs);transition:width .3s}
+.gt-prog{height:4px;border-radius:var(--r-xs);background:var(--line);margin:10px 0 0;overflow:hidden}.gt-prog i{display:block;height:100%;background:var(--accent-2);border-radius:var(--r-xs);transition:width .3s}
 #gtimer > *{flex-shrink:0}   /* short of room (the number keyboard, the largest text): it scrolls, nothing is squeezed into the next thing */
 .gt-now{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;text-align:center;min-height:250px;padding:12px 0}
 .gt-now small{color:var(--pt-t);font-weight:700;font-size:var(--fs-13)}.gt-now h2{font-size:var(--fs-28);margin:8px 0 2px;line-height:1.15;overflow-wrap:anywhere}
 .gt-now .pl-big{margin:14px 0 6px;font-family:var(--f-num);font-weight:600;font-size:var(--fs-clock);line-height:1}.gt-now .pl-big.gt-reps{font-size:var(--fs-clock-long)}.gt-now .pl-big.gt-cd{color:var(--pt-t)}
-.gt-sub{color:var(--muted);margin:2px 0;font-size:var(--fs-15)}.gt-sets{display:flex;justify-content:center;gap:6px;margin:10px 0 0}.gt-sets i{width:10px;height:10px;border-radius:50%;border:2px solid var(--muted)}.gt-sets i.d{background:var(--ink);border-color:var(--ink)}.gt-sets i.c{border-color:var(--pt)}
+.gt-sub{color:var(--muted);margin:2px 0;font-size:var(--fs-15)}.gt-sets{display:flex;justify-content:center;gap:6px;margin:10px 0 0}.gt-sets i{width:10px;height:10px;border-radius:50%;border:2px solid var(--muted)}.gt-sets i.d{background:var(--ink);border-color:var(--ink)}.gt-sets i.c{border-color:var(--accent-2)}
 .gt-next{text-align:center;color:var(--muted);margin:0 0 12px;font-size:var(--fs-15)}.gt-next b{color:var(--ink);font-weight:600}
-.gt-main{width:100%;min-height:64px;border-radius:var(--r-pill);border:0;background:var(--pt);color:var(--on-accent);font:700 var(--fs-20)/1 var(--f-body);margin-bottom:10px}
-html:not([data-theme="light"]) .gt-end ~ .gt-main{color:var(--on-ink)}   /* dark words on the bright green */
+.gt-main{width:100%;min-height:64px;border-radius:var(--r-pill);border:0;background:var(--accent);color:var(--on-accent);font:700 var(--fs-20)/1 var(--f-body);margin-bottom:10px}
 .gt-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}.gt-row.three{grid-template-columns:1fr 1fr 1fr}
 .gt-row button,.gt-end .gt-sec{min-height:52px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--surface);color:var(--ink);font:700 var(--fs-17)/1 var(--f-body);padding:0 8px}
 .gt-row .gt-stop{color:var(--muted)}
@@ -3146,6 +3145,7 @@ body,button,input,textarea,select{font-family:var(--f-body)}
 .chgtabs button[aria-pressed="true"]{background:var(--ink);color:var(--on-ink)}
 .rpe button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
 .sd.on b{background:var(--ink);color:var(--on-ink)}
+body.has-ob.has-ob .toast.up{top:calc(48px + var(--sat))}   /* under the "Waiting for signal" pill, not behind it */
 body.has-ob #app{padding-top:34px;transition:padding-top .2s ease}
 #svpill{position:fixed;left:50%;top:calc(8px + var(--sat));transform:translateX(-50%);z-index:400;display:flex;align-items:center;gap:8px;background:var(--ink);color:var(--bg);font:600 var(--fs-13)/1 var(--f-body);padding:9px 14px;border-radius:var(--r-pill);white-space:nowrap;pointer-events:none}
 #svpill i{width:12px;height:12px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:svp .8s linear infinite}@keyframes svp{to{transform:rotate(1turn)}}@media (prefers-reduced-motion:reduce){#svpill i{animation:none}}
@@ -4258,6 +4258,7 @@ button.qx-r{cursor:pointer}:is(button,a).qx-r:active:where(:not(.np)){background
 .qx-food .fz-of > span:not(.gby){display:block}.qx-food .fz-of .gby{font-size:var(--fs-13)}.qx-rec1.fz-rec{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px}.qx-rec1.fz-rec::-webkit-scrollbar{display:none}.qx-rec1 .fz-rc{flex:none}
 .qx-food .fd-box .qx-r{border-top:.5px solid var(--line)}.qx-fn{font:600 min(var(--fs-11),2.9vw)/1 var(--f-body);font-variant-numeric:tabular-nums;color:var(--ink);min-height:1em}
 .qx-wk{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px 8px;width:100%;min-height:max(44px,2.75rem);padding:14px 16px;border:0;color:var(--ink);text-align:left;font:400 var(--fs-15)/1.3 var(--f-body)}
+.qx-why{grid-column:1/-1;color:var(--muted);font:400 var(--fs-13)/1.4 var(--f-body)}   /* Jan 1: why this week is lighter than it was. The plan changed and nothing on this page said so */
 .qx-wt{color:var(--muted);min-width:0}.qx-wt b{font:700 var(--fs-22)/1.1 var(--f-num);color:var(--ink)}.qx-wk em{font-style:normal;color:var(--muted)}
 .qx-bar{grid-column:1/-1;height:6px;border-radius:var(--r-xs);background:var(--sunk);overflow:hidden}.qx-bar i{display:block;height:100%;border-radius:var(--r-xs);background:var(--ink)}
 .qx-day{flex:none;width:2.25rem;display:grid;justify-items:center;gap:2px;font:400 var(--fs-13)/1.2 var(--f-body);color:var(--muted)}.qx-day b{font:600 var(--fs-17)/1.2 var(--f-body);color:var(--ink);font-variant-numeric:tabular-nums}
@@ -5679,11 +5680,12 @@ const clearObj = o => { for (const k in o) delete o[k]; };
    check-in, a weigh-in, logged lifts, plan changes and a workout's name or details. They wait in an outbox in this browser and go,
    oldest first, when the signal is back. Before anything is read back from the server the outbox is sent first, so a reload
    never overwrites what was changed offline. The last /api/me answer is kept too, so the app opens on it with no signal
-   instead of the sign-in screen. Signing out clears both. Food, new workouts and anything else still say to try again. */
+   instead of the sign-in screen. Signing out clears both. Jan 1: food waits too. It carries its own id (cid) since Dec 30, so sending it
+   twice never adds it twice. Anything else still says to try again. tests/offline_day.mjs */
 const OUTBOX = "hy-outbox", MECACHE = "hy-me";
 /* Dec 8: a run saved from Start with my phone waits too. It carries its own id (cid) and the server keeps one row per id,
    so sending it twice never makes two workouts */
-const canWait = (m, p, d) => (m === "PUT" && (/^\/api\/(profile|done|checkin|weight|lifts)$/.test(p) || /^\/api\/activity\/[^/]+\/(name|details)$/.test(p))) || (m === "POST" && p === "/api/activity" && !!(d && d.cid));
+const canWait = (m, p, d) => (m === "PUT" && (/^\/api\/(profile|done|checkin|weight|lifts)$/.test(p) || /^\/api\/activity\/[^/]+\/(name|details)$/.test(p))) || (m === "POST" && /^\/api\/(activity|food)$/.test(p) && !!(d && d.cid));
 const obGet = () => { try { return JSON.parse(localStorage.getItem(OUTBOX) || "[]"); } catch(e){ return []; } };
 const obSet = L => { try { if (L.length) localStorage.setItem(OUTBOX, JSON.stringify(L)); else localStorage.removeItem(OUTBOX); } catch(e){} obPill(obMine().length); };
 /* changes wait for the member who made them: kept through a sign-out or an expired session and sent when they sign back in,
@@ -5706,6 +5708,19 @@ function obAdd(m, p, d){
   L.push({k, m, p, d, u: me && me.id}); obSet(L);
   if (!obSaid){ obSaid = true; toast("No signal. It's saved on your phone and will sync when you're back online."); }
 }
+/* food logged with no signal: its rows are on the page at once as "q<cid>-<place>", and get the server's ids when they've been sent */
+const foodReal = {}, foodQid = (d, i) => "q" + d.cid + "-" + i;
+const foodQrows = d => d.items.map((x, i) => ({id: foodQid(d, i), date: d.date, meal: d.meal, name: String(x.name || "").trim().slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat), queued: true})).filter(x => x.name);
+function foodSent(d, rows){   // d: what was sent. The server leaves out rows with no name, in order
+  const now = obGet().find(y => y.p === "/api/food" && y.d.cid === d.cid), named = d.items.map((x, i) => i).filter(i => String(d.items[i].name || "").trim());
+  named.forEach((i, n) => { const row = rows && rows[n]; if (!row) return; const q = foodQid(d, i), here = (food[d.date] || []).find(x => x.id === q); foodReal[q] = row.id;
+    if (here && food[d.date].some(x => x.id === row.id)) food[d.date] = food[d.date].filter(x => x !== here);   // the answer was lost, and a fresh copy already brought it
+    else if (here) Object.assign(here, row, {queued: undefined}); else if (now && !now.d.items[i].name) api("DELETE", "/api/food/" + row.id).catch(() => {}); });   // removed while it was on its way
+}
+function foodUnqueue(id){   // a row removed before it was sent. Its place stays, empty, so the others keep theirs
+  const L = obGet(), x = L.find(y => y.p === "/api/food" && id.startsWith("q" + y.d.cid + "-")); if (!x) return;
+  const i = +id.slice(id.lastIndexOf("-") + 1); x.d.items[i] = {...x.d.items[i], name: ""}; obSet(x.d.items.some(y => y.name) ? L : L.filter(y => y !== x));
+}
 let obBusy = null, obSaid = false;
 const obWait = p => p === "/api/checkin" ? 90000 : 20000;
 function obFlush(){
@@ -5724,6 +5739,8 @@ function obFlush(){
         saved = (await r.json().catch(() => ({}))).activity;
         if (!saved || !saved.id) break;
       }
+      if (x.p === "/api/food"){ const j = r.ok ? await r.json().catch(() => null) : null; if (r.ok && !(j && j.items)) break;   // the answer was cut off: sent again, never twice
+        if (r.ok) foodSent(x.d, j.items); else if (food[x.d.date]) food[x.d.date] = food[x.d.date].filter(y => !y.id.startsWith("q" + x.d.cid + "-")); obSet(obGet().filter(y => y.k !== x.k)); safeRender(); continue; }
       const L = obGet();
       if (saved){
         const temp = "q" + x.d.cid, prefix = "/api/activity/" + temp + "/";
@@ -5755,6 +5772,7 @@ function obApply(){
     else if (p === "/api/weight") weights[d.date] = Math.round(d.lb * 10) / 10;
     else if (p === "/api/profile" && d.profile) plan = buildPlan(d.profile);
     else if (p === "/api/activity"){ if (!acts.some(a => a.cid === d.cid)) acts.push({...d, route: undefined, id: "q" + d.cid, source: "manual"}); }
+    else if (p === "/api/food") foodQrows(d).forEach(x => { const L = food[d.date] = food[d.date] || []; if (!foodDelWait[x.id] && !L.some(y => y.id === x.id || y.id === foodReal[x.id])) L.push(x); });
     else if (p === "/api/lifts") (d.sets || []).forEach(x => { liftLog = liftLog.filter(y => !(y.date === d.date && y.ex.toLowerCase() === x.ex.toLowerCase())); liftLog.push(liftRow(d.date, x)); });
     else { const m = /^\/api\/activity\/([^/]+)\/(name|details)$/.exec(p), a = m && acts.find(y => y.id === decodeURIComponent(m[1])); if (a){ if (m[2] === "name") a.name = d.name; else Object.assign(a, d); } }
   } catch(e){} });
@@ -5824,7 +5842,7 @@ async function bootTry(){
 /* no saved copy on this phone either: say so and offer to try again. They're still logged in, so never the page for new people */
 function bootWait(e){ loading = true; bootStuck = e && e.message || "Couldn't load your plan."; render(); hideSplash(); bootAgain(0); }
 const bootHtml = () => '<div class="view"><section class="card"><h2 class="sec-t">Couldn\'t load your plan</h2><p class="sub">You\'re still logged in and nothing is lost. Mileset keeps trying by itself.</p><p class="err" role="alert">' + esc(bootStuck) + '</p><button class="btn primary block" type="button" data-act="boottry">Try again</button></section></div>';
-addEventListener("online", () => { obFlush().then(() => { if (offlineBoot && token) api("GET", "/api/me").then(j => { offlineBoot = false; loadAccount(j); render(); }).catch(() => {}); }); });
+addEventListener("online", () => { if (!cm.me) cmLoad(true); obFlush().then(() => { if (offlineBoot && token) api("GET", "/api/me").then(j => { offlineBoot = false; loadAccount(j); render(); }).catch(() => {}); }); });
 let ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false};
 let proUsed = null;   // photo meals, coach answers and workouts sent to Garmin by day (paying members, once charging starts)
 let photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false};
@@ -8943,7 +8961,7 @@ function addFood(meal, items){
 async function addFood0(meal, items){
   const list = food[fdate] = food[fdate] || [];
   if (mode === "account"){ const k = fdate + "|" + meal + "|" + JSON.stringify(items), cid = addFoodCid.get(k) || Date.now().toString(36) + Math.random().toString(36).slice(2, 8); addFoodCid.set(k, cid);
-    const j = await api("POST", "/api/food", {date: fdate, meal, items, cid}); addFoodCid.delete(k); j.items.forEach(x => list.push(x)); }
+    const j = await api("POST", "/api/food", {date: fdate, meal, items, cid}); addFoodCid.delete(k); (j.queued ? foodQrows({cid, date: fdate, meal, items}) : j.items).forEach(x => list.push(x)); }
   else { items.forEach((x, i) => list.push({id: Date.now().toString(36) + i, meal, name: String(x.name).slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)})); save(); }
   haptic("success");
   if (isNativeIOS && hkState.connected && hkState.nutrition_write){
@@ -9855,7 +9873,8 @@ const METRIC = {minutes: ["Active minutes", v => hmin(v)], workouts: ["Workouts"
    Nothing is shared until the member makes a profile AND shares a workout (or switches on Share workouts automatically). If the server says community is off, the switch, the share
    lines and the friend links all disappear and clubs keep working the way crews did. Clubs are the old crews: same data, same codes.
    The pictures Matthew approved: launch/community v2 and v3 in the project files. tests/community_ui.mjs */
-const cmNew = () => ({av: false, me: null, at: 0, feed: null, feedAt: 0, fr: null, trains: [], race: null, shared: {}, medals: null, ph: {}, person: {}, club: {}, wait: {}, lines: {}});
+const cmKnown = () => { try { return localStorage.getItem("hy-cm") === "1"; } catch(e){ return false; } };   // Friends was on last time: its switch is there from the start and doesn't push the page down when the answer comes
+const cmNew = () => ({av: cmKnown(), me: null, at: 0, feed: null, feedAt: 0, fr: null, trains: [], race: null, shared: {}, medals: null, ph: {}, person: {}, club: {}, wait: {}, lines: {}});
 let cm = cmNew(), cmSeg = "you", cmWho = "", cms = null, cmJoin = null, cmAllBoard = false;
 const cmApi = (path, data) => api(data === undefined ? "GET" : "POST", "/api/community" + path, data);
 const cmOn = () => !!(cm.av && cm.me && cm.me.on);
@@ -9876,10 +9895,10 @@ function cmLoad(force){
   if (cm.uid !== me.id){ cm = {...cmNew(), uid: me.id}; }
   if (!force && Date.now() - cm.at < 60e3) return; cm.at = Date.now(); const k = cm;
   cmApi("").then(j => {
-    if (k !== cm || typeof (j && j.on) !== "boolean") return; k.av = true; k.me = j; cmMine(); cmPaint();
+    if (k !== cm || typeof (j && j.on) !== "boolean") return; k.av = true; try { localStorage.setItem("hy-cm", "1"); } catch(e){} k.me = j; cmMine(); cmPaint();
     if (!j.on){ k.feed = null; k.fr = null; k.trains = []; k.shared = {}; k.race = null; return; }
     return Promise.all([cmApi("/shared"), cmApi("/train")]).then(([s, t]) => { if (k !== cm) return; k.shared = {}; (s.shared || []).forEach(x => k.shared[x.activity] = x); k.trains = t.trains || []; cmPaint(); });
-  }).catch(e => { if (k !== cm) return; if (e.status === 404){ cm = {...cmNew(), uid: me.id, at: Date.now()}; cmPaint(); } else if (!k.me){ k.feedErr = e.message; cmPaint(); } });   // switched off on the server
+  }).catch(e => { if (k !== cm) return; if (e.status === 404){ try { localStorage.removeItem("hy-cm"); } catch(x){} cm = {...cmNew(), uid: me.id, at: Date.now()}; cmPaint(); } else if (!k.me){ k.feedErr = e.message; cmPaint(); } });   // switched off on the server
 }
 function cmFeed(force){
   if (!cmOn() || (!force && Date.now() - cm.feedAt < 30e3)) return; cm.feedAt = Date.now(); const k = cm;
@@ -9959,6 +9978,7 @@ function cmFriendsHtml(subl){
   cmFeed();
   const ws = mondayOf(TODAY), n = new Set((cm.feed || []).filter(p => p.date >= ws && !p.mine).map(p => p.who.handle)).size, req = (cm.fr && cm.fr.requests) || [], inv = cm.trains.filter(t => !t.mine && t.status === "pending");
   let h = '<div class="ttl-b a6-ttl"><p class="tsub">' + (cmOn() && cm.me.friends ? n ? cmCount(n, "friend") + ' trained this week' : cmCount(cm.me.friends, "friend") : subl) + '</p><h2 class="sec-t">Activities</h2>' + a6Add() + '</div>' + cmSegHtml();
+  if (!cm.me) return h + (cm.feedErr ? '<section class="cm-card cm-empty"><p>' + esc(cm.feedErr) + '</p><button type="button" class="btn block" data-act="cmretry">Try again</button></section>' : '<section class="card">' + skBox("Loading your friends", 3) + '</section>');   // not known yet: never the page for someone with no friends
   const some = cmOn() || crews.length;
   if (some) h += '<div class="afilt a6-f cm-pills" role="group" aria-label="Friends and clubs">' + (cmOn() ? '<button type="button" class="cm-meb" data-act="cmperson" data-h="' + esc(cm.me.handle) + '" aria-label="Your profile">' + cmAv(cm.me, "s") + '<span>Profile</span></button>' : '') +
     crews.map(c => '<button type="button" data-act="crewopen" data-id="' + c.id + '">' + esc(c.name) + '</button>').join("") + '<button type="button" class="cm-plus" data-act="cmadd" aria-label="Add a friend or a club"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>';
@@ -10930,6 +10950,7 @@ const verdictOf = (as, s) => (s.type === "bike" || s.type === "swim") && as.verd
    Garmin with workout import: the run is already on the watch, so that leads and the phone coach is the fallback. Another
    watch or app linked: record it there, it checks off on sync. No watch: the phone coach, as before. */
 const watchRec = () => mode === "account" && (garmin.connected || strava.connected || devices.some(d => d.connected) || !!(healthLink && healthLink.on));
+const garminSays = () => garminPush() && planLimits.watch_workouts ? " Your Garmin calendar updates too." : "";   // Jan 1: said to everyone with a Garmin linked, also on Free and before workouts were allowed
 const garminPush = () => mode === "account" && garmin.connected && garmin.workouts != null && garmin.workouts >= 0;
 function startHtml(s, key, cl){   // cl: the simpler workout page, where the phone coach is a row further down
   const what = {walk: "walk", bike: "ride", swim: "swim", cardio: "workout", hyrox: "workout"}[s.type] || "run";   // Dec 22: only a run is called a run
@@ -11679,7 +11700,7 @@ function hurtKeep(from){
 function saveHurt(list, msg){
   const prof = {...plan.profile}; if (list.length) prof.hurt = list; else delete prof.hurt;
   const prev = plan; plan = buildPlan(prof); fbCache = null; closeMenu(); save(); render(); window.scrollTo(0, 0);
-  toast(msg + (garmin.connected ? " Your Garmin calendar updates too." : ""), () => undoPlan(prev, "Plan put back."));
+  toast(msg + garminSays(), () => undoPlan(prev, "Plan put back."));
   if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; save(); render(); toast(e.message); });
 }
 function setFeel(v){
@@ -11926,7 +11947,7 @@ function easeRow(i){
 }
 function easeSave(prof, msg){
   const prev = plan; plan = buildPlan(prof); fbCache = null; save(); render();
-  toast(msg + (garmin.connected ? " Your Garmin calendar updates too." : ""), () => undoPlan(prev, "Changed back."));
+  toast(msg + garminSays(), () => undoPlan(prev, "Changed back."));
   if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; save(); render(); toast(e.message); });
 }
 function easeToday(){
@@ -12291,7 +12312,7 @@ function upSheetHtml(o){
 function upOpen(){ const o = upOffer(); if (!o){ render(); return; } calSheet("up-sh", upSheetHtml(o)); }
 function upUse(){
   const o = upOffer(); closeMenu(); scr = null; if (!o){ render(); return; }
-  upMemo = null; calApply(o.p, "Your new plan is on." + (garmin.connected ? " Your Garmin calendar updates too." : ""), "Your plan is back the way it was."); haptic("success"); window.scrollTo(0, 0);
+  upMemo = null; calApply(o.p, "Your new plan is on." + garminSays(), "Your plan is back the way it was."); haptic("success"); window.scrollTo(0, 0);
 }
 function upKeep(){ scr = null; calApply({...plan.profile, keepPv: HP.PLAN_V}, "Keeping your plan.", "The new plan is waiting on Today."); window.scrollTo(0, 0); }
 function upWeeksHtml(){   // every week of the new plan, to read before deciding; nothing here can be edited
@@ -12518,7 +12539,7 @@ function qxWeek(wi){
   const W = pv6Week(wi), mi = W.plan > 0 && plan.weeks.some(w => w.miles > 0), u = uDU(); if (!W.tot) return '';
   const a = mi ? (W.future ? uDn(W.plan) : (+uDn(W.done)).toFixed(1)) : W.future ? W.tot : W.dn, b = mi ? (W.future ? u + ' planned' : 'of ' + uDn(W.plan) + ' ' + u) : W.future ? (W.tot === 1 ? 'workout' : 'workouts') + ' planned' : 'of ' + W.tot + ' workouts done';
   const c = !mi ? '' : W.future ? W.tot + (W.tot === 1 ? ' workout' : ' workouts') : W.dn + ' of ' + W.tot + ' done', pc = mi ? W.done / W.plan : W.dn / W.tot;
-  return '<section class="qx-s"><button class="qx-l qx-wk" type="button" data-hap="light" data-act="qsopen" data-k="week"><span class="qx-wt"><b>' + a + '</b> ' + b + (W.future ? '' : pcWkBy(W.w)) + '</span><em>' + c + '</em>' + D_NEXT + (W.future ? '' : '<i class="qx-bar" aria-hidden="true"><i style="width:' + Math.min(100, pc * 100).toFixed(1) + '%"></i></i>') + '</button></section>';
+  return '<section class="qx-s"><button class="qx-l qx-wk" type="button" data-hap="light" data-act="qsopen" data-k="week"><span class="qx-wt"><b>' + a + '</b> ' + b + (W.future ? '' : pcWkBy(W.w)) + '</span><em>' + c + '</em>' + D_NEXT + (W.future ? '' : '<i class="qx-bar" aria-hidden="true"><i style="width:' + Math.min(100, pc * 100).toFixed(1) + '%"></i></i>') + (W.w.start <= TODAY && wkEnd(W.w) >= TODAY && plan.adapt && plan.adapt.why ? '<small class="qx-why">' + escU(plan.adapt.why) + '</small>' : '') + '</button></section>';
 }
 function qxPlanRows(w){
   const hn = hurtNow(), ez = hn || HP.pauseOn(plan, TODAY) ? null : easyNow(), pg = plan.profile, hy = /hyrox/i.test(String(pg.goal)), n = awLive() ? awS.n : garmin.connected ? garmin.workouts : null;
@@ -12762,7 +12783,7 @@ function setCustom(sess, msg){
   if (Object.keys(cu).length > 80){ chg.err = "Too many changed workouts on this plan. Rebuild it in Settings to start fresh."; chgRender(); return; }
   if (Object.keys(cu).length) prof.custom = cu; else delete prof.custom;
   const prev = plan; plan = buildPlan(prof); fbCache = null; chg = null; closeMenu(); save(); render();
-  toast(msg + (garmin.connected ? " Your Garmin calendar updates too." : ""), () => undoPlan(prev, "Workout put back."));
+  toast(msg + garminSays(), () => undoPlan(prev, "Workout put back."));
   if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); });
 }
 
@@ -12814,7 +12835,7 @@ function bestOne(date, i){ let best = null;
 function saveMoves(prof, msg, there){   // there: true when the plan built from it has the workout where it should be
   if ((prof.swaps || []).length > 200){ toast("Too many moves on this plan. Rebuild it in Settings to start fresh."); return false; }
   const prev = plan, next = buildPlan(prof); if (!there(next)){ toast("That workout can't move there."); render(); return false; }
-  plan = next; fbCache = null; save(); render(); haptic("light"); toast(msg + (garmin.connected ? " Your Garmin calendar updates too." : ""), () => undoPlan(prev, "Put back."));
+  plan = next; fbCache = null; save(); render(); haptic("light"); toast(msg + garminSays(), () => undoPlan(prev, "Put back."));
   if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; save(); render(); toast(e.message); });
   return true;
 }
@@ -12877,7 +12898,7 @@ function doSkip(date, on, one){   // one: just that workout of the day
   if (ks.size > 200){ toast("Too many skipped workouts on this plan. Rebuild it in Settings to start fresh."); return; }
   const arr = [...ks].sort(); if (arr.length) prof.skips = arr; else delete prof.skips;
   const prev = plan; plan = buildPlan(prof); fbCache = null; save(); render();
-  toast(on ? (one != null ? uX(d.sessions[one].title) + " skipped. It stays on your plan as skipped." : dayName(date) + "'s workout skipped. It stays on your plan as skipped.") + (garmin.connected ? " Your Garmin calendar updates too." : "") : "Put back.", on ? () => undoPlan(prev, "Put back.") : null);
+  toast(on ? (one != null ? uX(d.sessions[one].title) + " skipped. It stays on your plan as skipped." : dayName(date) + "'s workout skipped. It stays on your plan as skipped.") + garminSays() : "Put back.", on ? () => undoPlan(prev, "Put back.") : null);
   if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); });
 }
 /* the best open day to move to: the nearest day that adds no warning (swapCheck), a rest day first */
@@ -12925,7 +12946,7 @@ const NV_I = {home: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.4
   meal: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>', cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   tabs: '<rect x="1.5" y="6.5" width="21" height="11" rx="5.5"/><path d="M7 12h.01M12 12h.01M17 12h.01"/>'};
 const nvSvg = k => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + NV_I[k] + '</svg>';
-const nvTiny = () => innerWidth <= 360 || innerHeight <= 667;   // the smallest iPhones start folded on the tabs, so Start isn't covered
+const nvTiny = () => innerWidth <= 360 || screen.height <= 667 || innerHeight < 650;   // the smallest iPhones start folded on the tabs, so Start isn't covered. Jan 1: not a 6.1-inch iPhone in Safari (659 to 664 points high), where every change of tab took two taps and Start clears the bar
 const nvOpen = () => document.body.classList.contains("nv-menu");
 function navSync(){
   if (isNav()){ if (!nv) nvOn(); return; }
@@ -13272,7 +13293,7 @@ async function askWeekSave(mi, i){
     Object.keys(done).forEach(k => { if (k >= TODAY) delete done[k]; }); }
   a.done = "Your week is updated"; delete a.prev; a.saving = false;
   plan = buildPlan(prof); fbCache = null; save(); closeMenu(); render();
-  toast("Your week is updated. Your plan rebuilt from today." + (garmin.connected ? " Your Garmin calendar updates too." : ""), () => undoPlan(prev, "Your week is back the way it was."));
+  toast("Your week is updated. Your plan rebuilt from today." + garminSays(), () => undoPlan(prev, "Your week is back the way it was."));
 }
 function askMsgHtml(m, mi){
   if (m.role === "user") return '<p class="ask-m u">' + esc(m.text) + '</p>';
@@ -13280,7 +13301,7 @@ function askMsgHtml(m, mi){
   if (m.actions && m.actions.length) h += '<div class="ask-acts">' + m.actions.map((a, i) => { if (a.done) return '<div class="ask-done"><span>✓ ' + esc(a.done) + '</span>' + (a.addId ? '<button type="button" class="ask-undo" data-act="askundo" data-m="' + mi + '" data-i="' + i + '">Undo</button>' : '') + '</div>';
     if (a.type === "add" && !a.later && askLabel(a)){ const s = HP.makeAddSession(a), d = lc1(dayName(a.date));
       return '<div class="ask-wk ask-add"><b>Add to ' + esc(d) + '</b><ul><li><span>' + ic({lift: "dumbbell", easy: "run", long: "run", workout: "run", bike: "bike", swim: "wave"}[s.type] || "plus") + '</span>' + esc(addLine(s)) + '</li></ul>' +
-        '<p>' + esc(addTrimLine(a)) + (garmin.connected ? ' Your Garmin calendar updates too.' : '') + '</p><div class="ask-wk-b"><button class="btn" type="button" data-act="askaddno" data-m="' + mi + '" data-i="' + i + '">Not now</button><button class="btn primary" type="button" data-act="askdo" data-m="' + mi + '" data-i="' + i + '">Confirm</button></div></div>'; }
+        '<p>' + esc(addTrimLine(a)) + garminSays() + '</p><div class="ask-wk-b"><button class="btn" type="button" data-act="askaddno" data-m="' + mi + '" data-i="' + i + '">Not now</button><button class="btn primary" type="button" data-act="askdo" data-m="' + mi + '" data-i="' + i + '">Confirm</button></div></div>'; }
     if (a.type === "plan" && a.prev) return '<div class="ask-wk"><b>Your new week</b>' + (a.prev.rows ? '<ul>' + a.prev.rows.map(r => '<li><span>' + r[0] + '</span>' + esc(r[1]) + '</li>').join("") + '</ul>' : '') +
       '<p>' + (a.prev.note ? esc(a.prev.note) + ' ' : '') + 'Your plan rebuilds from today. Everything you have logged stays.</p><div class="ask-wk-b"><button class="btn" type="button" data-act="askwkno" data-m="' + mi + '" data-i="' + i + '">Not now</button><button class="btn primary" type="button" data-act="askwk" data-m="' + mi + '" data-i="' + i + '"' + (a.saving ? ' disabled' : '') + '>' + (a.saving ? 'Saving…' : 'Confirm') + '</button></div></div>';
     if (a.type === "plan"){ const w = askWeekMemo(a); if (w.err) return '<small>' + esc(w.err) + '</small>'; }
@@ -13583,7 +13604,7 @@ function removeAdd(key){   // "Remove added workout" on the day itself
   adds.splice(drop, 1);
   if (adds.length) prof.adds = adds; else delete prof.adds;
   const prev = plan; plan = buildPlan(prof); fbCache = null; save(); render();
-  toast("Added workout removed." + (garmin.connected ? " Your Garmin calendar updates too." : ""), () => undoPlan(prev, "Workout put back."));
+  toast("Added workout removed." + garminSays(), () => undoPlan(prev, "Workout put back."));
   if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); });
 }
 /* trade two days (the Move sheet's confirm button, and the coach's "move" button) */
@@ -13598,7 +13619,7 @@ function doMove(A, B, msg){
   if (sw.length > 200){ toast("Too many moves on this plan. Rebuild it in Settings to start fresh."); return; }
   if (sw.length) prof.swaps = sw; else delete prof.swaps;
   const prev = plan; plan = buildPlan(prof); fbCache = null; save(); render();
-  haptic("light"); toast((msg && !undoing ? msg : A < TODAY && !undoing ? dayName(A) + "'s workout moved to " + dayName(B).replace(/^[A-Z]/, c => c.toLowerCase()) + "." : undoing ? "Put back." : dayName(A) + " and " + dayName(B) + " swapped.") + (garmin.connected ? " Your Garmin calendar updates too." : ""), undoing ? null : () => undoPlan(prev, "Put back."));
+  haptic("light"); toast((msg && !undoing ? msg : A < TODAY && !undoing ? dayName(A) + "'s workout moved to " + dayName(B).replace(/^[A-Z]/, c => c.toLowerCase()) + "." : undoing ? "Put back." : dayName(A) + " and " + dayName(B) + " swapped.") + garminSays(), undoing ? null : () => undoPlan(prev, "Put back."));
   if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); });
 }
 /* Self-adjusting week (Dec 21, Build 11): a planned day from the last two days that wasn't checked off moves on its own to the
@@ -13786,7 +13807,7 @@ function savePause(list, msg){
   if (keep.length) prof.pauses = keep; else delete prof.pauses;
   const pn = keep.find(x => x.open || x.to >= TODAY); if (pn && prof.hurt && hurtNow()){ const hk = hurtKeep(pn.from > TODAY ? pn.from : TODAY); if (hk.length) prof.hurt = hk; else delete prof.hurt; }   // time off takes over from a paused run or lift
   const prev = plan; plan = buildPlan(prof); fbCache = null; pzs = null; closeMenu(); save(); render(); window.scrollTo(0, 0);
-  toast(msg + (garmin.connected ? " Your Garmin calendar updates too." : ""), () => undoPlan(prev, "Plan put back."));
+  toast(msg + garminSays(), () => undoPlan(prev, "Plan put back."));
   if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); });
 }
 function setPause(){
@@ -15881,7 +15902,7 @@ function wkSwapDo(a, b){
   if ((prof.swaps || []).length > 200){ toast("Too many moves on this plan. Rebuild it in Settings to start fresh."); return; }
   const prev = plan; edS = null; closeMenu(); plan = buildPlan(prof); fbCache = null; save();
   nav("back", () => { setup = null; scr = null; tab = "plan"; wkSel = weekOf(a); planCal = false; render(); window.scrollTo(0, 0); });
-  haptic("light"); toast("Weeks swapped." + (garmin.connected ? " Your Garmin calendar updates too." : ""), () => undoPlan(prev, "Put back.", true), 0, true);
+  haptic("light"); toast("Weeks swapped." + garminSays(), () => undoPlan(prev, "Put back.", true), 0, true);
   if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; save(); render(); toast(e.message); });
 }
 function edRender(){ const y = window.scrollY; render(); window.scrollTo(0, y); ibarSync(); }
@@ -17348,7 +17369,10 @@ function plAct(k){
   if (!PL) return;
   if (k === "pause"){ PL.paused = !PL.paused; PL.prev = null; plSay(PL.paused ? "Paused" : "Go"); plDraw(); plSave(); }
   else if (k === "next") plNext();
-  else if (k === "end") plEnd();
+  /* Jan 1: Finish sits beside Next, and one tap on it ended the run for good. Well short of the plan it asks first; the clock keeps going */
+  else if (k === "end"){ const need = plNeed(PL.s, PL.steps); if (need > 0 && plMoving(PL, Date.now()) < need * .8){ PL.ask = true; plDraw(); } else plEnd(); }
+  else if (k === "endyes") plEnd();
+  else if (k === "endno"){ PL.ask = false; plDraw(); }
   else if (k === "voice"){ PL.voice = !PL.voice; voiceSet(PL.voice); plDraw(); plSave(); }
   else if (k === "gps"){
     if (PL.gps != null){ navigator.geolocation.clearWatch(PL.gps); PL.gps = null; plDraw(); plSave(); return; }
@@ -17385,14 +17409,14 @@ function plDraw(light){
   const st = PL.steps[PL.i], nx = PL.steps[PL.i + 1], tone = st.kind === "rest" ? "var(--easy)" : st.k && !["E", "L"].includes(st.k) ? "var(--race)" : "var(--accent)";
   const big = st.sec ? plFmt(PL.left) : plFmt(plMoving(PL, Date.now()));
   if (light){ const b = el.querySelector(".pl-big"); if (b) b.textContent = big; const g = el.querySelector(".pl-mi"); if (g) g.textContent = PL.gps != null ? uD(PL.mi, 2) : ""; return; }
-  el.style.setProperty("--pt", tone); el.style.setProperty("--pt-t", /accent/.test(tone) ? "var(--accent-2)" : /good/.test(tone) ? "var(--good-t)" : tone);   // words take the lighter red, or the darker green in Light
+  el.style.setProperty("--pt-t", /accent/.test(tone) ? "var(--accent-2)" : tone);   // Mileset colors only (Matthew, Jan 1, 2027): small words the lighter red, buttons --accent, green is for stats
   el.innerHTML = '<div class="pl-top"><span>' + escU(PL.s.title) + '</span><span>' + (PL.i + 1) + ' / ' + PL.steps.length + '</span></div>' +
     '<div class="pl-now"><small>' + (st.kind === "rest" ? "Recover" : st.kind === "warm" ? "Warm up" : st.kind === "cool" ? "Cool down" : "Now") + '</small><h2>' + esc(st.label) + '</h2>' +
     (st.k && !paceSay().known && TALK[st.k] ? '<p class="pl-pace">' + TALK[st.k].charAt(0).toUpperCase() + TALK[st.k].slice(1) + '</p>' : st.k ? '<p class="pl-pace">' + ((h0 => h0 ? 'Zone ' + h0.zone + ' · ' + h0.lo + '–' + h0.hi + ' bpm · ' : '')(HP.targetOf(plan.profile) === "hr" ? HP.hrFor(st.k, zonesNow(), plan.profile.goal) : null)) + (PL.s.venue === "treadmill" && plan.P[st.k] != null ? tmSpd(st.k === "E" || st.k === "L" ? plan.P[st.k] : st.c != null ? st.c : plan.P[st.k]) + ' ' + uSU() + ' · ' : '') + (st.k === "E" || st.k === "L" ? (st.off ? uPn(plan.P[st.k][0] + st.off) + "–" + uPn(plan.P[st.k][1] + st.off) : pace(plan.P, st.k)) : uPn(st.c != null ? st.c : plan.P[st.k])) + uPU() + (TALK[st.k] ? ' · ' + TALK[st.k] : '') + '</p>' : '') +
     '<div class="pl-big" aria-live="off">' + big + '</div><div class="pl-mi">' + (PL.gps != null ? uD(PL.mi, 2) : '') + '</div>' +
     (st.sec ? '' : '<p class="pl-pace">Open step: tap Next when you finish it.</p>') + '</div>' +
-    (nx ? '<p class="pl-next">Next: ' + esc(nx.label) + (nx.sec ? ' · ' + plFmt(nx.sec) : '') + '</p>' : '<p class="pl-next">Last step</p>') +
-    '<div class="pl-btns"><button type="button" data-pl="pause">' + (PL.paused ? 'Resume' : 'Pause') + '</button><button type="button" data-pl="next">Next</button><button type="button" data-pl="end" class="pl-end">Finish</button></div>' +
+    (PL.ask ? '' : nx ? '<p class="pl-next">Next: ' + esc(nx.label) + (nx.sec ? ' · ' + plFmt(nx.sec) : '') + '</p>' : '<p class="pl-next">Last step</p>') +
+    (PL.ask ? '<p class="pl-next" role="status">Finish early?</p><div class="pl-btns two"><button type="button" data-pl="endyes">Finish</button><button type="button" data-pl="endno" class="pl-end">Keep going</button></div>' : '<div class="pl-btns"><button type="button" data-pl="pause">' + (PL.paused ? 'Resume' : 'Pause') + '</button><button type="button" data-pl="next">Next</button><button type="button" data-pl="end" class="pl-end">Finish</button></div>') +
     '<div class="pl-opts"><button type="button" data-pl="voice" aria-pressed="' + PL.voice + '">Voice ' + (PL.voice ? 'on' : 'off') + '</button>' + (PL.s.venue === "treadmill" ? '' : '<button type="button" data-pl="gps" aria-pressed="' + (PL.gps != null) + '">GPS ' + (PL.gps != null ? 'on' : 'off') + '</button>') + '</div>' + (PL.wx ? wxCredit(true) : '');
 }
 /* ============ guided timer: lift and class days (Dec 7, Matthew: "A guided timer for lift and class days ... calls out sets,
@@ -17626,7 +17650,7 @@ function gtDone(){                    // a lift set is done: count it, then rest
 }
 function gtFinish(all){
   if (!GT) return; clearInterval(GT.tick); GT.over = true; try { GT.wake && GT.wake.release(); } catch(e){}
-  GT.endAt = GT.paused && GT.pausedAt || Date.now(); GT.phase = "end"; GT.all = all; GT.sheet = false; GT.wantW = GT.lift && (!GT.log || gtSets().miss > 0);
+  GT.endAt = GT.paused && GT.pausedAt || Date.now(); GT.phase0 = GT.phase; GT.phase = "end"; GT.all = all; GT.sheet = false; GT.wantW = GT.lift && (!GT.log || gtSets().miss > 0);
   say(GT.warm ? "Warm-up done." : all ? "Done. Nice work." : "Ended. Save it if you did some."); buzz([300]); gtDraw();
 }
 function gtClose(){ if (GT && !GT.warm) gtForget(); const el = document.getElementById("gtimer"); if (el) el.remove(); if (GT){ clearInterval(GT.tick); GT.over = true; try { GT.wake && GT.wake.release(); } catch(e){} } GT = null; }
@@ -17647,6 +17671,8 @@ function gtAct(k){
   if (k === "warmgo"){ const key = GT.key; gtClose(); startSess(key); return; }
   if (k === "warmx"){ gtClose(); return; }
   if (k === "save") return gtSave();
+  /* Jan 1: End by accident was the end of it. The workout carries on where it was, and the minutes since don't count */
+  if (k === "goon" && GT.over && !GT.all){ const gap = Date.now() - GT.endAt; GT.start += gap; if (GT.segAt) GT.segAt += gap; GT.phase = GT.phase0; GT.over = false; GT.paused = false; GT.last = Date.now(); keepAwake(GT); GT.tick = setInterval(gtTick, 250); say("Go"); return gtDraw(); }
   if (k === "nosave"){ gtClose(); toast("Not saved. If you did it, tap Done on Today."); return; }
   if (GT.over && GT.log && (k === "sheet" || k === "back")){ GT.sheet = k === "sheet"; gtDraw(); document.getElementById("gtimer").scrollTop = 0; return; }   // sent back from Save to put the reps in
   if (GT.over) return;
@@ -17675,7 +17701,7 @@ function gtDraw(light){
     if (b.textContent !== v){ b.textContent = v; if (GT.left <= 3.05 && b.dataset.live !== "up"){ el.classList.remove("gt-on"); void el.offsetWidth; el.classList.add("gt-on"); } }
     const p = el.querySelector(".gt-prog i"); if (p) p.style.width = gtPct() + "%"; return; }
   el.classList.toggle("gt-sh", !!GT.sheet);
-  if (GT.sheet){ el.innerHTML = gtSheet(); el.style.setProperty("--pt", "var(--accent)"); el.style.setProperty("--pt-t", "var(--accent-2)"); return; }
+  if (GT.sheet){ el.innerHTML = gtSheet(); el.style.setProperty("--pt-t", "var(--accent-2)"); return; }
   const s = GT.s, v = voiceOn(), bp = beepOn();
   const top = '<div class="gt-top"><span class="gt-ttl">' + escU(s.title) + '</span>' +
     '<button type="button" class="gt-ic" data-gt="voice" aria-pressed="' + v + '" aria-label="Voice coach ' + (v ? 'on' : 'off') + '">' + ic(v ? "vol" : "mute") + '</button>' +
@@ -17684,12 +17710,11 @@ function gtDraw(light){
   let body = "", tone = "var(--accent)";
   if (GT.phase === "end"){
     const min = Math.max(1, Math.round((GT.endAt - GT.start) / 60000)), setsDone = GT.lift ? GT.sets.reduce((a, b) => a + b, 0) : 0, setsAll = GT.lift ? GT.ex.reduce((a, x) => a + x.sets, 0) : 0;
-    tone = "var(--good)";
     if (GT.warm) body = '<div class="gt-now gt-end"><h2>' + (GT.all ? 'You\'re warm' : 'Warm-up ended') + '</h2></div><button type="button" class="gt-main" data-gt="warmgo">' + (GT.warm === "lift" ? 'See your lift' : 'Start your run') + '</button><button type="button" class="gt-sec" data-gt="warmx">Back to Today</button>';
     else body = '<div class="gt-now gt-end"><small>' + (GT.all ? 'Workout done' : 'Ended early') + '</small><h2>' + (GT.all ? 'Nice work' : 'Good effort') + '</h2>' +
       '<p class="gt-sum">' + min + ' min' + (GT.lift ? ' · ' + setsDone + ' of ' + setsAll + ' sets' : ' · ' + GT.seg + ' of ' + GT.tl.filter(x => x.kind !== "rest" && x.kind !== "ready").length + ' parts') + '</p>' +
       (GT.log && !gtSets().miss ? '<p class="gt-sum">Your weights and reps are saved with it.</p>' : GT.lift ? '<label class="tgl"><input type="checkbox" id="gt-w"' + (GT.wantW ? ' checked' : '') + '><span>Add my weights after</span></label>' : '') + '</div>' +
-      '<button type="button" class="gt-main" data-gt="save">Save and check off</button><button type="button" class="gt-sec" data-gt="nosave">Don\'t save</button>';
+      '<button type="button" class="gt-main" data-gt="save">Save and check off</button>' + (GT.all ? '' : '<button type="button" class="gt-sec gt-goon" data-gt="goon">Keep going</button>') + '<button type="button" class="gt-sec" data-gt="nosave">Don\'t save</button>';
   } else if (GT.lift){
     const q = GT.seq && GT.seq[GT.q], q2 = q && GT.seq[GT.q + 1], x = gtCur(), rest = GT.phase === "rest", nxEx = q ? q2 && GT.ex[q2.e] : GT.ex[GT.e + 1], up = rest && GT.set > x.sets ? nxEx : x, h = liftHint(up.name, exTarget(up.line));
     tone = rest ? "var(--easy)" : "var(--accent)";
@@ -17717,7 +17742,7 @@ function gtDraw(light){
   }
   const ctl = GT.phase === "end" ? '' : GT.log ? '<div class="gt-row three"><button type="button" data-gt="pause">' + (GT.paused ? 'Resume' : 'Pause') + '</button><button type="button" data-gt="sheet">Sets</button><button type="button" class="gt-stop" data-gt="end">End</button></div>' + (GT.paused ? '<p class="gt-note">Paused. The clock stops until you tap Resume.</p>' : '') : '<div class="gt-row">' + (GT.lift || !GT.tl[GT.i].sec ? '<button type="button" data-gt="pause">' + (GT.paused ? 'Resume' : 'Pause') + '</button>' : '') + '<button type="button" class="gt-stop" data-gt="end"' + (GT.lift || !GT.tl[GT.i].sec ? '' : ' style="grid-column:1/-1"') + '>' + (GT.warm ? 'End warm-up' : 'End workout') + '</button></div>' +
     (GT.paused ? '<p class="gt-note">Paused. The clock stops until you tap Resume.</p>' : !v && !bp ? '<p class="gt-note">Voice and beeps are off: watch the screen' + ("vibrate" in navigator ? ', the phone vibrates at each change' : '') + '.</p>' : '');
-  el.style.setProperty("--pt", tone); el.style.setProperty("--pt-t", /accent/.test(tone) ? "var(--accent-2)" : /good/.test(tone) ? "var(--good-t)" : tone);   // words take the lighter red, or the darker green in Light
+  el.style.setProperty("--pt-t", /accent/.test(tone) ? "var(--accent-2)" : tone);   // Mileset colors only (Matthew, Jan 1, 2027): small words the lighter red, buttons --accent, green is for stats
   el.innerHTML = top + body + ctl;
 }
 /* Settings, Coaching and training: the same two switches as the timer screen */
@@ -18147,7 +18172,7 @@ function pzAct(act, a){
     if (JSON.stringify(old) === JSON.stringify(next) || (!old && !HP.hasZones(next))){ pzEdit = null; toast("Nothing changed."); goUp(); return true; }
     if (next) prof.paces = next; else delete prof.paces;
     const prev = plan; plan = buildPlan(prof); paceSync(); fbCache = null; pzEdit = null; save();
-    toast((HP.hasZones(next) ? "Your paces are saved." : "Back to auto paces.") + (garmin.connected ? " Your Garmin workouts update too." : ""));
+    toast((HP.hasZones(next) ? "Your paces are saved." : "Back to auto paces.") + (garminSays() ? " Your Garmin workouts update too." : ""));
     goUp();
     if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(err => { plan = prev; fbCache = null; render(); toast(err.message); });
     return true;
@@ -18292,7 +18317,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "490";
+const APP_VERSION = "493";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -21318,9 +21343,10 @@ document.addEventListener("click", ev => {
   if (act === "fdel"){   // Dec 19 (build 11, the Mac's review): 5 seconds to Undo; the server is told once they're up
     captureFood(); const L = food[fdate] || [], i = L.findIndex(x => x.id === a.dataset.id); if (i < 0) return;
     const [gone] = L.splice(i, 1); save(); render(); haptic("medium");
-    const send = bye => { delete foodDelWait[gone.id]; delete foodDelWait[gone.id + ":send"]; if (mode === "account" && bye === true && navigator.onLine !== false && !obMine().length) fetch(API + "/api/food/" + gone.id, {method: "DELETE", keepalive: true, headers: {Authorization: "Bearer " + token}}).catch(() => {}); else if (mode === "account") api("DELETE", "/api/food/" + gone.id).catch(e => { if (!L.some(x => x.id === gone.id)){ L.splice(Math.min(i, L.length), 0, gone); save(); render(); } toast(e.message); }); };
+    const send = bye => { delete foodDelWait[gone.id]; delete foodDelWait[gone.id + ":send"]; if (gone.queued){ if (!foodReal[gone.id]) return foodUnqueue(gone.id); gone.id = foodReal[gone.id]; delete gone.queued; } if (mode === "account" && bye === true && navigator.onLine !== false && !obMine().length) fetch(API + "/api/food/" + gone.id, {method: "DELETE", keepalive: true, headers: {Authorization: "Bearer " + token}}).catch(() => {}); else if (mode === "account") api("DELETE", "/api/food/" + gone.id).catch(e => { if (!L.some(x => x.id === gone.id)){ L.splice(Math.min(i, L.length), 0, gone); save(); render(); } toast(e.message); }); };
     foodDelWait[gone.id] = setTimeout(send, 5200); foodDelWait[gone.id + ":send"] = send;
     toast(gone.name.length > 28 ? "Food deleted" : gone.name + " deleted", () => { clearTimeout(foodDelWait[gone.id]); delete foodDelWait[gone.id]; delete foodDelWait[gone.id + ":send"];
+      if (gone.queued && foodReal[gone.id]){ gone.id = foodReal[gone.id]; delete gone.queued; }
       if (!L.some(x => x.id === gone.id)){ L.splice(Math.min(i, L.length), 0, gone); save(); render(); } }, 5000);
     return;
   }
@@ -21444,7 +21470,7 @@ document.addEventListener("click", ev => {
   if (act === "autopace"){
     const prof = {...plan.profile}, on = prof.autoPace === false; if (on) delete prof.autoPace; else prof.autoPace = false;
     const prev = plan; plan = buildPlan(prof); fbCache = null; save(); render();
-    toast(on ? "Your paces will update from your runs." : "Paces stay where your setup put them." + (garmin.connected ? " Your Garmin workouts update too." : ""));
+    toast(on ? "Your paces will update from your runs." : "Paces stay where your setup put them." + (garminSays() ? " Your Garmin workouts update too." : ""));
     if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); });
     return;
   }
@@ -21729,7 +21755,7 @@ document.addEventListener("click", ev => {
     if (mode === "account") keys.forEach(k => api("PUT", "/api/done", {key: k, done: true, variant: frGet() || undefined}).catch(e => { delete done[k]; render(); toast(e.message); }));
     return;
   }
-  if (act === "amundo"){ const prev = shiftUndo(a.dataset.date); if (prev){ haptic("light"); toast("Put back on " + DAYF[dow(a.dataset.date)] + "." + (garmin.connected ? " Your Garmin calendar updates too." : ""), () => undoPlan(prev, "Moved again.")); } return; }
+  if (act === "amundo"){ const prev = shiftUndo(a.dataset.date); if (prev){ haptic("light"); toast("Put back on " + DAYF[dow(a.dataset.date)] + "." + garminSays(), () => undoPlan(prev, "Moved again.")); } return; }
   if (act === "gapmove"){ openMove(a.dataset.date); if (mv){ mv.pick = a.dataset.to; mvRender(); } return; }
   if (act === "gapok"){ try { localStorage.setItem("hy-gapok-" + a.dataset.date, "1"); } catch(e){} render(); return; }
   if (act === "amok"){ try { localStorage.setItem("hy-amok-" + a.dataset.date, "1"); } catch(e){} render(); return; }
