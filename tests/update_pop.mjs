@@ -29,10 +29,11 @@ const page = news => SRC.replace(/NEW_ID = "[^"]+"/, 'NEW_ID = "2027-01-14"').re
 const NATIVE = how => { const S = window.__s = {shows: [], hides: 0}; window.Capacitor = {isNativePlatform: () => true, getPlatform: () => "ios", Plugins: {MilesetUpdate: {
   show: o => { S.shows.push(o); return how === "reject" ? Promise.reject(new Error("can't show")) : new Promise(r => { S.done = r; }); }, hide: async () => { S.hides++; S.done({}); }}}}; };
 const b = await chromium.launch();
-async function open({news = [...BIG(4), ...SMALL], w = 393, h = 852, theme = "dark", seen = "2027-01-01", native = "", motion = "no-preference", px = 0, noPics = false, at = "/", m = me()} = {}){
+async function open({news = [...BIG(4), ...SMALL], w = 393, h = 852, theme = "dark", seen = "2027-01-01", native = "", motion = "no-preference", px = 0, noPics = false, at = "/", m = me(), late = 0} = {}){
   const ctx = await b.newContext({viewport: {width: w, height: h}, deviceScaleFactor: SHOTS ? 2 : 1, isMobile: w < 700, hasTouch: true, colorScheme: theme, timezoneId: "America/New_York", serviceWorkers: "block", reducedMotion: motion});
   await ctx.clock.install({time: new Date(today + "T16:00:00Z")});
   await ctx.addInitScript(([seen, theme]) => { if (sessionStorage.getItem("s")) return; sessionStorage.setItem("s", "1"); for (const [k, v] of Object.entries({"hp-token": "test", "hy-new": seen, "hy-nask": String(Date.now()), "hy-ftour": "1", "hy-theme": theme})) localStorage.setItem(k, v); }, [seen, theme]);
+  if (late) await ctx.addInitScript(ms => { const t = Date.now(); Object.defineProperty(document, "visibilityState", {get: () => Date.now() - t < ms ? "hidden" : "visible"}); }, late);
   if (native) await ctx.addInitScript(NATIVE, native); const errs = [];
   await ctx.route("**/*", r => { const u = new URL(r.request().url()); if (u.origin === URL0) return u.pathname === "/" ? r.fulfill({contentType: "text/html", body: page(news)}) : noPics && /brand\/up-/.test(u.pathname) ? r.abort() : r.continue();
     if (!u.hostname.endsWith("workers.dev")) return r.abort(); return r.fulfill({json: u.pathname === "/api/me" ? m : {ok: true, items: [], list: [], settings: {}}}); });
@@ -77,6 +78,8 @@ for (const [nm, o] of [["phone dark", {}], ["phone light", {theme: "light"}], ["
 { const x = await open({noPics: true}); t(await x.up() === 0 && await x.saved() === "2027-01-01", "pictures didn't load: no empty frame, tries again next open"); await x.end("no pictures"); }
 { const x = await open({m: me({trained: false})}); t(await x.up() === 0, "before the first workout: not yet"); await x.end("day one"); }
 { const x = await open({seen: ""}); t(await x.up() === 0, "a new phone: nothing to catch up on"); await x.end("new phone"); }
+{ const x = await open({late: 5000}); t(await x.up() === 0, "a slow start: not while the app is still opening"); await x.p.waitForTimeout(4000); t(await x.up() === 1, "a slow start: it comes a moment later"); await x.end("slow start"); }
+{ const x = await open({late: 5000}); await x.p.locator('#tabbar [data-tab="plan"]').click(); await x.p.waitForTimeout(5000); t(await x.up() === 0 && await x.saved() === "2027-01-01", "already using the app: it waits for the next open"); await x.end("slow start, in use"); }
 // 5. the iPhone app
 { const x = await open({native: "ok"}), s = await x.p.evaluate(() => __s.shows); t(s.length === 1 && await x.up() === 0, "iPhone: Apple's own pieces draw it, not the page");
   t(s[0].big.length === 3 && s[0].big[0].title === HEADS[0] && s[0].big[0].pic === "brand/up-coach-dark.webp" && s[0].small.length === 4 && s[0].small[1].symbol === "figure.outdoor.cycle" && s[0].small[1].go === true && s[0].small[3].go === false, "iPhone: the same words and order", s[0]);

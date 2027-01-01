@@ -9,10 +9,16 @@ xcodegen -q && xcodebuild build-for-testing -project PopTest.xcodeproj -scheme P
 go(){ # name, phone, light|dark, text size
   D=$(xcrun simctl create PopTest "$2" "$IOS") || { X=1; return; }; xcrun simctl boot $D; xcrun simctl bootstatus $D > /dev/null
   xcrun simctl status_bar $D override --time 9:41 --batteryState discharging --batteryLevel 100 --cellularMode active --cellularBars 4 --wifiBars 3; xcrun simctl ui $D appearance $3; xcrun simctl ui $D content_size $4
-  cp page.html "$A/public/index.html"; node ../feel-sim/inject.mjs "$A/public/index.html" $3; python3 - "$A/public/index.html" <<'P'
+  cp page.html "$A/public/index.html"; xcrun simctl install $D "$A"; xcrun simctl launch $D com.milesetapp.app > /dev/null; sleep 40; xcrun simctl terminate $D com.milesetapp.app   # the first start of a new simulator is far slower than a phone
+  node ../feel-sim/inject.mjs "$A/public/index.html" $3; python3 - "$A/public/index.html" <<'P'
 import sys; p = sys.argv[1]; s = open(p).read(); a = s.index("</script>"); m = s[:a]
-for x, y in (('"hy-nonew": "1", "hy-new": "9999"', '"hy-new": localStorage.getItem("hy-new") || "2026-12-31"'), ('addEventListener("load", async', 'addEventListener("no-scenes", async')): assert x in m, x; m = m.replace(x, y)
-open(p, "w").write(m + s[a:])
+for x, y in (('"hy-nonew": "1", "hy-new": "9999"', '"hy-new": localStorage.getItem("pop-sim") ? localStorage.getItem("hy-new") : "2026-12-31", "pop-sim": "1"'), ('addEventListener("load", async', 'addEventListener("no-scenes", async')): assert x in m, x; m = m.replace(x, y)
+b = s[a:]; why = 'const npWhy = t => { let e = document.getElementById("np-why"); if (!e){ e = document.createElement("div"); e.id = "np-why"; e.setAttribute("role", "img"); e.style.cssText = "position:fixed;left:50%;top:2px;width:4px;height:4px;z-index:9999;pointer-events:none"; document.body.append(e); } e.setAttribute("aria-label", "why " + (e.getAttribute("aria-label") || "").slice(4) + " | " + t); };\n'
+for x, y in (('function whatsNew(force){', why + 'function whatsNew(force){ npWhy("asked " + [mvDue(), nlDue(), !!plan, mode, !!setup, !!onb, document.querySelectorAll(".back:not(.out)").length, localStorage.getItem("hy-new"), trainedYet()]);'),
+             ('!used && !npopClear(); n++)', '!used && !npopClear(); n++, npWhy([!!plan, loading, !!setup, !!authv, needsConsent(), !!daysAsk, !!obPost, !!onb, !!PL, !!GT, !!iosUp, !!actSel, !!tg, document.visibilityState, [...document.querySelectorAll(".back:not(.out)")].map(e => e.className)]))'),
+             ('if (P && await npopNative(P, B, S)) return;', 'npWhy("show " + !!P); if (P && await npopNative(P, B, S)) return; npWhy("native said no");')):
+    assert b.count(x) == 1, x; b = b.replace(x, y)
+open(p, "w").write(m + b)
 P
   xcrun simctl install $D "$A"; xcrun simctl io $D recordVideo --codec h264 --force "out/$1.mov" > /dev/null 2>&1 & V=$!
   TEST_RUNNER_OUT="$O/$1" xcodebuild test-without-building -project PopTest.xcodeproj -scheme PopTest -destination "id=$D" -derivedDataPath ddt -parallel-testing-enabled NO > "out/$1.log" 2>&1 || X=1

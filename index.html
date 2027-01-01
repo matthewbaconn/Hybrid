@@ -19514,7 +19514,9 @@ async function updatePop(list){
   try {
     const th = document.documentElement.dataset.theme === "light" ? "light" : "dark", pic = x => "brand/up-" + NEWS_UP[x[1]][2] + "-" + th + ".webp";
     await Promise.all(big.map(x => new Promise((ok, no) => { const i = new Image(); i.onload = ok; i.onerror = no; i.src = pic(x); })));   // never an empty frame: no pictures, no pop-up this time
-    if (!npopClear()) return;
+    let used = false; const mark = () => { used = true; }; addEventListener("pointerdown", mark, {once: true, capture: true});
+    for (let n = 0; n < 8 && !used && !npopClear(); n++) await new Promise(r => setTimeout(r, 1000));   // a slow start, or Apple's own question still up: try again for a moment, but never once they're using the app
+    removeEventListener("pointerdown", mark, true); if (used || !npopClear()) return;
     try { localStorage.setItem("hy-new", NEW_ID); } catch(e){}   // shown once, however it's closed
     const B = big.map(x => ({t: npopItem(x).t, l: npopItem(x).l, pic: pic(x)})), S = small.map(npopItem), P = capPlugin("MilesetUpdate");
     if (P && await npopNative(P, B, S)) return;
