@@ -13,7 +13,7 @@ import { track, reportError, trackFirstRun, linkFirstRun, FR_VARIANTS, FR_STEP_N
 import { appError, APP_ERRORS_DAY } from "./growth_tools.mjs";
 import { hqState, ID_ONLY } from "./hq_state.mjs";
 import { launchState, fromApp, refusedDetail } from "./hq_launch.mjs";
-import { firstOpen } from "./first_open.mjs";   // Jan 1: the first open of the iPhone app on a phone, counted and told to the owner
+import { firstOpen, untoldOpens } from "./first_open.mjs";   // Jan 1: the first open of the iPhone app on a phone, counted and told to the owner
 import { paidCheck, noteApplePurchase } from "./paid_check.mjs";   // everyone who pays has Pro (Dec 24, migration 0080)
 import { isD1Busy, withExportRetry, answersBusy, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
 import {withDb, withoutDb, hold, release, takeMissed, Moving, PAUSE_RETRY} from "./db_move.mjs";   // Dec 24: which database is in use while it moves
@@ -262,11 +262,12 @@ async function afterSignup(env, ctx, id, name, email, b){
   }
   // Creator referrals (iOS build 2): the free month comes only from creatorSignup above, so only a real, switched-on
   // creator code counts; an unknown or made-up ?ref_code= stores nothing (Dec 10 review).
+  const on = b.ios === true || b.ios === 1 ? "iphone" : "web";   // Dec 31 (Boss: "people get the app versus the webapp"): said in his notice
   const notMember = await env.DB.prepare("SELECT 1 FROM not_members WHERE user_id = ?").bind(id).first().catch(() => null);
   if (ctx && !/@example\.com$/.test(email) && !notMember){
-    ctx.waitUntil(tellOwnerSignup(env, name, src, heard).catch(e => console.log("signup notice", e && e.message)));
+    ctx.waitUntil(tellOwnerSignup(env, name, src, heard, on).catch(e => console.log("signup notice", e && e.message)));
     ctx.waitUntil(welcomeMail(env, id, name, email).catch(e => console.log("welcome", e && e.message)));
-    ctx.waitUntil(logEvent(env, "signup_from", true, b.ios === true || b.ios === 1 ? "iphone" : "web"));   // Dec 31: iPhone app or website, a count for HQ's Launch day page
+    ctx.waitUntil(logEvent(env, "signup_from", true, on));   // Dec 31: iPhone app or website, a count for HQ's Launch day page
     // first-run variant (Dec 4): {variant, id} from the sign-up body. Both checked; anything else is ignored and never blocks the sign-up.
     const fr = b.fr && typeof b.fr === "object" && FR_VARIANTS.includes(b.fr.variant) && /^[a-f0-9]{32}$/.test(String(b.fr.id || "")) ? b.fr : null;
     ctx.waitUntil(track(env, "signed_up", id, {src, variant: fr && fr.variant}));   // PostHog, off until POSTHOG_KEY is set (api/growth_tools.mjs)
@@ -2823,6 +2824,7 @@ async function cron(env, ctx){
   await softMails(env).catch(e => logEvent(env, "soft_mail", false, "cron " + whyOf(e)));
   await trialEndReminders(env).catch(e => logEvent(env, "trial_end", false, "cron " + whyOf(e)));
   await paidCheck(env, {ownerId, pushTo, ownTag, foundingNo, logEvent, paywallOn}).catch(e => logEvent(env, "paid_check", false, "cron " + whyOf(e)));   // Dec 24: tells the owner if someone paid and has no Pro
+  await tellOwnerOpen(env).catch(e => logEvent(env, "first_open_notice", false, "cron " + whyOf(e)));
   await fillStrava(env).then(y => y ? logEvent(env, "strava_cache", true, "strava activities first") : null)
     .catch(e => logEvent(env, "strava_cache", false, "first " + errName(e)));   // once, after migration 0070
   await expireStrava(env).then(r => r.rows || r.notes || r.links ? logEvent(env, "strava_cache", true, r.rows + " activities removed, " + r.links + " link removed") : null)   // Dec 21: copies under 7 days only
@@ -2952,24 +2954,25 @@ async function cron(env, ctx){
    app (Nov 14), so the app.milesetapp.com app he uses never got them; he turns notifications on there once. The event log
    says how many of his devices it reached, so "sent to 0" shows up in HQ. tests/signup_alert.mjs */
 const SIGNUP_HEARD = {ad: "a Meta ad", instagram: "Instagram", tiktok: "TikTok", friend: "a friend", matthew: "you", search: "a search", gym: "their gym", club: "a run club", creator: "a creator", other: "something else"};
-function signupAlertText(name, src, heard, total, at){
+function signupAlertText(name, src, heard, total, at, on){
   // Dec 17 (Matthew: "figure out why it says member on my scoreboard"): an email sign-up can leave the name blank, so the
   // alert says "New member #N" (their member number, which is the count right after they join), never "Someone" or an email.
   const first = String(name || "").replace(/[^\s@]*@\S*/g, "").trim().split(/\s+/)[0] || "New member #" + total;
   const time = new Date(at).toLocaleString("en-US", {timeZone: "America/New_York", hour: "numeric", minute: "2-digit"});
   const said = SIGNUP_HEARD[heard], tag = String(src || "direct");
   const from = said ? "said " + said + (tag !== "direct" ? " (link: " + tag + ")" : "") : (tag === "direct" ? "came straight to the site" : "link: " + tag);
-  return {first, title: "New sign-up: " + first, body: time + " · " + from + " · " + total + " members now"};
+  return {first, title: "New sign-up: " + first, body: time + " · " + (on === "iphone" ? "iPhone app · " : on === "web" ? "web app · " : "") + from + " · " + total + " members now"};
 }
-async function tellOwnerSignup(env, name, src, heard){
+async function tellOwnerSignup(env, name, src, heard, on){
   const own = await ownerId(env); if (!own) return;
   const total = (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL()).first()).n;
-  const a = signupAlertText(name, src, heard, total, Date.now());
+  const a = signupAlertText(name, src, heard, total, Date.now(), on);
   const n = await pushTo(env, own, {title: a.title, body: a.body, tag: ownTag("signup"), url: "./#members"}).catch(() => 0);
   await logEvent(env, "signup_notice", n > 0, "push sent to " + n + " device" + (n === 1 ? "" : "s"));
 }
-// Jan 1 (Boss: "i just want to know when someone downloads an app"): one push per phone, at its first open (api/first_open.mjs)
-async function tellOwnerOpen(env, m){
+// Jan 1 (Boss: "i just want to know when someone downloads an app"): one push for the new phones that didn't sign up right away; those that did are in the sign-up alert (api/first_open.mjs)
+async function tellOwnerOpen(env){
+  const m = await untoldOpens(env); if (!m) return;
   const own = await ownerId(env); if (!own) return;
   const n = await pushTo(env, own, {...m, tag: ownTag("open"), url: "./#members"}).catch(() => 0);
   await logEvent(env, "first_open_notice", n > 0, "push sent to " + n + " device" + (n === 1 ? "" : "s"));
@@ -5874,7 +5877,7 @@ export default {
       let said; if (watched(req.method, path)) ctx.waitUntil(watchSlow({work: new Promise(r => { said = r; }), method: req.method, route: routeOf(path),   // Dec 23: a sign-up or log-in left waiting is logged (api/slow_answers.mjs)
         ping: () => env.DB.prepare("SELECT 1").first(), log: d => logEvent(env, "slow_answer", false, d)}).catch(() => {}));
       let out; try { out = await route(req, env, path, ctx); } finally { if (said) said(); }
-      const seen = await firstOpen(req, env, path, out, m => ctx.waitUntil(tellOwnerOpen(env, m).catch(e => console.log("first open notice", e && e.message))));
+      const seen = await firstOpen(req, env, path, out);
       return out instanceof Response ? out : reply(seen ? {...h, "Set-Cookie": seen} : h, out); }
     catch (e){
       /* Dec 11 (incident quiet-apple): an Apple Health post refused before its own log line (too many tries, a body Mileset
