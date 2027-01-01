@@ -2043,7 +2043,7 @@ function askContext(U, L, sports){
     const d = HP.addDays(today, k), dy = HP.dayOf(plan, d); if (!dy) continue;
     const m = HP.dayMatches(plan, U.acts, d) || {};
     cal.push({date: d, weekday: HP.DAYF[HP.dow(d)], ...(k === 0 ? {when: "today"} : k === 1 ? {when: "tomorrow"} : k === -1 ? {when: "yesterday"} : {}),
-      sessions: dy.sessions.map((s, i) => ({title: s.title, type: s.type, ...(s.mi ? {miles: s.mi} : {}), minutes: HP.sessionMinutes(plan, s), ...(s.type === "workout" && Array.isArray(s.steps) ? {steps: s.steps.filter(Array.isArray).map(st => st[0] + (st[2] && plan.P[st[2]] != null ? " @ " + (Array.isArray(plan.P[st[2]]) ? HP.fmtPace(plan.P[st[2]][0]) + "-" + HP.fmtPace(plan.P[st[2]][1]) : HP.fmtPace(plan.P[st[2]] + (st[3] || 0))) + "/mi" : ""))} : {}), ...(whyForAi(U, d, s) ? {why: String(s.why).slice(0, 160)} : {}), ...(s.hurt ? {paused_because_it_hurts: true} : s.skipped ? {skipped: true} : {}), ...(m[i] ? {logged: true} : {})}))});
+      sessions: dy.sessions.map((s, i) => ({title: s.title, type: s.type, ...(s.mi ? {miles: s.mi} : {}), minutes: HP.sessionMinutes(plan, s), ...(s.type === "workout" && Array.isArray(s.steps) ? {steps: s.steps.filter(Array.isArray).map(st => st[0] + (st[2] && plan.P[st[2]] != null ? " @ " + (Array.isArray(plan.P[st[2]]) ? HP.fmtPace(plan.P[st[2]][0]) + "-" + HP.fmtPace(plan.P[st[2]][1]) : HP.fmtPace(plan.P[st[2]] + (st[3] || 0))) + "/mi" : ""))} : {}), ...(whyForAi(U, d, s) ? {why: String(s.why).slice(0, 160)} : {}), ...(s.added ? {added_by_them: true} : {}), ...(s.hurt ? {paused_because_it_hurts: true} : s.skipped ? {skipped: true} : {}), ...(m[i] ? {logged: true} : {})}))});
   }
   const wi = HP.weekIdx(plan, today), w = plan.weeks[wi], sig = HP.devSignals(U.dev, today), r = readyOf(U, today), c = U.checkins[today];
   let fuel = null; try { const f = fuelOf(U, today); if (f && f.cal) fuel = {calories: f.cal, protein_g: f.pro, carbs_g: f.carb, fat_g: f.fat,
@@ -2177,6 +2177,21 @@ function askPlanAction(a, today, sports){
   if (a.race_date != null){ if (!ISO_DAY.test(a.race_date) || a.race_date <= today || HP.daysBetween(today, a.race_date) > 730) return null; o.race_date = a.race_date; }
   return Object.keys(o).length > 1 ? o : null;
 }
+/* One-day changes (Jan 1, 2027): the workout has to be on that day of their plan. The app checks the rest (done, logged, a free day) when it
+   draws the button. */
+const ASK_DAY = ["skip", "unskip", "remove", "move", "replace", "done", "undone"];
+function askDayAction(a, today, plan, inPlan){
+  if (!ASK_DAY.includes(a.do) || !inPlan(a.date) || a.date < HP.addDays(today, -7)) return null;
+  const list = ((HP.dayOf(plan, a.date) || {}).sessions || []).filter(s => s.type !== "race"), kind = String(a.kind || "").trim().toLowerCase(), t = String(a.title || "").toLowerCase();
+  const of = list.filter(s => s.type === kind || ADD_KIND[kind] === s.type), s = of.find(x => x.title.toLowerCase() === t) || (of.length === 1 ? of[0] : !kind && list.length === 1 ? list[0] : null); if (!s) return null;
+  const o = {type: "day", do: a.do, date: a.date, kind: s.type, title: s.title};
+  if (["done", "undone"].includes(a.do) && a.date > today) return null;
+  if (a.do === "move"){ if (!inPlan(a.to) || a.to < today || a.to === a.date || Math.abs(HP.daysBetween(a.date, a.to)) > 7) return null; o.to = a.to; }
+  if (a.do === "replace"){ const w = a.with && typeof a.with === "object" ? a.with : null, k = w && ADD_KIND[String(w.kind || "").trim().toLowerCase()]; if (!k || a.date < today) return null;
+    const name = String(w.title || "").replace(/<[^>]*>|[*_#`<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 80), mi = Number(w.mi), min = Number(w.min); if (w.mi != null && !(mi >= 0 && mi <= 60) || w.min != null && !(min >= 0 && min <= 600)) return null;
+    o.with = {kind: k, ...(name ? {title: name} : {}), ...(mi ? {mi: HP.half(mi)} : {}), ...(min ? {min: Math.round(min)} : {})}; if (!HP.makeAddSession(o.with)) return null; }
+  return o;
+}
 async function askAnything(env, user, b){
   const q = (typeof b.q === "string" ? b.q : "").replace(/[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, " ").replace(/\s+/g, " ").trim().slice(0, 600);
   if (q.length < 2) throw new HttpError(400, "Type a question first.");
@@ -2188,6 +2203,7 @@ async function askAnything(env, user, b){
   if (!(await AI.takeQuota(env, user.id, day, 40))) throw new HttpError(429, "That's 40 questions today. The coach is back tomorrow.");
   const unanswered = async (why, err) => { await AI.giveBack(env, user.id, day); if (why) await logEvent(env, "ai_ask", false, why); throw err || new HttpError(502, "The coach didn't answer. Try again in a moment."); };
   const sports = Array.isArray(b.can) && b.can.includes("sports");   // what this member's app can show: an older iPhone app sends nothing and is offered nothing new
+  const oneDay = Array.isArray(b.can) && b.can.includes("day"), most = oneDay ? 4 : 2;
   const ctx = askContext(noStrava(U0, L.date), L, sports);
   const hist = (Array.isArray(b.history) ? b.history : []).slice(-6).map(m => ({role: m && m.role === "assistant" ? "assistant" : "user", content: String((m && m.text) || "").slice(0, 800)})).filter(m => m.content);
   while (hist.length && hist[0].role !== "user") hist.shift();
@@ -2202,9 +2218,10 @@ async function askAnything(env, user, b){
     "Name a screen the way the member sees it (Settings, Devices and apps), never by its id in the action list, and never use the words context or JSON. Mention only the screens and options listed under WHERE THINGS ARE; do not invent buttons, menus or help options. When you attach an open button, say the button below opens it, never that you opened it. " +
     "It is their plan and their call: when they ask for a specific move, swap or workout to add that the rules allow, ALWAYS offer exactly that action as the first button, even when you would advise against it, and put your caution in one short sentence. " +
     "ROUGH NIGHT: when situation is rough_night, or they say they are hungover, drank last night or had a big night out: be practical and kind, never judge, joke about or encourage drinking, and do not ask how much they drank. Today: no intervals, tempo, races, hard lifting or long efforts in heat. Offer the change button for today's hard or long session, or a move to a later day if that day is easier, at most 2 buttons, and say in one line why. A long run can be done shorter and easy, or moved a day. Say to drink fluids steadily through the day with some salt, eat simple carbs they can keep down, and that their watch numbers may look worse today and usually recover in a day or two. If they mention chest pain, a racing or uneven heartbeat, fainting, confusion, or can't keep fluids down: no training today and get medical help. Never suggest medicines or doses. " +
-    "You cannot change anything yourself. When they ask for a change, or a change would clearly help, propose up to 2 actions; the app shows each as a button and the member decides. Actions: " +
+    "You cannot change anything yourself. When they ask for a change, or a change would clearly help, propose up to " + most + " actions; the app shows each as a button and the member decides. Actions: " +
     "{\"type\":\"move\",\"from\":\"YYYY-MM-DD\",\"to\":\"YYYY-MM-DD\"} trades the sessions of two calendar days (today or later, at most 7 days apart, never race day, never a day already logged); " +
     "{\"type\":\"add\",\"date\":\"YYYY-MM-DD\",\"kind\":\"easy|long|workout|lift|bike|swim|cardio|walk|hyrox\",\"title\":\"...\",\"mi\":3,\"min\":45} adds an extra workout to a calendar day (today or later, never race day) without removing anything already planned there: set kind (lift = strength, easy = easy run, long = long run, workout = tempo/intervals/hills, bike = ride, swim = swim, walk = walk, cardio = circuit, hyrox = HYROX), a short title, mi in miles for runs (omit mi for non-runs), and min in minutes when known or for strength/cardio (say tap the button below to add it, never that you already added it; when they ask to add a workout, this add action MUST be in actions, even when you advise against it, and never mention a button that is not in actions); " +
+    (oneDay ? "{\"type\":\"day\",\"do\":\"skip|unskip|remove|move|replace|done|undone\",\"date\":\"YYYY-MM-DD\",\"kind\":\"...\",\"title\":\"...\"} changes ONE workout of one day: kind and title are that session's type and title in the calendar. skip = leave it out (it stays on the plan as skipped), unskip = put a skipped one back, remove = take off a workout they added themselves (added_by_them; the plan's own workouts are skipped, not removed), move with \"to\":\"YYYY-MM-DD\" = only that workout goes to another day at most 7 days away while the rest of the day stays (use the other move action to trade two whole days), replace with \"with\":{\"kind\":\"swim\",\"title\":\"Easy swim\",\"min\":45} = the workout they named takes its place (kinds as in add; mi for runs), done = tick a workout of today or the last week they say they did, undone = take that tick off. One action per workout: to clear a day, one skip for each. Use replace when they say what they want instead, change when they want to see options. " : "") +
     "{\"type\":\"change\",\"date\":\"YYYY-MM-DD\"} opens the list of other workouts for that day's first session; " +
     "{\"type\":\"open\",\"screen\":\"" + ASK_SCREENS.join("|") + "\"} opens a screen (which screen is which: see WHERE THINGS ARE). " +
     "{\"type\":\"plan\",\"days\":[\"Mon\",...],\"lift_days\":[\"Tue\",...],\"lifts\":3,\"long_day\":\"Sun\",\"race_date\":\"YYYY-MM-DD\",\"weekly\":12} changes their week (see your_week in the context and its rules): days = run days on a running plan, cardio days on a strength plan, training days otherwise; lift_days = the exact lifting days; lifts = how many lifting days when they don't name them (0 = no lifting); long_day = the long run or long session day; race_date = a new race day; weekly (running plans only) = the miles a week they can run now, which the plan starts from and climbs safely from (only when they say they can do more, or less, than the plan gives them; the app refuses a big jump over what they have been running). " +
@@ -2239,13 +2256,14 @@ async function askAnything(env, user, b){
     if (a.type === "add") return askAddAction(a, L.date, U0.plan, inPlan);
     if (a.type === "change") return inPlan(a.date) && a.date >= L.date ? {type: "change", date: a.date} : null;
     if (a.type === "open") return ASK_SCREENS.includes(a.screen) ? {type: "open", screen: a.screen} : null;
+    if (a.type === "day") return oneDay ? askDayAction(a, L.date, U0.plan, inPlan) : null;
     if (a.type === "plan") return askPlanAction(a, L.date, sports);
     return null; }).filter(Boolean);
-  if (!actions.some(a => a.type === "add" || a.sports)){ const g = askAddFromText(q, L.date), x = g && askAddAction(g, L.date, U0.plan, inPlan); if (x) actions.unshift(x); }   // build 11: an add request always carries its Add card
-  if (!actions.some(a => a.type === "move" || a.type === "add" || a.type === "plan")){ const g = askMoveFromText(q, L.date);   // build 11: a swap or move request always carries its button
+  if (!actions.some(a => a.type === "add" || a.type === "day" || a.sports)){ const g = askAddFromText(q, L.date), x = g && askAddAction(g, L.date, U0.plan, inPlan); if (x) actions.unshift(x); }   // build 11: an add request always carries its Add card
+  if (!actions.some(a => a.type === "move" || a.type === "add" || a.type === "day" || a.type === "plan")){ const g = askMoveFromText(q, L.date);   // build 11: a swap or move request always carries its button
     if (g && inPlan(g.from) && inPlan(g.to) && g.to >= L.date && Math.abs(HP.daysBetween(g.from, g.to)) <= 7) actions.unshift(g); }
-  actions.splice(2);
-  await logEvent(env, "ai_ask", true, actions.length ? actions.map(a => a.sports ? "sports" : a.type).join(",") : "");
+  actions.splice(most);
+  await logEvent(env, "ai_ask", true, actions.length ? actions.map(a => a.sports ? "sports" : a.type === "day" ? a.do : a.type).join(",") : "");
   // Garmin attribution: the app shows Garmin's line under an answer when Garmin device data was part of what the coach was given
   const d10 = HP.addDays(L.date, -10), garmin = U0.acts.some(a => a.source === "garmin" && a.date >= d10 && a.date <= L.date) || Object.values(U0.dev || {}).some(x => x && x.source === "garmin" && x.date >= HP.addDays(L.date, -21));
   return {answer, actions, ...(garmin ? {garmin: true} : {})};

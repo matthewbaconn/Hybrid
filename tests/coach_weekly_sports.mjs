@@ -52,7 +52,7 @@ const plan = sports => [{type: "plan", sports}];
 let jobs = [
   () => guard("off", async () => { const s = await open(FIT, {off: 1}); await s.ask("Hi coach", []); t(!s.sent.can, "where Change my plan isn't on yet, the app doesn't offer weekly sports", s.sent); await s.ctx.close(); }),
   () => guard("rides", async () => { const s = await open(FIT); const x = await s.ask("I ride Monday, Wednesday and Sunday", plan([{sport: "bike", days: [0, 2], min: 60}, {sport: "bike", days: [6], min: 120}]));
-    t(J(s.sent.can) === '["sports"]', "the app says it can change weekly sports", s.sent.can);
+    t(s.sent.can.includes("sports"), "the app says it can change weekly sports", s.sent.can);
     t(/ride every Mon, Wed \(1 h\) and Sun \(2 h\)/.test(x.label), "the button names the days and lengths", x.label); t(/Ride/.test(x.rows[0]) && /Ride/.test(x.rows[2]) && /Ride/.test(x.rows[6]) && !/Ride/.test(x.rows[3]), "the new week shows the rides before anything is saved", x.rows); t(!s.saved || !s.saved.classes, "nothing is saved yet");
     let q = await s.yes(); t(cls(q) === "bike:02:60:1: bike:6:120:1:" && q.classes.every(c => c.from === T), "Confirm saves them as weekly rides", q.classes); t(bikes(q, NEXT) === "60,,60,,,,120" && bikes(q, A(NEXT, 28)) === "60,,60,,,,120", "every week has them", bikes(q, NEXT)); t(J(q.days) === J(FIT.days) && J(q.liftDays) === J(FIT.liftDays), "run and lifting days don't change");
     await s.ask("Friday too, and make Sunday 90 minutes", plan([{sport: "bike", days: [0, 2, 4]}, {sport: "bike", days: [6], min: 90}])); q = await s.yes(); t(cls(q) === "bike:024:60:1: bike:6:90:1:", "one more day keeps its length, and a new length is saved", cls(q));

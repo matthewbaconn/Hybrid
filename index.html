@@ -13064,8 +13064,38 @@ function askLabel(a){   // what a proposed change would do, in the app's own wor
     return 'Pick a different workout for ' + lc1(dayName(a.date)) + ' (' + uX(x.title) + ')';
   }
   if (a.type === "open") return typeof a.screen === "string" && ASK_SCREENS.includes(a.screen) && SCR_T[a.screen] ? 'Open ' + SCR_T[a.screen] : null;
+  if (a.type === "day") return (askDay(a) || {}).label || null;
   if (a.type === "plan"){ const w = askWeekMemo(a); return w.err ? null : 'Change my week: ' + w.say.join(', '); }
   return null;
+}
+/* One-day changes through the coach (Jan 1, 2027, Boss: "whatever a member can change by hand, they can ask the coach for"): skip a workout or
+   put it back, take off one they added, move only one workout of a day, put a named one in its place, tick it or take the tick off. Each runs
+   the app's own code for that tap, with its own checks, and the coach stays open. tests/coach_one_day.mjs */
+let askStay = false;
+function askDay(a){   // {label, run} or null when the plan as it is now can't do it
+  if (!plan || plan.profile.sample || !isDay(a.date)) return null; const d = dayOf(a.date); if (!d || d.paused || d.pre) return null;
+  const run = t => ["easy", "long", "workout"].includes(t) ? "run" : t, all = d.sessions.map((x, i) => i), same = all.filter(i => (d.sessions[i].wasType || d.sessions[i].type) === a.kind || d.sessions[i].type === a.kind), of = same.length ? same : all.filter(i => run(d.sessions[i].type) === run(a.kind)), i = of.find(i => d.sessions[i].title === a.title) ?? (of.length === 1 ? of[0] : -1), x = d.sessions[i]; if (!x || x.type === "race") return null;
+  const key = a.date + "-" + i, day = lc1(dayName(a.date)), whose = day + "'s " + uX(x.title), tick = on => { if (on) done[key] = 1; else delete done[key]; save(); render(); haptic("success");
+    if (mode === "account") api("PUT", "/api/done", {key, done: on, variant: on ? frGet() || undefined : undefined}).catch(e => { if (on) delete done[key]; else done[key] = 1; delete a.done; render(); askRender(); toast(e.message); }); };
+  if (a.do === "skip") return skipLeft(a.date).includes(i) ? {label: "Skip " + whose, run: () => doSkip(a.date, true, i)} : null;
+  if (a.do === "unskip") return ownSkip(x) ? {label: "Put " + whose + " back", run: () => doSkip(a.date, false, i)} : null;
+  if (a.do === "remove") return x.added && a.date >= TODAY && !sessDone(a.date, i) ? {label: "Take off " + whose, run: () => removeAdd(key)} : null;
+  if (a.do === "move"){ if (!isDay(a.to) || !canMoveOne(a.date, i) || !oneTargets(a.date, i).some(o => o.date === a.to)) return null;
+    return {label: "Move " + whose + " to " + lc1(dayName(a.to)), warn: HP.oneCheck(plan, a.date, i, a.to), run: () => doMoveOne(a.date, i, a.to)}; }
+  if (a.do === "replace"){ const s = askSwapFor(a.with); if (!s || !x.o || a.date < TODAY || x.skipped || sessDone(a.date, i) || s.title === x.title) return null;
+    return {label: "Change " + whose + " to " + addLine(s), run: () => { chg = {key, tab: "similar", q: "", ex: null, err: "", own: {}}; setCustom(s, dayName(a.date) + " is now " + uX(s.title) + "."); chg = null; }}; }
+  if (a.do === "done") return a.date <= TODAY && !x.skipped && !sessDone(a.date, i) && (a.date === TODAY || lateOk(a.date)) ? {label: "Mark " + whose + " as done", run: () => tick(true)} : null;
+  if (a.do === "undone") return a.date >= addDays(TODAY, -7) && done[key] ? {label: "Take the check mark off " + whose, run: () => tick(false)} : null;
+  return null;
+}
+function askSwapFor(w){   // the plan's own version of a workout when it has one by that name, steps and all; else a plain one of that kind
+  const s = w && HP.makeAddSession(w); if (!s) return null; const nm = t => String(t || "").split(" · ")[0].toLowerCase(), own = !w.mi && !w.min && HP.library(plan).find(x => x.type === s.type && nm(x.title) === nm(w.title)), c = {...HP.cleanSession(own || s)}; delete c.added; return c;
+}
+function askDayDo(a, label){
+  const k = askDay(a); if (!k) return; const before = plan, ticks = JSON.stringify(done); askStay = true; try { k.run(); } finally { askStay = false; }
+  if (plan === before && JSON.stringify(done) === ticks){ askRender(); return; }   // refused: the app already said why
+  a.done = label; askRender(); if (plan === before) return;
+  let n = 0; const w = setInterval(() => { if (plan === before && a.done){ delete a.done; askRender(); } if (!a.done || ++n > 100) clearInterval(w); }, 200);   // Undo, or a save that failed: the button comes back
 }
 /* Coach week changes (Dec 14, 2026; Matthew: members should change their days just by asking the coach). The coach offers
    {type:"plan"} (run/cardio/training days, lifting days or a lifting count, long day, race date); askWeekOf turns it into the
@@ -13230,7 +13260,8 @@ function askMsgHtml(m, mi){
       '<p>' + (a.prev.note ? esc(a.prev.note) + ' ' : '') + 'Your plan rebuilds from today. Everything you have logged stays.</p><div class="ask-wk-b"><button class="btn" type="button" data-act="askwkno" data-m="' + mi + '" data-i="' + i + '">Not now</button><button class="btn primary" type="button" data-act="askwk" data-m="' + mi + '" data-i="' + i + '"' + (a.saving ? ' disabled' : '') + '>' + (a.saving ? 'Saving…' : 'Confirm') + '</button></div></div>';
     if (a.type === "plan"){ const w = askWeekMemo(a); if (w.err) return '<small>' + esc(w.err) + '</small>'; }
     const l = askLabel(a);
-    return l ? '<button class="btn" type="button" data-act="askdo" data-m="' + mi + '" data-i="' + i + '">' + esc(l) + '</button>' : '<small>That change isn\'t possible on your plan right now.</small>'; }).join("") + '</div>';
+    const wn = l && a.type === "day" ? (askDay(a) || {}).warn || [] : [];
+    return l ? '<button class="btn" type="button" data-act="askdo" data-m="' + mi + '" data-i="' + i + '">' + esc(l) + '</button>' + (wn.length ? '<small>' + esc(wn[0]) + '</small>' : '') : '<small>That change isn\'t possible on your plan right now.</small>'; }).join("") + '</div>';
   h += '<div class="ask-meta"><span>Informational only · not medical advice</span>' + srcBtn("", "Sources") +
     '<button type="button" class="ask-rep" data-act="askrep" data-m="' + mi + '"' + (m.reported ? ' disabled' : '') + '>' + (m.reported ? 'Reported' : 'Report answer') + '</button></div>';
   return h;
@@ -13442,7 +13473,7 @@ function sizeCoachInput(q){
 }
 /* Rough night (preview: features.rough). One chip: the coach is told it is a rough night and offers easier options as buttons. */
 const ROUGH_Q = "Rough night: adjust today";
-const ASK_CAN = ["sports"];   // the changes this app can show; the server's coach offers only these, so an older iPhone app never gets a button it can't do
+const ASK_CAN = ["sports", "day"];   // the changes this app can show; the server's coach offers only these, so an older iPhone app never gets a button it can't do
 async function askSend(q, composer){
   q = String(q || "").replace(/\s+/g, " ").trim(); if (q.length < 2 || ask.busy) return;
   const history = ask.msgs.slice(-6).map(m => ({role: m.role, text: m.text})), kind = ask.kind, about = ask.about;
@@ -13450,7 +13481,7 @@ async function askSend(q, composer){
   const urgent = HP.urgentHelp(q); if (urgent){ ask.msgs.push({role: "user", text: q}, {role: "assistant", text: urgent, actions: []}); ask.err = ""; ask.hint = ""; askRender(); return; }   // no limit, no AI, no signal needed
   ask.msgs.push({role: "user", text: q}); ask.busy = true; ask.err = ""; ask.hint = ""; askRender();
   let keep = "";
-  try { const j = await api("POST", "/api/ask", {q, history, ...(kind ? {kind} : {}), ...(about ? {about} : {}), ...(easyP() ? {can: ASK_CAN} : {})}); ask.msgs.push({role: "assistant", text: String(j.answer || "").slice(0, 1200), garmin: j.garmin === true, actions: Array.isArray(j.actions) ? j.actions.filter(x => x && typeof x === "object").slice(0, 2) : []}); ask.kind = "";
+  try { const j = await api("POST", "/api/ask", {q, history, ...(kind ? {kind} : {}), ...(about ? {about} : {}), ...(easyP() ? {can: ASK_CAN} : {})}); ask.msgs.push({role: "assistant", text: String(j.answer || "").slice(0, 1200), garmin: j.garmin === true, actions: Array.isArray(j.actions) ? j.actions.filter(x => x && typeof x === "object").slice(0, 4) : []}); ask.kind = "";
     if (planLimits && planLimits.limited && planLimits.coach_week && !planLimits.coach_week.unlimited && j.asked !== false){ planLimits.coach_week.used = (planLimits.coach_week.used || 0) + 1; planLimits.coach_week.remaining = Math.max(0, (planLimits.coach_week.limit || 3) - planLimits.coach_week.used); } }   // ask.about stays for follow-ups until the sheet is opened for something else
   catch(e){ if (e && e.status === 402){ ask.busy = false; ask.msgs.pop(); pwAsk = q; upgradeFeature("coach"); return; } ask.err = e.message; ask.msgs.pop(); keep = q; }
   ask.busy = false; if (ask.msgs.length > 40) ask.msgs = ask.msgs.slice(-40);
@@ -13461,6 +13492,7 @@ function askDo(mi, i){
   const label = askLabel(a); if (!label){ askRender(); return; }
   if (a.type === "move"){ a.done = label; doMove(a.from, a.to); return; }            // closes the sheet and says what moved
   if (a.type === "add"){ doAdd(a); return; }
+  if (a.type === "day"){ askDayDo(a, label); return; }
   if (a.type === "change"){ closeMenu(); openChange(a.date + "-0"); return; }
   if (a.type === "open"){ closeMenu(); go(a.screen); return; }
   if (a.type === "plan"){ const w = askWeekMemo(a); if (w.err){ askRender(); return; } a.prev = {p: w.p, say: w.say, rows: askWeekRows(w.np), note: w.note}; askRender(); }
@@ -19642,7 +19674,7 @@ if (typeof MutationObserver === "function") new MutationObserver(recs => {
   if (recs.some(r => [...r.addedNodes].some(n => n.classList && n.classList.contains("back") && !n.classList.contains("out")))) clearLeaving();   // and for a backdrop added any other way
   syncSheetLock(); }).observe(document.body, {childList: true});
 const closeTop = b => { const d = b && b.dataset.pds; closeMenu(); if (d) pdsOpen(d); };   // Cancel in Change workout or Move goes back to the day sheet it was opened from
-function closeMenu(){ if (nv) nvShut(); if (bcS && !$(".back.srcs:not(.out)")) bcStop(); const so = $(".back.srcs:not(.out)"); if (so){ so.classList.add("out"); syncSheetLock(); setTimeout(() => { so.remove(); syncSheetLock(); }, reduceMotion ? 0 : 350); return; }
+function closeMenu(){ if (askStay) return; if (nv) nvShut(); if (bcS && !$(".back.srcs:not(.out)")) bcStop(); const so = $(".back.srcs:not(.out)"); if (so){ so.classList.add("out"); syncSheetLock(); setTimeout(() => { so.remove(); syncSheetLock(); }, reduceMotion ? 0 : 350); return; }
   if (apl && $(".back:not(.out) .apls")) aplFlush(); if (mywEd) mywDraftKeep(); const b = $(".back:not(.out)");
   // An early X or chart tap can interrupt the rise. Start the exit at the visible position.
   if (b && b.classList.contains("t6detail") && !b.ck && !reduceMotion && !b.dataset.gone){

@@ -235,6 +235,13 @@ try {
   const jSo = await (await call(owner, "POST", "/api/ask", {q: "I ride three times a week"})).json(), sentO = seen[seen.length - 1], ctxO = JSON.parse(sentO.messages.slice(-1)[0].content).context.your_week;
   ok(jSo.actions.length === 0 && !/"sports":/.test(sentO.system) && !/Change my plan/.test(sentO.system) && /Adjust plan > Classes/.test(ctxO.fixed_classes_note), "an app that can't show it (iPhone 1.1) is never offered it, and hears where to do it by hand");
   ok(/every week.{0,80}Adjust plan, Classes/.test(sentO.system), "the coach knows where weekly rides are set by hand in that app");
+  // 11. one-day changes: checked against the plan, up to four, only for an app that says "day"
+  { await sleep(61000); await call(owner, "PUT", "/api/profile", {profile: {...stored, adds: []}}); const sD = [1, 2, 3, 4, 5, 6].map(n => addDays(today, n)), run = sD.find(d => HP.dayOf(basePlan, d).sessions.some(s => s.type !== "race")), one = HP.dayOf(basePlan, run).sessions[0];
+    const D = (o, x) => ({type: "day", do: o, date: run, kind: one.type, ...x});
+    reply = {answer: "Tap below.", actions: [D("delete"), D("skip", {kind: "hyrox"}), D("skip", {date: addDays(today, 900)}), D("move", {to: addDays(run, 30)}), D("replace"), D("done"), D("skip"), D("move", {to: addDays(run, 1)}), D("replace", {with: {kind: "swim", title: "<i>Easy swim</i>", min: 45, junk: 1}}), D("unskip"), D("remove")]};
+    const jd = await (await call(owner, "POST", "/api/ask", {q: "Clear that day", can: ["sports", "day"]})).json();
+    ok(JSON.stringify(jd.actions.map(a => a.do)) === '["skip","move","replace","unskip"]' && jd.actions.every(a => a.type === "day" && a.title === one.title) && JSON.stringify(jd.actions[2].with) === JSON.stringify({kind: "swim", title: "Easy swim", min: 45}), "one-day changes: cleaned, checked against the plan, four at most: " + JSON.stringify(jd.actions));
+    const jn = await (await call(owner, "POST", "/api/ask", {q: "Clear that day"})).json(); ok(!jn.actions.some(a => a.type === "day") && !/"do":/.test(seen[seen.length - 1].system.replace(/\\/g, "")), "an older app is never offered them"); }
 } catch(e){ ok(false, "test crashed: " + (e && e.stack || e) + (e && e.cause ? " cause=" + (e.cause.stack || e.cause) : "") + "\ndevLog:\n" + devLog); }
 finally { stop(); }
 console.log(failed ? failed + " problem(s)" : "ALL PASS");
