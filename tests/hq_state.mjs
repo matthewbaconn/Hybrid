@@ -75,7 +75,9 @@ try {
 
   const {status, j} = await get("?box=" + BOX);
   ok(status === 200 && j && j.v === 2, "Vesper's mailbox: 200 with the v2 state");
-  ok(j.founding.max === 100 && j.founding.claimed === 5 && j.founding.left === 95, "Founding 100: 5 real members claimed, 95 left (owner and robot not counted): " + JSON.stringify(j.founding));
+  // joined before the offer ended (January 1) and still a member; once it has ended nothing is left, but the count stays what was really taken
+  const ends = j.founding.ends, took = sql("SELECT name, created FROM users").filter(r => r.created < ends && !["Owner", "Robot"].includes(r.name)).length, open = Date.now() < Date.parse(ends) ? 100 - took : 0;
+  ok(j.founding.max === 100 && j.founding.claimed === took && j.founding.left === open, "Founding 100: " + took + " real members claimed, " + open + " left (owner and robot not counted): " + JSON.stringify(j.founding));
   ok(j.members.total === 5, "members: 5 real members");
   ok(j.activation.signed_up === 5 && j.activation.first_workout === 3 && j.activation.rate === 60, "activation: 3 of 5 trained (check-off, lift log or synced workout) (60%): " + JSON.stringify(j.activation));
   // Dec 7 (one true workout count): HQ's tiles and the live counts come from the one definition in api/trained.mjs
