@@ -188,12 +188,12 @@ await check("Build a plan (4 steps)", async () => {
     if (await page.locator('[data-act="next"]').count()) await page.click('[data-act="next"]'); await page.waitForTimeout(400);
   }
   await page.waitForSelector(".dhero", {timeout: 15000}); await noOverflow(); await shot("02-today");
-  const t = await page.innerText(".dhero h3");
-  if (await page.locator('.t6hero [data-scr="session"]').count()){ await open("session"); await page.waitForSelector(".hero .sess-t"); await noOverflow(); await shot("02b-session"); await back(); }
+  const t = await page.innerText(".dhero .t6t");
+  if (await page.locator('.t6hero [data-scr="session"]').count()){ await open("session"); await page.waitForSelector(".hero .sess-t, .qx-sess > .qx-h"); await noOverflow(); await shot("02b-session"); await back(); }
   return t;
 });
 await check("First workout: one tap on Today checks it off (then undone)", async () => {
-  await tab("today"); const btn = page.locator(".dhero .hcheck").first();
+  await tab("today"); const btn = page.locator(".dhero :is(.hcheck, .t6dn2)").first();
   if (!(await btn.count())){ if (await page.locator(".t6first").count()) throw new Error("first-workout tip shown without a check-off button"); return "rest day today: no button (correct)"; }
   if (!(await page.locator(".dhero .t6first").count())) throw new Error("new member: first-workout tip missing");
   await shot("02c-first-workout"); await btn.click();
@@ -202,8 +202,8 @@ await check("First workout: one tap on Today checks it off (then undone)", async
   await page.waitForSelector(".dhero .hdone", {timeout: 5000});
   const msg = await page.innerText(".toast"); if (!/First workout checked off/.test(msg)) throw new Error("toast: " + msg);
   if (await page.locator(".dhero .t6first").count()) throw new Error("tip still shown after the check-off"); await shot("02d-first-done");
-  await open("session"); await page.click('.hero [data-act="done"] >> nth=0'); await back();   // undo: later checks expect today's workout open
-  await page.waitForSelector(".dhero .hcheck", {timeout: 5000}); return "tip + one tap + toast, undone";
+  await open("session"); await page.click(':is(.hero, .qx-sess) [data-act="done"]:visible >> nth=0'); await back();   // undo: later checks expect today's workout open
+  await page.waitForSelector(".dhero :is(.hcheck, .t6dn2)", {timeout: 5000}); return "tip + one tap + toast, undone";
 }, {needs: "Build a plan (4 steps)"});
 await check("Tab guides: the first visit to a tab shows one, Skip closes it, two skips end them", async () => {
   const [me] = await Promise.all([page.waitForResponse(r => /\/api\/me$/.test(r.url()) && r.request().method() === "GET" && r.ok()), page.reload({waitUntil: "networkidle"})]);
@@ -319,8 +319,8 @@ await check("Log weights and reps, see strength progress", async () => {
   const ex = (await page.locator(".liftlog .lrow b").first().innerText()).trim();
   await page.fill("#lw-0", "100"); await page.fill("#lr-0", "8"); await page.click('[data-act="lsave"]'); await page.waitForTimeout(800);
   await page.reload({waitUntil: "networkidle"}); await page.waitForSelector("#tabbar:not([hidden])", {timeout: 15000}); await page.waitForTimeout(300);
-  await tab("training"); await page.waitForSelector("text=Strength progress", {timeout: 5000});
-  const t = await page.locator(".pa-card:has-text('Strength progress')").innerText(); await shot("02g-strength");
+  await tab("training"); await page.waitForSelector('[data-scr="t-strength"]:visible', {timeout: 5000});
+  await open("t-strength"); const t = await page.innerText("#app"); await shot("02g-strength");
   if (!t.includes(ex) || !/100 lb × 8/.test(t)) throw new Error("progress card: " + t.replace(/\n/g, " ").slice(0, 160));
   await tab("today"); return ex + " 100 lb × 8 saved and shown";
 });
@@ -403,7 +403,7 @@ await check("Accessibility: zoom allowed, no button inside a button on Today, da
   if (/user-scalable\s*=\s*no|maximum-scale\s*=\s*1(\D|$)/.test(vp)) throw new Error("the page still switches zoom off: " + vp);
   const nested = await page.evaluate(() => [...document.querySelectorAll('#app [role="button"], #app button, body [role="button"], body button')].filter(el => el.querySelector('button, [role="button"], a[href]')).map(el => el.className).slice(0, 5));
   if (nested.length) throw new Error("a button holds another button: " + nested.join(" | "));
-  if (await page.locator(".dhero .hcheck").count() && !(await page.locator(".t6hero button.t6det").count())) throw new Error("the workout card lost its way to open the session by keyboard");
+  if (await page.locator(".dhero :is(.hcheck, .t6dn2)").count() && !(await page.locator(".t6hero :is(button.t6det, button.t6hd)").count())) throw new Error("the workout card lost its way to open the session by keyboard");
   await tab("plan"); await page.waitForSelector("article.pv6-day");
   await findDay(async () => !!(await page.locator(PDS + " .day-h .mvb").count()));   // the day sheet holds the day title and Move
   const low = await page.evaluate(() => {
