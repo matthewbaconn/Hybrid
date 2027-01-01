@@ -96,7 +96,7 @@ details summary::after{color:var(--muted)}
 .soon{margin-top:14px;color:var(--muted);font-size:15px}
 @media (max-width:520px){.clist li{grid-template-columns:1fr}}
 
-/* Dec 22, 2026: one plain line on what Mileset is, one button and the Founding line (offer.js) at the top of every plan, calculator
+/* Dec 22, 2026: one plain line on what Mileset is, one button at the top of every plan, calculator
    and guide page; the "Updated" date near the end; the answer block and its table on the comparison pages. */
 .ms1{margin:-12px 0 22px;font-weight:600}
 .ms1+.go{margin-top:0;margin-bottom:26px}

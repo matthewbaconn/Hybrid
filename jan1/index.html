@@ -2279,7 +2279,7 @@ html[data-theme="light"] .pw-tb::before{background:var(--sunk)}
 @media (prefers-reduced-motion:reduce){.sheet.paywall,.pw-seeall .pw-all,.pw-picked .pw-plan[aria-checked="true"] .pw-rad{animation:none}.pw-plan,.px-drag,.px-tr i{transition:none}}
 .hk-offer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;margin-bottom:12px;border-radius:var(--r-in);border:1px solid var(--line);background:var(--card)}
 html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
-#authform #gbtn{display:flex;justify-content:center;min-height:44px;width:100%}
+#authform #gbtn{color-scheme:light;display:flex;justify-content:center;min-height:44px;width:100%}
 @media (hover:hover) and (pointer:fine){#authform > .btn.primary:hover:not(:disabled){background:var(--accent-press)}}
 .view > .hello{padding-top:6px;padding-bottom:0}
 .view > .hello > .wxs,.view > .hello > .racecd{width:calc(100% + 40px);max-width:none;margin-inline:-20px;border-radius:0;border-left:0;border-right:0;padding-inline:20px}
@@ -2430,6 +2430,7 @@ html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 .rc-wk i.d,.rc-wk i.me{background:var(--ink)} .rc-wk i.me{box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 28%,transparent)}
 .rc-wk i.x{background:transparent;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 25%,transparent)}
 .rc-wkl{font-size:var(--fs-15);color:var(--muted)} .rc-wkl b{color:var(--ink);font-weight:700}
+.wdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .gattr{display:block;font-size:var(--fs-12);line-height:1.35;color:var(--muted);margin:3px 0 0}
 .rc-coach p{color:var(--ink)} .rc-coach .card-h .r{font-size:var(--fs-12);color:var(--muted)}
 .rc-row{display:flex;gap:12px;align-items:center;min-width:0} .rc-row > div{min-width:0;flex:1}
@@ -4167,7 +4168,7 @@ html .tdy.t6.sx .ds > .dh + .card.srcq .chips button{background:none!important;b
 .pa-tile{gap:6px;align-content:start}
 .pa-num{font:700 var(--fs-28)/1.1 var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums}
 .pa-num small{font:500 var(--fs-13)/1 var(--f-body);color:var(--muted)}
-.pa-tile .pa-chip{justify-self:start} .t6rcard > .gattr{margin-inline:6px}
+.pa-tile .pa-chip{justify-self:start} .t6rcard > .gattr{margin-inline:6px} .t6s > .gattr{margin:8px 6px 0}
 .pa-ch{width:100%;height:90px;display:block;overflow:visible}
 .pa-sh .pa-ch{height:140px}
 .pa-band{fill:color-mix(in srgb,var(--hint) 24%,transparent)}.pa-bedge{fill:none;stroke:var(--hint);stroke-width:1.5;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}   /* your normal: a tint with an edge that shows in both looks (3:1) */
@@ -6249,6 +6250,7 @@ const VCLS = {ok: "good", easy: "easy", hard: "warn", unknown: "muted", extra: "
 const GARMIN_ATTR = 'Insights derived in part from Garmin device-sourced data.';
 const gAttr = on => on ? '<small class="gsrc">Uses <span class="gby">Garmin</span> data</small>' : '';   // on its own line, only where there's no line to join
 // Today's rings card keeps the full sentence until its redraw
+const wCredit = on => { const w = on ? wDay(dev && dev[TODAY]) : ''; return w ? '<small class="gattr">' + w + '</small>' : ''; };
 const gFull = on => on ? '<small class="gattr">' + GARMIN_ATTR + '</small>' : '';
 // one workout's credit names its watch, in the small line it already had, when Garmin sent the model (Matthew, Dec 30: "First day + watch name"); Garmin itself sends "unknown" for some
 const gName = a => { const d = String(a.dev || "").trim(); return !d || /^(garmin )?unknown$/i.test(d) ? 'Garmin' : /^garmin\b/i.test(d) ? d : 'Garmin ' + d; };
@@ -6259,6 +6261,11 @@ const gQ = on => on ? '<small class="gq"> ·\u00a0<span class="gby">Garmin</span
 const gDone = (a, rv) => HP.fromGarmin(a) && !(rv && gDev(a));   // a finished workout: its coach's note names the watch already
 const gIn = (xs, a, z) => xs.some(x => HP.fromGarmin(x) && (!a || x.date >= a) && (!z || x.date <= z)), gRuns = () => gIn(feedActs().filter(x => x.type === "run" && x.mi > 0));
 // a day's numbers: another tracker's night on a Garmin day is named too, so Garmin never stands for someone else's sleep
+// WHOOP's brand rules (developer.whoop.com, design guidelines): data from WHOOP says so ("Data by WHOOP"), its score names aren't used for
+// other scores, and its recovery colors are its own. So on a WHOOP member's screens our score is "Readiness", never "Recovery".
+const wDay = d => !d ? '' : d.source === "whoop" ? 'Data by WHOOP' : d.sleep_src === "whoop" ? 'Sleep data by WHOOP' : '';
+const recName = () => devices.some(d => d.id === "whoop" && d.connected) || wDay(dev && dev[TODAY]) ? 'Readiness' : 'Recovery';
+const WHOOP_REC = v => { const [c, t] = v >= 67 ? ["#16EC06", "Green"] : v >= 34 ? ["#FFDE00", "Yellow"] : ["#FF0026", "Red"]; return '<i class="wdot" style="background:' + c + '"></i>' + t; };
 const gDay = d => { const s = d && d.sleep_src; return (s && s !== "garmin" ? esc(sleepName(s)) + ' and ' : '') + '<span class="gby">Garmin</span>'; };
 const garminUsed = () => garmin.connected || Object.values(dev || {}).some(d => d && d.source === "garmin") || acts.some(a => a.source === "garmin");
 function reviewHtml(rv, a, garminIn){
@@ -10423,7 +10430,7 @@ if (Date.now() < APP_STORE_FROM){
 }
 const isIPhone = /iPhone/.test(ua);
 const getAppSrc = () => { try { const s = String(localStorage.getItem("hp-src") || "").trim().toLowerCase(); return s && s !== "direct" ? s : ""; } catch(e){ return ""; } };
-const shouldGateGetApp = () => !isNativeIOS && !!API && mode !== "account" && !token && !!getAppSrc();
+const shouldGateGetApp = () => !inStore() && !isNativeIOS && !!API && mode !== "account" && !token && !!getAppSrc();
 function openGetAppSignup(href, fromBeta){
   authv = {view: "signup", save: true, getapp: {href: href || iosAppUrl(), beta: !!fromBeta}};
   render();
@@ -10431,15 +10438,32 @@ function openGetAppSignup(href, fromBeta){
 }
 const showBeta = () => isIPhone && !isNativeIOS && !!API && mode === "none" && !token && !(authv && authv.getapp);   // Dec 14 fix: a saved sign-in means a member is loading (mode is "none" until /api/me answers), so the button flashed for members
 const betaBtn = () => showBeta() ? '<a class="btn primary block betabtn" href="' + iosAppUrl() + '" data-beta="1">' + ic("download") + '<span>' + iosAppLabel() + '</span></a>' : '';
-function betaGo(a){
+/* A tap on "Get the iPhone app" goes to the App Store at once (Jan 1, Boss: "it didn't open it in App Store"): no account first, and no waiting for the count.
+   The count (/api/beta-click, with the visitor's first tag) leaves by sendBeacon, which survives the page closing. */
+function betaCount(){
   let src = ""; try { src = String(new URLSearchParams(location.search).get("src") || localStorage.getItem("hp-src") || "").trim().toLowerCase(); } catch(e){}
   if (!/^[a-z0-9_-]{1,48}$/.test(src)) src = "";
   try { if (src && !localStorage.getItem("hp-src")) localStorage.setItem("hp-src", src); } catch(e){}
-  let gone = false; const go = () => { if (gone) return; gone = true; location.href = a.href; };
-  try { fetch(API + "/api/beta-click", {method: "POST", keepalive: true, headers: {"Content-Type": "application/json"}, body: JSON.stringify({src})}).then(go, go); } catch(e){}
-  setTimeout(go, 400);
+  try { const b = JSON.stringify({src}), u = API + "/api/beta-click"; if (!(navigator.sendBeacon && navigator.sendBeacon(u, b))) fetch(u, {method: "POST", keepalive: true, body: b}).catch(() => {}); } catch(e){}
 }
-document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("a[data-beta]"); if (!a) return; e.preventDefault(); if (shouldGateGetApp()){ openGetAppSignup(iosAppUrl(), true); return; } betaGo({href: iosAppUrl()}); });
+function betaGo(a){ betaCount(); storeWatch(); location.href = a.href; }
+/* Instagram's own browser on iPhone can ignore an App Store link without a word (developers' reports since July 2026). If the page is still
+   here a moment after the tap, this box shows the ways out. Never in Safari or Chrome, where the link opens. */
+let storeT = 0;
+function storeWatch(){ clearTimeout(storeT); if (inApp && isIPhone && inStore()) storeT = setTimeout(() => { if (!document.hidden) storeHelp(); }, 1500); }
+addEventListener("pagehide", () => clearTimeout(storeT)); document.addEventListener("visibilitychange", () => { if (document.hidden) clearTimeout(storeT); });
+function storeHelp(){
+  if ($(".back:not(.out) .storehelp")) return; if ($(".back:not(.out)")) closeMenu();
+  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet nask storehelp" role="dialog" aria-modal="true" aria-labelledby="sth-h"><div class="nask-i">' + ic("download") + '</div><h2 id="sth-h">App Store didn\'t open?</h2>' +
+    '<p>Some apps block it. Open it in Safari, or tap <b style="color:var(--ink)">•••</b> at the top and choose to open this page in your browser.</p>' +
+    '<a class="btn primary block" style="text-decoration:none" href="x-safari-' + APP_STORE_URL + '">Open in Safari</a><button class="btn block" type="button" data-act="storecopy">Copy the App Store link</button>' +
+    '<button class="btn block" type="button" data-act="close">Not now</button></div>';
+  document.body.appendChild(b);
+}
+document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("a[data-beta]"); if (!a) return;
+  if (shouldGateGetApp()){ e.preventDefault(); openGetAppSignup(iosAppUrl(), true); return; }
+  a.href = iosAppUrl(); betaCount(); storeWatch(); });   // the link itself opens the App Store: in-app browsers trust a tapped link more than a script
 /* Apple Health on the website (Dec 15): it connects only in the iPhone app, so Connect opens this box with the iPhone app's link. */
 function ahWebSheet(){
   if (isNativeIOS || $(".back:not(.out) .ahweb")) return;
@@ -11361,9 +11385,9 @@ function t6RecSheet(){
 function t6Rings(day, w){
   if (isNav()) return nvTiles(day, w);
   const c = checkins[TODAY], r = readiness(c, sigOn(TODAY)), feeding = watchFeeding();
-  const rec = r ? t6Ring({frac: r.score / 100, cls: 't6-' + T6_ST[r.level], val: r.score, lab: 'Recovery', sub: T6_WORD[r.level] || '', act: 't6rec', aria: 'Recovery ' + r.score + ', ' + (T6_WORD[r.level] || '') + '. Open today\'s recovery'})
-    : feeding ? t6Ring({val: '<svg class="t6ic" viewBox="0 0 24 24" aria-hidden="true">' + IC.watch + '</svg>', lab: 'Recovery', sub: 'Waiting', act: 't6rec', aria: 'Recovery, waiting for your watch. Open today\'s recovery'})
-    : t6Ring({val: '<svg class="t6ic" viewBox="0 0 24 24" aria-hidden="true">' + IC.check + '</svg>', lab: 'Recovery', sub: 'Check in', act: 'ringsci', aria: 'Recovery: no score yet. Open the morning check-in'});
+  const rec = r ? t6Ring({frac: r.score / 100, cls: 't6-' + T6_ST[r.level], val: r.score, lab: recName(), sub: T6_WORD[r.level] || '', act: 't6rec', aria: recName() + ' ' + r.score + ', ' + (T6_WORD[r.level] || '') + '. Open today\'s recovery'})
+    : feeding ? t6Ring({val: '<svg class="t6ic" viewBox="0 0 24 24" aria-hidden="true">' + IC.watch + '</svg>', lab: recName(), sub: 'Waiting', act: 't6rec', aria: recName() + ', waiting for your watch. Open today\'s recovery'})
+    : t6Ring({val: '<svg class="t6ic" viewBox="0 0 24 24" aria-hidden="true">' + IC.check + '</svg>', lab: recName(), sub: 'Check in', act: 'ringsci', aria: recName() + ': no score yet. Open the morning check-in'});
   // Training: today's planned minutes; the ring is the share of this week's sessions done
   let wn = 0, wd = 0; if (w) w.days.forEach(d => { const m = d.date <= TODAY ? dayMatches(d.date) : []; d.sessions.forEach((s, i) => { if (s.skipped) return; wn++; if (d.date <= TODAY && sessDone(d.date, i, m)) wd++; }); });
   // This week (Boss, Dec 21: the workout time showed twice): sessions done of planned this week; the session card keeps the time
@@ -11380,7 +11404,7 @@ function t6Rings(day, w){
     : !watchLinked() && mode === "account" ? '<button class="t6why t6wl" type="button" data-act="go" data-scr="set-watch">Connect a watch for recovery' + D_CHEV + '</button>' : '<span></span>';
   const add = fu ? '<button class="t6add" type="button" data-act="todayfood" data-hap="light" aria-label="Add food">' + ic("plus") + 'Add food</button>' : '';
   const fromGarmin = !!(r && sg && dev && dev[TODAY] && dev[TODAY].source === "garmin");   // Garmin's brand rules: credit device-sourced numbers where they show
-  return '<section class="ds t6s"><div class="t6card t6rcard"><div class="t6rings">' + rec + trn + fu + '</div><div class="t6foot">' + lead + add + '</div>' + gFull(fromGarmin) + (simple() && /t6wl/.test(lead) ? '' : syncLine(true)) + srcBtn(r ? "ready" : "food", "Sources for these numbers") + '</div></section>';
+  return '<section class="ds t6s"><div class="t6card t6rcard"><div class="t6rings">' + rec + trn + fu + '</div><div class="t6foot">' + lead + add + '</div>' + gFull(fromGarmin) + wCredit(sg) + (simple() && /t6wl/.test(lead) ? '' : syncLine(true)) + srcBtn(r ? "ready" : "food", "Sources for these numbers") + '</div></section>';
 }
 function t6Wx(){
   if (simple() && !wxLoc()) return '';   // Build 13: the city is asked once, as a card on its turn (cityCard), and in Settings
@@ -12977,9 +13001,9 @@ function nvWeekLine(){ if (!nvNight()) return ''; const k = nvWeek(plan.weeks[we
 function nvTiles(day, w){
   const r = readiness(checkins[TODAY], sigOn(TODAY)), sg = sigOn(TODAY), dv = dev && dev[TODAY], z = nvNight(), ico = k => '<svg class="t6ic" viewBox="0 0 24 24" aria-hidden="true">' + IC[k] + '</svg>', gar = !!(dv && dv.source === "garmin"), L = [];
   const by = h => ' ·\u00a0' + h, plain = h => h.replace(/<[^>]+>/g, "");
-  L.push(r ? {frac: r.score / 100, cls: 't6-' + T6_ST[r.level], val: r.score, lab: 'Recovery', sub: T6_WORD[r.level] + (sg && gar ? by(gDay(dv)) : ''), at: 'data-act="gotab" data-tab="recovery"', say: 'Recovery ' + r.score + ', ' + T6_WORD[r.level] + (sg && gar ? ', from ' + plain(gDay(dv)) : '') + '. Open Recovery'}
-    : watchFeeding() ? {val: ico("watch"), lab: 'Recovery', sub: 'Waiting', at: 'data-act="gotab" data-tab="recovery"', say: 'Recovery, waiting for your watch. Open Recovery'}
-    : {val: ico("check"), lab: 'Recovery', sub: 'Check in', at: 'data-act="ringsci"', say: 'Recovery: no score yet. Open the morning check-in'});
+  L.push(r ? {frac: r.score / 100, cls: 't6-' + T6_ST[r.level], val: r.score, lab: recName(), sub: T6_WORD[r.level] + (sg && gar ? by(gDay(dv)) : ''), at: 'data-act="gotab" data-tab="recovery"', say: recName() + ' ' + r.score + ', ' + T6_WORD[r.level] + (sg && gar ? ', from ' + plain(gDay(dv)) : '') + '. Open Recovery'}
+    : watchFeeding() ? {val: ico("watch"), lab: recName(), sub: 'Waiting', at: 'data-act="gotab" data-tab="recovery"', say: recName() + ', waiting for your watch. Open Recovery'}
+    : {val: ico("check"), lab: recName(), sub: 'Check in', at: 'data-act="ringsci"', say: recName() + ': no score yet. Open the morning check-in'});
   if (z){ const sc = z.sleep_score > 0 ? z.sleep_score : 0, mins = Math.round((z.sleep_h || 0) * 60), hm = mins ? Math.floor(mins / 60) + 'h ' + mins % 60 + 'm' : '', src = gar && (!z.sleep_src || z.sleep_src === "garmin") ? '<span class="gby">Garmin</span>' : '';
     L.push({frac: sc ? sc / 100 : Math.min(1, z.sleep_h / 8), cls: sc ? 't6-' + (sc >= 80 ? 'good' : sc >= 60 ? 'watch' : 'alert') : 't6-bone', val: sc || Math.round(z.sleep_h * 10) / 10, lab: 'Sleep', sub: (sc ? hm : 'hours') + (src ? (sc && !hm ? src : by(src)) : ''),
       at: isDepth() ? 'data-act="go" data-scr="t-sleep"' : 'data-act="gotab" data-tab="recovery"', say: 'Sleep' + (sc ? ' score ' + sc : '') + (hm ? ', ' + hm + ' asleep' : '') + (src ? ', from Garmin' : '') + '. Open ' + (isDepth() ? 'Sleep' : 'Recovery')}); }
@@ -12988,7 +13012,7 @@ function nvTiles(day, w){
   try { const f = fuelFor(plan.profile, day, TODAY), e = eaten(TODAY); if (f && f.cal > 0){ const left = f.cal - e.cal, n = comma(Math.abs(left)); L.push({frac: e.cal / f.cal, cls: 't6-bone', val: n, small: Math.abs(left) >= 10000, lab: 'Fuel', sub: left < 0 ? 'cal over' : 'cal left', at: 'data-act="gotab" data-tab="food"', say: 'Fuel: ' + n + ' calories ' + (left < 0 ? 'over' : 'left') + ' today. Open Food'}); } } catch(e){}
   const big = parseFloat(getComputedStyle(document.documentElement).fontSize) > 19;   // larger text on the phone: one under the other
   return '<section class="ds t6s"><div class="t6w3 n' + L.length + (big ? ' big' : '') + '">' + L.map(o => '<button class="t6w t6ring" type="button" ' + o.at + ' data-hap="light" aria-label="' + esc(o.say) + '"><span class="t6rg"><svg viewBox="0 0 70 70" aria-hidden="true"><circle class="t6trk" cx="35" cy="35" r="31"/>' +
-    (o.frac > 0 ? '<circle class="t6arc ' + o.cls + '" cx="35" cy="35" r="31" pathLength="100" stroke-dasharray="' + (Math.min(1, o.frac) * 100).toFixed(1) + ' 100" transform="rotate(-90 35 35)"/>' : '') + '</svg><b' + (o.small ? ' class="t6sm"' : '') + '>' + o.val + '</b></span><span class="t6rl">' + o.lab + T6_GO + '</span><span class="t6rs">' + o.sub + '</span></button>').join("") + '</div></section>';
+    (o.frac > 0 ? '<circle class="t6arc ' + o.cls + '" cx="35" cy="35" r="31" pathLength="100" stroke-dasharray="' + (Math.min(1, o.frac) * 100).toFixed(1) + ' 100" transform="rotate(-90 35 35)"/>' : '') + '</svg><b' + (o.small ? ' class="t6sm"' : '') + '>' + o.val + '</b></span><span class="t6rl">' + o.lab + T6_GO + '</span><span class="t6rs">' + o.sub + '</span></button>').join("") + '</div>' + wCredit(sg || z) + '</section>';
 }
 /* ---- telling people ---- Boss, Dec 30: "I don't want the new members or the old members to be confused when things get switched up. So let's make
    sure we always let them know of this, because this is the main thing." Members who knew the old bar get one card, before the new look card
@@ -18183,7 +18207,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "479";
+const APP_VERSION = "480";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -19872,7 +19896,7 @@ function paRecovery(){
     const day = plan && dayOf(TODAY), lv = day ? day.sessions.filter(s => !s.skipped) : [], nm = lv.length ? lv[0].title.split(" · ")[0].toLowerCase() : "";
     const plan_ = !plan || !day ? '' : HP.pauseOn(plan, TODAY) ? "You're on time off today." : !lv.length ? "Today is a rest day." : r.level === 0 ? "Today's " + nm + " stays as planned." : r.level === 1 ? "Today's " + nm + " is worth easing a little." : "Make today easy or rest, and move the hard work to a better day.";
     const say = (bits.filter(Boolean).length ? bits.filter(Boolean).join(" and ").replace(/^./, x => x.toUpperCase()) + ". " : (READY_SAY[r.level] + " ")) + plan_;
-    const when = DAYF[dow(TODAY)] + ', ' + fmtD(TODAY) + (c ? ' · your check-in' + (gIn ? ' and ' + (t.sleep_src && t.sleep_src !== "garmin" ? sleepName(t.sleep_src) + ', ' : '') + 'Garmin' : '') : src ? ' · ' + (gIn && t.sleep_src && t.sleep_src !== "garmin" ? sleepName(t.sleep_src) + ' and ' : '') + src + (tDay === yd ? ', last night' : '') : '');
+    const when = DAYF[dow(TODAY)] + ', ' + fmtD(TODAY) + (c ? ' · your check-in' + (gIn ? ' and ' + (t.sleep_src && t.sleep_src !== "garmin" ? sleepName(t.sleep_src) + ', ' : '') + 'Garmin' : t && t.source === "whoop" ? ', data by WHOOP' : '') : src ? ' · ' + (gIn && t.sleep_src && t.sleep_src !== "garmin" ? sleepName(t.sleep_src) + ' and ' : '') + (src === "WHOOP" ? "Data by WHOOP" : src) + (tDay === yd ? ', last night' : '') : '');
     if (isClean()) h += '<section class="pa-card pa-rec qx-rec"><p class="pa-sub">' + esc(when) + '</p><div class="qx-rh">' + paRing(r.score / 100, "c-" + k, String(r.score), "Readiness", "Readiness " + r.score + " out of 100") +
       '<div>' + paChip(k, chip) + '<p class="pa-say">' + esc(say) + '</p></div></div>' + paNights() + '</section>';
     else h += '<section class="pa-card pa-rec"><p class="pa-sub">' + esc(when) + '</p>' + paRing(r.score / 100, "c-" + k, String(r.score), "Readiness", "Readiness " + r.score + " out of 100") +
@@ -19901,10 +19925,10 @@ function paRecovery(){
   const tiles = [];
   if (t && t.source === "garmin" && paN(t.bb)) tiles.push(['Body Battery', String(t.bb), t.bb >= 60 ? {k: "good", t: "Charged"} : t.bb >= 30 ? {k: "watch", t: "Medium"} : {k: "alert", t: "Low"}]);
   if (t && t.source === "garmin" && paN(t.stress)) tiles.push(['Stress', String(t.stress), t.stress <= 50 ? {k: "good", t: "Low"} : t.stress <= 75 ? {k: "watch", t: "Medium"} : {k: "alert", t: "High"}]);
-  if (t && t.source === "whoop" && paN(t.recovery)) tiles.push(['WHOOP recovery', t.recovery + '%', t.recovery >= 67 ? {k: "good", t: "Green"} : t.recovery >= 34 ? {k: "watch", t: "Yellow"} : {k: "alert", t: "Red"}]);
+  if (t && t.source === "whoop" && paN(t.recovery)) tiles.push(['WHOOP recovery', t.recovery + '%', {k: "", t: WHOOP_REC(t.recovery)}]);
   const tk = paPick(tiles.map(x => x[2].k));
   if (cl) return h + rcRows(rows, tiles, {t, tDay, sig, c, r, slH, slSc});
-  if (tiles.length) h += '<div class="pa-tiles n' + tiles.length + '">' + tiles.map((x, i) => '<section class="pa-card pa-tile"><span class="pa-lbl">' + x[0] + gBy(t.source === "garmin") + '</span><b class="pa-num">' + x[1] + '</b>' + (i === tk ? paChip(x[2].k, x[2].t) : paWd(x[2].t)) + '</section>').join("") + '</div>';
+  if (tiles.length) h += '<div class="pa-tiles n' + tiles.length + '">' + tiles.map((x, i) => '<section class="pa-card pa-tile"><span class="pa-lbl">' + x[0] + gBy(t.source === "garmin") + '</span><b class="pa-num">' + x[1] + '</b>' + (i === tk && x[2].k ? paChip(x[2].k, x[2].t) : paWd(x[2].t)) + '</section>').join("") + '</div>';
   // the charts
   const d14 = paDays(14), hrv = paVals("hrv", d14), rhr = paVals("rhr", d14), d7 = paDays(7), sl = paVals("sleep", d7);
   const lastSig = (() => { for (let i = 13; i >= 0; i--) if (dev[d14[i]]) { const s = sigOn(d14[i]); if (s) return s; } return null; })();
@@ -20166,7 +20190,7 @@ function dpHtml(k){
   const big = sc != null ? '<b>' + sc + '</b><span>sleep score</span><em>' + hm(now) + ' asleep</em>' : k === "sleep" ? '<b>' + hm(now) + '</b><span>asleep</span>' : '<b>' + Math.round(now) + '</b><span>' + (k === "hrv" ? 'ms' : 'bpm') + '</span>' + T;
   const noSc = k === "sleep" && w && (w.sleep_src || w.source) === "apple" ? '<p class="qx-mut">Apple Health sends Mileset your hours. It doesn\'t send a sleep score, and Mileset can\'t show its sleep stages yet.</p>' : '';
   return '<div class="pa-seg qx-seg" role="group" aria-label="How far back">' + [["w", "Week"], ["m", "Month"], ["q", "3 months"]].map(([r, l]) => '<button type="button" data-act="dprange" data-k="' + r + '" aria-pressed="' + (r === dpR) + '">' + l + '</button>').join("") + '</div>' +
-    '<section class="qx-s"><div class="qx-l qx-pad"><p class="qx-when">' + when + (src ? ' · ' + esc(src) : '') + '</p><p class="qx-now">' + big + '</p>' + dpChart(k, dpR, nA) + (dpR === "q" && dpOld === "wait" ? '<p class="qx-cap">Loading older nights…</p>' : '') + '</div></section>' + (dpR === "q" ? histLock() : '') +
+    '<section class="qx-s"><div class="qx-l qx-pad"><p class="qx-when">' + when + (src ? ' · ' + (src === "WHOOP" ? 'Data by WHOOP' : esc(src)) : '') + '</p><p class="qx-now">' + big + '</p>' + dpChart(k, dpR, nA) + (dpR === "q" && dpOld === "wait" ? '<p class="qx-cap">Loading older nights…</p>' : '') + '</div></section>' + (dpR === "q" ? histLock() : '') +
     qxCard("What it means", '<p>' + dpMean(k, now, nA, D) + '</p>' + noSc) + (k === "sleep" ? dpStages(D) : '') + dpPlan(k, D) + qxList([qxRow({i: "menu", t: "Every night", a: 'data-act="qsopen" data-k="nights"'})]);
 }
 // touch (or point at) a month or 3 months to read one night or week
@@ -21300,6 +21324,7 @@ document.addEventListener("click", ev => {
     openGetAppNow();
     return;
   }
+  if (act === "storecopy"){ (navigator.clipboard ? navigator.clipboard.writeText(APP_STORE_URL) : Promise.reject()).then(() => toast("Link copied. Paste it in Safari."), () => toast("Search Mileset in the App Store.")); return; }
   if (act === "getappskip"){
     const ga = authv && authv.getapp; authv = null;
     if (ga && ga.beta){ betaGo({href: iosAppUrl()}); return; }

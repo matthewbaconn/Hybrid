@@ -111,14 +111,14 @@ try {
     await p.reload(); t(await wait(p, "#wh-cur") && await has(p, "#wh-goal"), "refresh mid-flow: back on the same screen with the answers");
     await done("weight and refresh", o); }
 
-  // Refresh on the free-for-life offer: the same screen with the answers kept, never to the first question
+  // Since January 1 the last question leads straight to the account, with no offer in between. A refresh there keeps the answers, never back to the first question
   { const o = await open(), p = o.p;
-    await startGuided(p, ["run"]);
-    for (let i = 0; i < 8 && !await has(p, ".obg-offer"); i++){ if (await has(p, '.obg-foot [data-act="gnext"][disabled]')) await tap(p, '.obg-race [data-act="gpick"]'); await tap(p, '.obg-foot [data-act="gnext"]'); await p.waitForTimeout(600); }
-    t(await has(p, ".obg-offer"), "the offer comes after the questions");
+    await startGuided(p, ["run"]); let offer = false;
+    for (let i = 0; i < 8 && !await has(p, ".ob-sheet"); i++){ if (await has(p, '.obg-foot [data-act="gnext"][disabled]')) await tap(p, '.obg-race [data-act="gpick"]'); await tap(p, '.obg-foot [data-act="gnext"]'); await p.waitForTimeout(600); offer = offer || await has(p, ".obg-offer"); }
+    t(await has(p, ".ob-sheet") && !offer, "the account comes right after the questions, and no ended offer");
     await p.reload(); await wait(p, ".obg"); await p.waitForTimeout(600);
-    t(await wait(p, ".obg-offer", 3000), "refresh on the offer: still on the offer, not back to the first question");
-    await done("offer refresh", o); }
+    t(await has(p, ".ob-about") && !/What are you training for|#obg-h/.test(await p.innerText(".obg")), "refresh on the account sheet: back with the last question, not the first");
+    await done("account sheet refresh", o); }
 
   // Double taps & unpicking
   { const o = await open(), p = o.p;

@@ -54,7 +54,7 @@ async function recover(name){
 // opts.needs: checks this one continues from (not run if any failed). opts.needsOne: not run only if ALL of them failed.
 async function check(name, fn, opts){
   if (SMOKE && !SMOKE_ONLY.test(name)){ smokeSkipped++; return; }      // not part of the post-deploy smoke test
-  if (ONLY && !ONLY.test(name) && !/^(Site loads|Get app guide|Sample runner|Sign-up needs|Sign up|Build a plan|Tab guides)/.test(name)) return;   // E2E_ONLY="Weigh-in|Today overview": just those, after signing up
+  if (ONLY && !ONLY.test(name) && !/^(Site loads|Get app|Sample runner|Sign-up needs|Sign up|Build a plan|Tab guides)/.test(name)) return;   // E2E_ONLY="Weigh-in|Today overview": just those, after signing up
   step = name; slowApi = [];
   const dead = opts && opts.needs && [].concat(opts.needs).find(n => failedChecks.has(n));
   const allDead = opts && opts.needsOne && opts.needsOne.every(n => failedChecks.has(n)) && opts.needsOne[0];
@@ -148,8 +148,10 @@ const email = "e2e-" + Date.now() + "@example.com", pass = "Nightly-Check-" + Ma
 
 await check("Site loads", async () => { await page.goto(SITE, {waitUntil: "networkidle"}); await page.waitForSelector(".welcome h1", {timeout: 15000}); await noOverflow(); await shot("01-welcome"); return await page.title(); });
 // Build 11 (Option A): the signed-out welcome shows only Get started and "I already have an account"; Get app is in the app's header
-await check("Get app guide (iPhone)", async () => { if (!(await page.locator('[data-act="getapp"]').count())){ await page.click('[data-act="sample"]'); await page.waitForSelector(".dhero"); }
-  await page.click('[data-act="getapp"]'); await page.waitForSelector(".sheet.inst"); const t = await page.innerText(".sheet.inst"); await page.click('.sheet [data-act="close"]'); if (!/Add to Home Screen/.test(t)) throw new Error("guide text missing"); });
+await check("Get app (iPhone)", async () => { if (!(await page.locator('[data-act="getapp"]').count())){ await page.click('[data-act="sample"]'); await page.waitForSelector(".dhero"); }
+  // since January 1 it opens the App Store on an iPhone, not the Home Screen steps
+  const home = page.url(), store = /^https:\/\/apps\.apple\.com\/us\/app\/mileset-training-nutrition\/id6845660114$/; await page.route(/apps\.apple\.com\//, r => r.fulfill({contentType: "text/html", body: "App Store"}));
+  await page.click('[data-act="getapp"]'); await page.waitForURL(store, {timeout: 10000}); await page.goto(home, {waitUntil: "networkidle"}); return "opens the App Store"; });
 await check("Sample runner", async () => {
   if (!(await page.locator(".dhero").count())){ await page.click('[data-act="sample"]'); await page.waitForSelector(".dhero"); } for (const t of ["plan", "activities", "recovery", "training", "today"]){ await tab(t); await noOverflow(); }
   await page.click('[data-act="profile"]:visible'); await page.click('.pfs [data-act="menu"]'); await page.click('[data-act="authsignup"]'); await page.waitForSelector("#authform");   // logged out, Profile is still the sheet
@@ -829,11 +831,13 @@ await check("Settings: Watch", async () => {
 await check("Meal prep, barcode and clubs screens", async () => {
   await tab("food"); if (!(await page.locator('[data-act="bclive"]:visible').count())) throw new Error("no barcode button");
   await page.click('[data-act="gofood"][data-scr="meals"] >> nth=0'); await page.waitForSelector(".scrbar"); await page.waitForTimeout(400); const m = await page.innerText("#app"); await back();
-  if (!/Make (my|a meal prep) plan|Make a new plan/.test(m)) throw new Error(m.slice(0, 120));
+  // an account made since January 1 is on Free: it gets the Pro card here, and only then
+  const pro = await page.evaluate(async () => { const api = document.documentElement.innerHTML.match(/const API = "([^"]+)"/)[1], r = await fetch(api + "/api/me", {headers: {Authorization: "Bearer " + localStorage.getItem("hp-token")}}); return (await r.json()).limits.meal_prep === false; });
+  if (!(pro ? /Weekly meal prep[\s\S]*Meal prep & grocery list[\s\S]*Pro/ : /Make (my|a meal prep) plan|Make a new plan/).test(m) || pro === /Make my plan/.test(m)) throw new Error((pro ? "Free: " : "Pro: ") + m.replace(/\s+/g, " ").slice(0, 160));
   // clubs: inside Friends once the server has community; the Clubs row under your own workouts before that
   await tab("activities"); let c; if (await page.locator('.pane:not(.off) [data-act="cmseg"]').count()){ await page.locator('.pane:not(.off) [data-act="cmseg"][data-k="friends"]').click(); await page.waitForTimeout(600); c = await page.innerText("#app"); if (!/private until you share|club/i.test(c)) throw new Error(c.slice(0, 120)); await page.locator('.pane:not(.off) [data-act="cmseg"][data-k="you"]').click(); }
   else { await open("crews"); c = await page.innerText("#app"); await back(); if (!/nickname/i.test(c)) throw new Error(c.slice(0, 120)); }
-  if (/\bcrews?\b/i.test(c)) throw new Error("says crew"); await noOverflow(); return "meal prep form, barcode button, private clubs";
+  if (/\bcrews?\b/i.test(c)) throw new Error("says crew"); await noOverflow(); return (pro ? "meal prep's Pro card" : "meal prep form") + ", barcode button, private clubs";
 });
 await check("What More held is in Plan, Food and Profile, an old #more link opens Profile, and FAQ", async () => {
   const has = async (sel, l) => { const t = await page.innerText(sel); const miss = l.filter(x => !t.includes(x)); if (miss.length) throw new Error(sel + " is missing " + miss.join(", ")); };
