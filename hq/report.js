@@ -161,7 +161,7 @@ function build(inp){
     stuck_detail: M(f.stuck != null ? {plan_never_trained: num(f.stuck), came_back_later: num(f.stuck_back), push_on: num(f.stuck_push), device_linked: num(f.stuck_linked), nudged: num(f.stuck_nudged)} : null, "verified", DB),
     daily_active_members: missing("not instrumented", "HQ has no daily-active count (any app open per day). Only weekly 'trained' is measured."),
     nutrition_engagement: missing("not instrumented", "Food-log usage isn't aggregated into HQ's live read (members' food logs are private and not exported)."),
-    signed_out_visitors_plan_steps_7d: M(hs && hs.guest_steps_7d && Object.keys(hs.guest_steps_7d).length ? hs.guest_steps_7d : null, "verified", DB, "last 7 days", "Signed-out visitors reaching each plan-first step (door, q1-q4, form, made).")};
+    signed_out_visitors_plan_steps_7d: M(hs && hs.guest_steps_7d && Object.keys(hs.guest_steps_7d).length ? hs.guest_steps_7d : null, "verified", DB, "last 7 days", "Visitors reaching each sign-up step (door, s_train to s_about, plan = saw their first week, form, made), and the Pro offer seen and tried (offer_* in sign-up, pro_* elsewhere). Once per open tab, not per person.")};
 
   // ---- marketing ----
   const V = (hs && hs.visits) || {}, vd = (V.visitor_days || []).map(r => [r[0], num(r[1]), num(r[2])]), pv = (V.days || []).map(r => [r[0], num(r[1]), num(r[2])]);

@@ -49,7 +49,7 @@ async function startGuided(p, picks = ["run", "strength"]){
 }
 // Build 11 Option A: the questions end on the "Save your plan" sheet (A06); email opens the account form
 async function finishGuidedToSheet(p){
-  for (let i = 0; i < 14; i++){
+  for (const end = Date.now() + 20000; Date.now() < end;){   // by the clock: the building ring and "Your plan is ready" come before the sheet (Jan 1, 2027)
     if (await has(p, '.ob-sheet')) return true;
     if (await has(p, '.obg-foot [data-act="gnext"][disabled]')){
       if (await has(p, '.ob-list [data-act="gpick"]')) await tap(p, '.ob-list [data-act="gpick"]');
@@ -60,7 +60,7 @@ async function finishGuidedToSheet(p){
   return wait(p, '.ob-sheet', 10000);
 }
 async function toSignup(p){ await finishGuidedToSheet(p); await tap(p, '[data-act="authemail"]'); return wait(p, "#authform #a-email"); }
-// after the account: watches (and the iOS primers in the app), the ring, "Your plan is ready", then Today
+// after the account: watches (and the iOS primers in the app), then Today
 async function finishPost(p){
   // by the clock, not a number of tries: on a slow runner 16 tries ran out with a screen still to tap (Dec 23)
   for (const end = Date.now() + 30000; Date.now() < end;){
@@ -111,13 +111,13 @@ try {
     await p.reload(); t(await wait(p, "#wh-cur") && await has(p, "#wh-goal"), "refresh mid-flow: back on the same screen with the answers");
     await done("weight and refresh", o); }
 
-  // Since January 1 the last question leads straight to the account, with no offer in between. A refresh there keeps the answers, never back to the first question
+  // Since January 1 their first week leads straight to the account, with no offer in between. A refresh there keeps the answers, never back to the first question
   { const o = await open(), p = o.p;
     await startGuided(p, ["run"]); let offer = false;
-    for (let i = 0; i < 8 && !await has(p, ".ob-sheet"); i++){ if (await has(p, '.obg-foot [data-act="gnext"][disabled]')) await tap(p, '.obg-race [data-act="gpick"]'); await tap(p, '.obg-foot [data-act="gnext"]'); await p.waitForTimeout(600); offer = offer || await has(p, ".obg-offer"); }
-    t(await has(p, ".ob-sheet") && !offer, "the account comes right after the questions, and no ended offer");
+    for (let i = 0; i < 14 && !await has(p, ".ob-sheet"); i++){ if (await has(p, ".obg-build")){ await p.waitForTimeout(400); continue; } if (await has(p, '.obg-foot [data-act="gnext"][disabled]')) await tap(p, '.obg-race [data-act="gpick"]'); await tap(p, '.obg-foot [data-act="gnext"]'); await p.waitForTimeout(600); offer = offer || await has(p, ".obg-offer"); }
+    t(await has(p, ".ob-sheet") && !offer, "the account comes right after their own first week, and no ended offer");
     await p.reload(); await wait(p, ".obg"); await p.waitForTimeout(600);
-    t(await has(p, ".ob-about") && !/What are you training for|#obg-h/.test(await p.innerText(".obg")), "refresh on the account sheet: back with the last question, not the first");
+    t(await has(p, ".obg-ready .ob-week"), "refresh on the account sheet: back with their plan, not the first question");
     await done("account sheet refresh", o); }
 
   // Double taps & unpicking

@@ -11,7 +11,7 @@ import http from "node:http"; import fs from "node:fs"; import path from "node:p
 import {fileURLToPath} from "node:url";
 const root = process.env.ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json"};
-const PORT = 8244, BASE = "http://localhost:" + PORT + "/index.html";
+const PORT = +process.env.PORT || 8244, BASE = "http://localhost:" + PORT + "/index.html";
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
   fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(PORT);
 let bad = 0, oks = 0; const t = (ok, name, extra) => { if (ok){ oks++; if (process.env.VERBOSE) console.log("ok   " + name); return; } console.log("FAIL " + name + (extra ? "\n     " + extra : "")); bad++; };
@@ -95,9 +95,10 @@ async function walk(o, tag, visit){
   for (const v of ["run", "strength", "lose"]) await tap(p, '.ob-list [data-act="gpick"][data-v="' + v + '"]');
   await visit("goals");
   const seen = new Set(["train"]);
-  for (let i = 0; i < 12 && !(await has(p, ".ob-sheet")); i++){
+  for (let i = 0; i < 40 && !(await has(p, ".ob-sheet")); i++){
     const scr = await p.evaluate(() => (/obg-(\w+)/.exec(document.querySelector("#app .obg")?.className || "") || [])[1] || "");
-    if (scr && !seen.has(scr)){ seen.add(scr); await settle(p);
+    if (scr === "build" && seen.has(scr)){ await p.waitForTimeout(200); continue; }   // the ring moves on by itself to their first week (Jan 1, 2027)
+    if (scr && !seen.has(scr)){ seen.add(scr); await settle(p); if (scr === "build"){ await visit(scr); continue; }
       if (await has(p, '.obg-foot [data-act="gnext"][disabled]') && await has(p, '.ob-list [data-act="gpick"]')) await tap(p, '.ob-list [data-act="gpick"]');
       await visit(scr);
       if (scr === "miles"){ await tap(p, '[data-act="gsheet"][data-v="longest"]'); await wait(p, ".ob-psheet"); await settle(p); await visit("miles, longest run sheet"); await tap(p, ".ob-psheet-x"); await p.waitForTimeout(100); }
@@ -121,7 +122,7 @@ async function walk(o, tag, visit){
     for (const sel of ['[data-act="gnotifskip"]', '[data-act="gahskip"]', '.obg-foot [data-act="gnext"]:not([disabled])']) if (await has(p, sel)){ await tap(p, sel).catch(() => {}); break; }
     await p.waitForTimeout(300);
   }
-  t(post.size >= 2, tag + ": the screens after sign-up were checked", [...post].join());
+  t(seen.has("ready") && post.size >= 1, tag + ": the screens after sign-up were checked", [...post].join());
 }
 async function walkLogin(o, visit){
   const p = o.p;
@@ -177,8 +178,9 @@ async function toScreen(p, target){
   await tap(p, '.welcome [data-act="d1"]'); await wait(p, "#obg-h");
   if (target === "goals") return;
   for (const v of ["run", "lose"]) await tap(p, '.ob-list [data-act="gpick"][data-v="' + v + '"]');
-  for (let i = 0; i < 12; i++){
+  for (let i = 0; i < 40; i++){
     const scr = await p.evaluate(() => (/obg-(\w+)/.exec(document.querySelector("#app .obg")?.className || "") || [])[1] || "");
+    if (scr === "build"){ await p.waitForTimeout(200); continue; }
     if (scr === target) return;
     if (target === "sheet" && await has(p, ".ob-sheet")) return;
     if (await has(p, '.obg-foot [data-act="gnext"][disabled]') && await has(p, '.ob-list [data-act="gpick"]')) await tap(p, '.ob-list [data-act="gpick"]');
@@ -192,6 +194,7 @@ if (!process.env.NO_TAPS) for (const ios of [false, true]){
   await tapAll(ios, "about", p => toScreen(p, "about"));
   await tapAll(ios, "birthday sheet", async p => { await toScreen(p, "about"); await tap(p, '[data-act="gsheet"][data-v="bday"]'); await wait(p, ".ob-psheet"); });
   await tapAll(ios, "height sheet", async p => { await toScreen(p, "about"); await tap(p, '[data-act="gsheet"][data-v="height"]'); await wait(p, ".ob-psheet"); });
+  await tapAll(ios, "your plan is ready", p => toScreen(p, "ready"));
   await tapAll(ios, "save your plan sheet", async p => { await toScreen(p, "sheet"); await wait(p, ".ob-sheet"); });
   await tapAll(ios, "log in", async p => { await tap(p, ".wel-login"); await wait(p, "#authform.lgA"); });
 }

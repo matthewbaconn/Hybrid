@@ -670,7 +670,8 @@ async function creatorLanding(req, env, ctx, u, raw){
    that's the raw total. HQ and Vesper read both, and say which is which. */
 // Guest steps (Dec 2): the steps a signed-out visitor can reach, and their ?src= tag reduced to its group
 // (home-goal -> home, calc-pace -> calc, ig_bio -> ig), so the table never holds free text or one row per made-up tag.
-const GUEST_STEPS = ["door", "q1", "q2", "q3", "q4", "form", "made"];
+// Jan 1, 2027: each question by name, "plan" (saw their real first week), and the Pro offer seen and tried. Still a number per day, never who.
+const GUEST_STEPS = ["door", "q1", "q2", "q3", "q4", "form", "made", "s_train", "s_weight", "s_main", "s_race", "s_miles", "s_about", "plan", "offer_seen", "offer_try", "pro_seen", "pro_try"];
 // Post-plan onboarding (Dec 7): screens meal (log your first meal, Dec 9), gear (connect your gear), start (when do you start),
 // first (your first workout), then day1 (the "Day 1 done" moment) and flow (opened from Settings, resumed, closed). The app sends the same codes.
 // the first-time tab tips (Dec 25): while the name is held, the early accounts have them; once it's open, only members in their first 30 days do
@@ -4693,7 +4694,7 @@ async function route(req, env, path, ctx){
     return {token: await newSession(env, u.id), user: userOut(u)};
   }
   if (M === "POST" && path === "/api/guest-step"){
-    // Guest steps (Dec 2): a signed-out visitor reached one step of plan-first sign-up (door, q1-q4, form, made).
+    // Guest steps (Dec 2): a visitor reached one step of sign-up (door, s_train to s_about, plan, form, made), or saw or tried the Pro offer.
     // Counts only, per day and tag group; nothing about the person. Unknown steps are dropped quietly.
     await limitBurst(env, "gstep:" + (req.headers.get("CF-Connecting-IP") || "x"));
     const b = await body(req).catch(() => ({})), st = String(b.step || "");

@@ -65,7 +65,8 @@ const box = p => p.evaluate(() => { const R = e => e.getBoundingClientRect(), c 
 const tipUp = async (p, ms = 3000) => { await p.waitForSelector(".tg", {timeout: ms}).catch(() => {}); await p.waitForTimeout(350); return see(p); };
 async function newMember(kind, theme){
   const n = kind + " " + theme + ": ", X = await start(kind, theme), {p, st, list} = X, names = list.map(s => s.name), ready = names.findIndex(x => /weeks to your half marathon/.test(x));
-  t(ready > 0 && names.slice(ready + 1).join() === "When do you start?,Today", n + "after the plan is ready, one question and then Today", names.slice(ready + 1));
+  const after = ["Save your plan", "Save your plan", "Connect your wearable"].concat(kind === "ios" ? ["Your plan, at the right moment"] : [], ["When do you start?", "Today"]).join();   // the sheet, then its email form
+  t(ready > 0 && names.slice(ready + 1).join() === after, n + "after the plan is ready: save it, connect a watch, pick a start day, Today", names.slice(ready + 1));
   t(names.filter(x => /wearable|gear/i.test(x)).length === 1, n + "a watch is asked about once");
   await p.waitForTimeout(3500); let s = await see(p); t(!s.over && !s.tip.length, n + "Today opens with no tip and nothing over it", s); t(await p.evaluate(() => window.__s.push) === 1, n + "notifications are asked about once");
   t(st.set.onb.done && st.puts.some(x => x[0] === "/api/onboarding" && x[1].step === "flow" && x[1].act === "done"), n + "setup is finished, so it doesn't come back"); t(/Log one meal/.test(await p.innerText("#app")), n + "the first meal waits on Today's first-week card");

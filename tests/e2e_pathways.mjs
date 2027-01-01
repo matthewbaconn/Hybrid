@@ -294,7 +294,7 @@ try {
     await page.fill("#a-name", "Taylor");
     await page.check("#a-agree");
     await page.click('#authform [type="submit"]');
-    // Build 11: after the account, the rest of OB_ORDER (watches, the ring, "Your plan is ready"), then Today
+    // After the account, the rest of OB_ORDER (watches), then Today
     for (let i = 0; i < 10 && !await page.locator(".tdy.t6, .hub-hero, .dask").count(); i++){
       const nx = page.locator('.obg-foot [data-act="gnext"], .obg-foot [data-act="gahskip"], .obg-foot [data-act="gnotifskip"]').first();
       if (await nx.count()) await nx.click().catch(() => {});

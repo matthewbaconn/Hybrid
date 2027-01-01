@@ -1,5 +1,5 @@
 // Shared walk for today's sign-up (Build 11, OB_ORDER in index.html): start page > goals > (weight, main focus, race, miles) > about you
-// > (Founding 100 offer) > "Save your plan". Browser tests that need to get through it, or to look at each question, use this one
+// > the building ring > "Your plan is ready" (the real first week, since Jan 1, 2027) > (Founding 100 offer) > "Save your plan". Browser tests that need to get through it, or to look at each question, use this one
 // file, so a change to the order is fixed in one place. The API is mocked; nothing reaches a real server.
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -26,20 +26,20 @@ export async function visitor(b, port, query = "", {left = 80, referer, dark = f
   return {ctx, p, st};
 }
 export const onStart = async p => await p.locator('.welcome [data-act="d1"]').count() === 1 && await p.locator('.welcome [data-act="authlogin"]').count() === 1;
-// which question is showing ("train", "weight", "main", "race", "miles", "about", "offer", "account"), read off the page itself
+// which question is showing ("train", "weight", "main", "race", "miles", "about", "ready", "offer", "account"), read off the page itself
 export const screenOf = p => p.evaluate(() => { const q = s => document.querySelector(s);
   if (q(".ob-sheet")) return "account"; const h = (q(".obg #obg-h") || {}).textContent || "";
-  return q(".obg-offer") ? "offer" : q("#wh-cur") ? "weight" : q("#g-miles") ? "miles" : q(".ob-about") ? "about" : /main focus/.test(h) ? "main" : /working toward/.test(h) ? "train" : /race|HYROX|focus/.test(h) ? "race" : h; });
+  return q(".obg-build") ? "build" : q(".obg-ready") ? "ready" : q(".obg-offer") ? "offer" : q("#wh-cur") ? "weight" : q("#g-miles") ? "miles" : q(".ob-about") ? "about" : /main focus/.test(h) ? "main" : /working toward/.test(h) ? "train" : /race|HYROX|focus/.test(h) ? "race" : h; });
 export const ticked = (p, k) => p.evaluate(k => [...document.querySelectorAll('.obg [data-act="gpick"][data-k="' + k + '"][aria-pressed="true"], .obg [data-act="gpick"][data-k="' + k + '"][aria-checked="true"]')].map(e => e.dataset.v), k);
 export const next = async p => { const was = await screenOf(p); await p.click('.obg .obg-foot [data-act="gnext"]:not([data-skip="1"])');
-  for (let i = 0; i < 100 && await screenOf(p) === was; i++) await p.waitForTimeout(50); return screenOf(p); };
+  for (let i = 0; i < 400 && [was, "build"].includes(await screenOf(p)); i++) await p.waitForTimeout(50); return screenOf(p); };   // the ring moves on by itself
 export const tick = async (p, k, v) => { if (!(await ticked(p, k)).includes(String(v))) await p.click('.obg [data-act="gpick"][data-k="' + k + '"][data-v="' + v + '"]'); };
 /* From the start page (or any question) to `until`. a: {picks, main, goal, other}. Answers left out keep what the app has ticked.
    look(screen) runs on every question before its button is tapped. Returns the questions seen, in order. */
 export async function walk(p, a = {}, until = "account", look = null){
   if (await onStart(p)){ await p.click('.welcome [data-act="d1"]'); await p.waitForSelector(".obg #obg-h"); }
   const seen = [];
-  for (let i = 0; i < 10; i++){
+  for (let i = 0; i < 12; i++){
     const s = await screenOf(p); seen.push(s); if (s === until) return seen; if (s === "account") throw new Error("walk: never saw " + until + " (" + seen.join(" > ") + ")");
     if (s === "train"){ for (const v of a.picks || []) await tick(p, "pick", v); if (a.other) await p.fill("#g-other", a.other); }
     if (s === "main" && a.main) await tick(p, "sport", a.main);

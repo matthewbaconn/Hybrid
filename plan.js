@@ -757,7 +757,19 @@ function run3(o){
   const info = {...(longNote ? {longNote} : {}), far, workMax, farAuto: auto || far, farMin: ask ? farMin : Math.min(far, Math.max(LONG_LOW[goal], workMax)), farAsk: ask, farNote, current: C, peak: want, asked, top: r1(topOut), capped, cycle: cyc, ramp: curve.r, weeks: N, phases, lowDays: below > 0 ? half(below) : 0, extra,
     note: extra ? extra : capped ? (race ? "Your race is " + N + " week" + (N === 1 ? "" : "s") + " away, so your plan tops out at " + r1(top) + " mi a week instead of " + r1(want) + ": the safe climb from " + r1(C) + "."
       : "In " + N + " weeks your plan tops out at " + r1(top) + " mi a week instead of " + r1(want) + ": the safe climb from " + r1(C) + ".") : ""};
+  if (p.walkRun) walkRuns(weeks);
   return {weeks, info};
+}
+/* Jan 1, 2027: someone who told sign-up they run little or nothing (p.walkRun, under 8 miles a week, new plans only) gets run and walk
+   minutes they can follow, not "conversational the whole way". The miles, days and workouts stay exactly the same; only the words on the
+   easy and long runs change: 1 min of running while weeks are under 6 miles, 3 min up to 9, then running with walk breaks if needed. */
+function walkRuns(weeks){
+  let top = 0;
+  weeks.forEach(w => { top = Math.max(top, w.miles || 0);   // never back to shorter runs in a lighter or taper week
+    const txt = top < 6 ? "Run 1 min, walk 1 to 2 min, easy the whole way" : top < 9 ? "Run 3 min, walk 1 min, easy the whole way" : "Easy, conversational the whole way. Walk breaks are fine";
+    w.days.forEach(d => d.sessions.forEach(s => { const st = s.steps && s.steps[0]; if (!Array.isArray(st)) return;
+      if ((s.type === "easy" && top < 9 && /^Easy, /.test(st[0])) || (s.type === "long" && top < 20 && /^Easy, conversational/.test(st[0]))) s.steps = [[txt].concat(st.slice(1))].concat(s.steps.slice(1));
+    })); });
 }
 const finishPlan = plan => applyPaces(applyOrder(applyVenues(applyStart(applySkips(applyHurt(applyPause(applyAdds(applyEvents(applyBusy(applySwaps(applyCustom(liftProg(frTidy(plan))))))))))))));   // skips (#514), busy days and races (#519)
 function buildRun3(p, today){
