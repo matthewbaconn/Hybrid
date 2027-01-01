@@ -2109,42 +2109,34 @@ html[data-theme="light"] .ob-glow{opacity:.55}
 .pw-hero h2{margin:0;font:700 var(--fs-28)/2.25rem var(--f-body);letter-spacing:-.5px;color:var(--ink)}
 .pw-hero p{margin:0;font:400 var(--fs-17)/1.375rem var(--f-body);color:var(--muted)}
 .pw-grab{justify-self:center;width:36px;height:5px;border-radius:var(--r-xs);background:var(--muted);opacity:.35;margin:0 0 10px}
-.pw-plans{display:grid;gap:10px;margin:24px 0 18px}
-/* two rows in one card, like an iPhone settings list: the circle, the name, the price */
-.sheet.paywall .pw-plans{gap:0;margin:14px 0 0;background:var(--surface);border-radius:var(--r-card);overflow:hidden}
-.pw-plan{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:0 12px;width:100%;min-height:58px;padding:9px 14px;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer;font-family:var(--f-body);-webkit-tap-highlight-color:transparent;transition:background-color .2s ease}
-.pw-plan + .pw-plan{border-top:.5px solid var(--line)}
-.pw-plan:active:where(:not(.np)){background:var(--press)}
-.pw-plan .pw-rad{grid-row:1/3}
-.pw-plan .pw-n{font:600 var(--fs-17)/1.375rem var(--f-body);color:var(--ink)}
-.pw-plan .pw-s{grid-column:2;font:400 var(--fs-13)/1.125rem var(--f-body);color:var(--muted)}
-.pw-plan strong{grid-column:3;grid-row:1;font:700 var(--fs-20)/1.5rem var(--f-body);letter-spacing:-.4px;color:var(--ink);text-align:right;overflow-wrap:anywhere}
-.pw-plan strong small{font:500 var(--fs-13)/1 var(--f-body);letter-spacing:0;color:var(--muted)}
-.pw-plan .pw-t{grid-column:3;grid-row:2;font:500 var(--fs-13)/1.125rem var(--f-body);color:var(--muted);text-align:right}
-.pw-rad{width:22px;height:22px;border-radius:50%;border:2px solid var(--mark);display:grid;place-items:center;box-sizing:border-box}
+/* Jan 1, 2027: two price boxes side by side, one above the other when large text leaves no room. The picked one gets the ink edge and its tick springs in; both fade, nothing is redrawn. */
+.sheet.paywall .pw-plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:10px;margin:18px 0 0}
+.pw-plan{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 22px;align-items:center;align-content:start;gap:0 8px;min-height:96px;padding:12px 14px;border:0;border-radius:var(--r-card);background:var(--surface);color:var(--ink);text-align:left;cursor:pointer;font-family:var(--f-body);-webkit-tap-highlight-color:transparent;transition:transform .32s cubic-bezier(.32,.72,0,1)}
+.pw-plan::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px var(--ink);opacity:0;transition:opacity .22s ease;pointer-events:none}
+.pw-plan[aria-checked="true"]::after{opacity:1}
+.pw-plan:active:where(:not(.np)){transform:scale(.97)}
+.pw-plan .pw-n{font:600 var(--fs-15)/1.375rem var(--f-body);color:var(--ink)}
+.pw-plan strong{grid-column:1/3;margin-top:4px;font:700 var(--fs-22)/1.625rem var(--f-body);letter-spacing:-.5px;color:var(--ink);overflow-wrap:anywhere}
+.pw-plan strong small{font:500 var(--fs-13)/1 var(--f-body);letter-spacing:0;color:var(--muted);white-space:nowrap}
+.pw-plan .pw-s{grid-column:1/3;font:400 var(--fs-13)/1.125rem var(--f-body);color:var(--muted)}
+.pw-rad{position:relative;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;box-sizing:border-box;box-shadow:inset 0 0 0 2px var(--mark)}
+.pw-rad svg{width:22px;height:22px;padding:5px;box-sizing:border-box;border-radius:50%;background:var(--ink);color:var(--bg);opacity:0;transform:scale(.4);transition:transform .38s cubic-bezier(.3,1.5,.5,1),opacity .16s ease}
+.pw-plan[aria-checked="true"] .pw-rad svg{opacity:1;transform:none}
 .sheet:has(> .pw-grab)::before{display:none}
-.pw-plan[aria-checked="true"] .pw-rad{border-color:var(--ink);background:var(--ink)}
-.pw-rad svg{width:12px;height:12px;color:var(--bg);opacity:0}
-.pw-plan[aria-checked="true"] .pw-rad svg{opacity:1}
-.pw-picked .pw-plan[aria-checked="true"] .pw-rad{animation:pw-pop .34s cubic-bezier(.3,1.6,.5,1)}
-@keyframes pw-pop{from{transform:scale(.6)}to{transform:none}}
-.pw-remind{display:flex;align-items:center;justify-content:center;gap:8px;margin:16px 4px 0;font:500 var(--fs-15)/1.1875rem var(--f-body);color:var(--ink);text-align:center}
-.pw-remind svg{width:18px;height:18px;flex:none;color:var(--accent-2)}
 .pw-err{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 0;padding:12px 14px;border-radius:var(--r-card);background:var(--surface);font:400 var(--fs-15)/1.25rem var(--f-body);color:var(--ink)}
 .pw-err .linkbtn{flex:none;font:600 var(--fs-15)/1.25rem var(--f-body)}
 .sheet.paywall .btn.primary.block{min-height:56px;margin:0;width:100%;border:0;border-radius:var(--r-pill);background:var(--accent);font:700 var(--fs-20)/1.5rem var(--f-body);letter-spacing:-.2px;color:var(--white);transition:transform .15s ease,background-color .15s ease}
 .sheet.paywall .btn.primary.block:active:where(:not(.np)):not(:disabled){transform:scale(.985)}
 .sheet.paywall .btn[data-act="skbuy"][disabled]{opacity:.5}
-.pw-sum{margin:8px 8px 0;font:500 var(--fs-13)/1.125rem var(--f-body);color:var(--muted);text-align:center}
+.pw-sum{text-wrap:balance;margin:8px 8px 0;font:500 var(--fs-13)/1.125rem var(--f-body);color:var(--muted);text-align:center}
 .pw-links{display:flex;justify-content:center;flex-wrap:wrap;column-gap:22px;margin-top:0}
 .pw-links .linkbtn{min-height:44px;font:600 var(--fs-15)/1.1875rem var(--f-body);color:var(--ink)}
 /* Free and Pro side by side (Dec 21, Boss's picks 2B and 3B) */
 /* The top (Dec 22, Boss's pick 1): what was just hit, on Mileset's deep red. In the recovery one the red cools as the day gets easier. */
 .sheet.paywall::before{display:block;position:relative;z-index:1;margin:0 auto}
-.pwx{position:relative;margin:-13px -16px 0;padding:32px 16px 16px;background:var(--hero)}
-.pwx-ease{background:color-mix(in srgb,var(--hero) calc(var(--warm,0) * 100%),var(--surface))}
+.pwx{position:relative;padding:18px 4px 0}
 .sheet .pwx h2{margin:0;font:700 var(--fs-28)/1.16 var(--f-body);letter-spacing:-.6px;color:var(--ink);text-wrap:balance}
-.px-p{margin:6px 0 0;font:400 var(--fs-15)/1.3125rem var(--f-body);color:var(--ink);opacity:.8;text-wrap:pretty}
+.px-p{margin:6px 0 0;font:400 var(--fs-17)/1.375rem var(--f-body);color:var(--muted);text-wrap:pretty}
 .px-v{margin-top:14px}
 .px-ex{font:500 var(--fs-13)/1.125rem var(--f-body);font-style:normal;color:var(--muted)}
 .px-say{margin:0;font:600 var(--fs-15)/1.25rem var(--f-body);color:var(--ink);text-wrap:pretty}
@@ -2174,6 +2166,16 @@ html[data-theme="light"] .ob-glow{opacity:.55}
 .px-chat p{margin:0;max-width:86%;padding:10px 14px;border-radius:var(--r-sheet);font:400 var(--fs-15)/1.3125rem var(--f-body);overflow-wrap:anywhere}
 .px-q{justify-self:end;background:var(--ink);color:var(--on-ink);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
 .px-a{justify-self:start;background:var(--surface);color:var(--ink)}
+/* the road: one bar a week. The bars rise once, a beat after the sheet has come up, from the left to race day */
+.px-road{display:flex;align-items:flex-end;gap:5px;height:clamp(96px,21vh,184px);margin-top:20px}.px-road.many{gap:2px}
+.px-road i{flex:1;min-width:0;border-radius:var(--r-xs);background:var(--mark);transform-origin:bottom;animation:px-rise .62s cubic-bezier(.32,.72,0,1) calc(.24s + var(--i)*.34s) both}
+.px-road .dn{background:color-mix(in srgb,var(--mark) 50%,var(--bg))}.px-road .nw{background:var(--ink)}.px-road .rc{background:var(--accent)}
+@keyframes px-rise{from{transform:scaleY(.04)}}
+/* short iPhones: a lower road and a smaller headline, so both prices show without scrolling */
+@media (max-height:700px){.px-road{height:max(60px,13vh);margin-top:12px}.pwx-road{padding-top:10px}.sheet .pwx-road h2{font-size:min(var(--fs-28),7.4vw)}.pwx-road .pw-ck{margin-top:10px;gap:3px}.pwx-road~.pw-rest .pw-plans{margin-top:12px}}
+@media (max-height:600px){.px-road{height:44px;margin-top:8px}.pwx-road{padding-top:2px}.px-rl2{margin-top:4px}.pwx-road .pw-ck{margin-top:6px;gap:0}.pwx-road~.pw-rest .pw-plans{margin-top:8px}.pwx-road~.pw-rest .pw-plan{padding:8px 12px;min-height:0}.pw-plan strong{font-size:min(var(--fs-22),5.6vw);letter-spacing:-.6px}.pw-plan strong small{letter-spacing:-.1px}}
+.px-rl2{display:flex;justify-content:space-between;gap:12px;margin-top:8px;font:500 var(--fs-13)/1.125rem var(--f-body);color:var(--muted)}.px-rl2 span:last-child{margin-left:auto;color:var(--ink);font-weight:600;text-align:right}
+@media (prefers-reduced-motion:reduce){.px-road i,.pw-plan,.pw-plan::after,.pw-rad svg{animation:none;transition:none}}
 .px-bars{display:flex;align-items:flex-end;gap:6px;height:112px;margin-bottom:10px}
 .px-bars>div{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px}
 .px-bars i{display:block;flex:0 1 auto;width:100%;max-width:46px;border-radius:var(--r-xs);background:var(--mark)}
@@ -2207,20 +2209,20 @@ html[data-theme="light"] .ob-glow{opacity:.55}
 .px-pace>div:first-child b{color:var(--muted)}.px-pace .dc{flex:none;color:var(--muted)}
 /* under it: three things, the whole table one tap away, and the button docked at the bottom */
 .pw-rest{display:contents}
-.pw-ck{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:5px}
-.sheet.paywall .pw-tl{margin-top:2px}.sheet .pw-links .linkbtn[data-act="skrestore"]{color:var(--muted)!important;font-weight:500}
+.pw-ck{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:8px}
+.sheet .pw-links .linkbtn[data-act="skrestore"]{color:var(--muted)!important;font-weight:500}
 .pw-ck li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px;font:400 var(--fs-15)/1.25rem var(--f-body);color:var(--ink)}
 .pw-ck svg{width:18px;height:18px;margin-top:1px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.pw-see{display:flex;align-items:center;gap:8px;min-height:44px;padding:0;border:0;background:none;color:var(--ink);font:600 var(--fs-15)/1.25rem var(--f-body);text-align:left;cursor:pointer}.pw-see svg{color:var(--muted)}.pw-see:active:where(:not(.np)){opacity:.6}
+.pw-see{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin-top:4px;padding:0;border:0;background:none;color:var(--ink);font:600 var(--fs-15)/1.25rem var(--f-body);cursor:pointer}.pw-see svg{color:var(--muted)}.pw-see:active:where(:not(.np)){opacity:.6}
 .pw-all{display:none}
 .pw-seeall .pwx,.pw-seeall .pw-rest>:not(.pw-all):not(.pw-dock),.pw-web.pw-seeall>:not(.pw-all):not(.pw-dock){display:none}
-.sheet.paywall.pw-seeall{display:flex;flex-direction:column}.pw-seeall .pw-dock{flex:none}
+.sheet.paywall.pw-seeall{display:flex;flex-direction:column;padding-bottom:0}.pw-seeall .pw-dock{flex:none}
 .pw-seeall .pw-all{display:block;flex:1 0 auto;padding-bottom:16px;animation:pw-side .36s cubic-bezier(.32,.72,0,1) both}
 @keyframes pw-side{from{transform:translateX(60px);opacity:0}to{transform:none;opacity:1}}
 .pw-bar{position:relative;display:grid;place-items:center;min-height:44px;margin:4px 0 8px;font:600 var(--fs-17)/1.375rem var(--f-body);color:var(--ink)}
 .pw-bar button{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px 0 0;border:0;background:none;color:var(--ink);font:400 var(--fs-17)/1.375rem var(--f-body);cursor:pointer}.pw-bar .dc{transform:scaleX(-1)}
-.pw-who{margin:12px 0 0;text-align:center;font:500 var(--fs-13)/1.125rem var(--f-body);color:var(--muted)}
-.pw-dock{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom,0px));z-index:2;margin:14px -16px calc(-18px - env(safe-area-inset-bottom,0px));padding:10px 16px max(4px,calc(env(safe-area-inset-bottom,0px) - 14px));background:var(--bg);border-top:.5px solid var(--line)}
+/* the button stays in view; the small print comes up from under it when the page is scrolled (Jan 1, 2027) */
+.pw-dock{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom,0px));z-index:2;margin:10px -16px 0;padding:10px 16px max(4px,calc(env(safe-area-inset-bottom,0px) - 14px));background:var(--bg);border-top:.5px solid var(--line)}
 .pw-tb{position:relative;isolation:isolate;background:var(--surface);border-radius:var(--r-card);padding:6px 6px 6px 14px;color:var(--ink)}
 .pw-tb>div{display:grid;grid-template-columns:minmax(0,1fr) 4.75rem 5.375rem;align-items:stretch}
 .pw-tb>div>span{display:flex;align-items:center;min-height:2rem;padding:3px 0;border-top:.5px solid var(--line);font-size:var(--fs-15);line-height:1.2}
@@ -2234,28 +2236,16 @@ html[data-theme="light"] .ob-glow{opacity:.55}
 .pw-tb.prc::before{width:6rem}.pw-tb.prc>div{grid-template-columns:minmax(0,1fr) 5.25rem 6rem}.pw-tb.prc>div:not(:first-child)>span{min-height:3.125rem}
 .pw-tb.prc>div:not(:first-child)>span:nth-child(2){font-size:var(--fs-15)}.pw-tb.prc>div:not(:first-child)>span:nth-child(3){font:700 var(--fs-20)/1.2 var(--f-num);font-variant-numeric:tabular-nums}
 html[data-theme="light"] .pw-tb::before{background:var(--sunk)}
-.sheet.paywall.pw-web .pw-plans{margin-top:10px}.pw-web .pw-plan{min-height:52px;padding-block:6px}.pw-web .pw-dock .pw-sum b{color:var(--ink);font-weight:600}
-/* very large text on a narrow phone: the price goes under the plan's name instead of running into it */
-.pw-plans{container-type:inline-size}@container (max-width:15rem){.pw-plan .pw-rad{grid-row:1/5}.pw-web .pw-plan .pw-rad{grid-row:1/4}.pw-plan strong{grid-column:2;grid-row:3;text-align:left}.pw-plan .pw-t{grid-column:2;grid-row:4;text-align:left}}
-/* iOS 15 (the smallest iPhones) has no container sizes: the narrow phone always gets the stacked rows */
-@supports not (container-type:inline-size){@media (max-width:340px){.pw-plan .pw-rad{grid-row:1/5}.pw-web .pw-plan .pw-rad{grid-row:1/4}.pw-plan strong{grid-column:2;grid-row:3;text-align:left}.pw-plan .pw-t{grid-column:2;grid-row:4;text-align:left}}}
-.sheet .linkbtn.pw-keep{display:block;margin:4px auto 0;min-height:44px;color:var(--ink)!important;font-weight:600}
-.pw-links .linkbtn.pw-no,.pw-inline .pw-links .linkbtn.pw-no{color:var(--ink)!important;font-weight:600}
+.pw-dock .pw-sum b{color:var(--ink);font-weight:600}
+.sheet.paywall .pw-dock .linkbtn.pw-keep{display:block;width:max-content;text-align:center;margin:4px auto 0;min-height:44px;color:var(--ink)!important;font-weight:600}
 .pw-foot{font:400 var(--fs-13)/1.125rem var(--f-body);color:var(--muted);text-align:center;margin:14px 8px 0}
-.sheet.paywall .pw-foot{font-size:var(--fs-12);line-height:1rem;margin:14px 6px 0}
+.sheet.paywall .pw-foot{font-size:var(--fs-12);line-height:1rem;margin:2px 6px 0}
 .pw-foot :is(.linkbtn.inl,a){color:var(--ink);font-weight:500;text-decoration-color:var(--hint)}
 /* After sign-up A (Dec 21, Matthew: "make a nicer one that also shows the found you 100 and it says I claim your spot"): the Founding offer before the account, and the trial timeline */
-.pw-tl{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:16px 2px 0;padding:0;position:relative}
-.pw-tl::before{content:"";position:absolute;left:16.6%;right:16.6%;top:6px;height:2px;border-radius:var(--r-xs);background:var(--line)}
-.pw-tl li{position:relative;display:grid;justify-items:center;gap:2px;text-align:center;min-width:0}
-.pw-tl i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);background:var(--bg);box-sizing:border-box;margin-bottom:6px}
-.pw-tl li.on i{border-color:var(--ink);background:var(--ink)}
-.pw-tl b{font:600 var(--fs-15)/1.125rem var(--f-body);color:var(--ink)}
-.pw-tl span{font:500 var(--fs-12)/1rem var(--f-body);color:var(--muted)}
 .sheet.paywall.pw-inline{width:auto;max-width:none;box-sizing:border-box;position:static;transform:none;animation:none;max-height:none;overflow:visible;box-shadow:none;border-radius:0;padding:0 0 calc(10px + env(safe-area-inset-bottom,0px));background:transparent;display:block}
 .sheet.paywall.pw-inline::before{display:none}
-.sheet.paywall.pw-inline .pwx{margin:2px 0 0;padding:18px 16px;border-radius:var(--r-card)}
-.sheet.paywall.pw-inline .pw-dock{bottom:0;margin:14px -20px calc(-10px - env(safe-area-inset-bottom,0px));padding-inline:20px}
+.sheet.paywall.pw-inline .pwx{padding:0 4px}
+.sheet.paywall.pw-inline .pw-dock{bottom:0;margin:10px -20px 0;padding-inline:20px}
 .obg-offer{gap:16px}
 .ofr-ends{margin-left:auto;padding:5px 11px;border-radius:var(--r-pill);background:var(--surface);font:600 var(--fs-13)/1.125rem var(--f-body);color:var(--ink);white-space:nowrap}
 .ofr-hero{display:grid;justify-items:center;gap:14px;text-align:center}
@@ -2286,7 +2276,7 @@ html[data-theme="light"] .pw-tb::before{background:var(--sunk)}
 .ofr-fine{margin:6px 0 0;text-align:center;font:500 var(--fs-13)/1.125rem var(--f-body);color:var(--muted)}
 .ofr-links{margin:0;text-align:center;font-size:var(--fs-12);color:var(--muted)}
 .ofr-links .linkbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;font-size:var(--fs-13);color:var(--muted)}
-@media (prefers-reduced-motion:reduce){.sheet.paywall,.pw-seeall .pw-all,.pw-picked .pw-plan[aria-checked="true"] .pw-rad{animation:none}.pw-plan,.px-drag,.px-tr i{transition:none}}
+@media (prefers-reduced-motion:reduce){.sheet.paywall,.pw-seeall .pw-all{animation:none}.px-drag,.px-tr i{transition:none}}
 .hk-offer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;margin-bottom:12px;border-radius:var(--r-in);border:1px solid var(--line);background:var(--card)}
 html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 #authform #gbtn{color-scheme:light;display:flex;justify-content:center;min-height:44px;width:100%}
@@ -3200,6 +3190,14 @@ button:active:where(:not(.np)),[role="button"]:active:where(:not(.np)),.card[dat
 @media (max-width:340px){.top:has(.pill.demo):has(.hdr-act) .getapp{display:none}}
 /* Profile option C (Dec 19): the initials button and the Profile page sheet. Colours come only from the app's variables,
    so Light and Dark follow the theme; type, insets and 44pt rows follow iOS grouped lists. */
+.hdr-act button.trypro{width:auto;min-width:44px;padding:0 6px;border-radius:var(--r-pill);background:none}
+.trypro > span{height:32px;padding:0 13px;border-radius:var(--r-pill);display:grid;place-items:center;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font:600 var(--fs-13)/1 var(--f-body);white-space:nowrap}
+.hdr-act button.trypro:active:where(:not(.np)){background:none}.trypro:active:where(:not(.np)) > span{background:var(--press)}
+@media (max-width:599px){.ibar-l:has(.getapp) ~ .hdr-act .trypro{display:none}}
+.procard{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 14px;width:100%;min-height:76px;margin:0;padding:16px 18px;border:0;border-radius:var(--r-card);background:var(--accent);color:var(--on-accent);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.procard-t{display:grid;gap:2px;min-width:0}.procard b{font:700 var(--fs-20)/1.25 var(--f-num);font-stretch:125%;letter-spacing:-.5px}.procard-t > span{font:400 var(--fs-15)/1.35 var(--f-body)}
+.procard em{flex:none;min-height:38px;padding:0 16px;border-radius:var(--r-pill);display:grid;place-items:center;background:var(--on-accent);color:var(--accent);font:600 var(--fs-15)/1 var(--f-body)}
+.procard:active:where(:not(.np)){opacity:.86}.procard:focus-visible,.trypro:focus-visible{outline:2px solid var(--accent-2);outline-offset:2px}
 .pfav{border:0;background:none;padding:0;width:44px;height:44px;min-width:44px;border-radius:50%;display:grid;place-items:center;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pfav > span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--sunk);color:var(--ink);font:600 var(--fs-13)/1 var(--f-body);letter-spacing:.02em;box-shadow:inset 0 0 0 1px var(--line);transition:transform .2s cubic-bezier(.32,.72,0,1)}
 .pfav > span .ic{width:18px;height:18px;stroke-width:1.9}
@@ -5936,18 +5934,38 @@ const PW_TOP = {
   race_search: ["Find your race", "Race search is part of Mileset Pro. You can always type your race and date yourself.", pwRace],
   history: ["See more of your history", "Free shows your last 30 days. Pro shows the last 120.", pwHistory]
 };
-const PW_GENERAL = ["upgrade", "onboarding"];   // no single feature: the recovery top
+const PW_GENERAL = ["upgrade", "onboarding"];   // no single feature: the road to race day (pwRoad, Jan 1, 2027)
 let pwAsk = "";   // the coach question that ran into the weekly limit, shown back on the coach's top
-const pwKey = f => PW_TOP[f] ? f : "ease";
-const pwWords = f => PW_TOP[pwKey(f)].slice(0, 2);
+const pwKey = f => PW_TOP[f] ? f : "road";
 const pwEx = '<em class="px-ex">Example</em>';
-/* the three things under the picture: what else Pro does, without repeating the picture */
-function pwGets(feature){
-  const k = pwKey(feature), g = plan ? plan.profile.goal : "", runs = !plan || planRuns(), carb = ["marathon", "50k", "tri_half", "tri_full"].includes(g);
-  return [["ease", "Low recovery days get easier by themselves"],
-    runs ? ["paces", "Paces follow your runs, faster or slower"] : ["", "Missed days move to a day that fits"],
-    carb && k !== "carbload" ? ["carbload", "Carbs set for the 3 days before your race"] : ["mealplan", "A week of meals with the shopping list"],
-    [["coach", "food_photo"].includes(k) ? k : "", "40 coach questions and 30 food photos a day"]].filter(x => x[0] !== k).slice(0, 3).map(x => x[1]);
+/* The general top (Boss, Jan 1, 2027: "the best one for someone to want to do it"): their own plan as a road, one bar a week up to the
+   race. Two past weeks (more only when the race is close), then every week left. Bars only, never a pace, a calorie or a carb. Without a race it shows
+   the next 12 weeks, and without a plan it's marked as an example. */
+function pwWeeks(){
+  const cur = plan ? weekOf(TODAY) : -1, soon = plan && plan.weeks[0] && plan.weeks[0].start > TODAY;
+  if (!plan || (cur < 0 && !soon)) return null;
+  const now = soon ? 0 : cur, race = plan.raceDate && plan.raceDate >= TODAY ? plan.raceDate : "", N = race ? plan.weeks.length : Math.min(plan.weeks.length, now + 12);
+  const from = Math.max(0, Math.min(now - 2, N - 8)), L = plan.weeks.slice(from, N);
+  const mins = w => w.days.reduce((t, d) => t + d.sessions.reduce((a, x) => a + (x.skipped ? 0 : HP.sessionMinutes(plan, x) || 0), 0), 0);
+  const v = L.map(plan.multi ? w => w.hours || 0 : race && planRuns() ? w => w.miles || 0 : mins), top = Math.max(...v);
+  return top > 0 && L.length > 1 ? {v: v.map(x => Math.max(6, Math.round(x / top * 100))), now: now - from, left: L.length - (now - from), race, end: addDays(L[L.length - 1].start, 6), soon} : null;
+}
+function pwRoad(R){
+  const x = R || {v: [46, 52, 58, 50, 66, 74, 62, 82, 90, 100, 70, 44], now: 2, race: "x"}, n = x.v.length, last = R ? R.race ? HP.raceName({...plan.profile, raceName: ""}) + ", " + fmtD(R.race) : fmtD(R.end) : "Race day";
+  const said = R ? R.race ? "Your plan, week by week, up to race day on " + fmtD(R.race) : "Your plan, week by week, up to " + fmtD(R.end) : "Example of a plan building up to race day";
+  return '<div class="px-road' + (n > 24 ? ' many' : '') + '" role="img" aria-label="' + esc(said) + '">' + x.v.map((h, i) => '<i class="' + (i < x.now ? "dn" : x.race && i === n - 1 ? "rc" : i === x.now ? "nw" : "") + '" style="height:' + h + '%;--i:' + (i / n).toFixed(3) + '"></i>').join("") + '</div>' +
+    '<div class="px-rl2">' + (x.now / n < .4 && n - x.now > 1 ? '<span style="margin-left:' + (x.now / n * 100).toFixed(1) + '%">' + (R ? R.soon ? "Week 1" : "This week" : "Example") + '</span>' : '') + '<span>' + escU(last) + '</span></div>';
+}
+function pwGets(){   // three things Pro does to that plan
+  return [!plan || planRuns() ? "Paces that follow your runs" : "40 coach questions a day", "Missed days find a new spot", "Easier days when you're worn out"];
+}
+function pwRoadTop(inline, trial){
+  let R = null, v = "", nm = "";   // a picture or a name that can't be read never stops the prices or the button
+  try { R = pwWeeks(); v = pwRoad(R); nm = String((plan && plan.profile.name) || (me && me.name) || "").trim().split(/\s+/)[0]; } catch(e){ console.error("paywall road", e); }
+  const hi = nm && nm.length <= 14 ? esc(nm) + ", your " : "Your ";
+  const h = !R || R.race ? hi + "road to race day" : R.left > 1 ? hi + "next " + R.left + " weeks" : hi + "plan, week by week";
+  return '<div class="pwx pwx-road"><h2 id="pw-h">' + h + '</h2><p class="px-p">' + (inline && trial ? "Your first week is on us. " : "") + 'Mileset Pro adjusts it as you go.</p>' + (v ? '<div class="px-v">' + v + '</div>' : '') +
+    '<ul class="pw-ck">' + pwGets().map(x => '<li>' + PW_YES.replace(' role="img" aria-label="Yes"', ' aria-hidden="true"') + '<span>' + x + '</span></li>').join("") + '</ul></div>';
 }
 /* The recovery top. Their own next workout that a low score would change, and what Pro makes of it: HP.easeList, the same rules that
    run on a real low day. Rest days, race day and days already trained are skipped, so the label says which day it is. */
@@ -5983,23 +6001,23 @@ function pwRecovery(){
     '<div class="px-sl nodrag" role="slider" tabindex="0" aria-label="Try a recovery score" aria-valuemin="5" aria-valuemax="98" aria-valuenow="' + (D.real || 38) + '"><div class="px-tr"><i></i><i></i><i></i></div><div class="px-kn"></div></div>' +
     '<p class="px-say">' + V.say[2] + '</p>' + (noScore ? '<p class="px-src">Your score comes from your watch or a quick morning check-in.</p>' : '');
 }
-/* the slider: a spring on the number, the workout and the background, drawn only while something moves. It plays once by itself, stops
+/* the slider: a spring on the number and the workout, drawn only while something moves. It plays once by itself, stops
    the moment it's touched, and with Reduce Motion it just sits on the low score. Nothing here waits for the button or the prices. */
 function pwLive(sh){
   const q = s => sh.querySelector(s), sl = q(".px-sl"); if (!sl) return;
-  const D = pwDay(), V = pwRecView(D), low = Math.max(5, Math.min(69, D.real || 38)), hero = sl.closest(".pwx"), kn = q(".px-kn"), zones = [...q(".px-tr").children];
+  const D = pwDay(), V = pwRecView(D), low = Math.max(5, Math.min(69, D.real || 38)), kn = q(".px-kn"), zones = [...q(".px-tr").children];
   const sp = (x, k, c) => ({x, t: x, v: 0, k, c}), start = reduceMotion ? low : 82, lvl = x => x >= 69.5 ? 0 : x >= 49.5 ? 1 : 2;
-  const rec = sp(start, 420, 38), num = sp(V.v[lvl(start)], 220, 26), warm = sp([1, .55, 0][lvl(start)], 120, 20);
+  const rec = sp(start, 420, 38), num = sp(V.v[lvl(start)], 220, 26);
   let lv = -1, used = false, t = 0, last = 0, raf = 0, press = false;
-  const set = n => { if (n === lv) return; if (lv >= 0 && used) haptic("light"); lv = n; num.t = V.v[n]; warm.t = [1, .55, 0][n];
+  const set = n => { if (n === lv) return; if (lv >= 0 && used) haptic("light"); lv = n; num.t = V.v[n];
     q(".px-k").innerHTML = V.k[n]; if (V.sub[n]) q(".px-d").innerHTML = V.sub[n]; q(".px-say").textContent = V.say[n]; zones.forEach((z, i) => z.classList.toggle("on", i === 2 - n)); q(".px-rec").dataset.lv = n; };
   const draw = () => { set(lvl(rec.x)); const v = Math.round(rec.x), m = Math.round(num.x * 10) / 10; q(".px-rec").textContent = v; if (!used) q(".px-rl").textContent = D.real && v === low ? "Your recovery" : "Recovery"; q(".px-n").textContent = V.u === "min" ? Math.round(num.x) : m;
-    kn.style.left = rec.x + "%"; hero.style.setProperty("--warm", Math.max(0, Math.min(1, warm.x)).toFixed(3)); sl.setAttribute("aria-valuenow", v); sl.setAttribute("aria-valuetext", v + ". " + V.say[lv]); };
+    kn.style.left = rec.x + "%"; sl.setAttribute("aria-valuenow", v); sl.setAttribute("aria-valuetext", v + ". " + V.say[lv]); };
   const step = (s, dt) => { if (reduceMotion){ s.x = s.t; s.v = 0; return false; } for (let i = 0; i < 4; i++){ const h = dt / 4; s.v += ((s.t - s.x) * s.k - s.v * s.c) * h; s.x += s.v * h; }
     if (Math.abs(s.t - s.x) < .004 && Math.abs(s.v) < .02){ s.x = s.t; s.v = 0; return false; } return true; };
   const frame = now => { raf = 0; if (!sl.isConnected) return; const dt = Math.min(.032, last ? (now - last) / 1000 : .016); last = now; let go = false;
     if (!used && !reduceMotion && t < 2.8){ t += dt; const p = Math.max(0, Math.min(1, (t - 1.1) / 1.7)), e = p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2; rec.t = 82 - (82 - low) * e; go = true; }
-    draw(); [rec, num, warm].forEach(s => { go = step(s, dt) || go; }); if (go) return wake(); last = 0; draw(); if ([rec, num, warm].some(s => s.x !== s.t)) wake(); };   // the last draw can set a new target (Reduce Motion jumps there), so finish the numbers too
+    draw(); [rec, num].forEach(s => { go = step(s, dt) || go; }); if (go) return wake(); last = 0; draw(); if ([rec, num].some(s => s.x !== s.t)) wake(); };   // the last draw can set a new target (Reduce Motion jumps there), so finish the numbers too
   const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
   const to = v => { if (!used){ used = true; q(".px-rl").textContent = "Recovery"; q(".px-drag").classList.add("off"); } rec.t = Math.max(5, Math.min(98, v)); wake(); };
   const at = e => { const r = sl.getBoundingClientRect(); to((e.clientX - r.left) / r.width * 100); };
@@ -6056,12 +6074,22 @@ function pwHistory(){   // their own last 4 weeks of training time, then the 3 m
   return pwBars(Array.from({length: 13}, () => ["", 62, "gone"]).concat(m.map(x => ["", any ? 14 + 86 * x / top : 62, "full"])), "Your last 30 days, and the 90 days before them that Pro adds") + '<div class="px-ax"><span>90 more days with Pro</span><span>Last 30 days</span></div>';
 }
 function pwTop(feature, inline, trial){
-  const k = pwKey(feature), w = PW_TOP[k], h = inline ? trial ? "Your first week is on us" : "Train with Mileset Pro" : w[0], p = inline ? "Watch your plan adjust to your recovery." : w[1];
-  let v = ""; try { v = w[2](); } catch(e){ console.error("paywall picture " + k, e); }   // a picture that can't draw never stops the prices or the button
-  return '<div class="pwx pwx-' + k + '"><h2 id="pw-h">' + esc(h) + '</h2>' + (p ? '<p class="px-p">' + esc(p) + '</p>' : '') + (v ? '<div class="px-v">' + v + '</div>' : '') + '</div>';
+  const k = pwKey(feature); if (k === "road") return pwRoadTop(inline, trial);
+  const w = PW_TOP[k]; let v = ""; try { v = w[2](); } catch(e){ console.error("paywall picture " + k, e); }   // a picture that can't draw never stops the prices or the button
+  return '<div class="pwx pwx-' + k + '"><h2 id="pw-h">' + esc(w[0]) + '</h2>' + (w[1] ? '<p class="px-p">' + esc(w[1]) + '</p>' : '') + (v ? '<div class="px-v">' + v + '</div>' : '') + '</div>';
 }
-const pwList = feature => '<ul class="pw-ck">' + pwGets(feature).map(x => '<li>' + PW_YES.replace(' role="img" aria-label="Yes"', ' aria-hidden="true"') + '<span>' + x + '</span></li>').join("") + '</ul>' +
-  '<button class="pw-see" type="button" data-act="pwall" aria-expanded="false"><span>See everything in Mileset Pro</span>' + D_CHEV + '</button>';
+/* one plan as a box: name, the price that is charged, and a quiet line under it. id and act say which buying code it belongs to. */
+const pwBox = (id, act, on, name, price, per, sub) => '<button class="pw-plan" type="button" role="radio" aria-checked="' + on + '" data-act="' + act + '" data-id="' + id + '"><span class="pw-n">' + name + '</span>' +
+  '<span class="pw-rad" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></span>' +
+  '<strong>' + (price ? esc(price) + ' <small>' + per + '</small>' : '–') + '</strong><span class="pw-s">' + sub + '</span></button>';
+const pwSee = () => '<button class="pw-see" type="button" data-act="pwall" aria-expanded="false"><span>Compare Free and Pro</span>' + D_CHEV + '</button>';
+/* draws b over a, keeping every piece that is already there, so a picked plan fades over instead of blinking and focus stays put */
+function pwSync(a, b){
+  if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) return void a.replaceWith(b);
+  if (a.nodeType !== 1){ if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+  [...a.attributes].forEach(x => { if (!b.hasAttribute(x.name)) a.removeAttribute(x.name); }); [...b.attributes].forEach(x => { if (a.getAttribute(x.name) !== x.value) a.setAttribute(x.name, x.value); });
+  const x = [...a.childNodes], y = [...b.childNodes]; y.forEach((n, i) => x[i] ? pwSync(x[i], n) : a.append(n)); x.slice(y.length).forEach(n => n.remove());
+}
 const pwAll = () => '<div class="pw-all"><div class="pw-bar"><button type="button" data-act="pwall" aria-label="Back">' + D_CHEV + 'Back</button><b>Free and Pro</b></div>' + pwTable() + '</div>';
 function pwToggle(a){   // Free and Pro side by side, inside the same sheet
   const sh = a.closest(".sheet"); if (!sh) return; const on = !sh.classList.contains("pw-seeall");
@@ -6075,28 +6103,26 @@ function pwToggle(a){   // Free and Pro side by side, inside the same sheet
 /* a tap that the server answered with "that's Pro" (402): open the paywall on that feature instead of a line of text that leads nowhere.
    Only for something the member just tapped, never for a sync that runs by itself. */
 function proStop(e, feature){ if (!e || e.status !== 402) return false; upgradeFeature(e.feature || feature); return true; }
-/* the website's plans (Boss's pick A, Dec 24): two price rows and one button, like the iPhone
-   app, instead of two stacked buttons. A row only changes which plan the button starts and the line under it. */
+/* the website's plans (Boss's pick A, Dec 24): two prices and one button, like the iPhone
+   app, instead of two stacked buttons. Jan 1, 2027: side by side. A box only changes which plan the button starts and the line under it. */
 const PW_WEB = {yearly: ["Yearly", "About $6.67 a month", "$79.99", "/yr", "a year", "stripecheckout-yr"], monthly: ["Monthly", "Billed every month", "$12.99", "/mo", "a month", "stripecheckout"]};
-function pwWebPlan(k){ const x = PW_WEB[k];
-  return '<button class="pw-plan" type="button" role="radio" aria-checked="' + (k === "yearly") + '" data-act="pwwebpick" data-id="' + k + '"><span class="pw-rad" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></span>' +
-    '<span class="pw-n">' + x[0] + '</span><strong>' + x[2] + '<small>' + x[3] + '</small></strong><span class="pw-s">' + x[1] + '</span></button>'; }
-function pwWebSum(k){ return '7 days free, then <b>' + PW_WEB[k][2] + ' ' + PW_WEB[k][4] + '</b>. Cancel anytime.'; }
+const pwWebPlan = k => { const x = PW_WEB[k]; return pwBox(k, "pwwebpick", k === "yearly", x[0], x[2], x[4], x[1]); };
+function pwWebSum(k){ return '7 days of Mileset Pro free, then <b>' + PW_WEB[k][2] + ' ' + PW_WEB[k][4] + '</b>. Cancel anytime.'; }
 function pwWebPick(a){
   const sh = a.closest(".sheet"), go = sh && sh.querySelector(".pw-go"), k = a.dataset.id; if (!go || go.disabled || !PW_WEB[k]) return;   // checkout is already opening for the plan they chose
-  sh.classList.add("pw-picked"); sh.querySelectorAll(".pw-plan").forEach(x => x.setAttribute("aria-checked", x === a));
+  sh.querySelectorAll(".pw-plan").forEach(x => x.setAttribute("aria-checked", x === a));
   go.dataset.act = PW_WEB[k][5]; sh.querySelector(".pw-dock .pw-sum").innerHTML = pwWebSum(k);
 }
 function openWebUpgrade(feature){
   if (isNativeIOS || ent.tier === "founding" || ent.tier === "comp") return;
   closeMenu();
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1"; b.dataset.feature = feature || "";
-  b.innerHTML = '<div class="sheet paywall pw-web" role="dialog" aria-modal="true" aria-labelledby="pw-h">' + pwTop(feature) + pwList(feature) + pwAll() +
-    '<div class="pw-plans" role="radiogroup" aria-label="Subscription plan">' + pwWebPlan("yearly") + pwWebPlan("monthly") + '</div>' +
-    '<p class="pw-foot">Cancel anytime in Settings → Account and profile. By starting a trial you agree to the <button class="linkbtn inl" type="button" data-act="doc" data-k="terms">Terms of Use</button> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>' +
+  b.innerHTML = '<div class="sheet paywall pw-web" role="dialog" aria-modal="true" aria-labelledby="pw-h">' + pwTop(feature) + pwAll() +
+    '<div class="pw-plans" role="radiogroup" aria-label="Subscription plan">' + pwWebPlan("yearly") + pwWebPlan("monthly") + '</div>' + pwSee() +
     '<div class="pw-dock"><button class="btn primary block pw-go" type="button" data-act="stripecheckout-yr">Start 7-day free trial</button>' +
       '<p class="pw-sum" aria-live="polite">' + pwWebSum("yearly") + '</p>' +
-      '<button class="linkbtn pw-keep" type="button" data-act="close">Keep Free</button></div></div>';
+      '<button class="linkbtn pw-keep" type="button" data-act="close">Keep Free</button></div>' +
+    '<p class="pw-foot">Cancel anytime in Settings → Account and profile. By starting a trial you agree to the <button class="linkbtn inl" type="button" data-act="doc" data-k="terms">Terms of Use</button> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>' + '</div>';
   document.body.appendChild(b); pwTry(b.querySelector(".sheet"));
 }
 let hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}, hkBgOn = false, hkSleepSent = null;
@@ -10798,6 +10824,12 @@ function profileSheet(){
 let nt = {d: null, at: 0, busy: null, err: false, fresh: new Set(), gone: new Set()}, ntFrom = null;   // fresh: new when this visit began, so their dots stay until the member leaves; gone: just answered; ntFrom: the screen opened from Notifications, so its Back returns there
 const ntOn = () => mode === "account" && !!API && !!(feat && feat.friends === true);
 const ntNew = () => ntOn() && !!nt.d && nt.d.unseen > 0, ntLabel = () => ntNew() ? "Notifications, something new" : "Notifications";
+/* Mileset Pro, easy to find but never in the way (Jan 1, 2027, Boss's pick: a small button at the top of Today and a red card in Profile).
+   Only for someone on Free (onFree). "Try" only when a free trial is there to try; on the website's phone layout Get app keeps the spot. */
+const proTry = () => isNativeIOS && skProd("mileset_yearly") ? skTrialDays("mileset_yearly") > 0 : !ent.source;
+const proBoxOn = () => { if (!onFree() || founding) return false; if (isNativeIOS && skLoad === "idle") setTimeout(() => { if (skLoad === "idle") loadSkProducts(); }, 0); return true; };   // the App Store says who can have the trial
+const proBtn = () => proBoxOn() ? '<button class="trypro" type="button" data-act="' + proAct("upgrade") + ' aria-haspopup="dialog" aria-label="' + (proTry() ? 'Try' : 'Get') + ' Mileset Pro"><span>' + (proTry() ? 'Try Pro' : 'Get Pro') + '</span></button>' : '';
+const proCard = () => '<div class="procard-w"><button class="procard" type="button" data-act="' + proAct("upgrade") + ' aria-haspopup="dialog"><span class="procard-t"><b>Mileset Pro</b><span>A plan that adjusts with you</span></span><em>' + (proTry() ? 'Try it free' : 'Get Pro') + '</em></button></div>';   // in a wrapper: .view's side-padding reset only reaches its own children
 const bellBtn = () => ntOn() ? '<button class="nbell" type="button" data-act="ntbell" aria-label="' + ntLabel() + '">' + ic("bell") + '<i aria-hidden="true"></i></button>' : '';
 const ntDot = () => { document.documentElement.classList.toggle("nt-new", ntNew()); document.querySelectorAll(".nbell").forEach(b => b.setAttribute("aria-label", ntLabel())); };
 function ntReset(){ nt = {d: null, at: 0, busy: null, err: false, fresh: new Set(), gone: new Set()}; ntFrom = null; ntDot(); }
@@ -10857,7 +10889,7 @@ function header(){   // Dec 19 (build 11, the Mac's review: "Large tab titles th
     (offlineBoot ? '<span class="off-pill" role="status">Offline' + (big ? "" : " · saved plan") + '</span>' : savedSlow ? '<span class="off-pill" role="status">Updating</span>' : mode === "sample" ? '<span class="pill demo">Sample</span>' : mode === "account" || API ? '' : '<span class="pill demo">Demo</span>') +
     (showGetApp() ? '<button class="getapp" type="button" data-act="getapp" aria-label="Get app">' + ic("download") + '<span>Get app</span></button>' : '') + '</span>' +
     '<b class="ibar-t" aria-hidden="true">' + esc(TAB_T[tab] || "") + '</b>' +
-    (plan && !setup ? '<span class="hdr-act">' + bellBtn() + pfBtn() + '</span>' : '') +   /* Dec 21 (simulator): Today too, so the button sits where it does on every tab and stays when you scroll */   // Profile option C: the initials button replaces the ••• (Today: on the large-title row)
+    (plan && !setup ? '<span class="hdr-act">' + (tab === "today" && !offlineBoot && !savedSlow ? proBtn() : '') + bellBtn() + pfBtn() + '</span>' : '') +   /* Dec 21 (simulator): Today too, so the button sits where it does on every tab and stays when you scroll */   // Profile option C: the initials button replaces the ••• (Today: on the large-title row)
     '</header>' + betaBtn();
 }
 const WKEND = new WeakMap(), wkEnd = w => { let e = WKEND.get(w); if (!e || e[0] !== w.start){ e = [w.start, addDays(w.start, 6)]; WKEND.set(w, e); } return e[1]; };   // a week's last day, worked out once (speed, Dec 7)
@@ -17209,7 +17241,7 @@ function loadSkProducts(feature){
   if (skLoad === "loading") return;
   skLoad = "loading"; renderPaywall(feature);
   let done = false;
-  const finish = ok => { if (done) return; done = true; skLoad = ok ? "ok" : "fail"; renderPaywall(feature); if (ok && !$(".sheet.paywall") && $(".pm")) safeRender(); };   // the Pro card's price line
+  const finish = ok => { if (done) return; done = true; skLoad = ok ? "ok" : "fail"; renderPaywall(feature); if (ok && !$(".sheet.paywall") && ($(".pm") || ($(".trypro,.procard") && !proTry()))) safeRender(); };   // the Pro card's price line, and "Get" instead of "Try" when this Apple ID has no trial left
   const timer = setTimeout(() => finish(false), 15000);
   Promise.resolve().then(() => sk.getProducts({productIds: ["mileset_monthly", "mileset_yearly"]})).then(r => {
     clearTimeout(timer);
@@ -17254,56 +17286,34 @@ function renderPaywall(feature){
   const yrP = skProd("mileset_yearly"), moP = skProd("mileset_monthly"), selP = skProd(skSel);
   const yr = yrP ? yrP.displayPrice : "", mo = moP ? moP.displayPrice : "";
   // the per-month figure is only shown for a dollar price, so it never shows in the wrong currency
-  const yrEq = yrP && yrP.price && /^\$/.test(yrP.displayPrice) ? "$" + (yrP.price / 12).toFixed(2) + "/mo" : "";
-  // "Save" comes from the two App Store prices themselves (same storefront, same currency), never a fixed number
-
+  const yrEq = yrP && yrP.price && /^\$/.test(yrP.displayPrice) ? "$" + (yrP.price / 12).toFixed(2) + " a month" : "";
   const loadingPlans = !selP && skLoad !== "fail" && skLoad !== "ok", failed = !selP && !loadingPlans;
   // Apple 3.1.2 (Dec 11): the trial shows only for a loaded plan whose free-trial offer this Apple ID is eligible for.
   const trialOf = skTrialDays, trial = trialOf(skSel);
   const tag = d => d + "-day free trial";
-  const svg = d => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
-  const chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>';
-  const plan1 = (id, name, price, per, sub) => {
-    const t = trialOf(id), on = skSel === id, p = skProd(id);
-    return '<button class="pw-plan" type="button" role="radio" aria-checked="' + on + '" data-act="skpick" data-id="' + id + '">' +
-      '<span class="pw-rad" aria-hidden="true">' + chk + '</span>' +
-      '<span class="pw-n">' + name + '</span>' +
-      '<strong>' + (price ? esc(price) + '<small>' + per + '</small>' : '–') + '</strong>' +
-      '<span class="pw-s">' + (p ? sub : '&nbsp;') + '</span>' +
-      (t ? '<span class="pw-t">' + tag(t) + '</span>' : '') + '</button>';
-  };
-  /* Dec 21: the trial is laid out as Today / reminder / first charge. In onboarding (pw-inline) Keep Free goes on with the flow.
-     Dec 22 (Boss's pick 1, the recovery slider): the top shows what was just hit, or the slider; three lines, the full table one tap
-     away, the plans, and the button docked at the bottom. The top is drawn once: a plan tap or a price arriving only redraws .pw-rest,
-     so the slider keeps its place and the sheet doesn't jump. */
-  const inline = sh.classList.contains("pw-inline");
-  const who = inline && typeof fmembers === "number" && fmembers > 0 ? "Join " + fmembers + " athletes training with Mileset." : "";
-  const tline = trial > 2 ? '<ol class="pw-tl" aria-label="How the free trial works">' +
-      '<li class="on"><i></i><b>Today</b><span>Full access</span></li>' +
-      '<li><i></i><b>Day ' + (trial - 2) + '</b><span>Reminder</span></li>' +
-      '<li><i></i><b>Day ' + trial + '</b><span>First charge</span></li></ol>' : '';
-  const rest = pwList(feature) + pwAll() + tline +
+  /* Jan 1, 2027 (Boss: "a little overwhelming and doesn't motivate people to WANT to get it"; he left the pick to us, E, the road to
+     race day): one picture, two price boxes, one button. What the trial does is one sentence under the button instead of a timeline.
+     The top is drawn once: a plan tap or a price arriving only changes .pw-rest, piece by piece (pwSync), so nothing jumps.
+     In onboarding (pw-inline) Keep Free goes on with the flow. */
+  const inline = sh.classList.contains("pw-inline"), yearly = skSel === "mileset_yearly";
+  const plan1 = (id, name, price, per, sub) => pwBox(id, "skpick", skSel === id, name, price, per, skProd(id) ? sub : '&nbsp;');
+  const sum = !selP ? "Cancel anytime." : (trial ? trial + " days of Mileset Pro free, then <b>" : "Mileset Pro for <b>") + esc(yearly ? yr + " a year" : mo + " a month") + "</b>. " + (trial > 2 ? "We'll remind you 2 days before it ends." : "") + (trial > 2 ? " " : "") + "Cancel anytime.";
+  const rest = pwAll() +
     '<div class="pw-plans" role="radiogroup" aria-label="Subscription plan">' +
-      plan1("mileset_yearly", "Yearly", yr, "/yr", yrEq ? esc(yrEq) + ', billed yearly' : 'Billed yearly') +
-      plan1("mileset_monthly", "Monthly", mo, "/mo", 'Billed monthly') +
+      plan1("mileset_yearly", "Yearly", yr, "a year", yrEq ? esc(yrEq) : 'Billed yearly') +
+      plan1("mileset_monthly", "Monthly", mo, "a month", 'Billed monthly') +
     '</div>' +
     (failed ? '<div class="pw-err" role="alert"><span>Can\'t load plans from the App Store right now.</span><button class="linkbtn" type="button" data-act="skretry">Try again</button></div>' : '') +
-    (trial > 2 && !tline ? '<p class="pw-remind">' + svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>') + 'We\'ll remind you 2 days before your trial ends</p>' : '') +
-    (who ? '<p class="pw-who">' + esc(who) + '</p>' : '') +
-    '<p class="pw-foot">Payment will be charged to your Apple ID account at confirmation of purchase' + (trial ? ' (or after your free trial ends)' : '') + '. Subscription automatically renews unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in App Store Account Settings.<br>' +
-      '<button class="linkbtn inl" type="button" data-act="exturl" data-url="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Terms of Use (EULA)</button> · ' +
-      '<a class="linkbtn inl" href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></p>' +
+    pwSee() +
     '<div class="pw-dock">' +
       '<button class="btn primary block" type="button" data-act="skbuy"' + (skBusy ? ' disabled aria-busy="true"' : !selP ? ' disabled aria-disabled="true"' : '') + '>' + (skBusy ? 'Processing…' : loadingPlans ? 'Loading plans…' : !selP ? 'Plans unavailable' : trial ? 'Start ' + tag(trial) : 'Subscribe') + '</button>' +
-      '<p class="pw-sum">' + (selP ? (trial ? tag(trial) + ', then ' : '') + esc(skSel === "mileset_yearly" ? yr + "/year" : mo + "/month") + ' · ' : '') + 'Cancel anytime</p>' +
-      '<div class="pw-links">' +
-        '<button class="linkbtn" type="button" data-act="skrestore">Restore purchases</button>' +
-        '<button class="linkbtn pw-no" type="button" data-act="' + (inline ? 'gnext' : 'close') + '">Keep Free</button>' +
-      '</div></div>';
+      '<p class="pw-sum" aria-live="polite">' + sum + '</p>' +
+      '<button class="linkbtn pw-keep" type="button" data-act="' + (inline ? 'gnext' : 'close') + '">Keep Free</button></div>' +
+    '<p class="pw-foot">Payment will be charged to your Apple ID account at confirmation of purchase' + (trial ? ' (or after your free trial ends)' : '') + '. Subscription automatically renews unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in App Store Account Settings.<br>' +
+      '<button class="linkbtn inl" type="button" data-act="exturl" data-url="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Terms of Use (EULA)</button> · ' +
+      '<a class="linkbtn inl" href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · <button class="linkbtn inl" type="button" data-act="skrestore">Restore purchases</button></p>';
   const old = sh.querySelector ? sh.querySelector(".pw-rest") : null, kind = pwKey(feature) + (inline ? "+" + (trial > 0) : "");
-  if (old && old.dataset.kind === kind){
-    const f = old.contains(document.activeElement) ? document.activeElement.dataset : null; old.innerHTML = rest;
-    const g = f && f.act ? old.querySelector('[data-act="' + f.act + '"]' + (f.id ? '[data-id="' + f.id + '"]' : '')) : null; if (g) g.focus({preventScroll: true}); return; }
+  if (old && old.dataset.kind === kind){ const t = document.createElement("div"); t.className = "pw-rest"; t.dataset.kind = kind; t.innerHTML = rest; return pwSync(old, t); }
   sh.innerHTML = pwTop(feature, inline, trial > 0) + '<div class="pw-rest" data-kind="' + kind + '">' + rest + '</div>';
   if (sh.querySelector) pwTry(sh);
 }
@@ -18439,7 +18449,7 @@ function settingsScreen(k){
   };
   if (k === "look") return look;
   if (k === "settings"){
-    if (isClean()) return pfPage(ent.paywall || ["paid", "comp", "referral"].includes(ent.tier) ? iosSubGroup() + webSubGroup() : '');
+    if (isClean()) return pfPage(proBoxOn() ? proCard() : ent.paywall || ["paid", "comp", "referral"].includes(ent.tier) ? iosSubGroup() + webSubGroup() : '');
     if (mode === "account"){
       const nDev = dvItems().filter(x => x.on).length, days = plan && plan.raceDate ? daysBetween(TODAY, plan.raceDate) : null;
       const facts = [plan ? [esc(HP.raceName(pr)), days != null ? "Goal race" : "Goal"] : null, days != null && days >= 0 ? [days ? days + (days === 1 ? " day" : " days") : "Today", days ? "To race day" : "Race day"] : null, [nDev, nDev === 1 ? "Device" : "Devices"]].filter(Boolean);
@@ -21929,7 +21939,7 @@ document.addEventListener("click", ev => {
   if (act === "nxrace" || act === "nxfit"){ closeMenu(); scr = null; const p = {...plan.profile}; ["sample", "start", "startOn", "raceDate", "raceName", "goalSec", "swaps", "autoMv", "autoEz", "autoHd", "skips", "custom", "adds", "pauses", "busy", "events"].forEach(k => delete p[k]); if (act === "nxfit") p.goal = HP.isMulti(p.goal) ? "everyday" : "fitness"; setup = {step: 0, p, startPick: act === "nxfit" ? "monday" : null}; render(); window.scrollTo(0, 0); return; }
   if (act === "openpaywall"){ openPaywall(a.dataset.f || "upgrade"); return; }
   if (act === "webupgrade"){ openWebUpgrade(a.dataset.f || "upgrade"); return; }
-  if (act === "skpick"){ const sh = a.closest(".sheet"); if (sh) sh.classList.add("pw-picked"); if (skSel !== a.dataset.id) haptic("light"); skSel = a.dataset.id || "mileset_yearly"; renderPaywall(); return; }
+  if (act === "skpick"){ if (skSel !== a.dataset.id) haptic("light"); skSel = a.dataset.id || "mileset_yearly"; renderPaywall(); return; }
   if (act === "pwall"){ pwToggle(a); return; }
   if (act === "pwwebpick"){ pwWebPick(a); return; }
   if (act === "skbuy"){ buySubscription(); return; }

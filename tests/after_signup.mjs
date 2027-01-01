@@ -130,14 +130,17 @@ for (const light of [false, true]){
     await p.waitForSelector('.pw-inline [data-act="skbuy"]:not([disabled])', {timeout: 8000}).catch(() => {});
     const tx = (await p.innerText(".pw-inline")).replace(/\s+/g, " ");
     t(/Your first week is on us/.test(tx), k + ": inline paywall headline", tx.slice(0, 120));
-    const top = await p.evaluate(() => { const x = document.querySelector(".pw-inline .pwx"); return x && {ease: x.classList.contains("pwx-ease"), sl: !!x.querySelector('.px-sl[role="slider"]'), n: +x.querySelector(".px-n").textContent, say: x.querySelector(".px-say").textContent}; });
-    t(top && top.ease && top.sl && top.n > 0 && /Pro makes it|stays as it is/.test(top.say), k + ": the top is the recovery score they can drag, with a real workout", JSON.stringify(top));
-    t(/Today Full access Day 5 Reminder Day 7 First charge/.test(tx), k + ": trial timeline Today, Day 5, Day 7", tx.slice(0, 260));
+    const top = await p.evaluate(() => { const x = document.querySelector(".pw-inline .pwx"); return x && {h: x.querySelector("h2").textContent, bars: x.querySelectorAll(".px-road i").length, foot: x.querySelector(".px-rl2").textContent}; });
+    t(top && top.bars > 3 && /your (road to race day|next \d+ weeks)/i.test(top.h) && !/Example/.test(top.foot), k + ": the top is their own new plan, week by week", JSON.stringify(top));
+    t(/7 days of Mileset Pro free, then \$79\.99 a year\. We'll remind you 2 days before it ends/.test(tx), k + ": what the trial does and costs, in one sentence", tx.slice(0, 260));
     t(!(await has(p, ".pw-inline .pw-grab")) && !(await has(p, ".pw-inline .pw-remind")), k + ": no grab handle, no second reminder line");
     t(await has(p, '.pw-inline [data-act="skrestore"]') && /Keep Free/.test(tx), k + ": Restore purchases and Keep Free");
     t(/Terms of Use \(EULA\)/.test(tx) && /Privacy Policy/.test(tx) && /automatically renews/.test(tx), k + ": Apple's renewal text, Terms and Privacy");
     t(await p.locator('.pw-inline .pw-plan[aria-checked="true"][data-id="mileset_yearly"]').count() === 1, k + ": Yearly is picked first");
     t(!(await sideways(p)), k + ": no sideways scroll");
+    await p.waitForTimeout(1200);   // the road has finished rising
+    const kf = await p.evaluate(() => { const e = document.querySelector(".pw-inline .pw-keep"), r = e.getBoundingClientRect(), i = document.querySelector(".pw-inline h2"); return Math.abs(r.left + r.right - innerWidth) < 4 && getComputedStyle(e).color === getComputedStyle(i).color; });
+    t(kf, k + ": Keep Free is centered, in the text color");
     await snap(p, "trial-" + k + ".png");
     const off = await p.evaluate(() => [...document.querySelectorAll(".pw-inline .pwx, .pw-inline .px-v, .pw-inline .pw-plan, .pw-inline [data-act=skbuy]")].filter(e => { const r = e.getBoundingClientRect(); return r.left < -0.5 || r.right > innerWidth + 0.5; }).map(e => e.className + ":" + Math.round(e.getBoundingClientRect().left) + "-" + Math.round(e.getBoundingClientRect().right)));
     t(off.length === 0, k + ": the card, plans and button sit inside the screen", off.join());
