@@ -5371,6 +5371,20 @@ html.native-ios .mp-m>p{margin:0;padding:0 16px 14px;font:400 var(--fs-15)/1.45 
 html.native-ios .mp-m + .mp-m::before{content:"";position:absolute;left:16px;right:0;top:0;height:.5px;background:var(--line)}
 html.native-ios .mp-m .rchev{transform:rotate(90deg);transition:transform .2s ease;margin:0 -6px 0 -4px} html.native-ios .mp-m[open] .rchev{transform:rotate(-90deg)} html.native-ios .mp-m:is(div) em{margin-right:18px} @media (prefers-reduced-motion:reduce){html.native-ios .mp-m .rchev{transition:none}}
 html.native-ios #app .card.form>.mp-h.mp-h{margin-left:-16px!important}
+/* Forms: one line per answer, name on the left and what you typed on the right, as in Apple's own forms */
+html.native-ios .aform{gap:0;grid-template-columns:minmax(0,1fr)} html.native-ios .aform .sx-mf:not([hidden]){display:block} html.native-ios .aform .sx-mf>*{margin:0}
+html.native-ios .aform .two,html.native-ios .aform .three{display:block}
+html.native-ios .aform :is(.two,.three)>label{display:flex;align-items:center;gap:14px;min-height:48px;border-bottom:.5px solid var(--line);font:400 var(--fs-17)/1.3 var(--f-body);color:var(--ink)}
+html.native-ios .aform :is(.two,.three)>label>:is(input,select){flex:1;min-width:0;width:auto;min-height:44px;margin:0;padding:0;border:0!important;background-color:transparent!important;box-shadow:none!important;text-align:right;text-align-last:right;font-size:var(--fs-17);color:var(--muted)}
+html.native-ios .aform :is(.two,.three)>label>input:focus{color:var(--ink);outline:none}
+html.native-ios .aform label>input[type="date"]{flex:none!important;margin-left:auto!important} html.native-ios .aform input[type="date"]::-webkit-date-and-time-value{text-align:right} html.native-ios .aform input[list]::-webkit-calendar-picker-indicator{display:none!important}
+html.native-ios .aform .manual-measures{padding:14px 0 4px} html.native-ios .aform>.q{padding:14px 0} html.native-ios .aform>.btns{margin-top:18px}
+/* Food log: plain rows with lines between */
+html.native-ios #app .fl{gap:0} html.native-ios #app .fl li{position:relative;border-radius:0;background:none;padding:9px 0;min-height:56px}
+html.native-ios #app .fl li+li::before{content:"";position:absolute;left:0;right:0;top:0;height:.5px;background:var(--line)}
+html.native-ios #app .fl .fi b{font-weight:400;font-size:var(--fs-17)} html.native-ios #app .fl .fc{font-weight:400;font-size:var(--fs-17);font-variant-numeric:tabular-nums} html.native-ios #app .fl .x{width:44px;height:44px;margin:-4px -12px -4px -8px}
+html.native-ios #app .mealh{margin:12px 0 0;font:600 var(--fs-15)/1.3 var(--f-body);color:var(--ink)}
+html.native-ios #app .fdate{background:none;padding:0} html.native-ios #app .fdate .arrow{background:var(--sunk)}
 html.native-ios .mp-tip{margin:0;font:400 var(--fs-15)/1.4 var(--f-body)!important;color:var(--ink)}
 html.native-ios .mp-gi{gap:12px;min-height:48px;padding:6px 16px!important;font:400 var(--fs-17)/1.3 var(--f-body)!important} html.native-ios .mp-gi span{flex:1}
 html.native-ios #app .mp-gi input{position:relative;appearance:none;-webkit-appearance:none;flex:none!important;width:24px!important;min-width:24px;height:24px!important;border-radius:50%;background:none;border:0!important;box-shadow:inset 0 0 0 1.5px var(--muted)!important} html.native-ios #app .mp-gi input:checked{background:var(--accent)!important;box-shadow:none!important} html.native-ios #app .mp-gi input:checked::after{content:"";position:absolute;left:8.5px;top:5px;width:5px;height:10px;border:solid var(--on-accent);border-width:0 2px 2px 0;transform:rotate(45deg)}

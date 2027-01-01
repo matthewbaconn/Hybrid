@@ -69,6 +69,7 @@ still held) before Build 13 is submitted, or the reviewer won't see it.
 | `fasting` | The fasting timer on Food (Jan 1, 2027). "Start a fast" under the log buttons: 12, 14 or 16 hours from the last meal. While it runs, a timer takes the calories' place and logging today's food asks first; one tap ends it. "Fast done" comes once, outside the 3 a day because the member set the timer, and waits for the morning in quiet hours. Not offered under 18, in the carb-load days or on race day. Free for everyone; Matthew can still change that before release | Food, then Start a fast | Yes |
 | `easyplan` | Change my plan (one short page for days, sports, goal, easy week and time off) and What's next? at the end of a plan. Comes with the update after January 1, web and iPhone together, not with version 479 | Plan > Change my plan; Today in a plan's last week |
 | `weekrow` | The week at the top of Today, one line that changes through the day, and only the next workout as a big card (the others, and finished ones, are one row each). With no watch, two tiles: How do you feel? and what's left to eat. Needs `nav`. "all" doesn't open it: open it by name on the day the iPhone build that carries it is released, so the website and the iPhone app change together (Jan 1, 2027) | Today | No |
+| `applebar` | Apple's own glass tab bar in the iPhone app on iOS 26, in place of ours. Needs `nav` and the iPhone build that carries `MilesetBarPlugin.swift`; any other phone keeps our bar. "all" doesn't open it: open it by name only after Boss has tried it on a real iPhone. Take the name out of `BUILD13_OPEN` and our bar is back at the next open. |
 
 What's new for `weekrow`, ready to paste on release day with a new id: `["cal", "Your week, at the top of Today", "See what's done and what's next. The line under it changes through the day.", "today", null, "<id>"],`
 
@@ -76,7 +77,7 @@ What's new for `nowatch`, ready to paste: `["heart", "No watch? Check in instead
 
 ## Release, once Apple approves Build 13
 List the names to open in `BUILD13_OPEN` in `api/wrangler.toml`, comma-separated, and add the What's new entries in
-the same pull request. Never use `"all"`: names that can show Garmin data open one by one, after Garmin has had notice. As a safety net, `"all"` skips `depth`, `friendmap`, `nav` and `hrpace` (`GARMIN_WAIT` in `api/build13.mjs`), and `hardgarmin`, `connectask` and `weekrow`. Missing or empty means held. Later, take the names and checks out.
+the same pull request. Never use `"all"`: names that can show Garmin data open one by one, after Garmin has had notice. As a safety net, `"all"` skips `depth`, `friendmap`, `nav` and `hrpace` (`GARMIN_WAIT` in `api/build13.mjs`), and `hardgarmin`, `connectask`, `weekrow` and `applebar`. Missing or empty means held. Later, take the names and checks out.
 
 **Don't leave these out:** `setorder`, `eachset`, `liftgap`, `moveone`, `countday` and `tabtips` were promised to the member who asked for
 them. All six must be named, or that member gets only part of the list.
