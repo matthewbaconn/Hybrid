@@ -53,7 +53,7 @@ t(/autoOn = \(\) => mode === "account" && !!plan && !!planLimits\.auto_adjust &&
     t(new RegExp(FREE_FOOD_PHOTOS_PER_DAY + " (AI )?meal photo estimate per day").test(s) && new RegExp("up to " + PAID_FOOD_PHOTOS_PER_DAY + " (AI )?meal photo estimates").test(s) || (n === "support" && s.includes("up to " + PAID_FOOD_PHOTOS_PER_DAY)), n + ": photo limits match");
   for (const [n, s] of [["terms", terms], ["support", support], ["App Store text", listing]]) t(s.includes("up to " + PRO_COACH + " ") && s.includes("$12.99") && s.includes("$79.99"), n + ": Pro coach questions and prices match the app");
   t(app.includes("Free shows your last " + FREE_HISTORY_DAYS + " days") && terms.includes("last " + FREE_HISTORY_DAYS + " days of history") && FREE_MAX_DEVICES === 1 && /Free includes 1 device/.test(app), "Free history and device count match the server");
-  const proDays = +(srv.match(/actDays = limited \? FREE_HISTORY_DAYS : (\d+)/) || [])[1];
+  const proDays = /histDays = limited \? FREE_HISTORY_DAYS : PRO_HISTORY_DAYS;/.test(srv) ? +(read("api/billing.mjs").match(/PRO_HISTORY_DAYS = (\d+)/) || [])[1] : 0;
   t(proDays > 0 && app.includes("Pro shows the last " + proDays) && !/full history/.test(terms), "Pro history: " + proDays + " days, never \"full history\"");
   none("the race taper is free, so it is never sold as Pro", /taper included|search (and|&) taper|taper planning (is|are|require)/gi);
   none("coach questions are never called unlimited", /unlimited (AI )?coach/gi);
