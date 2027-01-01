@@ -13065,6 +13065,7 @@ function askLabel(a){   // what a proposed change would do, in the app's own wor
   }
   if (a.type === "open") return typeof a.screen === "string" && ASK_SCREENS.includes(a.screen) && SCR_T[a.screen] ? 'Open ' + SCR_T[a.screen] : null;
   if (a.type === "day") return (askDay(a) || {}).label || null;
+  if (a.type === "log") return askLog(a).label || null;
   if (a.type === "plan"){ const w = askWeekMemo(a); return w.err ? null : 'Change my week: ' + w.say.join(', '); }
   return null;
 }
@@ -13096,6 +13097,54 @@ function askDayDo(a, label){
   if (plan === before && JSON.stringify(done) === ticks){ askRender(); return; }   // refused: the app already said why
   a.done = label; askRender(); if (plan === before) return;
   let n = 0; const w = setInterval(() => { if (plan === before && a.done){ delete a.done; askRender(); } if (!a.done || ++n > 100) clearInterval(w); }, 200);   // Undo, or a save that failed: the button comes back
+}
+/* Logging through the coach (Jan 1, 2027, same ask from Boss): food in words, a workout, weight and the morning check-in. The button shows exactly
+   what will be saved; each is saved where the app's own form saves it, and Undo takes it out again. Food in words is the same read, with the
+   same daily allowance, as typing it on Food. tests/coach_log.mjs */
+const LOG_WORD = {run: "run", lift: "strength workout", bike: "ride", swim: "swim", other: "workout"};
+function askLog(a){   // {label, warn?, run} or {no: why not}
+  const no = w => ({no: w}), d = a.date; if (mode === "sample" || !isDay(d) || d > TODAY || d < addDays(TODAY, -14)) return no("I can log things from today or the last two weeks.");
+  const on = d === TODAY ? "" : ", " + lc1(dayName(d)), is = (k, v) => typeof v === "number" && v >= k[0] && v <= k[1];
+  if (a.what === "food"){ const text = String(a.text || "").trim(), meal = MEALS.includes(a.meal) ? a.meal : a.meal0 || (a.meal0 = mealNow()); return text ? {label: "Log " + meal.toLowerCase() + ": " + text + on, run: () => askLogFood(a, text, meal)} : no("Tell me what you ate."); }
+  if (a.what === "weight") return is([70, 500], a.lb) ? {label: "Log your weight: " + uW(a.lb) + on, run: () => askLogWeight(d, a.lb)} : no("Check the weight.");
+  if (a.what === "workout"){ const type = LOG_WORD[a.kind] ? a.kind : "other", mi = a.mi || 0, minutes = Math.round(a.min || 0); if (!mi && !minutes) return no("Tell me how far or how long it was.");
+    if (tooFast(type, mi, minutes) || tooSlow(mi, minutes) || minutes > 2880 || mi > 200) return no("That distance and time don't fit together. Check the numbers.");
+    const had = acts.find(x => x.date === d && x.type === type && (!mi || !x.mi || Math.abs(x.mi - mi) <= Math.max(.5, mi * .15)) && (!minutes || !x.minutes || Math.abs(x.minutes - minutes) <= Math.max(8, minutes * .25)));
+    return {label: "Log " + (a.name ? uX(a.name) : "a " + LOG_WORD[type]) + ": " + [mi ? uD(mi) : "", minutes ? minutes + " min" : "", a.rpe ? "effort " + a.rpe + "/10" : ""].filter(Boolean).join(" · ") + on,
+      warn: had ? "You already have a " + LOG_WORD[type] + " that day (" + had.name + "). Logging this adds a second one." : "", run: () => askLogWorkout({type, name: a.name || "", mi, minutes, rpe: a.rpe || 0, cal: 0, avg_hr: 0, date: d})}; }
+  if (a.what === "checkin"){ if (d !== TODAY) return no("The check-in is for today only."); if (watchFeeding()) return no("Your watch fills in your readiness, so there's no check-in to do.");
+    const say = CIQ.map(([k, l, o]) => { const x = o.find(x => x[0] === a[k]); return x ? l + " " + x[1] : ""; }); return say.every(Boolean) ? {label: "Check in: " + say.join(", "), run: () => askLogCheckin(Object.fromEntries([["date", d], ...CIQ.map(([k]) => [k, a[k]])]))} : no("Tell me your sleep, its quality, and how your legs, energy and stress are."); }
+  return no("I can't log that yet.");
+}
+async function askLogDo(a){   // one save at a time; a save that fails leaves the button
+  if (a.saving) return; const k = askLog(a); if (!k.run){ askRender(); return; } a.saving = true; askRender();
+  let out = null; try { out = await k.run(); } catch(e){ toast(e.message || "Couldn't save that. Try again."); }
+  delete a.saving; if (!out){ askRender(); return; }
+  a.done = out.say || k.label.replace(/^Log /, "Logged ").replace(/^Check in/, "Checked in"); if (out.undo) a.undo = out.undo; haptic("success"); save(); render(); askRender(); if (out.toast) toast(out.toast);
+}
+async function askLogUndo(a){   // the Undo sits next to what was logged, for as long as the chat is open
+  const u = a.undo, d = a.done; delete a.undo; delete a.done; a.saving = true; askRender();
+  try { await u(); } catch(e){ a.done = d; a.undo = u; toast(e.message); } delete a.saving; save(); render(); askRender();
+}
+async function askLogFood(a, text, meal){
+  const r = a.read || (a.read = await askFood(text)), list = food[a.date] = food[a.date] || [], had = new Set(list.map(x => x.id)), was = fdate;   // a save that failed doesn't read (and count) the food twice
+  let p; fdate = a.date; try { p = addFood(meal, r.items); } finally { fdate = was; } await p;
+  const mine = list.filter(x => !had.has(x.id)), cal = mine.reduce((n, x) => n + n0(x.cal), 0);
+  return {say: meal + ": " + mine.map(x => x.name).join(", ") + " · " + cal.toLocaleString("en-US") + " cal", undo: async () => { for (const x of mine){ if (mode === "account") await api("DELETE", "/api/food/" + x.id); const i = list.findIndex(y => y.id === x.id); if (i >= 0) list.splice(i, 1); } }};
+}
+async function askLogWeight(date, lb){
+  const was = weights[date], put = async v => { await saveRemote("PUT", "/api/weight", {date, lb: v}); if (v == null) delete weights[date]; else weights[date] = Math.round(v * 10) / 10; };
+  await put(lb); return {undo: () => put(was == null ? null : was)};
+}
+async function askLogWorkout(x){
+  const cid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8), j = mode === "account" ? await api("POST", "/api/activity", {...x, cid, typed: 1}) : null;
+  const saved = j && j.activity || {...x, id: (j ? "q" : "") + cid, cid, source: "manual", name: x.name || ({run: "Run", lift: "Strength", bike: "Ride", swim: "Swim", other: "Workout"})[x.type], ...(j ? {queued: true} : {})}; acts.push(saved);
+  if (!saved.queued && mode === "account" && coachOn) waitForReview(saved.id);
+  return saved.queued ? {toast: "Saved on this phone. It's sent when you're back online."} : {undo: async () => { if (mode === "account") await api("DELETE", "/api/activity/" + saved.id); acts = acts.filter(y => y.id !== saved.id); }};
+}
+async function askLogCheckin(c){ const was = checkins[TODAY], j = await saveRemote("PUT", "/api/checkin", c); ciSaved(c, j); return was ? {undo: async () => ciSaved(was, await saveRemote("PUT", "/api/checkin", was))} : {toast: readiness(c, sigOn(TODAY)).word + "."}; }
+function ciSaved(c, j){   // the check-in form and the coach both end here
+  if (j && j.note) notes = notes.filter(n => !(n.date === TODAY && n.kind === "morning")).concat([{date: TODAY, kind: "morning", ...j.note}]); checkins[TODAY] = c; ci = null; ciForce = true;
 }
 /* Coach week changes (Dec 14, 2026; Matthew: members should change their days just by asking the coach). The coach offers
    {type:"plan"} (run/cardio/training days, lifting days or a lifting count, long day, race date); askWeekOf turns it into the
@@ -13252,7 +13301,7 @@ async function askWeekSave(mi, i){
 function askMsgHtml(m, mi){
   if (m.role === "user") return '<p class="ask-m u">' + esc(m.text) + '</p>';
   let h = '<p class="ask-m a">' + esc(m.text) + '</p>' + gAttr(m.garmin);
-  if (m.actions && m.actions.length) h += '<div class="ask-acts">' + m.actions.map((a, i) => { if (a.done) return '<div class="ask-done"><span>✓ ' + esc(a.done) + '</span>' + (a.addId ? '<button type="button" class="ask-undo" data-act="askundo" data-m="' + mi + '" data-i="' + i + '">Undo</button>' : '') + '</div>';
+  if (m.actions && m.actions.length) h += '<div class="ask-acts">' + m.actions.map((a, i) => { if (a.done) return '<div class="ask-done"><span>✓ ' + esc(a.done) + '</span>' + (a.addId || a.undo ? '<button type="button" class="ask-undo" data-act="askundo" data-m="' + mi + '" data-i="' + i + '">Undo</button>' : '') + '</div>';
     if (a.type === "add" && !a.later && askLabel(a)){ const s = HP.makeAddSession(a), d = lc1(dayName(a.date));
       return '<div class="ask-wk ask-add"><b>Add to ' + esc(d) + '</b><ul><li><span>' + ic({lift: "dumbbell", easy: "run", long: "run", workout: "run", bike: "bike", swim: "wave"}[s.type] || "plus") + '</span>' + esc(addLine(s)) + '</li></ul>' +
         '<p>' + esc(addTrimLine(a)) + (garmin.connected ? ' Your Garmin calendar updates too.' : '') + '</p><div class="ask-wk-b"><button class="btn" type="button" data-act="askaddno" data-m="' + mi + '" data-i="' + i + '">Not now</button><button class="btn primary" type="button" data-act="askdo" data-m="' + mi + '" data-i="' + i + '">Confirm</button></div></div>'; }
@@ -13260,7 +13309,8 @@ function askMsgHtml(m, mi){
       '<p>' + (a.prev.note ? esc(a.prev.note) + ' ' : '') + 'Your plan rebuilds from today. Everything you have logged stays.</p><div class="ask-wk-b"><button class="btn" type="button" data-act="askwkno" data-m="' + mi + '" data-i="' + i + '">Not now</button><button class="btn primary" type="button" data-act="askwk" data-m="' + mi + '" data-i="' + i + '"' + (a.saving ? ' disabled' : '') + '>' + (a.saving ? 'Saving…' : 'Confirm') + '</button></div></div>';
     if (a.type === "plan"){ const w = askWeekMemo(a); if (w.err) return '<small>' + esc(w.err) + '</small>'; }
     const l = askLabel(a);
-    const wn = l && a.type === "day" ? (askDay(a) || {}).warn || [] : [];
+    const lg = a.type === "log" ? askLog(a) : null, wn = lg ? [l ? lg.warn : lg.no].filter(Boolean) : l && a.type === "day" ? (askDay(a) || {}).warn || [] : [];
+    if (lg && !l) return '<small>' + esc(wn[0]) + '</small>'; if (a.saving) return '<button class="btn" type="button" disabled>' + esc(l) + '</button><small role="status">' + (a.what === "food" ? 'Reading your food…' : 'Saving…') + '</small>';
     return l ? '<button class="btn" type="button" data-act="askdo" data-m="' + mi + '" data-i="' + i + '">' + esc(l) + '</button>' + (wn.length ? '<small>' + esc(wn[0]) + '</small>' : '') : '<small>That change isn\'t possible on your plan right now.</small>'; }).join("") + '</div>';
   h += '<div class="ask-meta"><span>Informational only · not medical advice</span>' + srcBtn("", "Sources") +
     '<button type="button" class="ask-rep" data-act="askrep" data-m="' + mi + '"' + (m.reported ? ' disabled' : '') + '>' + (m.reported ? 'Reported' : 'Report answer') + '</button></div>';
@@ -13473,7 +13523,7 @@ function sizeCoachInput(q){
 }
 /* Rough night (preview: features.rough). One chip: the coach is told it is a rough night and offers easier options as buttons. */
 const ROUGH_Q = "Rough night: adjust today";
-const ASK_CAN = ["sports", "day"];   // the changes this app can show; the server's coach offers only these, so an older iPhone app never gets a button it can't do
+const ASK_CAN = ["sports", "day", "log"];   // the changes this app can show; the server's coach offers only these, so an older iPhone app never gets a button it can't do
 async function askSend(q, composer){
   q = String(q || "").replace(/\s+/g, " ").trim(); if (q.length < 2 || ask.busy) return;
   const history = ask.msgs.slice(-6).map(m => ({role: m.role, text: m.text})), kind = ask.kind, about = ask.about;
@@ -13493,6 +13543,7 @@ function askDo(mi, i){
   if (a.type === "move"){ a.done = label; doMove(a.from, a.to); return; }            // closes the sheet and says what moved
   if (a.type === "add"){ doAdd(a); return; }
   if (a.type === "day"){ askDayDo(a, label); return; }
+  if (a.type === "log"){ askLogDo(a); return; }
   if (a.type === "change"){ closeMenu(); openChange(a.date + "-0"); return; }
   if (a.type === "open"){ closeMenu(); go(a.screen); return; }
   if (a.type === "plan"){ const w = askWeekMemo(a); if (w.err){ askRender(); return; } a.prev = {p: w.p, say: w.say, rows: askWeekRows(w.np), note: w.note}; askRender(); }
@@ -21519,7 +21570,7 @@ document.addEventListener("click", ev => {
     const c = {date: TODAY, sleep_h: d.sleep_h, sleep_q: d.sleep_q, soreness: d.soreness, energy: d.energy, stress: d.stress};
     ci.busy = true; render();
     notePending = true;
-    saveRemote("PUT", "/api/checkin", c).then(j => { notePending = false; if (j && j.note){ notes = notes.filter(n => !(n.date === TODAY && n.kind === "morning")).concat([{date: TODAY, kind: "morning", ...j.note}]); } checkins[TODAY] = c; ci = null; ciForce = true; save(); render();   /* ciForce: the score and the coach's note stay on Today after Save, before noon too (Dec 22) */
+    saveRemote("PUT", "/api/checkin", c).then(j => { notePending = false; ciSaved(c, j); save(); render();   /* ciForce: the score and the coach's note stay on Today after Save, before noon too (Dec 22) */
       const r = readiness(c, sigOn(TODAY)), x = easeTick(true);
       toast(r.word + (x && x.kind !== "back" ? ". Today's workout is easier now." : x ? ". Today is back to the plan." : r.level && easePlan().length ? ". See the easier version on Today." : ".")); })
       .catch(e => { ci.busy = false; ci.err = e.message; render(); });
@@ -21864,7 +21915,7 @@ document.addEventListener("click", ev => {
   if (act === "askclose"){ closeMenu(); return; }
   if (act === "askchip"){ const q = a.dataset.q || a.textContent; if (q === ROUGH_Q) ask.kind = "rough"; askSend(q); return; }
   if (act === "askdo"){ askDo(+a.dataset.m, +a.dataset.i); return; }
-  if (act === "askundo"){ const m = ask.msgs[+a.dataset.m], x = m && m.actions && m.actions[+a.dataset.i]; if (x && x.addId) undoAdd(x); return; }
+  if (act === "askundo"){ const m = ask.msgs[+a.dataset.m], x = m && m.actions && m.actions[+a.dataset.i]; if (x && x.addId) undoAdd(x); else if (x && x.undo) askLogUndo(x); return; }
   if (act === "askaddno"){ const m = ask.msgs[+a.dataset.m], x = m && m.actions && m.actions[+a.dataset.i]; if (x){ x.later = true; askRender(); } return; }
   if (act === "rmadd"){ removeAdd(a.dataset.key); return; }
   if (act === "askwk"){ askWeekSave(+a.dataset.m, +a.dataset.i); return; }
