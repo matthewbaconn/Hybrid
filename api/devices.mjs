@@ -231,6 +231,12 @@ export function listFor(env, links, isOwner){
     connected: !!by[id], last_sync: by[id] ? by[id].last_sync || null : null, reconnect: !!(by[id] && by[id].status === "reconnect")}));
 }
 
+/* Full (Dec 31, 2026): WHOOP and Oura each let 10 members link to a new app until they approve more (developer.whoop.com, App
+   Approval; cloud.ouraring.com/docs). At WHOOP_CAP or OURA_CAP (wrangler.toml: raise it there, no app update needed; empty or 0 =
+   no limit) a new member is told before that sign-in opens. */
+export const capOf = (env, id) => Math.max(0, parseInt(env[up(id) + "_CAP"], 10) || 0);
+export const fullLine = id => DEVICES[id].name + " is full for now, so new members can't link it yet. Garmin and Apple Health connect right away.";
+
 export function authorizeUrl(env, id, redirect, state){
   const d = DEVICES[id], p = new URLSearchParams({response_type: "code", client_id: env[up(id) + "_CLIENT_ID"], redirect_uri: redirect, state});
   const scope = typeof d.scope === "function" ? d.scope(env) : d.scope;

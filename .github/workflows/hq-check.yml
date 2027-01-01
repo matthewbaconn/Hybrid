@@ -54,6 +54,8 @@ jobs:
         run: cd api && SHOTS=/tmp/hq-shots node ../tests/hq_problems.mjs
       - name: "Emails page: what is going out and what was sent (own local API, made-up people, Resend faked)"
         run: cd api && SHOTS=/tmp/hq-shots node ../tests/hq_emails.mjs
+      - name: "Launch day page: today's sign-ups, money, health and limits (own local API, made-up people; counts only)"
+        run: cd api && SHOTS=/tmp/hq-shots node ../tests/hq_launch.mjs
       - name: "Creators: the people we ask to promote Mileset (own local API, made-up people; owner only, nobody is messaged)"
         run: cd api && SHOTS=/tmp/hq-shots node ../tests/hq_leads.mjs
       - name: HQ v2 on a phone and a desktop

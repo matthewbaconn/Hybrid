@@ -31,7 +31,9 @@
     ["Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features.", "Mileset has a free plan. Mileset Pro is $12.99 a month or $79.99 a year with 7 days free."],
     ["Join by December 31", "Your plan"],
     ["Free for life", "Free to start"],
-    ["Join now, never pay", "Free to start"], ["Try the beta", "Get the app"]
+    ["Join now, never pay", "Free to start"], ["Try the beta", "Get the app"],
+    // /get-the-app only (every other page has these words in its own text)
+    ["Strava spots are limited right now (join the waitlist in one tap)", "Strava has a waitlist you can join in one tap"], ["WHOOP and Oura connect right away", "WHOOP and Oura all connect to Mileset"]
   ];
   var say = function(t){ WORDS.forEach(function(w){ if (t.indexOf(w[0]) >= 0) t = t.split(w[0]).join(w[1]); }); return t; };
   function dropOffer(){
@@ -62,7 +64,7 @@
       if (k){ box.insertBefore(keep, t); keep.appendChild(h[0].splitText(k.index)); keep.appendChild(t); if (q){ var after = rest.splitText(1); keep.appendChild(rest); box.insertBefore(after, keep.nextSibling); } } });
   }
   dropOffer(); ready(function(){ dropOffer(); proLabels(); });
-  /* ---- 2. by date: what Mileset is and what it costs, on the homepage ---- */
+  /* ---- 2. by date: what Mileset is and what it costs ---- */
   var make = function(html){ var t = d.createElement("template"); t.innerHTML = html.trim(); return t.content.firstChild; };
   if ($(".page[data-page=home] .hero")){
     var st = d.createElement("style");
@@ -80,12 +82,35 @@
     var h = $("#how3-h"); h.classList.add("tight"); h.insertAdjacentElement("afterend", make('<p class="what">Mileset is one app for your training plan, strength work and food tracking.</p>'));
     $(".final").insertAdjacentElement("beforebegin", make('<section class="price" id="pricing" aria-labelledby="price-h"><div class="in"><h2 id="price-h">Pricing</h2><div class="two">' +
       '<div class="pc"><h3>Free</h3><p class="amt">$0</p><p>' + FREE + '</p></div>' +
-      '<div class="pc"><h3>Mileset Pro</h3><p class="amt">$12.99 <small>a month</small></p><p>Or $79.99 a year (save 48%). 7 days free.</p></div></div></div></section>'));
+      '<div class="pc"><h3>Mileset Pro</h3><p class="amt">$12.99 <small>a month</small></p><p>Or $79.99 a year (save 48%). 7 days free.</p><p>Eases your workout when recovery is low, moves missed days, and sends workouts to your watch.</p></div></div></div></section>'));
   }
   // what search engines read: the real prices
   var graph = function(f){ [].forEach.call(d.querySelectorAll('script[type="application/ld+json"]'), function(s){ try {
     var j = JSON.parse(s.textContent); (j["@graph"] || [j]).forEach(f); s.textContent = JSON.stringify(j); } catch(e){} }); };
   graph(function(n){ if (n["@type"] === "SoftwareApplication") n.offers = [["Free", "0"], ["Mileset Pro, monthly", "12.99"], ["Mileset Pro, yearly", "79.99"]].map(function(o){ return {"@type": "Offer", name: o[0], price: o[1], priceCurrency: "USD"}; }); });
+  /* Launch night (Dec 31, 2026), by date too. The free plan holds every week up to race day (changing sets and reps and HYROX simulations are
+     Pro, plan.js PRO_PLAN), so this never says "the full plan". tests/launch_night.mjs */
+  var PLAN_FREE = "Your plan is free, every week to race day. Pro is optional.", home = $(".page[data-page=home]"), app = $(".page[data-page=app]");
+  var ls = d.createElement("style");
+  ls.textContent = ".lnote{max-width:27em;margin:18px auto 0;color:var(--muted);font-size:15px;line-height:1.45;text-align:center;text-wrap:balance}.lnote b{color:var(--ink);font-weight:600}" +
+    ".page[data-page=app] .inner>.lnote{max-width:none;margin:-12px 0 clamp(24px,4vh,40px);text-align:left;font-size:17px}.path .lnote{margin:0;text-align:left;font-size:15px}.how3-press{margin-top:26px;text-align:center}.how3-press a{color:var(--ink);display:inline-block;padding:10px 0}";
+  d.head.appendChild(ls);
+  if (home){
+    $(".how3-apps").insertAdjacentElement("afterend", make('<p class="how3-press"><a href="https://sustainhealth.fit/lifestyle/mileset-app/" target="_blank" rel="noopener">Read about us in Sustain Health Magazine</a></p>'));
+    $(".how3-item h3").textContent = "Connect your watch, if you have one";
+    $(".hero .ctas").insertAdjacentElement("afterend", make('<p class="lnote">' + PLAN_FREE + '</p>'));
+  }
+  if (app){
+    $("h1", app).insertAdjacentElement("afterend", make('<p class="lnote">' + PLAN_FREE + '</p>'));
+    // the first three questions, the same words on the page and for search engines. Facts: terms, support and index.html
+    var QA = [["Is Mileset free?", "Yes. The free plan has every week of your plan to race day, food targets that rise on training days, food and workout logging by hand, barcode scanning, Strava, one more connected device, 1 meal photo estimate a day, 3 coach questions a week and your last 30 days of history. Mileset Pro is optional: $12.99 a month or $79.99 a year."],
+      ["What does Pro add?", "Up to 30 meal photo estimates and 40 coach questions a day, every connected device, workouts sent to your watch, a plan that adjusts itself, sets and reps that change through your plan, HYROX race simulations, race-week carb targets, meal prep plans, race search and a longer history. New subscribers get 7 days free."],
+      ["How do I cancel?", "If you subscribed in the iPhone app, open iPhone Settings, tap your name, then Subscriptions, then Mileset. If you subscribed on the web, open Settings in Mileset and tap Manage subscription. Cancel at least 24 hours before your trial or period ends and you won't be charged again. You keep Pro until then, and the free plan after."]];
+    var first = $(".faq details", app); $("p", first).textContent = QA[0][1];
+    first.insertAdjacentElement("afterend", make("<details><summary>" + QA[2][0] + "</summary><p>" + QA[2][1] + "</p></details>")); first.insertAdjacentElement("afterend", make("<details><summary>" + QA[1][0] + "</summary><p>" + QA[1][1] + "</p></details>"));
+    [].forEach.call(d.querySelectorAll('script[type="application/ld+json"]'), function(s){ try { var j = JSON.parse(s.textContent); if (j["@type"] !== "FAQPage") return;
+      j.mainEntity.splice.apply(j.mainEntity, [0, 1].concat(QA.map(function(q){ return {"@type": "Question", name: q[0], acceptedAnswer: {"@type": "Answer", text: q[1]}}; }))); s.textContent = JSON.stringify(j); } catch(e){} });
+  }
   if (!swap) return;
 
   /* ---- 3. the App Store swap ---- */
@@ -118,7 +143,10 @@
   var ip = $('.path.main[data-src="app-iphone"]');
   if (ip){
     ip.href = STORE; ip.dataset.src = "app-appstore"; ip.removeAttribute("target");
-    text(".path.main p", "Download Mileset from the App Store. Apple Health connects natively in the app."); text(".path.main .go-l", "Open the App Store");
+    text(".path.main p", "Download Mileset from the App Store. Apple Health connects natively in the app."); 
+    var go = $(".path.main .go-l"); go.className = "asb"; go.innerHTML = '<img src="/app-store-badge.svg" alt="Download on the App Store" width="162" height="54">';
+    css.textContent += ".path .asb{align-self:flex-start}@media (max-width:900px){.path .shot{max-height:210px;overflow:hidden;margin-bottom:0;padding:2px 2px 0}}";   // on a phone the web app and website choices stay close under it
+    d.head.appendChild(css);
     ready(function(){   // after the page's own router has set them
       var T = "Get Mileset: iPhone app and web app", D = "Download Mileset on the App Store or use it in your browser. One app for your training plan, strength work and food tracking.";
       d.title = T; ['meta[property="og:title"]', 'meta[name="twitter:title"]'].forEach(function(q){ $(q).content = T; });
@@ -131,5 +159,7 @@
     if (n["@type"] === "SoftwareApplication"){ n.operatingSystem = "iOS, Web"; n.downloadUrl = STORE; n.sameAs = [STORE]; }
     if (n["@type"] === "WebPage" && ip) n.name = "Get Mileset: iPhone app and web app";
   });
+  /* Nothing here says the new look is still on its way to the iPhone app, whatever the App Store has (Boss, Dec 31, 2026: "Just leave that line
+     out regardless, everywhere."). The homepage's own line under the launch video (.lv-u) is switched off in home/index.html. */
   d.documentElement.setAttribute("data-launched", "");
 })();

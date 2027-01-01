@@ -32,6 +32,16 @@ try {
     if (name === "overnight"){ await p.clock.setSystemTime(new Date(JAN1)); w = await join(); t(!OFFER.test(w), "left open past midnight: the offer is gone the next time sign-up shows"); }
     await p.context().close();
   }
+  // the sign-up form left open while the clock passes midnight: the line goes by itself and what was typed stays
+  { const p = await open("2027-01-01T04:58:00Z"); await p.click('[data-act="authlogin"]'); await p.click('[data-act="authsignup"]'); await p.waitForSelector("#a-email"); await p.fill("#a-email", "casey@t.test");
+    t(OFFER.test(await p.innerText("body")), "11:58 PM: the sign-up form shows the offer");
+    await p.clock.runFor(180000); await p.waitForTimeout(300);
+    t(!OFFER.test(await p.innerText("body")) && await p.inputValue("#a-email") === "casey@t.test", "12:01 AM, same form untouched: the offer is gone and the email typed is still there"); await p.context().close(); }
+  // the offer screen itself, and the plan screens' buttons, drawn at 11:58 PM and still on screen at midnight
+  { const p = await open("2027-01-01T04:58:00Z");
+    await p.evaluate(() => { document.body.insertAdjacentHTML("beforeend", '<div id="t-old" class="obg-offer"><button type="button" class="ofr-cta">Join free for life</button></div><div id="t-save"><p class="fline">Free for life</p><button type="button" data-act="d1save">Save my plan, free for life</button></div>'); window.tapped = 0; document.querySelector("#t-old .ofr-cta").addEventListener("click", e => { e.stopPropagation(); window.tapped++; }); });
+    await p.clock.runFor(180000); await p.waitForTimeout(200);
+    t(await p.evaluate(() => window.tapped === 1 && document.querySelector("#t-save").innerText.trim() === "Save my plan"), "left open: the offer screen moves on once, and the save button stops saying free for life"); await p.context().close(); }
   // a Founding member: What's new, and their own badge
   for (const [at, name] of [[DEC, "today"], [JAN1, "launchday"], [JAN2, "jan2"]]){
     const p = await open(at, true); await p.waitForTimeout(500); await p.locator('[aria-label*="rofile"]:visible').first().click(); await p.waitForSelector('.pfs [data-act="wnopen"]');

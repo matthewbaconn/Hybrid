@@ -16,10 +16,11 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
 const dir = fs.mkdtempSync(path.join(tmpdir(), "sitecomm-")); freshDb(dir);
 const sql = q => JSON.parse(d1exec(dir, q))[0].results, mail = n => n + "@mileset-test.dev", str = v => v === null ? "NULL" : typeof v === "number" ? v : "'" + String(v).replace(/'/g, "''") + "'";
 const ins = (tb, o) => "INSERT INTO " + tb + " (" + Object.keys(o).join() + ") VALUES (" + Object.values(o).map(str).join() + ")";
-const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--var", "OUTBOX_URL:http://127.0.0.1:1/none"], {cwd: path.join(src, "api"), stdio: "ignore", detached: true});
-// the first account in a fresh database counts as the owner, who sees held features early: take them off, so pictures show what members have
-const {BUILD13} = await import(path.join(src, "api/build13.mjs"));
-const held = (p, b) => { if (!/^\/api\/(me|community)/.test(p)) return b; try { const m = JSON.parse(b); for (const k of BUILD13) if (m.features) m.features[k] = false; if (m.me) delete m.me.auto; delete m.auto; return JSON.stringify(m); } catch(e){ return b; } };
+// the server below opens the 1.1 features by name, as on release day. The AI key isn't here, so the coach row is switched on in the reply only: no AI call is made
+const {BUILD13} = await import(path.join(src, "api/build13.mjs")), OPEN = BUILD13.filter(k => k !== "connectask").join(",");
+await import(path.join(src, "plan.js")); const HP = globalThis.HP, PLAN_V = HP.PLAN_V; let PROF;
+const coached = (p, b) => { if (p !== "/api/me") return b; try { const m = JSON.parse(b); m.coach = true; m.ai = {on: true, asked: true, needs: false, available: true}; m.features = {...m.features, ask: true}; return JSON.stringify(m); } catch(e){ return b; } };
+const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--var", "OUTBOX_URL:http://127.0.0.1:1/none", "--var", "BUILD13_OPEN:" + OPEN], {cwd: path.join(src, "api"), stdio: "ignore", detached: true});
 const b = await chromium.launch(); let failed = null;
 try {
   for (let i = 0; i < 90; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1000); }
@@ -27,19 +28,22 @@ try {
   const C = (who, p, d) => call(who, d ? "POST" : "GET", "/api/community" + p, d);
   const NAMES = {casey: "Casey Runner", alex: "Alex Moreno", maya: "Maya Reed"};
   for (const n in NAMES){ tok[n] = (await call(null, "POST", "/api/signup", {email: mail(n), password: "Site-picture-123!", name: NAMES[n], agree: true, adult: true})).token;
-    const s = -28 - wd(0); await call(n, "PUT", "/api/profile", {profile: {name: NAMES[n].split(" ")[0], goal: "half", raceDate: day(84), weekly: 22, longest: 8, prDist: "10k", prSec: 3000, days: [0, 3, 4, 6], longDay: 6, lifts: 2, liftExp: "Some", weight: 160, heightIn: 69, age: 30, sex: "f", start: day(s), built: day(s), pv: 4}});
+    const s = -35 - wd(0); sql("UPDATE users SET created = '" + day(s) + "T10:00:00Z' WHERE email = '" + mail(n) + "'"); PROF = {name: NAMES[n].split(" ")[0], goal: "half", raceDate: day(84), weekly: 22, longest: 8, prDist: "10k", prSec: 3000, days: [0, 3, 4, 6], longDay: 6, lifts: 2, liftExp: "Some", weight: 160, heightIn: 69, age: 30, sex: "f", start: day(s), built: day(s), pv: PLAN_V}; await call(n, "PUT", "/api/profile", {profile: PROF});
     await call(n, "PUT", "/api/settings", {tz: "America/New_York", ai: false, tips: ["today", "plan", "food", "training", "activities", "moved"]}); await C(n, "/profile", {name: NAMES[n], handle: n + "_runs", focus: "run"}); }
   for (const u of sql("SELECT id, email FROM users")) id[u.email.split("@")[0]] = u.id;
   for (const n of ["alex", "maya"]){ await C(n, "/friend", {handle: "casey_runs", do: "add"}); await C("casey", "/friend", {handle: n + "_runs", do: "accept"}); }
   const run = (u, k, d, mi, min, name) => ins("activities", {id: "s" + k, user_id: u, source: "garmin", ext_id: "s" + k, date: day(d), type: "run", name, mi, minutes: min, avg_hr: 146, start_local: day(d) + "T06:42:00", created: new Date().toISOString()});
-  sql([run(id.casey, "c", 0, 5.5, 57, "Easy run"), run(id.maya, "m", 0, 6.2, 53.7, "Easy run"), run(id.maya, "ml", -2, 11, 98, "Long run"), run(id.alex, "a", 0, 4.5, 44, "Easy run")].join("; "));
+  sql([run(id.casey, "c", -wd(0), 6.5, 67.6, "Easy run"), run(id.maya, "m", 0, 6.2, 53.7, "Easy run"), run(id.maya, "ml", -2, 11, 98, "Long run"), run(id.alex, "a", 0, 4.5, 44, "Easy run")].join("; "));
   await C("maya", "/share", {activity: "sm"}); await C("maya", "/share", {activity: "sml"});
+  // Casey has kept to the plan so far (as on the other pictures), so the plan isn't eased back for missed weeks
+  { const q = []; for (const w of HP.buildPlan(PROF, day(0)).weeks) for (const d of w.days) if (d.date >= PROF.built && d.date < day(0)) d.sessions.forEach((x, i) => { q.push(ins("done", {user_id: id.casey, key: d.date + "-" + i}));
+      if (d.date < day(-wd(0)) && x.mi) q.push(ins("activities", {id: "p" + d.date + i, user_id: id.casey, source: "garmin", ext_id: "p" + d.date + i, date: d.date, type: "run", name: x.type === "long" ? "Long run" : "Easy run", mi: x.mi, minutes: Math.round(x.mi * 10.4), avg_hr: 142, start_local: d.date + "T06:42:00", created: new Date().toISOString()})); }); sql(q.join("; ")); }
   // the club: Casey runs it, eleven more made-up runners in it, seven of them going on Sunday
   await C("casey", "/club", {}).catch(() => {});
-  const phone = async theme => { const ctx = await b.newContext({viewport: {width: 390, height: 844}, deviceScaleFactor: 2, colorScheme: theme, timezoneId: "America/New_York", serviceWorkers: "block", hasTouch: true, isMobile: true}), p = await ctx.newPage(); p.on("pageerror", e => console.log("page error: " + e.message));
+  const phone = async theme => { const ctx = await b.newContext({viewport: {width: 390, height: 844}, deviceScaleFactor: 2, colorScheme: theme, timezoneId: "America/New_York", serviceWorkers: "block", hasTouch: true, isMobile: true}), p = await ctx.newPage(); await (await ctx.newCDPSession(p)).send("Emulation.setSafeAreaInsetsOverride", {insets: {top: 54, topMax: 54, bottom: 30, bottomMax: 30, left: 0, right: 0}}); p.on("pageerror", e => console.log("page error: " + e.message));
     await p.route(/fonts\.googleapis|fonts\.gstatic|open-meteo|accounts\.google|tile\.openstreetmap/, r => r.abort());
     await p.route(/hybrid-api\.hybridapp\.workers\.dev/, async r => { const u = new URL(r.request().url()), m = r.request().method(), H = {"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*"}; if (m === "OPTIONS") return r.fulfill({status: 204, headers: H});
-      try { const h = {...r.request().headers(), origin: "http://localhost:8000"}; delete h.host; const x = await fetch(API + u.pathname + u.search, {method: m, headers: h, body: r.request().postData() || undefined}); await r.fulfill({status: x.status, headers: {...H, "content-type": x.headers.get("content-type") || "application/json"}, body: held(u.pathname, Buffer.from(await x.arrayBuffer()))}); } catch(e){ await r.abort().catch(() => {}); } });
+      try { const h = {...r.request().headers(), origin: "http://localhost:8000"}; delete h.host; const x = await fetch(API + u.pathname + u.search, {method: m, headers: h, body: r.request().postData() || undefined}); await r.fulfill({status: x.status, headers: {...H, "content-type": x.headers.get("content-type") || "application/json"}, body: coached(u.pathname, Buffer.from(await x.arrayBuffer()))}); } catch(e){ await r.abort().catch(() => {}); } });
     await ctx.addInitScript(([tk, th]) => { try { localStorage.setItem("hp-token", tk); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-ftour", "1"); localStorage.setItem("hy-applast", "9"); localStorage.setItem("hy-actpop", JSON.stringify(["sc"])); localStorage.setItem("hy-theme", th); } catch(e){} }, [tok.casey, theme]);
     await p.goto(SITE + "/#activities"); await p.waitForFunction(() => !document.getElementById("splash"), null, {timeout: 20000}); await p.waitForTimeout(1500);
     const tap = async s => { await p.locator(s).first().click({timeout: 8000}); await p.waitForTimeout(700); }; return {p, ctx, tap}; };
@@ -58,9 +62,9 @@ try {
   const gc = /\(([\s\S]*)\)/.exec(going)[1]; const dcol = /\b(date|day)\b/.exec(gc)[1], ccol = /\b(crew_id|club_id)\b/.exec(gc)[1], ex = /created/.test(gc);
   sql([id.maya, id.alex, "clubber0", "clubber1", "clubber2", "clubber4", "clubber6"].map(u => ins("community_going", {[ccol]: club, user_id: u, [dcol]: day(sun || 7), ...(ex ? {created: iso} : {})})).join("; "));
   await C("alex", "/train", {handle: "casey_runs", date: day(sun || 7), time: "07:00", place: "Riverside Park gate", kind: "long", mi: 9});
-  for (const theme of ["dark", "light"]){ const o = await phone(theme), shot = n => o.p.screenshot({path: path.join(cache, n + "-" + theme + ".png")}); await friends(o); await o.p.waitForTimeout(1200); await shot("together");
+  await Promise.all(["dark", "light"].map(async theme => { const o = await phone(theme), shot = n => o.p.screenshot({path: path.join(cache, n + "-" + theme + ".png")}); await friends(o); await o.p.waitForTimeout(1200); await shot("together");
     await o.tap(A + '.cm-pills [data-act="crewopen"]'); await o.p.waitForTimeout(1400); await shot("club");
-    await o.p.getByText("Invite", {exact: true}).first().click(); await o.p.waitForSelector(".cm-qr svg", {timeout: 9000}); await o.p.waitForTimeout(700); await shot("clubinvite"); await o.ctx.close(); }
+    await o.p.getByText("Invite", {exact: true}).first().click(); await o.p.waitForSelector(".cm-qr svg", {timeout: 9000}); await o.p.waitForTimeout(700); await shot("clubinvite"); await o.ctx.close(); }));
   console.log("saved together, club, clubinvite (dark and light) in " + cache);
 } catch(e){ failed = e; console.log(e.stack); }
 await b.close(); try { process.kill(-dev.pid); } catch(e){} srv.close(); srv.closeAllConnections(); fs.rmSync(dir, {recursive: true, force: true}); process.exit(failed ? 1 : 0);
