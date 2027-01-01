@@ -19291,6 +19291,7 @@ const NEWS = [
   ["cal", "Change my plan, in one place", "Tap Change my plan at the top of Plan. Tap a day to move a run, strength or rest day, add a sport you do every week, or change your goal. Tap Update my plan when it looks right.", "plan", null, "2027-01-01.3"],
   ["flag", "What's next after your plan", "In the last week of your plan, Today asks what's next. Keep the same week, take it easier or pick a new goal, and see the new week before you say yes.", "today", null, "2027-01-01.3"],
   ["flag", "Add a triathlon to your plan", "Racing a sprint or Olympic triathlon before your main race? On Plan, tap Change my plan, then Goal, then Add a race. The day before and the day after are kept easy.", "plan", null, "2027-01-01.3"],
+  ["timer", "A fasting timer", "On Food, tap Start a fast and pick 12, 14 or 16 hours. Food logging pauses until it's over, you can end it any time, and we tell you when it's done.", "food", null, "2027-01-01.3"],
   ["plus", "A new bottom bar", "Today is on the left and your coach is right above it. Tap + from any tab to add food, a workout or your weight. The tabs fold as you scroll; tap the round button to open them.", "today", null, "2027-01-01.2"],
   ["check", "Cleaner screens", "Each screen shows the main thing on top, then short rows with a number each. Tap a row for the details.", "training", null, "2027-01-01.2"],
   ["heart", "Sleep, HRV and resting heart rate", "Each has its own page now, with your week, month and 3 months. Open Progress, then Recovery, and tap one.", "training", null, "2027-01-01.2"],
@@ -19444,7 +19445,7 @@ function whatsNew(force){
   if (!force && !seen){ try { localStorage.setItem("hy-new", NEW_ID); } catch(e){} return; }
   if (!force && !trainedYet()) return;   // day one (Dec 7): no What's new pop-up before the first workout; it waits, unseen
   wnPill(false);
-  const list = NEWS.filter(x => !(Date.now() >= Date.parse("2027-01-01T05:00:00Z") && /Founding 100|free for life/i.test(x[1] + x[2])) && (!x[4] || plan.profile.sex === x[4]) && (force || !seen || (x[5] || "2026-11-14") > seen));
+  const list = NEWS.filter(x => (x[1] !== "A fasting timer" || faCan()) && !(Date.now() >= Date.parse("2027-01-01T05:00:00Z") && /Founding 100|free for life/i.test(x[1] + x[2])) && (!x[4] || plan.profile.sex === x[4]) && (force || !seen || (x[5] || "2026-11-14") > seen));
   if (!list.length) return;
   try { localStorage.setItem("hy-new", NEW_ID); } catch(e){}   // shown once, however it's closed
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";

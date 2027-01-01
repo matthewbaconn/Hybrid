@@ -10,7 +10,7 @@ let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + na
 const SHOTS = process.env.SHOTS, b = await chromium.launch(), shot = (p, n) => SHOTS ? p.screenshot({path: path.join(SHOTS, n + ".png")}) : null;
 const DEC = "2026-12-29T17:00:00Z", JAN1 = "2027-01-01T17:00:00Z", JAN2 = "2027-01-02T17:00:00Z", OFFER = /founding 100|first 100|spots? left|free for life/i;
 // any other current entry (old ones leave the list after about two weeks, so none is named here)
-const KEEP = [...fs.readFileSync(path.join(root, "index.html"), "utf8").split("const NEWS = [")[1].split("\n];")[0].matchAll(/^  \["[a-z0-9-]+", "([^"]+)"/gm)].map(m => m[1]).find(x => !/Founding|free for life/i.test(x));
+const KEEP = [...fs.readFileSync(path.join(root, "index.html"), "utf8").split("const NEWS = [")[1].split("\n];")[0].matchAll(/^  \["[a-z0-9-]+", "([^"]+)"/gm)].map(m => m[1]).find(x => !/Founding|free for life|fasting/i.test(x));   // the fasting entry only shows with the timer on
 const profile = {name: "Casey", sex: "m", age: 30, heightIn: 70, weightLb: 175, goal: "half", raceDate: "2027-04-11", start: "2026-12-07", days: 5, lifts: 2, level: "mid", miles: 20};
 async function open(at, member){
   const ctx = await b.newContext({viewport: {width: 393, height: 852}, deviceScaleFactor: SHOTS ? 2 : 1, timezoneId: "America/New_York", serviceWorkers: "block"}), p = await ctx.newPage();

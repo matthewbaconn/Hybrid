@@ -74,7 +74,7 @@ AI_ASK_ALL = "1"
 # Build 13 preview list (Dec 23, 2026; api/build13.mjs, docs/build13-preview.md). "": new Build 13 features are on only for Apple's
 # review account and Matthew's. Names, comma-separated, open them to every member; released January 1, 2027, each by name. To switch one
 # off again, take its name out here (`nav` needs `simple`).
-BUILD13_OPEN = "autoshare,raceplan,effort,nextmeal,weekreview,simple,classes,weekswap,dragday,eatplan,longdays,weekmix,tabtips,calmstart,widget,overlays,whyrep,livescan,hardnext,hardgarmin,setorder,liftgap,friendmap,eachset,hrpace,offplan,moveone,countday,plyo,ride3,clean,depth,nav,nowatch,connectask,easyplan"
+BUILD13_OPEN = "autoshare,raceplan,effort,nextmeal,weekreview,simple,classes,weekswap,dragday,eatplan,longdays,weekmix,tabtips,calmstart,widget,overlays,whyrep,livescan,hardnext,hardgarmin,setorder,liftgap,friendmap,eachset,hrpace,offplan,moveone,countday,plyo,ride3,clean,depth,nav,nowatch,connectask,easyplan,fasting"
 # The one reminder to connect a watch or ring (Dec 30, 2026; `connectask`, api/connect_ask.mjs) also needs the day Build 13 reaches members,
 # YYYY-MM-DD. Empty: nobody gets it. Members whose first week was over before that day never get it.
 CONNECT_FROM = "2027-01-01"
