@@ -210,7 +210,7 @@ await check("Tab guides: the first visit to a tab shows one, Skip closes it, two
   const [me] = await Promise.all([page.waitForResponse(r => /\/api\/me$/.test(r.url()) && r.request().method() === "GET" && r.ok()), page.reload({waitUntil: "networkidle"})]);
   if (!((await me.json()).features || {}).tabtips) return "guides are switched off on this server";
   await page.waitForSelector("#tabbar:not([hidden])"); let n = 0; const at = [];
-  for (const t of ["today", "plan", "food", "training"]){ await page.click('#tabbar [data-tab="' + t + '"]');
+  for (const t of ["today", "plan", "food", "training"]){ await page.click('#tabbar [data-tab="' + t + '"]', {timeout: 6000}).catch(async e => { if (!(await page.locator(".tg .tg-c").count())) throw e; });   // Today's guide can open before the tap lands
     if (!(await page.waitForSelector(".tg .tg-c", {timeout: 4000}).then(() => true, () => false))){ if (n < 2) continue; break; }
     if (!(await page.innerText(".tg .tg-c p")).trim()) throw new Error("the guide on " + t + " has no words");
     at.push(t); await noTip(page); n++; if (n > 2) throw new Error("a guide still showed on " + t + " after two skips"); if (!(await page.isVisible("#tabbar"))) throw new Error("no tab bar after Skip"); }
