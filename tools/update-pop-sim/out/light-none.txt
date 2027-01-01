@@ -1,0 +1,73 @@
+Attributes: Application, 0x1076e9e00, pid: 10215, label: 'Mileset'
+Element subtree:
+ →Application, 0x1076e9e00, pid: 10215, label: 'Mileset'
+    Window (Main), 0x1076e9f40, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1076ea080, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x1076ea1c0, {{0.0, 0.0}, {402.0, 874.0}}
+          WebView, 0x1076ea300, {{0.0, 0.0}, {402.0, 874.0}}
+            WebView, 0x1076ea440, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x1076ea580, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x1076ea6c0, {{0.0, 0.0}, {402.0, 102.0}}
+              WebView, 0x1076ea800, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x1076ea940, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x1076eaa80, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x1076eabc0, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x1076ead00, {{0.0, 0.0}, {402.0, 874.0}}, label: 'Mileset', Focused
+                        Other, 0x1076eae40, {{0.0, 62.0}, {402.0, 1083.0}}, Focused
+                          Other, 0x1076eaf80, {{0.0, 62.0}, {402.0, 106.0}}, label: 'banner', Focused
+                            Image, 0x1076eb0c0, {{16.0, 138.0}, {114.0, 16.0}}, label: 'Mileset', Focused
+                            Button, 0x1076eb200, {{295.0, 124.0}, {44.0, 44.0}}, label: 'Notifications', Focused
+                            Other, 0x1076eb340, {{339.0, 124.0}, {44.0, 44.0}}, label: 'Profile, settings and more', Focused
+                          StaticText, 0x1076eb480, {{16.0, 125.0}, {65.0, 20.0}}, label: 'Fri, Jan 1', value: Fri, Jan 1, Focused
+                          Other, 0x1076eb5c0, {{88.0, 113.0}, {187.0, 44.0}}, label: 'Half marathon, 70 days to go. Open your race', Focused
+                          Other, 0x1076eb700, {{16.0, 132.0}, {1.0, 2.0}}, label: 'Today', value: 1, Focused
+                            StaticText, 0x1076eb840, {{16.0, 131.0}, {90.0, 43.0}}, label: 'Today', value: Today, Focused
+                          Button, 0x1076eb980, {{16.0, 154.0}, {118.0, 145.0}}, label: 'Recovery 81, Ready. Open Recovery', Focused
+                          Button, 0x1076ebac0, {{142.0, 154.0}, {118.0, 145.0}}, label: 'Sleep score 80, 7h 0m asleep. Open Sleep', Focused
+                          Button, 0x1076ebc00, {{268.0, 154.0}, {118.0, 145.0}}, label: 'Fuel: 2,340 calories left today. Open Food', Focused
+                          Other, 0x1076ebd40, {{16.0, 308.0}, {1.0, 2.0}}, label: 'Today's session', value: 2, Focused
+                            StaticText, 0x1076ebe80, {{16.0, 304.0}, {79.0, 49.0}}, label: 'Today's session', value: Today's session, Focused
+                          Other, 0x106061b80, {{16.0, 308.0}, {370.0, 402.0}}, label: 'article', Focused
+                            Button, 0x102e83840, {{16.0, 308.0}, {370.0, 113.0}}, label: 'Open Strength · upper body', Focused
+                            Other, 0x102e83980, {{30.0, 434.0}, {342.0, 125.0}}, Focused
+                              Other, 0x102e83c00, {{30.0, 434.0}, {342.0, 36.0}}, label: 'Bench press 4 × 6', Focused
+                                StaticText, 0x102e83ac0, {{30.0, 442.0}, {125.0, 20.0}}, label: 'Bench press 4 × 6', value: Bench press 4 × 6, Focused
+                              Other, 0x102e812c0, {{30.0, 469.0}, {342.0, 37.0}}, label: 'Pull-ups 4 × max (leave 1–2 in the tank)', Focused
+                                StaticText, 0x102e81180, {{30.0, 478.0}, {273.0, 20.0}}, label: 'Pull-ups 4 × max (leave 1–2 in the tank)', value: Pull-ups 4 × max (..., Focused
+                              Other, 0x102e83700, {{30.0, 505.0}, {342.0, 37.0}}, label: 'Overhead press 3 × 8', Focused
+                                StaticText, 0x107624f00, {{30.0, 513.0}, {148.0, 20.0}}, label: 'Overhead press 3 × 8', value: Overhead press 3 × 8, Focused
+                              Other, 0x107625040, {{30.0, 541.0}, {342.0, 18.0}}, label: '+2 more', Focused
+                                StaticText, 0x107625180, {{32.0, 541.0}, {51.0, 18.0}}, label: '+2 more', value: +2 more, Focused
+                            StaticText, 0x1076252c0, {{54.0, 572.0}, {143.0, 20.0}}, label: 'You did run · 38 min', value: You did run · 38 min, Focused
+                            Other, 0x107625400, {{30.0, 598.0}, {342.0, 36.0}}, Focused
+                              StaticText, 0x107625540, {{30.0, 598.0}, {324.0, 36.0}}, label: 'That covers today's training, so this workout won't be moved to another day.', value: That covers today'..., Focused
+                            Button, 0x107625680, {{30.0, 647.0}, {342.0, 51.0}}, label: 'Done: check off Strength · upper body', Focused
+                          StaticText, 0x107624dc0, {{30.0, 733.0}, {140.0, 23.0}}, label: 'Morning weigh-in', value: Morning weigh-in, Focused
+                          Button, 0x107624c80, {{285.0, 722.0}, {102.0, 45.0}}, label: 'Not today', Focused
+                          TextField, 0x107624b40, {{30.0, 766.0}, {238.0, 45.0}}, label: 'Weight in pounds', placeholderValue: '168.0', value: 168.0, Focused
+                          StaticText, 0x107624280, {{275.0, 779.0}, {13.0, 20.0}}, label: 'lb', value: lb, Focused
+                          Button, 0x107627d40, {{296.0, 766.0}, {76.0, 45.0}}, label: 'Save', Focused
+                          Button, 0x107627e80, {{16.0, 848.0}, {370.0, 51.0}}, label: 'Change today', Focused
+                          Button, 0x1076243c0, {{16.0, 898.0}, {370.0, 51.0}}, label: 'More for you 3', Focused
+                          Button, 0x107627c00, {{16.0, 942.0}, {166.0, 45.0}}, label: 'Sources for these numbers', Focused
+                        Other, 0x107627ac0, {{14.0, 804.0}, {316.0, 50.0}}, label: 'Sections, navigation', Focused
+                          Other, 0x107627980, {{14.0, 804.0}, {316.0, 50.0}}, Focused
+                            Button, 0x107627840, {{17.0, 807.0}, {60.0, 44.0}}, label: 'Today', Focused
+                            Button, 0x107627700, {{78.0, 807.0}, {56.0, 44.0}}, label: 'Plan', Focused
+                            Button, 0x1076275c0, {{136.0, 807.0}, {56.0, 44.0}}, label: 'Food', Focused
+                            Button, 0x107627480, {{193.0, 807.0}, {65.0, 44.0}}, label: 'Progress', Focused
+                            Button, 0x107627340, {{259.0, 807.0}, {68.0, 44.0}}, label: 'Activities', Focused
+                        Button, 0x107626080, {{14.0, 754.0}, {374.0, 44.0}}, label: 'Ask your coach', Focused
+                        Other, 0x107627200, {{338.0, 804.0}, {50.0, 50.0}}, label: 'Add food, a workout or your weight', Focused
+                        Other, 0x107626f80, {{0.0, 0.0}, {402.0, 874.0}}, Focused
+              Other, 0x1076270c0, {{0.0, 0.0}, {402.0, 874.0}}
+    Window, 0x107626e40, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107626300, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x107626bc0, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x1076e9e00, pid: 10215, label: 'Mileset'
+Query chain:
+ →Find: Application 'com.milesetapp.app'
+  Output: {
+    Application, 0x1076257c0, pid: 10215, label: 'Mileset'
+  }
