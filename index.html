@@ -5295,7 +5295,7 @@ html.native-ios[data-theme=light] :is(#app,.still-pg) :is(.pa-seg,.cm-seg) butto
 html.native-ios :is(#app,.still-pg) .srcb.srcb.srcb span{text-decoration:none}
 /* Plan */
 /* the largest text sizes: Change my plan goes under the week, never off the edge */
-html.native-ios .ci-wk{display:flex;flex-wrap:wrap;align-items:center;min-height:44px;margin:0 -16px}
+html.native-ios .ci-wk{display:flex;flex-wrap:wrap;row-gap:6px;align-items:center;min-height:44px;margin:0 -16px}
 html.native-ios .ci-wk .arrow{flex:none;width:36px;min-width:36px;height:44px;border:0;border-radius:0;background:none!important;box-shadow:none}
 html.native-ios .ci-wk .arrow:first-child{margin-left:-12px}
 html.native-ios :is(#app,.still-pg) .ci-wk .pv6-sub{flex:none;text-align:center;white-space:nowrap;color:var(--muted)}
@@ -13554,7 +13554,7 @@ async function apbIcon(b){   // the tab's own icon, as a picture Apple's bar can
   const i = new Image(); i.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(c.outerHTML); await i.decode(); const k = document.createElement("canvas"); k.width = k.height = n; k.getContext("2d").drawImage(i, 0, 0, n, n); return k.toDataURL("image/png");
 }
 function apbState(){
-  const a = nv.tabs.find(b => b.getAttribute("aria-current") === "page"), r = bar.getBoundingClientRect(), d = document, up = !!a && !bar.hidden && r.width > 0 && !d.body.classList.contains("nv-menu") && !d.body.classList.contains("asking");
+  const a = nv.tabs.find(b => b.getAttribute("aria-current") === "page"), r = bar.getBoundingClientRect(), d = document, up = !!a && !bar.hidden && !d.getElementById("splash") && r.width > 0 && !d.body.classList.contains("nv-menu") && !d.body.classList.contains("asking");
   const top = up && d.elementFromPoint(r.left + r.height / 2, r.top + r.height / 2), on = !!top && !!top.closest("#tabbar");   // anything over our bar is over Apple's too
   return {shown: on, folded: nv.min, tab: a ? a.dataset.tab : "", tint: a ? getComputedStyle(a).color : "", x: r.left, y: r.top, w: r.width, h: r.height};
 }
