@@ -50,6 +50,7 @@ try {
   sql(`INSERT INTO hq_box (box, d, cid, iv, ct, created) VALUES ('${BOX}', 'tel', 'c1', 'AAAAAAAAAAAAAAAA', 'Q2lwaGVydGV4dC1zdGFuZC1pbi0xMjM0NTY3OA', '${new Date().toISOString()}');
     INSERT OR IGNORE INTO not_members (user_id, why, created) VALUES ('${id.owner}', 'owner', '2026-12-01');
     UPDATE users SET created = '2027-02-01T12:00:00.000Z', plan = NULL, source = NULL WHERE id != '${id.founder}';
+    UPDATE users SET created = '2026-12-01T12:00:00.000Z' WHERE id = '${id.founder}';
     UPDATE users SET plan = 'comp', source = 'comp' WHERE id = '${id.comped}';
     UPDATE users SET apple_orig_tx_id = 'o-' || name;`);
   const z = (await hs()).revenue;

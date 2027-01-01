@@ -140,7 +140,7 @@ async function heightChecks(p, x){
     plan: document.querySelector(".ob-sheet #a-saveplan")?.textContent}));
   t(sv.apple === 0, "save sheet (web app): no Apple button");
   t(sv.email === 1 && /weeks to/.test(sv.plan || ""), "save sheet: the plan line and Continue with email", JSON.stringify(sv));
-  t(/Free for life/.test(sv.found || "") && !/spot/i.test(sv.found), "save sheet: free for life, with no count of spots", JSON.stringify(sv));
+  t(!sv.found && !/free for life|January 1/i.test(await p.innerText(".ob-sheet")), "save sheet: no offer since January 1", JSON.stringify(sv));
   // Mac simulator (Build 11): Log in reached from the sign-up form said "Your plan is ready. Create a free account..."
   await tap(p, '.ob-sheet [data-act="authemail"]'); await wait(p, "#a-email");
   await tap(p, '#authform [data-act="authlogin"]'); await wait(p, "#authform.lgA");

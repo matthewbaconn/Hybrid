@@ -433,6 +433,7 @@ function vPulse(){ const hs = M.hs;
     let pace = wk ? "At last week's pace (" + plural(wk, "new member") + "), the last spot fills in about " + plural(Math.ceil(left / wk), "week") : "No new members in the last 7 days.";
     if (wk && end > 0){ const fillAt = Date.now() + Math.ceil(left / wk) * 7 * 864e5; pace += fillAt <= end ? ", before the " + dayLbl(new Date(end).toISOString()) + " deadline." : ", after the " + dayLbl(new Date(end).toISOString()) + " deadline."; }
     else if (wk) pace += ".";
+    if (end <= Date.now()) pace = "The offer ended " + dayLbl(new Date(end).toISOString()) + ".";
     h += `<div class="pc"><h3>Founding 100</h3><p class="fbig num"><b>${esc(cl)}</b> claimed <span class="dim">·</span> <b class="mut">${esc(left)}</b> <span class="mut">left</span></p>
       <div class="fgrid" role="img" aria-label="${esc(cl + " of " + f.max + " Founding spots claimed")}">${Array.from({length: f.max}, (_, i) => `<i${i < cl ? ' class="on"' : ""}></i>`).join("")}</div>
       <p class="xs mut" style="margin:10px 0 0">${esc(pace)}</p></div>`; }
