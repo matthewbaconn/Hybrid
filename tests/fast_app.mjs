@@ -1,0 +1,53 @@
+// The fasting timer on the Food tab, in the real app against a stand-in for the API (Jan 1, 2027; faCard and faTrain in index.html,
+// api/fast.mjs). Test member only. What must hold: starting pauses every way to log food for today, one tap always ends it, food eaten
+// before the fast can still be logged, other days stay open, targets don't move, and training comes first. SHOTS=<dir> saves pictures.
+//   node tests/fast_app.mjs
+import fs from "node:fs"; import path from "node:path"; import http from "node:http"; import {createRequire} from "node:module";
+let chromium; try { ({chromium} = await import("playwright")); } catch(e){ ({chromium} = createRequire("/opt/node22/lib/node_modules/")("playwright")); }
+import {BUILD13} from "../api/build13.mjs"; import {fastOf} from "../api/fast.mjs";
+const ROOT = path.resolve(import.meta.dirname, ".."), SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, {recursive: true});
+let n = 0, bad = 0; const ok = (c, m) => { n++; if (!c){ bad++; console.log("::error::" + m); } else if (process.env.V) console.log("ok " + m); };
+const T = {".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".json": "application/json", ".woff2": "font/woff2"};
+const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html"; const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()){ r.writeHead(404); return r.end(); } r.writeHead(200, {"Content-Type": T[path.extname(f)] || "application/octet-stream"}); fs.createReadStream(f).pipe(r); });
+await new Promise(r => srv.listen(0, "127.0.0.1", r)); const O = "http://127.0.0.1:" + srv.address().port;
+const P = {name: "Casey", goal: "half", start: "2026-12-21", raceDate: "2027-03-14", weekly: 20, longest: 8, prDist: "10k", prSec: 2910, weight: 178, lifts: 2, liftExp: "Some", days: [1, 3, 5, 6], longDay: 6, age: 30};
+const F = [["Dinner", "Salmon and potatoes", 720, 42, 60, 30], ["Lunch", "Turkey wrap", 640, 38, 62, 22], ["Breakfast", "Oatmeal with berries", 420, 14, 70, 9]].map((x, i) => ({id: "f" + i, date: "2027-01-06", meal: x[0], name: x[1], cal: x[2], protein: x[3], carbs: x[4], fat: x[5]}));
+const b = await chromium.launch(), EVE = "2027-01-06T20:10:00-05:00", MORN = "2027-01-07T08:40:00-05:00", ON = {start: "2027-01-07T00:45:00.000Z", end: "2027-01-07T14:45:00.000Z", hours: 14};
+async function open({now = EVE, fast = null, p = {}, on = true, th = "dark", up = true} = {}){
+  const c = await b.newContext({viewport: {width: 393, height: 852}, isMobile: true, hasTouch: true, deviceScaleFactor: SHOTS ? 2 : 1, timezoneId: "America/New_York", serviceWorkers: "block"}), pg = await c.newPage(), S = {fast, calls: [], up, food: F.slice(), errs: []};
+  pg.on("pageerror", e => S.errs.push(String(e))); await pg.clock.install({time: new Date(now)});
+  await pg.addInitScript(t => { localStorage.setItem("hp-token", "t"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-theme", t); for (const k of ["hy-tips", "hy-tabtips"]) localStorage.setItem(k, "1"); }, th);
+  await pg.route(/^https?:\/\/(?!127)/, async r => { const q = r.request(), u = new URL(q.url()); if (!/hybrid-api|milesetapp/.test(u.host)) return r.abort(); const m = q.method(); if (m !== "GET") S.calls.push(m + " " + u.pathname);
+    if (u.pathname === "/api/me") return r.fulfill({json: {user: {id: "u1", name: "Casey", email: "c@t.test", terms_at: "2026-11-01T00:00:00Z", created: "2026-12-21"}, profile: {...P, ...p}, activities: [], done: [], health: [], food: S.food, fast: S.fast, features: {ask: true, ...Object.fromEntries(BUILD13.map(k => [k, k === "fasting" ? on : k !== "tabtips"]))}, push: {devices: 1}, ai: {on: true, asked: true, needs: false, available: true}, coach: true, pro: true, strava: {available: true, connected: false}, settings: {tz: "America/New_York"}}});
+    if (u.pathname === "/api/fast"){ if (!S.up) return r.abort(); if (m === "DELETE"){ S.fast = null; return r.fulfill({json: {ok: true}}); } const f = fastOf(q.postDataJSON(), await pg.evaluate(() => Date.now())); if (f.error) return r.fulfill({status: 400, json: {error: f.error}}); S.fast = {start: f.started_at, end: f.ends_at, hours: f.hours}; return r.fulfill({json: {fast: S.fast}}); }
+    if (u.pathname === "/api/food" && m === "POST"){ const x = {id: "n" + S.calls.length, ...q.postDataJSON()}; S.saved = x; S.food.push(x); return r.fulfill({json: {id: x.id, food: x}}); }
+    return r.fulfill({json: {}}); });
+  await pg.goto(O + "/"); await pg.waitForSelector(".tabbar button"); await pg.clock.runFor(2000); await pg.evaluate(() => { for (const x of document.querySelectorAll(".back")) x.remove(); [...document.querySelectorAll(".tabbar button")].find(x => /Food/.test(x.textContent + x.getAttribute("aria-label"))).click(); }); await pg.clock.runFor(900); await pg.evaluate(() => document.querySelectorAll(".back").forEach(x => x.remove()));
+  const txt = s => pg.evaluate(s => { const e = [...document.querySelectorAll(s)].pop(); return e ? e.innerText.replace(/\s+/g, " ") : ""; }, s), tap = async s => { await pg.locator(s).last().click({timeout: 5000}); await pg.clock.runFor(700); await pg.waitForTimeout(120); await pg.clock.runFor(700); };
+  const shot = async k => { if (SHOTS){ await pg.waitForTimeout(300); await pg.screenshot({path: SHOTS + "/" + k + "-" + th + ".png"}); } };
+  return {pg, S, txt, tap, shot, has: s => pg.locator(s).count(), close: async () => { ok(!S.errs.length, "no errors: " + S.errs.join(" | ")); await c.close(); }};
+}
+const sheet = ".sheet.fa-sh";
+for (const th of SHOTS ? ["dark", "light"] : ["dark"]){
+  const a = await open({th}); await a.pg.locator("[data-act=faopen]").scrollIntoViewIfNeeded(); await a.pg.evaluate(() => window.scrollBy(0, 150)); await a.shot("1-button"); await a.tap("[data-act=faopen]");
+  let t = await a.txt(sheet); ok(/12 hours 14 hours 16 hours/.test(t) && !/1[89]|2\d hours/.test(t.slice(0, 120)), "12, 14, 16 and no longer: " + t); ok(/Ends Tomorrow, 10:00 AM/.test(t), "14 hours from 8:00 PM " + t); ok(/under 18, pregnant or breastfeeding/.test(t), "who shouldn't"); ok(await a.has(sheet + " [data-act=src]") + await a.has(sheet + " .srcb") > 0 || /Sources/.test(t), "the source is one tap away");
+  await a.pg.locator("#fa-t").fill("19:45"); await a.pg.clock.runFor(200); ok(/Ends Tomorrow, 9:45 AM/.test(await a.txt(sheet)), "last ate 7:45"); await a.tap("[data-act=fahrs][data-h='16']"); ok(/11:45 AM/.test(await a.txt(sheet)), "16 hours"); await a.tap("[data-act=fahrs][data-h='14']"); await a.shot("2-start");
+  await a.pg.locator("#fa-t").fill("21:00"); await a.pg.clock.runFor(200); ok(/Ends Today, 11:00 AM|already be over/.test(await a.txt(sheet)), "a later clock time means yesterday"); ok(await a.pg.locator("[data-act=fago]").isDisabled(), "a fast that is already over can't start"); await a.pg.locator("#fa-t").fill("19:45"); await a.pg.clock.runFor(200);
+  await a.tap("[data-act=fago]"); ok(a.S.fast && a.S.fast.end === "2027-01-07T14:45:00.000Z", "saved on the server " + JSON.stringify(a.S.fast)); ok(await a.has("#fa-card") === 1 && !(await a.has(sheet)), "the timer is up"); ok(!(await a.has("[data-act=faopen]")), "no second start");
+  await a.close();
+  const m = await open({now: MORN, fast: ON, th}); ok((await m.txt("#fa-left")) === "1:05", "1:05 left: " + await m.txt("#fa-left")); t = await m.txt("body"); ok(/It opens at 9:45 AM/.test(t) && /Your target stays at [\d,]+ cal/.test(t), "paused, target stays"); await m.shot("3-running");
+  await m.pg.clock.runFor(6 * 60e3); ok((await m.txt("#fa-left")) === "0:59", "it counts down: " + await m.txt("#fa-left"));
+  await m.tap("[data-act=faate]"); ok(/59 min left/.test(await m.txt(sheet)), "asks when they ate"); await m.shot("4-ate"); await m.tap(sheet + " [data-act=close]"); ok(!(await m.has(".back:not(.out) " + sheet)) && m.S.fast, "Keep fasting keeps it");
+  await m.close();
+}
+{ // every way in asks first
+  const m = await open({now: MORN, fast: ON}); for (const k of ["faddopen", "fztype", "frecent", "bclive", "nativephoto", "fagain", "fzcopy", "fzlog", "todayfood", "fwmeal"]){ await m.pg.evaluate(k => { const e = document.createElement("button"); e.dataset.act = k; document.body.appendChild(e); e.click(); e.remove(); }, k); ok(await m.has(sheet + ".faa") === 1 && !(await m.has(".sheet.fadd")), k + " asks first"); await m.pg.evaluate(() => document.querySelectorAll(".back").forEach(x => x.remove())); }
+  await m.tap("[data-act=faate]"); await m.tap("[data-act=fabefore]"); ok(await m.has(".sheet.fadd") === 1 && m.S.fast, "before the fast: the add sheet, and the fast goes on"); ok(/Yesterday/.test(await m.txt(".sheet.fadd")), "for the evening it was eaten: " + (await m.txt(".sheet.fadd")).slice(0, 60)); await m.close(); }
+{ const m = await open({now: MORN, fast: ON}); await m.tap("[data-act=faate]"); await m.tap("[data-act=fanow]"); ok(!m.S.fast && await m.has(".sheet.fadd") === 1, "just now: ended, and ready to log"); await m.close(); }
+{ const m = await open({now: MORN, fast: ON}); m.S.up = false; await m.tap("[data-act=faend]"); ok(!(await m.has("#fa-card")) && m.S.fast, "no signal: it still ends on the phone"); m.S.up = true; await m.pg.evaluate(() => dispatchEvent(new Event("online"))); await m.pg.waitForTimeout(300); ok(!m.S.fast, "and the server hears when the signal is back"); await m.close(); }
+{ const m = await open({now: MORN, fast: ON}); await m.pg.clock.runFor(66 * 60e3); ok(!(await m.has("#fa-card")) && await m.has("[data-act=faopen]") === 1, "time's up: logging is open again"); await m.close(); }
+{ const m = await open({p: {age: 16}}); ok(!(await m.has("[data-act=faopen]")), "under 18: not offered"); await m.close(); }
+{ const m = await open({on: false, fast: ON}); ok(!(await m.has("[data-act=faopen]")) && !(await m.has("#fa-card")), "off for members until it's opened"); await m.close(); }
+{ const m = await open({now: "2027-01-09T20:10:00-05:00"}); await m.tap("[data-act=faopen]"); const t = await m.txt(sheet); ok(/Long run tomorrow\. We'd skip this one/.test(t), "the night before a long run: " + t); await m.shot("5-longrun"); await m.close(); }
+{ const m = await open({now: "2027-03-13T19:10:00-05:00"}); await m.tap("[data-act=faopen]"); ok(/close to a race/.test(await m.txt(sheet)) && await m.pg.locator("[data-act=fago]").isDisabled(), "the night before the race: not offered"); await m.close(); }
+await b.close(); srv.close(); console.log(bad ? "::error::" + bad + " of " + n + " failed" : "all " + n + " good: the fasting timer"); process.exit(bad ? 1 : 0);

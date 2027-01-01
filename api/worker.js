@@ -109,6 +109,7 @@ async function aiAlert(env, a){
 
 // Community (api/community.mjs): the only place one member's workouts are read for another
 import { connectAsk, ASK_AT } from "./connect_ask.mjs";   // one reminder to connect a watch or ring, a week in (Dec 30)
+import { fasting } from "./fast.mjs";   // the fasting timer on Food (Jan 1, 2027)
 const B13 = build13({ownerId: e => ownerId(e)});   // the Build 13 preview list: docs/build13-preview.md
 const COMMUNITY = community({b13: B13, HttpError, body: q => body(q), limit: (e, k) => limit(e, k), limitBurst: (e, k) => limitBurst(e, k), rand, now, cleanText: (t, n) => cleanText(t, n), nickKey: t => nickKey(t),
   ownerId: e => ownerId(e), logEvent: (e, k, ok, d) => logEvent(e, k, ok, d), encodePolyline: q => encodePolyline(q),
@@ -2579,6 +2580,7 @@ async function memberPush(env, userId, kind, msg, st, L){
   if (n <= 0) await env.DB.prepare("DELETE FROM notif_log WHERE user_id = ? AND kind = ? AND day = ?").bind(userId, "p:" + kind, L.date).run();   // no phone reached: not counted
   return n;
 }
+const FAST = fasting({ok: B13.ok, HttpError, settingsOf: (e, id) => settingsOf(e, id), quietNow: st => isQuiet(localNow(st.tz).hm, st), pushTo: (...a) => pushTo(...a), logEvent: (...a) => logEvent(...a)});   // the fasting timer on Food (api/fast.mjs)
 const CONNECT = connectAsk({ok: B13.ok, open: B13.open, localNow: tz => localNow(tz), settingsOf: (e, id) => settingsOf(e, id), memberPush: (...a) => memberPush(...a), logEvent: (e, k, ok, d) => logEvent(e, k, ok, d)});
 /* Dec 18: a members' email (the Friday email or another broadcast) went out in the last 18 hours: the optional pushes (lunch
    nudge, stats line) skip that day, so nobody gets an email and an extra push on the same day */
@@ -2828,6 +2830,7 @@ async function cron(env, ctx){
   // approval came back "didn't reach Vesper". The confirmations are up to 48 KB each, so 4,000 of them were also ~80 MB
   // of the database (the Dec 4 50 MB backup failure). Vesper reads a command within seconds and HQ reads its answer
   // the same way, so a six-hour-old row has long been handled.
+  await FAST.sendDue(env).catch(e => logEvent(env, "fast", false, "cron " + whyOf(e)));   // "Fast done" (api/fast.mjs)
   await COMMUNITY.sendDue(env).catch(() => {});   // friends' kudos and anything quiet hours held (api/community.mjs)
   await env.DB.prepare("DELETE FROM hq_box WHERE d NOT IN ('state', 'tel') AND created < ?").bind(new Date(Date.now() - HQ_BOX_KEEP_MS).toISOString()).run().catch(() => {});
   await env.DB.prepare("DELETE FROM hq_ok WHERE created < ?").bind(new Date(Date.now() - 2 * 864e5).toISOString()).run().catch(() => {});   // approve links: two days
@@ -2919,7 +2922,7 @@ async function cron(env, ctx){
       }
       // Dec 18: 12:30 lunch photo nudge when nothing is logged today (plan days only, not before Day 1 or on time off, and not
       // on a day a member email went out). Three ignored days in a row and it goes quiet until they log again.
-      if (st.n_food !== false && inWindow(L.hm, FOOD_AT) && await once(env, id, "food", L.date) && !(await mailedNow())){
+      if (st.n_food !== false && inWindow(L.hm, FOOD_AT) && await once(env, id, "food", L.date) && !(await mailedNow()) && !(await FAST.current(env, id))){
         const u = await U();
         if (u && u.plan && !HP.preStart(u.plan, L.date) && !HP.pauseOn(u.plan, L.date)){
           const d3 = HP.addDays(L.date, -3), n3 = await env.DB.prepare("SELECT COUNT(*) AS n FROM notif_log WHERE user_id = ? AND kind = 'p:food' AND day >= ? AND day < ?").bind(id, d3, L.date).first();
@@ -4645,7 +4648,7 @@ async function route(req, env, path, ctx){
     const askedHk = soon(env.DB.prepare("SELECT MAX(updated) AS t FROM health_daily WHERE user_id = ? AND source = 'apple'").bind(user.id).first().catch(() => null));
     const askedIos = soon(env.DB.prepare("SELECT COUNT(*) AS n FROM push_ios WHERE user_id = ?").bind(user.id).first().catch(() => null)), askedBeta = soon(iosBetaCardUrl(env));
     const askedRf = soon(env.DB.prepare("SELECT referral_code, referral_free_until, totp_enabled, totp_backup_hashes FROM users WHERE id = ?").bind(user.id).first().catch(() => null));   // creator gift pages (Dec 9)
-    const askedSource = soon(askSource(env, user)), askedSleep = soon(sleepSources(env, user.id)), askedB13 = soon(B13.features(env, user.id));
+    const askedSource = soon(askSource(env, user)), askedSleep = soon(sleepSources(env, user.id)), askedB13 = soon(B13.features(env, user.id)), askedFast = soon(FAST.current(env, user.id));
     const [ownId, founding] = await Promise.all([ownerId(env), foundingNo(env, user.id), stravaReload(env, user.id, ctx).catch(e => console.log("strava reload", e && e.message))]);   // a workout Strava just gave us is in what is read below
     const owner = ownId === user.id;
     const ent = entitlementOf(env, user, founding), limited = paywallOn(env) && !ent.active;
@@ -4711,7 +4714,7 @@ async function route(req, env, path, ctx){
       devices: devItems, ios_beta_url: iosBeta,
       reviews, notes: cn.results.map(x => ({date: x.date, kind: x.kind, ...JSON.parse(x.data)})),
       settings: meSet, ai: {...meAi, available: !!env.ANTHROPIC_API_KEY}, push: {key: env.VAPID_PUBLIC || null, devices: ps.results[0].n, ios: iosN, ios_push: iosN > 0, ios_ready: apnsReady(env)}, coach: !!env.ANTHROPIC_API_KEY && meAi.on,
-      owner, features: {friends: env.COMMUNITY_OFF !== "1", newlook: env.NEW_LOOK === "on", apperr: env.APP_ERRORS_IOS === "on", ask: !!env.ANTHROPIC_API_KEY && (await previewOk(env, user, "ask")), rename: await previewOk(env, user, "rename"), liftdays: await previewOk(env, user, "liftdays"), rough: await previewOk(env, user, "rough"), refreward: await previewOk(env, user, "refreward"), source: await askedSource, ready2: await previewOk(env, user, "ready2"), ...tipsFor(env, user, await askedB13)}, founding,
+      fast: await askedFast, owner, features: {friends: env.COMMUNITY_OFF !== "1", newlook: env.NEW_LOOK === "on", apperr: env.APP_ERRORS_IOS === "on", ask: !!env.ANTHROPIC_API_KEY && (await previewOk(env, user, "ask")), rename: await previewOk(env, user, "rename"), liftdays: await previewOk(env, user, "liftdays"), rough: await previewOk(env, user, "rough"), refreward: await previewOk(env, user, "refreward"), source: await askedSource, ready2: await previewOk(env, user, "ready2"), ...tipsFor(env, user, await askedB13)}, founding,
       entitlement: ent, ...(proUsed ? {pro_used: proUsed} : {}),
       food_photos: {used: photoUsed, limit: photoMax, remaining: Math.max(0, photoMax - photoUsed), unlimited: !limited && !paywallOn(env), limited, day: localDay},
       limits: {
@@ -5248,6 +5251,8 @@ async function route(req, env, path, ctx){
     await env.DB.prepare("UPDATE gear SET " + sets.join(", ") + " WHERE id = ? AND user_id = ?").bind(...vals, m[1], user.id).run();
     return {ok: true, gear: await gearOf(env, user.id)};
   }
+  if (M === "POST" && path === "/api/fast") return FAST.start(env, user, await body(req));
+  if (M === "DELETE" && path === "/api/fast") return FAST.end(env, user);
   if (M === "POST" && path === "/api/connect-ask") return CONNECT.popup(env, user);
   if (M === "PUT" && path === "/api/settings"){
     const b = await body(req), cur = await settingsOf(env, user.id), next = {...cur};
@@ -5821,7 +5826,7 @@ async function route(req, env, path, ctx){
     if (link){ try { const tok = await stravaToken(env, link); await fetch((env.STRAVA_BASE || STRAVA) + "/oauth/deauthorize", {method: "POST", headers: {Authorization: "Bearer " + tok}}); } catch(e){} }
     await garminForget(env, user.id, true);
     for (const l of (await env.DB.prepare("SELECT provider FROM device_links WHERE user_id = ?").bind(user.id).all()).results) if (isDevice(l.provider)) await deviceForget(env, user.id, l.provider, true).catch(() => {});
-    await env.DB.batch(["sessions", "auth_challenges", "pw_resets", "garmin_workouts", "profiles", "done", "food", "ai_usage", "food_photo_usage", "coach_weekly_usage", "comp_log", "checkins", "weights", "activities", "strava_links", "strava_own", "strava_waitlist", "oauth_states", "reviews", "coach_notes", "push_subs", "settings", "notif_log", "import_keys", "health_daily", "health_nights", "reports", "link_keys", "lift_logs", "meal_plans", "crew_members", "plan_reviews", "gear", "move_codes", "device_links", "cal_tokens", "health_samples", "apple_setup", "subscription_status", ...ID_ONLY].map(t => env.DB.prepare("DELETE FROM " + t + " WHERE user_id = ?").bind(user.id))
+    await env.DB.batch(["sessions", "auth_challenges", "pw_resets", "garmin_workouts", "profiles", "done", "food", "ai_usage", "food_photo_usage", "coach_weekly_usage", "comp_log", "checkins", "weights", "activities", "strava_links", "strava_own", "strava_waitlist", "oauth_states", "reviews", "coach_notes", "push_subs", "settings", "notif_log", "import_keys", "health_daily", "health_nights", "reports", "link_keys", "lift_logs", "meal_plans", "crew_members", "plan_reviews", "gear", "move_codes", "device_links", "cal_tokens", "health_samples", "apple_setup", "subscription_status", "fasts", ...ID_ONLY].map(t => env.DB.prepare("DELETE FROM " + t + " WHERE user_id = ?").bind(user.id))
       .concat(COMMUNITY.forget(env, user.id))
       .concat([env.DB.prepare("DELETE FROM ai_spend WHERE k GLOB ?").bind("u:*:" + user.id),   // the daily AI cost counter kept under this account's id
         env.DB.prepare("UPDATE subscription_payments SET user_id = NULL WHERE user_id = ?").bind(user.id),
