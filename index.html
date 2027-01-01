@@ -141,6 +141,9 @@ input,textarea,select,.tfa-codes code{-webkit-user-select:text;user-select:text;
    2FA codes and the coach's answers stay selectable so they can still be copied. html.native-ios is set only inside the app. */
 html.native-ios,html.native-ios body{touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 html.native-ios a,html.native-ios button,html.native-ios [role="button"],html.native-ios label,html.native-ios summary{touch-action:manipulation}
+/* Jan 1: a phone has no corner to drag a text box by, and every row that folds open or leaves the app answers a touch like the other rows do */
+@media (hover:none),(pointer:coarse){textarea{resize:none!important}}
+summary:active:where(:not(.np)),.srcl a:active:where(:not(.np)),.pv6-grab:active:where(:not(.np)){opacity:.55}
 html.native-ios img,html.native-ios svg{-webkit-user-drag:none;-webkit-touch-callout:none}
 html.native-ios input,html.native-ios textarea,html.native-ios select,html.native-ios [contenteditable],html.native-ios .tfa-codes code,html.native-ios .ask-m.a{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 html,body{overflow-x:clip;max-width:100%}
@@ -1074,7 +1077,7 @@ a.srow{text-decoration:none;box-sizing:border-box}
 .zr{display:flex;align-items:center;gap:14px;background:var(--sunk);border-radius:var(--r-in);padding:12px 14px}
 .zr > i{font-style:normal;font:700 var(--fs-17) var(--f-body);color:var(--zc);min-width:28px}.zr:nth-child(1) > i{color:var(--hint-t)}.zr:nth-child(4) > i{color:var(--rose-t)}.zr:nth-child(5) > i{color:var(--accent-2)}
 .zr div{flex:1;min-width:0} .zr b{display:block;font-weight:600} .zr span{font-size:var(--fs-13);color:var(--muted)}
-.zr .zp{background:var(--surface);width:52px;min-height:44px;padding:0 6px;font-size:var(--fs-15);text-align:center;display:inline-block;margin:0 2px}
+.zr .zp{background:var(--surface);width:52px;min-height:44px;padding:0 6px;font-size:var(--fs-17);text-align:center;display:inline-block;margin:0 2px}
 .zr em{font-style:normal;font-weight:700;white-space:nowrap}
 .shbtn{display:flex;align-items:center;justify-content:center;gap:8px}.shbtn svg{width:18px;height:18px}
 
@@ -4225,7 +4228,7 @@ html .tdy.t6.sx .ds > .dh + .card.srcq .chips button{background:none!important;b
 .qx-s{display:grid;gap:8px;min-width:0}.qx-h{margin:0 16px;font:600 var(--fs-15)/1.3 var(--f-body);color:var(--ink)}
 .qx-l{min-width:0;border-radius:var(--r-card);background:var(--surface);color:var(--ink);overflow:hidden;container-type:inline-size}
 .qx-r{position:relative;display:flex;align-items:center;gap:10px;box-sizing:border-box;width:100%;min-height:52px;padding:8px 14px 8px 16px;border:0;background:none;color:var(--ink);text-align:left;font:400 var(--fs-17)/1.3 var(--f-body);-webkit-tap-highlight-color:transparent}
-button.qx-r{cursor:pointer}button.qx-r:active:where(:not(.np)){background:var(--press)}
+button.qx-r{cursor:pointer}:is(button,a).qx-r:active:where(:not(.np)){background:var(--press)}
 .qx-r + .qx-r::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:1px solid var(--line)}.qx-r:has(> .qx-i) + .qx-r::before{left:50px}
 .qx-i{flex:none;display:grid;place-items:center;width:24px;height:24px;color:var(--muted);font-style:normal}.qx-i svg{width:21px;height:21px}
 .qx-t{flex:1 1 0;min-width:min-content}.qx-t small{color:var(--muted);font:400 var(--fs-13)/1.3 var(--f-body)}
@@ -8180,6 +8183,10 @@ document.addEventListener("focusout", () => setTimeout(reloadIfIdle, 400));
    finger lifts, so the row stayed lit all the way across (Jan 1). Every :active style skips .np (tests/swipe_feel.mjs) */
 let unpressed = [];
 function unpress(t){ for (let n = t; n && n.classList && n !== document.body; n = n.parentElement) if (!n.classList.contains("np")){ n.classList.add("np"); unpressed.push(n); } }
+/* a row lets go as soon as the finger starts to drag, whatever the drag then does (scroll, pull to refresh, next week, swipe to delete) */
+let prX = 0, prY = 0;
+addEventListener("touchstart", e => { prX = e.touches[0].clientX; prY = e.touches[0].clientY; }, {passive: true, capture: true});
+addEventListener("touchmove", e => { const t = e.touches[0]; if (!unpressed.length && Math.hypot(t.clientX - prX, t.clientY - prY) > 10) unpress(e.target); }, {passive: true, capture: true});
 for (const e of ["touchend", "touchcancel"]) addEventListener(e, () => { const u = unpressed; if (!u.length) return; unpressed = []; setTimeout(() => u.forEach(n => n.classList.remove("np")), 60); }, {passive: true});
 /* swipe from the left edge to go back, like Instagram: the screen follows your finger, and the screen you came from
    slides in underneath it (Dec 8). Moves are batched to one per frame. On release the screen finishes its slide at your
