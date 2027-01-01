@@ -9,7 +9,7 @@ let bad = 0; const t = (ok, name, x) => { if (!ok) bad++; console.log((ok ? "ok 
 // 1. the real words: every line has both pictures, and fits without an ugly wrap
 const UP = new Function("return " + SRC.match(/const NEWS_UP = (\{[\s\S]*?\n\});/)[1])(), swift = fs.readFileSync(path.join(root, "ios/App/App/MilesetUpdatePlugin.swift"), "utf8");
 for (const [k, [h, l, pic, sf]] of Object.entries(UP)){
-  t(h.length <= 28 && l.length <= 34, k + ": short enough for one line each", [h.length, l.length]);
+  t(h.length <= 24 && l.length <= 34, k + ": short enough for one line each", [h.length, l.length]);
   t(pic ? ["light", "dark"].every(th => fs.existsSync(path.join(root, "brand/up-" + pic + "-" + th + ".webp"))) : true, k + ": a light and a dark picture"); t(!!sf, k + ": a symbol for its row");
 }
 t(Object.keys(UP).length <= 11, "no more than eight rows beside the big ones"); { const all = [...SRC.match(/const NEWS = \[[\s\S]*?\n\];/)[0].matchAll(/^  \["\w+", "([^"]+)"/gm)].map(m => m[1]); t(Object.keys(UP).every(k => all.includes(k) || k === "Your week, at the top of Today"), "every line belongs to a What's new title", Object.keys(UP).filter(k => !all.includes(k))); }   // the week row's line comes with weekrow
@@ -24,7 +24,7 @@ const me = ({trained = true} = {}) => ({user: {id: "u1", name: "Casey Runner", e
   activities: trained ? [{id: "a1", source: "manual", date: add(today, -5), type: "run", name: "Run", mi: 3, minutes: 30}] : [], features: {friends: false, ask: true}, coach: true, ai: {on: true, asked: true, needs: false, available: true}, strava: {available: true, connected: false}, garmin: {available: true, connected: false}, push: {key: null, devices: 0}, settings: {tz: "America/New_York", notif_ask: "later", onb: {done: "2026-11-20"}, tips: {all: true}}});
 const N = (title, go = null, id = "2027-01-14", text = "First sentence of " + title + ". More about it here.") => ["star", title, text, go, null, id];
 const BIG = n => ["Big one", "Big two", "Big three", "Big four"].slice(0, n).map(x => N(x)), SMALL = [N("Small plan", "plan-tools"), N("Small food", "food"), N("Small scan"), N("No line of its own")];
-const WORDS = {"Big one": ["Ask your coach to change it", "Move a workout or log a meal.", "coach"], "Big two": ["Change my plan", "Move your run and rest days.", "plan"], "Big three": ["A fasting timer", "Pick 12, 14 or 16 hours.", "fast"], "Big four": ["Your week, on Today", "See what's done and what's next.", "week"], "Small plan": ["Weekly rides and classes", "Tell your coach the days.", "", "figure.outdoor.cycle"], "Small food": ["Add a triathlon", "Fit one in before your race.", "", "flag.checkered"], "Small scan": ["Faster barcode scan", "Point the camera. No photo.", "", "barcode.viewfinder"]};
+const WORDS = {"Big one": ["Just ask your coach", "Move a workout or log a meal.", "coach"], "Big two": ["Change my plan", "Move your run and rest days.", "plan"], "Big three": ["A fasting timer", "Pick 12, 14 or 16 hours.", "fast"], "Big four": ["Your week, on Today", "See what's done and what's next.", "week"], "Small plan": ["Weekly rides and classes", "Tell your coach the days.", "", "figure.outdoor.cycle"], "Small food": ["Add a triathlon", "Fit one in before your race.", "", "flag.checkered"], "Small scan": ["Faster barcode scan", "Point the camera. No photo.", "", "barcode.viewfinder"]};
 const page = news => SRC.replace(/NEW_ID = "[^"]+"/, 'NEW_ID = "2027-01-14"').replace(/const NEWS = \[[\s\S]*?\n\];/, () => "const NEWS = " + JSON.stringify(news) + ";").replace(/const NEWS_UP = \{[\s\S]*?\n\};/, () => "const NEWS_UP = " + JSON.stringify(WORDS) + ";");
 const NATIVE = how => { const S = window.__s = {shows: [], hides: 0}; window.Capacitor = {isNativePlatform: () => true, getPlatform: () => "ios", Plugins: {MilesetUpdate: {
   show: o => { S.shows.push(o); return how === "reject" ? Promise.reject(new Error("can't show")) : new Promise(r => { S.done = r; }); }, hide: async () => { S.hides++; S.done({}); }}}}; };
@@ -46,7 +46,7 @@ async function open({news = [...BIG(4), ...SMALL], w = 393, h = 852, theme = "da
   x.drag = async (x0, x1, y) => { const at = v => [{x: v, y}]; await cdp.send("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: at(x0)}); for (let i = 1; i <= 8; i++){ await cdp.send("Input.dispatchTouchEvent", {type: "touchMove", touchPoints: at(x0 + (x1 - x0) * i / 8)}); await p.waitForTimeout(16); } await cdp.send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []}); await p.waitForTimeout(900); };
   x.end = async nm => { t(!x.errs.length, nm + ": no errors", x.errs); await ctx.close(); }; return x;
 }
-const HEADS = ["Ask your coach to change it", "Change my plan", "A fasting timer"];
+const HEADS = ["Just ask your coach", "Change my plan", "A fasting timer"];
 
 // 2. every page, both looks, small to large
 for (const [nm, o] of [["phone dark", {}], ["phone light", {theme: "light"}], ["SE dark", {w: 375, h: 667}], ["320 light", {w: 320, h: 568, theme: "light"}], ["large text", {px: 24}], ["computer", {w: 1280, h: 860}], ["computer light", {w: 1280, h: 860, theme: "light"}]]){
