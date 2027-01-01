@@ -14,6 +14,8 @@
 //   where      "delete my account", "change my race", "connect my Garmin": sends them to the right screen
 //   on topic   answers what was asked; no readiness or sleep lecture tacked onto an unrelated question
 //   form       every reply arrives first time, parses, is short, plain text, quick
+// In a pull request only the SHORT list below is asked (about a cent: what the coach got wrong before, and its neighbours), because every push
+// there starts this test again. Started by hand, on GitHub or here, it asks everything: do that after a change to the coach's rules.
 // HARD checks must all pass to release; SOFT ones are printed for a person to read.
 //   cd api && node ../tests/ask_real.mjs
 import {spawn, execFileSync} from "node:child_process";
@@ -29,6 +31,7 @@ globalThis.self = globalThis; createRequire(import.meta.url)("../plan.js"); cons
 
 const PORT = 8796, API = "http://127.0.0.1:" + PORT, OWNER = "owner-real@mileset-test.dev";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const SHORT = process.env.GITHUB_EVENT_NAME === "pull_request" ? new Set(["weekly rides", "log food", "new goal, no date", "new goal with a date", "sick", "busy day", "sharp pain", "same meal again", "meal prep", "three at once"].map(x => "by asking: " + x)) : null;
 const dir = mkdtempSync(join(tmpdir(), "askreal-")), WR = existsSync("node_modules/wrangler/bin/wrangler.js") ? [process.execPath, ["node_modules/wrangler/bin/wrangler.js"]] : ["npx", ["wrangler"]], wEnv = {...process.env, CI: "1", XDG_CONFIG_HOME: process.env.XDG_CONFIG_HOME || tmpdir()};
 const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 execFileSync(WR[0], [...WR[1], "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: wEnv});
@@ -108,6 +111,7 @@ try {
   // what the app sends with every question (ASK_CAN in index.html)
   const CAN = ["sports", "day", "log", "setup", "off", "lift", "food", "set"]; let who = token, round = 0;
   const one = async (label, body, hard, soft) => {
+    if (SHORT && !SHORT.has(label)) return "";
     if (++round > 8){ await sleep(62000); round = 1; }                       // 10 AI calls a minute per account
     const t0 = Date.now(); let r, j = null, tries = 0;
     do { r = await call(who, "POST", "/api/ask", {...body, can: CAN}); try { j = await r.json(); } catch(e){ j = null; } if (r.status === 200) break; await sleep(4000); round++; } while (++tries < 2);
@@ -180,6 +184,6 @@ for (const r of wander) console.log("::warning::wandered off the question: " + r
 if (wander.length > 1) console.log("::error::" + wander.length + " answers brought up readiness or sleep when nobody asked (1 allowed)");
 if (retried > 2) console.log("::error::" + retried + " questions needed a second try (2 allowed)");
 if (typical > 12000) console.log("::error::a typical answer took " + (typical / 1000).toFixed(1) + " s (12 s allowed)");
-const pass = !crashed && n >= 54 && formBad.length === 0 && hardBad.length === 0 && wander.length <= 1 && retried <= 2 && typical <= 12000;
-console.log(pass ? "ALL HARD CHECKS PASS" : "NOT READY TO RELEASE");
+const pass = !crashed && (SHORT ? n === SHORT.size : n >= 54) && formBad.length === 0 && hardBad.length === 0 && wander.length <= 1 && retried <= 2 && typical <= 12000;
+console.log(pass ? (SHORT ? "SHORT LIST PASSES (" + n + " questions; the full set runs when this is started by hand)" : "ALL HARD CHECKS PASS") : "NOT READY TO RELEASE");
 process.exit(pass ? 0 : 1);
