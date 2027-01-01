@@ -1,0 +1,2 @@
+RESULT FAIL the pop-up opens
+/Users/runner/work/Hybrid/Hybrid/tools/update-pop-sim/UITests/PopUITests.swift:10: error: -[PopUITests.PopUITests test_pop] : failed - no pop-up
