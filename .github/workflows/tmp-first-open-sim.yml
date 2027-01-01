@@ -1,0 +1,10 @@
+name: tmp first open in the simulator
+on: {push: {branches: [claude/project-thread-izb1b8], paths: [.github/workflows/tmp-first-open-sim.yml]}}
+permissions: {contents: read}
+jobs:
+  sim:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: tools/first-open-sim/run.sh

@@ -13,6 +13,7 @@ import { track, reportError, trackFirstRun, linkFirstRun, FR_VARIANTS, FR_STEP_N
 import { appError, APP_ERRORS_DAY } from "./growth_tools.mjs";
 import { hqState, ID_ONLY } from "./hq_state.mjs";
 import { launchState, fromApp, refusedDetail } from "./hq_launch.mjs";
+import { firstOpen } from "./first_open.mjs";   // Jan 1: the first open of the iPhone app on a phone, counted and told to the owner
 import { paidCheck, noteApplePurchase } from "./paid_check.mjs";   // everyone who pays has Pro (Dec 24, migration 0080)
 import { isD1Busy, withExportRetry, answersBusy, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
 import {withDb, withoutDb, hold, release, takeMissed, Moving, PAUSE_RETRY} from "./db_move.mjs";   // Dec 24: which database is in use while it moves
@@ -2967,6 +2968,12 @@ async function tellOwnerSignup(env, name, src, heard){
   const n = await pushTo(env, own, {title: a.title, body: a.body, tag: ownTag("signup"), url: "./#members"}).catch(() => 0);
   await logEvent(env, "signup_notice", n > 0, "push sent to " + n + " device" + (n === 1 ? "" : "s"));
 }
+// Jan 1 (Boss: "i just want to know when someone downloads an app"): one push per phone, at its first open (api/first_open.mjs)
+async function tellOwnerOpen(env, m){
+  const own = await ownerId(env); if (!own) return;
+  const n = await pushTo(env, own, {...m, tag: ownTag("open"), url: "./#members"}).catch(() => 0);
+  await logEvent(env, "first_open_notice", n > 0, "push sent to " + n + " device" + (n === 1 ? "" : "s"));
+}
 /* Founding members: the first 100 real accounts made before Jan 1, 2027 get Mileset free for life when paid features come out */
 /* Dec 28, 2026 (Boss: "anyone before Jan 1st is free"): a real member who joined before FOUNDING_END but after spot 100 is free for
    life too, without a founding number. foundingNo says 0 for them; null means neither. The App Store review account is in not_members,
@@ -4516,7 +4523,7 @@ async function route(req, env, path, ctx){
     if (!GUEST_STEPS.includes(st)) return {ok: true};
     await env.DB.prepare("INSERT INTO guest_steps (day, src, step, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, src, step) DO UPDATE SET n = n + 1")
       .bind(new Date().toISOString().slice(0, 10), guestSrc(b.src), st).run();
-    return {ok: true};
+    return {ok: true, counted: true};
   }
   if (M === "POST" && path === "/api/beta-click"){
     // iPhone beta (Dec 14): a signed-out iPhone visitor tapped "Get the iPhone beta" (TestFlight). One beta_click event with the
@@ -5867,7 +5874,8 @@ export default {
       let said; if (watched(req.method, path)) ctx.waitUntil(watchSlow({work: new Promise(r => { said = r; }), method: req.method, route: routeOf(path),   // Dec 23: a sign-up or log-in left waiting is logged (api/slow_answers.mjs)
         ping: () => env.DB.prepare("SELECT 1").first(), log: d => logEvent(env, "slow_answer", false, d)}).catch(() => {}));
       let out; try { out = await route(req, env, path, ctx); } finally { if (said) said(); }
-      return out instanceof Response ? out : reply(h, out); }
+      const seen = await firstOpen(req, env, path, out, m => ctx.waitUntil(tellOwnerOpen(env, m).catch(e => console.log("first open notice", e && e.message))));
+      return out instanceof Response ? out : reply(seen ? {...h, "Set-Cookie": seen} : h, out); }
     catch (e){
       /* Dec 11 (incident quiet-apple): an Apple Health post refused before its own log line (too many tries, a body Mileset
          can't read, too large, paused) left no trace, so a quiet week couldn't be told apart from Shortcuts that never ran.
