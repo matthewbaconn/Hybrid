@@ -15,7 +15,7 @@ final class FeelUITests: XCTestCase {
         _ = ready(1); drag(4, h * 0.6, w * 0.72, h * 0.6, 260)          // Profile back to Activities
         _ = ready(2); drag(4, h * 0.6, w * 0.72, h * 0.6, 260)          // strength workout back to Activities
         _ = ready(3); drag(4, h * 0.6, 90, h * 0.6, 120, hold: 0.4)     // a little way, then let go: it goes back
-        _ = ready(4); for _ in 0..<2 { drag(w / 2, h * 0.8, w / 2, h * 0.35, 600); sleep(1) }   // Share: up through the pictures
+        _ = ready(4); for _ in 0..<2 { drag(w / 2, h * 0.8, w / 2, h * 0.3, 2400, hold: 0.5); sleep(1) }   // Share: up through the pictures, quickly (a slow start never lifted the old sheet)
         let s = ready(5); drag(w / 2, s.1, w / 2, h * 0.9, 600)         // Share: down closes
         _ = ready(6); drag(w / 2, h * 0.8, w / 2, h * 0.5, 500)         // Share, Stats
         _ = ready(7); sleep(3)                                          // Progress rings
