@@ -26,14 +26,14 @@ const mails = {
 for (const [k, m] of Object.entries(mails)){
   const words = m.subject + "\n" + m.text, account = k === "trial" || k === "reset";
   t(m.subject && m.html && m.text && m.subject.length <= 60, k + ": subject (60 characters at most), html and plain text");
-  t(/^<!doctype html>/.test(m.html) && m.html.includes("brand/mileset-mark-192.png") && />MILESET</.test(m.html), k + ": the shared look, with the Mileset mark");
+  t(/^<!doctype html>/.test(m.html) && m.html.includes("brand/mileset-logo-m-192.png") && !m.html.includes("mileset-mark-192") && />MILESET</.test(m.html), k + ": the shared look, with the Mileset mark");
   t(!/<svg|<button|display:flex|<style|<script|gradient/.test(m.html), k + ": nothing a mail app drops, no gradients");
   t(!/#BE383E|#B02A30/i.test(m.html) && (k === "trial" || (m.html.match(/bgcolor="#A81F23"/g) || []).length === 1), k + ": the app's red, one button (none on the billing notice)");
   t(!/\b(I|I'm|I'll|I've|my)\b/.test(words.replace(/(Build|Open) my plan/g, "")) && !/\bMatthew\b|HYBRD|\u2014|\p{Extended_Pictographic}/u.test(words), k + ": written as we, no dashes or emoji");
   t(k === "reset" || (/The Mileset Team/.test(m.text) && /The Mileset Team/.test(m.html)), k + ": signed The Mileset Team");
   t(account ? !/unsubscribe/i.test(m.html + m.text) : m.html.includes(U.replace("&", "&amp;")) && m.text.includes(U), k + ": " + (account ? "an account email, no unsubscribe" : "unsubscribe link in html and text"));
   t(!/Wahoo|COROS|Polar|Suunto/i.test(words), k + ": names no watch that can't connect directly");
-  t([...m.html.matchAll(/<img\b[^>]*src="https:\/\/app\.milesetapp\.com\/([^"]+)"[^>]*>/g)].every(x => fs.existsSync(path.join(root, x[1])) && /\balt="/.test(x[0])), k + ": every picture exists and has alt text");
+  t([...m.html.matchAll(/<img\b[^>]*src="https:\/\/app\.milesetapp\.com\/([^"]+)"[^>]*>/g)].every(x => fs.existsSync(path.join(root, x[1].replace(/\?v=\d+$/, ""))) && /\balt="/.test(x[0])), k + ": every picture exists and has alt text");
   t(k === "founding" || k === "early" || !/founding|free for life|\bfree\b(?! trial)/i.test(words), k + ": says nothing about free or founding, so Jan 1 can't make it wrong");
 }
 for (const [k, w] of [["founding", /You're Founding Member #82\. Mileset is free for you for life/], ["early", /You joined before January 1, so Mileset is free for you for life/]])

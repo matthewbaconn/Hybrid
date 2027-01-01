@@ -23,7 +23,7 @@ const RETIRED_SHA = {
   "c64d8fb7109edfc9862f614a392a6615b2b453ccaf61b89f507c3d117ef0768d": "old solid-bolt HYBRD picture (brand/hybrid-300.png)",
 };
 // the current Mileset marks (stroked bolt, Nov 14 brand) an email may show
-const EMAIL_LOGOS = ["brand/mileset-mark-192.png", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
+const EMAIL_LOGOS = ["brand/mileset-mark-192.png", "brand/mileset-logo-m-192.png", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 
 // what members see: the app, the site, privacy page, manifest, the one-off member email, and the Worker (emails, push)
 const htmlIn = d => readdirSync(join(ROOT, d)).filter(f => f.endsWith(".html")).map(f => d + "/" + f);

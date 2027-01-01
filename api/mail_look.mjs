@@ -20,8 +20,9 @@ const linkify = t => t.replace(/https?:\/\/[^\s<]+/g, u => '<a href="' + u + '" 
 export const MAIL_HEAD = '<table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:24px"><tr><td style="padding-right:10px"><img src="' + BRAND + 'mileset-mark-192.png" width="36" height="36" alt="Mileset" style="display:block;border-radius:9px;border:0"></td>' +
   '<td style="' + F + 'font-weight:800;font-size:15px;letter-spacing:.12em;color:' + INK + '">MILESET</td></tr></table>';
 /* from January 1: the new logo, the M above MILESET and never beside it (Boss, Dec 28). The picture itself changes at the same moment (logo_switch.mjs) */
-// ?v=2: Gmail keeps its own copy of a picture by its address, so the new ones need a new one
-export const MAIL_HEAD_NEW = '<table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:24px"><tr><td align="center" style="padding-bottom:8px"><img src="' + BRAND + 'mileset-mark-192.png?v=2" width="40" height="40" alt="Mileset" style="display:block;border-radius:9px;border:0"></td></tr>' +
+// The new logo has its own file name (Jan 1, 2027). Mail apps keep a copy of a picture by its address, and the old address, mileset-mark-192.png, showed the
+// old logo until January 1, so a saved copy could still show it. Never put a different picture at this address: a new logo gets a new name.
+export const MAIL_HEAD_NEW = '<table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:24px"><tr><td align="center" style="padding-bottom:8px"><img src="' + BRAND + 'mileset-logo-m-192.png" width="40" height="40" alt="Mileset" style="display:block;border-radius:9px;border:0"></td></tr>' +
   '<tr><td align="center" style="' + F + 'font-weight:800;font-size:14px;line-height:1;letter-spacing:.12em;color:' + INK + '">MILESET</td></tr></table>';
 export const mailHead = at => logoOn(at) ? MAIL_HEAD_NEW : MAIL_HEAD;
 const newShots = h => logoOn() ? h.replace(/(\/brand\/email\/app-\w+\.jpg)"/g, '$1?v=2"') : h;
