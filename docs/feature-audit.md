@@ -200,6 +200,7 @@ first workout (below).
 ## 6. Food and fueling
 - Fuel today: calories left and protein, carbs and fat against targets set from your body, activity and training. Protein is 0.9 g per lb of body weight (1.0 when gaining); when losing toward a goal more than 15% below current weight it is 1.0 g per lb of goal weight, with a one-line why under the macros.
 - Food log for the last 30 days by meal.
+- Edit a logged food (Jan 1, 2027; `foodEdit` in index.html, `PUT /api/food/:id`, tests/food_edit.mjs): tap a food (or hold, Edit) to change its name, amount (½, 1, 1½, 2 or typed), calories and macros, meal or day (last 30 days). Undo. Works with no signal, also for a food that wasn't sent yet. Moving a food onto today during a fast asks when it was eaten. Apple Health keeps the numbers from when the food was logged.
 - AI food read from a description or a photo.
 - Manual entry and barcode scan (Open Food Facts).
 - Live barcode scanning (Dec 30, held as `livescan`): Scan on Food, and "Scan a barcode" in Add food, open the back camera inside the sheet and read EAN and UPC codes by themselves (`bcLive`, the same ZXing reader as the photo). The video stays on the phone; only the number goes to Open Food Facts. The camera goes off when a code is read, the sheet closes or the app is left. Take a photo and Type number stay. tests/live_scan.mjs.

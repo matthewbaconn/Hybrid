@@ -63,8 +63,9 @@ const layout = p => p.evaluate(async () => {
   const bars = [...document.querySelectorAll("#tabbar, .askbar")].filter(e => e.offsetParent !== null || getComputedStyle(e).position === "fixed").map(e => e.getBoundingClientRect()).filter(r => r.height > 0);
   const top = bars.length ? Math.min(...bars.map(r => r.top)) : innerHeight;
   for (const e of document.querySelectorAll(".fz button:not(.fd-x), .fz label.fz-ib, .fz input#fz-text, .fz-big b, .fz-mh b, .fz-at span")){
-    e.scrollIntoView({block: "center"}); await new Promise(r => requestAnimationFrame(r)); const r = e.getBoundingClientRect(); if (!r.width) continue;
-    if (r.bottom > top + 1 && r.top < top) out.under.push(e.className || e.id || e.tagName);
+    e.scrollIntoView({block: "center"}); await new Promise(r => requestAnimationFrame(r)); let r = e.getBoundingClientRect(); if (!r.width) continue;
+    if (r.bottom > top + 1){ scrollBy(0, r.bottom - top + 4); await new Promise(r => requestAnimationFrame(r)); r = e.getBoundingClientRect(); }   // a food name on several lines of the largest text can be taller than a small phone: its end has to scroll clear of the bar
+    if (r.bottom > top + 1 && r.top < top) out.under.push((e.className || e.id || e.tagName) + " " + Math.round(r.top) + "-" + Math.round(r.bottom) + ", bar at " + Math.round(top));
     if (r.right > innerWidth + 1 || r.left < -1) out.clipped.push((e.textContent || e.className).slice(0, 30));
     if ((e.tagName === "BUTTON" || e.tagName === "LABEL") && !e.closest(".fd-strip") && (r.height < 43.5 || r.width < 43.5)) out.small.push((e.getAttribute("aria-label") || e.textContent || e.className).slice(0, 30) + " " + Math.round(r.width) + "x" + Math.round(r.height));
     if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== "visible") out.clipped.push(((e.id ? "#" + e.id + " " : "") + (e.textContent || e.className)).slice(0, 40));
