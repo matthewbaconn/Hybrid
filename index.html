@@ -16259,7 +16259,7 @@ const nuLast = () => addDays(plan.weeks[plan.weeks.length - 1].start, 6), nuOn =
 const nuStart = () => TODAY > nuLast() ? TODAY : addDays(nuLast(), 1), nuWhen = d => d === TODAY ? "today" : DAYF[dow(d)];
 const NU_DATED = ["sample", "start", "startOn", "raceDate", "raceName", "raceCity", "raceUrl", "goalSec", "noRace", "swaps", "autoMv", "autoEz", "autoHd", "skips", "custom", "hurt", "upAt", "keepPv", "next"];
 function nuCard(){
-  if (!nuOn() || TODAY > nuLast() || plan.profile.next) return ''; const e = nuLast();
+  if (!nuOn() || TODAY > nuLast() || plan.profile.next || dayOf(TODAY).sessions.some(x => x.type === "race")) return ''; const e = nuLast();   // race day is about the race; the next plan waits for tomorrow
   return '<section class="card nuc" aria-label="What\'s next"><h3>Your plan ends ' + (e === TODAY ? "today" : DAYF[dow(e)]) + '</h3><p>What\'s next? Your days and sports carry over.</p><button class="btn primary block" type="button" data-act="nu" data-hap="light">See my new week</button></section>';
 }
 function nuPlan(){
@@ -19535,7 +19535,7 @@ const NEWS_UP = {
   "Your week, at the top of Today": ["Your week, on Today", "See what's done and what's next.", "week"],
   "Tell your coach the days you ride": ["Weekly rides and classes", "Tell your coach the days.", "", "figure.outdoor.cycle"],
   "What's next after your plan": ["What's next after your plan", "Keep going or pick a new goal.", "", "flag.checkered"],
-  "What's next, and credit for what you did": ["Credit for what you did", "Progress counts what you check off.", "", "checkmark.circle"],
+  "What's next, and credit for what you did": ["Credit for what you did", "Progress counts checked workouts.", "", "checkmark.circle"],
   "Add a triathlon to your plan": ["Add a triathlon", "Fit one in before your race.", "", "figure.open.water.swim"],
 };
 let nlBusy = false, nlT = 0;
