@@ -13075,11 +13075,14 @@ const askFam = p => HP.isRun3(p) ? "run" : p.goal === "everyday" ? "fit" : "mult
 const askDl = a => a.map(d => DAYS[d]).join(", ");
 function askLiftNow(p){   // the lifting days the plan has now: the saved picks, else the next two weeks as built
   if (Array.isArray(p.liftDays) && p.liftDays.length) return p.liftDays.slice().sort((a, b) => a - b);
-  const s = new Set(); for (let k = 0; k < 14; k++){ const d = dayOf(addDays(TODAY, k)); if (d && d.sessions.some(x => x.type === "lift" && !x.added)) s.add(HP.dow(addDays(TODAY, k))); }
+  const pl = askBare(plan), mon = addDays(mondayOf(TODAY), 7), wk = m => [0, 1, 2, 3, 4, 5, 6].filter(i => { const d = HP.dayOf(pl, addDays(m, i)); return d && d.sessions.some(x => x.type === "lift" && !x.added); });
+  for (const k of [0, 7, 14]){ const l = wk(addDays(mon, k)); if (l.length && l.length === +p.lifts) return l; }   // a whole week with the number of lifts they chose: two weeks together could read as more (Jan 1, 2027)
+  const s = new Set(); for (let k = 0; k < 14; k++){ const d = HP.dayOf(pl, addDays(TODAY, k)); if (d && d.sessions.some(x => x.type === "lift" && !x.added)) s.add(HP.dow(addDays(TODAY, k))); }
   return [...s].sort((a, b) => a - b);
 }
+const askBare = pl => { if (!HP.cleanClasses(pl.profile.classes).length) return pl; const q = {...pl.profile}; delete q.classes; return buildPlan(q); };   // the plan's own workouts: a weekly strength class is not a lifting day the plan picked
 function askLiftWeek(pl){   // lifting days in the first full week after this one, as that plan builds it
-  const mon = addDays(mondayOf(TODAY), 7), out = [];
+  pl = askBare(pl); const mon = addDays(mondayOf(TODAY), 7), out = [];
   for (let i = 0; i < 7; i++){ const d = HP.dayOf(pl, addDays(mon, i)); if (d && d.sessions.some(x => x.type === "lift" && !x.added)) out.push(i); }
   return out;
 }
@@ -13113,8 +13116,9 @@ function askWeekOf(a){   // -> {p, say: [what changes]} or {err}; never touches 
     lifts = askSpread(lifts.filter(d => runs.includes(d)), Math.min(lifts0.length, runs.length, 4), runs, Number.isInteger(long) ? [long] : []); }
   if (fam === "run" && lifts.length > 5) return bad("Pick up to 5 lifting days.");
   if (fam === "multi"){ if (lifts.length > 4) return bad("Pick up to 4 lifting days."); if (lifts.some(d => !runs.includes(d))) return bad("Lifting days have to be on your training days."); }
-  // write it the way the setup screens do
-  if (fam === "run"){
+  // write it the way the setup screens do; a change to weekly sports alone leaves run and lifting days exactly as they are
+  const spOnly = a.sports && !["days", "lift_days", "lifts", "long_day"].some(k => a[k] != null);
+  if (spOnly){} else if (fam === "run"){
     p.days = runs; if (p.shortDays){ p.shortDays = p.shortDays.filter(x => runs.includes(+x.d)); if (!p.shortDays.length) delete p.shortDays; }
     if (lifts.length){ p.liftDays = lifts; p.lifts = lifts.length; p.ownWeek = 1; delete p.noLift; } else { delete p.liftDays; delete p.ownWeek; p.lifts = 0; p.noLift = true; }
     delete p.cardioDays;
@@ -13132,7 +13136,7 @@ function askWeekOf(a){   // -> {p, say: [what changes]} or {err}; never touches 
   if (Number.isInteger(a.long_day)){
     if (!longFrom.includes(a.long_day) && (a.days || a.long_day < 5)) return bad("Your " + (fam === "run" ? "long run" : "longer session") + " has to be on one of your " + (fam === "run" ? "run" : fam === "fit" && p.cardioDays ? "cardio" : "training") + " days.");
     longPick(p, a.long_day);
-  } else if (longFrom.length && !longFrom.includes(p.longDay)){ const f = longFrom.filter(d => d !== p.longRunDay); p.longDay = f.includes(6) ? 6 : f.includes(5) ? 5 : f[f.length - 1]; }
+  } else if (!spOnly && longFrom.length && !longFrom.includes(p.longDay)){ const f = longFrom.filter(d => d !== p.longRunDay); p.longDay = f.includes(6) ? 6 : f.includes(5) ? 5 : f[f.length - 1]; }
   if (a.race_date){
     if (!o.raceDate || p.goal === "fitness" || p.goal === "everyday") return bad("Your plan doesn't have a race date.");
     p.raceDate = a.race_date;
@@ -13145,6 +13149,7 @@ function askWeekOf(a){   // -> {p, say: [what changes]} or {err}; never touches 
     if (a.weekly > cap) return bad("That's a big jump from what you've been running (about " + uD(HP.half(base)) + " a week). Ask for up to " + uD(cap) + " a week for now.");
     p.weekly = a.weekly;
   }
+  let sp = null; if (a.sports){ sp = askSports(p, a.sports); if (sp.err) return bad(sp.err); }
   const rl = fam === "run" ? "run on" : fam === "fit" ? "cardio on" : "train on", same = (x, y) => x.join() === y.join();
   let np; try { np = buildPlan(askWeekProf(p)); } catch(e){ return bad("That week doesn't work with your plan."); }
   const nr = runsOf(p).slice().sort((x, y) => x - y), nl = askLiftWeek(np), ol = askLiftWeek(plan);
@@ -13155,18 +13160,48 @@ function askWeekOf(a){   // -> {p, say: [what changes]} or {err}; never touches 
   if (ldOn(p) && HP.longRunDayOf(p) !== HP.longRunDayOf(o)) say.push("long run on " + DAYF[HP.longRunDayOf(p)]);
   if (p.raceDate !== o.raceDate) say.push("race day " + fmtD(p.raceDate) + " " + p.raceDate.slice(0, 4));
   if ((+p.weekly || 0) !== (+o.weekly || 0)) say.push("start from " + uD(p.weekly) + " a week");
+  if (sp) say.push(...sp.say);
   if (!say.length) return bad("Your week already looks like that.");
   // Dec 21: the new week can hold fewer runs than the days picked (small weekly miles): say so, so "more days" never looks ignored
   let note = "";
   if (fam === "run"){ const mon = addDays(mondayOf(TODAY), 7); let n = 0, mi = 0;
     for (let i = 0; i < 7; i++){ const dy = HP.dayOf(np, addDays(mon, i)); if (dy) dy.sessions.forEach(x => { if (["easy", "long", "workout", "race"].includes(x.type)){ n++; mi += x.mi || 0; } }); }
     if (n < nr.length) note = "Next week has " + n + " run" + (n === 1 ? "" : "s") + ": at " + uD(HP.half(mi)) + " a week, more runs would each be very short. More of your days fill in as your miles grow, or ask the coach to raise the miles you run now."; }
+  note = [note, sp ? askAddsNote(o, p) : "", o.next ? "You picked your next plan already, and it was made from your old week, so pick your next plan again after this." : ""].filter(Boolean).join(" ");
   return {p, say, np, note};
+}
+function askAdds(prof, was){ const l = was ? HP.keepAdds(was, prof, TODAY) : []; if (l.length) prof.adds = l; else delete prof.adds; }   // what a member added stays (Jan 1, 2027)
+/* Rides, swims, classes and other sports on the same days every week (Jan 1, 2027, Boss: "yes to building weekly ride days through the coach").
+   Each sport in the list replaces what that sport has now; no days = off. The same rows as Change my plan > Add a sport. tests/coach_weekly_sports.mjs */
+const askSpK = c => c.sport + "|" + (c.sport === "other" ? String(c.name || "").toLowerCase() : "");
+const ASK_SPW = {swim: ["swim", "swims"], bike: ["ride", "rides"], run: ["extra run", "extra runs"], lift: ["strength", "strength workouts"], hyrox: ["HYROX", "HYROX sessions"]};
+function askSports(p, list){   // writes p.classes; {say} or {err}
+  const all = HP.cleanClasses(p.classes), keys = [...new Set(list.map(askSpK))], say = [], out = all.filter(c => !keys.includes(askSpK(c)));
+  for (const k of keys){
+    const old = all.filter(c => askSpK(c) === k), want = list.filter(c => askSpK(c) === k), c0 = {...want[0]}, by = {}, minOf = d => (old.find(c => c.days.includes(d)) || old[0] || {min: 60}).min;
+    want.forEach(c => c.days.forEach(d => { const m = c.min || minOf(d); (by[m] = by[m] || []).push(d); }));
+    const own = want.some(c => c.own === 0) ? 0 : want.some(c => c.own === 1) || !old.length ? 1 : old[0].own || 0, from = (old.find(c => c.from) || {}).from;
+    const rows = HP.cleanClasses(Object.keys(by).map(m => ({sport: c0.sport, name: c0.name, days: by[m], min: +m, ...(own ? {own: 1} : {}), from: old.length ? from : TODAY})));
+    if (Object.keys(by).length > HP.CLASSES_MAX) return {err: ASK_SPMAX};
+    const sig = l => JSON.stringify(l.map(c => [c.days, c.min, c.own || 0]).sort()); if (sig(rows) === sig(old)) { out.push(...old); continue; }
+    const w = ASK_SPW[c0.sport] || [c0.name || "workout", c0.name ? c0.name + " sessions" : "workouts"], nm = own ? w[0] : lc1(HP.classTitle({sport: c0.sport, name: c0.name}));
+    say.push(rows.length ? nm + " every " + rows.map(c => askDl(c.days) + " (" + clsMin(c.min) + ")").join(" and ") : "no weekly " + (own ? w[1] : nm + (/s$/.test(nm) ? "es" : "s"))); out.push(...rows);
+  }
+  if (out.length > HP.CLASSES_MAX) return {err: ASK_SPMAX};
+  if (say.length){ if (out.length) p.classes = out; else delete p.classes; }
+  return {say};
+}
+const ASK_SPMAX = "Your week can hold up to 4 regular sports, and each different length counts as one. Use the same length on more days, or take one off first.";
+function askAddsNote(o, p){   // what happens to workouts of those sports added one by one
+  const left = new Set(HP.keepAdds(o, p, TODAY)), ahead = (Array.isArray(o.adds) ? o.adds : []).filter(x => x && x.date >= TODAY), key = {bike: ["ride", "rides"], swim: ["swim", "swims"], lift: ["strength workout", "strength workouts"], hyrox: ["HYROX session", "HYROX sessions"]}, out = [];
+  for (const k in key){ const l = ahead.filter(x => x.kind === k), gone = l.filter(x => !left.has(x)).length, stay = l.length - gone, n = m => m + " " + key[k][m === 1 ? 0 : 1]; if (!gone) continue;
+    out.push((gone === 1 ? "This replaces the " + key[k][0] : "This replaces the " + n(gone)) + " you added one by one on those days." + (stay ? " The " + (stay === 1 ? key[k][0] + " you added on another day stays." : n(stay) + " you added on other days stay.") : "")); }
+  return out.join(" ");
 }
 function askWeekProf(p){   // the same new-plan fields the setup flow sets, so a coach change and a Settings change build the same plan
   const o = plan.profile, so = p.startOn && p.startOn > TODAY ? p.startOn : null, prof = {...p, start: mondayOf(so || TODAY), built: TODAY, pv: HP.PLAN_V, rwFit: 1};
   delete prof.startOn; if (so) prof.startOn = so; delete prof.upAt; delete prof.keepPv; delete prof.next; prof.fitAt = o.fitAt || o.built || o.start || TODAY;
-  if (Array.isArray(prof.adds)){ prof.adds = prof.adds.filter(x => x && x.date < TODAY); if (!prof.adds.length) delete prof.adds; }
+  askAdds(prof, o);
   return HP.withMoves(prof, HP.keepMoves(plan, prof, TODAY));   // a workout moved to another day stays there when it still fits (Dec 22)
 }
 function askWeekRows(pl){   // the new week, Monday to Sunday, from the first full week the change applies to
@@ -13407,6 +13442,7 @@ function sizeCoachInput(q){
 }
 /* Rough night (preview: features.rough). One chip: the coach is told it is a rough night and offers easier options as buttons. */
 const ROUGH_Q = "Rough night: adjust today";
+const ASK_CAN = ["sports"];   // the changes this app can show; the server's coach offers only these, so an older iPhone app never gets a button it can't do
 async function askSend(q, composer){
   q = String(q || "").replace(/\s+/g, " ").trim(); if (q.length < 2 || ask.busy) return;
   const history = ask.msgs.slice(-6).map(m => ({role: m.role, text: m.text})), kind = ask.kind, about = ask.about;
@@ -13414,7 +13450,7 @@ async function askSend(q, composer){
   const urgent = HP.urgentHelp(q); if (urgent){ ask.msgs.push({role: "user", text: q}, {role: "assistant", text: urgent, actions: []}); ask.err = ""; ask.hint = ""; askRender(); return; }   // no limit, no AI, no signal needed
   ask.msgs.push({role: "user", text: q}); ask.busy = true; ask.err = ""; ask.hint = ""; askRender();
   let keep = "";
-  try { const j = await api("POST", "/api/ask", {q, history, ...(kind ? {kind} : {}), ...(about ? {about} : {})}); ask.msgs.push({role: "assistant", text: String(j.answer || "").slice(0, 1200), garmin: j.garmin === true, actions: Array.isArray(j.actions) ? j.actions.filter(x => x && typeof x === "object").slice(0, 2) : []}); ask.kind = "";
+  try { const j = await api("POST", "/api/ask", {q, history, ...(kind ? {kind} : {}), ...(about ? {about} : {}), ...(easyP() ? {can: ASK_CAN} : {})}); ask.msgs.push({role: "assistant", text: String(j.answer || "").slice(0, 1200), garmin: j.garmin === true, actions: Array.isArray(j.actions) ? j.actions.filter(x => x && typeof x === "object").slice(0, 2) : []}); ask.kind = "";
     if (planLimits && planLimits.limited && planLimits.coach_week && !planLimits.coach_week.unlimited && j.asked !== false){ planLimits.coach_week.used = (planLimits.coach_week.used || 0) + 1; planLimits.coach_week.remaining = Math.max(0, (planLimits.coach_week.limit || 3) - planLimits.coach_week.used); } }   // ask.about stays for follow-ups until the sheet is opened for something else
   catch(e){ if (e && e.status === 402){ ask.busy = false; ask.msgs.pop(); pwAsk = q; upgradeFeature("coach"); return; } ask.err = e.message; ask.msgs.pop(); keep = q; }
   ask.busy = false; if (ask.msgs.length > 40) ask.msgs = ask.msgs.slice(-40);
@@ -15495,7 +15531,7 @@ function setupBuild(){
   // a day made easier for low recovery, or after a hard workout, belonged to the old plan: the new one is looked at fresh
   HP.dropEased(prof);
   const mvd = o => o && !o.sample && prof.swaps ? HP.keepMoves({profile: {...o, swaps: prof.swaps}}, prof, TODAY) : {swaps: [], adds: []}, kept = mvd(plan && plan.profile);
-  delete prof.adds; delete prof.upAt; delete prof.keepPv; delete prof.next; HP.withMoves(prof, kept);   // a workout moved to another day stays there when it still fits the new plan (HP.keepMoves, Dec 22); before, a rebuild dropped every move
+  askAdds(prof, plan && !plan.profile.sample ? plan.profile : null); delete prof.upAt; delete prof.keepPv; delete prof.next; HP.withMoves(prof, kept);   // a workout moved to another day stays there when it still fits the new plan (HP.keepMoves, Dec 22); before, a rebuild dropped every move
   if (plan && plan.profile.myWorkouts && !prof.myWorkouts) prof.myWorkouts = plan.profile.myWorkouts;   // your own workouts survive a new plan   // built: the day they made it, so earlier days that week never read as missed
   // training location: from "Use my location", or look up the typed city (doesn't hold up the plan)
   const cur = (wxLoc() || {}).place || "", city = setup.city || "";

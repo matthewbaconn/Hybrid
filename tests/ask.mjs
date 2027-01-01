@@ -28,7 +28,7 @@ const mock = http.createServer((req, res) => { let b = ""; req.on("data", c => b
 const dir = mkdtempSync(join(tmpdir(), "ask-")), WR = existsSync("node_modules/wrangler/bin/wrangler.js") ? [process.execPath, ["node_modules/wrangler/bin/wrangler.js"]] : ["npx", ["wrangler"]], wEnv = {...process.env, CI: "1", XDG_CONFIG_HOME: process.env.XDG_CONFIG_HOME || tmpdir()};
 const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 execFileSync(WR[0], [...WR[1], "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: wEnv});
-const dev = spawn(WR[0], [...WR[1], "dev", "--var", "AI_ASK_ALL:0", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir,
+const dev = spawn(WR[0], [...WR[1], "dev", "--var", "AI_ASK_ALL:0", "--var", "PAYWALL_ENABLED:0", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir,
   "--var", "ANTHROPIC_URL:http://127.0.0.1:" + MOCK, "--var", "ANTHROPIC_API_KEY:test-key", "--var", "OWNER_EMAIL:" + OWNER, "--var", "PREVIEW_ADD:ask,rough"], {stdio: ["ignore", "pipe", "pipe"], detached: process.platform !== "win32", env: wEnv});
 let devLog = ""; dev.stdout.on("data", c => { devLog = (devLog + c).slice(-2000); }); dev.stderr.on("data", c => { devLog = (devLog + c).slice(-2000); });
 const stop = () => { try { process.platform === "win32" ? execFileSync("taskkill", ["/pid", String(dev.pid), "/T", "/F"], {stdio: "ignore"}) : process.kill(-dev.pid); } catch(e){ try { dev.kill(); } catch(e2){} } mock.close(); try { rmSync(dir, {recursive: true, force: true}); } catch(e){} };
@@ -225,6 +225,16 @@ try {
   const ez = await ctxWith({...noRace, easyPace: 540, paceUnknown: false}), guess = await ctxWith(noRace);
   ok(/usual easy pace/.test(ez.training_paces.from) && /weekly miles/.test(guess.training_paces.from), "no paces set: a typed easy pace and a guess from weekly miles are told apart");
   ok(/assumed/.test(guess.fuel_target_today.how.daily_activity), "daily activity the member never picked is marked as assumed: " + guess.fuel_target_today.how.daily_activity);
+  // 10. (Jan 1, 2027) rides, swims, classes and other sports on the same days every week: only an app that says it can show that change gets it
+  await call(owner, "PUT", "/api/profile", {profile: {...profile, classes: [{sport: "bike", days: [0, 2], min: 60, own: 1}, {sport: "swim", days: [1], min: 45}]}});
+  const rides = [{type: "plan", sports: [{sport: "ride", days: ["Mon", "Wed", "Fri"], min: 62}, {sport: "bike", days: ["Sun"], min: 900}, {sport: "swim", days: []}, {sport: "other", name: "<b>Yoga</b>", days: [3], class: true}]}];
+  reply = {answer: "Tap below.", actions: rides};
+  const jSp = await (await call(owner, "POST", "/api/ask", {q: "Add a 60 minute ride every Friday too", can: ["sports"]})).json(), sentS = seen[seen.length - 1], ctxS = JSON.parse(sentS.messages.slice(-1)[0].content).context.your_week;
+  ok(JSON.stringify(jSp.actions) === JSON.stringify([{type: "plan", sports: [{sport: "bike", days: [0, 2, 4], min: 60}, {sport: "bike", days: [6], min: 240}, {sport: "swim", days: []}, {sport: "other", name: "Yoga", days: [3], own: 0}]}]), "weekly sports come back cleaned up, and no one-day Add is put in front: " + JSON.stringify(jSp.actions));
+  ok(/"sports":/.test(sentS.system) && /Change my plan/.test(sentS.system) && ctxS.weekly_sports && ctxS.weekly_sports.length === 2 && ctxS.weekly_sports[0].on_their_own === true && !ctxS.fixed_classes, "the coach is told about them: " + JSON.stringify(ctxS.weekly_sports));
+  const jSo = await (await call(owner, "POST", "/api/ask", {q: "I ride three times a week"})).json(), sentO = seen[seen.length - 1], ctxO = JSON.parse(sentO.messages.slice(-1)[0].content).context.your_week;
+  ok(jSo.actions.length === 0 && !/"sports":/.test(sentO.system) && !/Change my plan/.test(sentO.system) && /Adjust plan > Classes/.test(ctxO.fixed_classes_note), "an app that can't show it (iPhone 1.1) is never offered it, and hears where to do it by hand");
+  ok(/every week.{0,80}Adjust plan, Classes/.test(sentO.system), "the coach knows where weekly rides are set by hand in that app");
 } catch(e){ ok(false, "test crashed: " + (e && e.stack || e) + (e && e.cause ? " cause=" + (e.cause.stack || e.cause) : "") + "\ndevLog:\n" + devLog); }
 finally { stop(); }
 console.log(failed ? failed + " problem(s)" : "ALL PASS");
