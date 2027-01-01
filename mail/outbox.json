@@ -1,8 +1,7 @@
 {
  "id": "2027-01-01-app-store",
  "subject": "Mileset is on the App Store",
- "requires": "app_store",
- "send_after_live": "2027-01-01T14:00:00Z",
+ "send_after": "2027-01-01T14:00:00Z",
  "skip_domains": [
   "t.test"
  ],

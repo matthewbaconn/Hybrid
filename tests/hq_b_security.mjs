@@ -58,7 +58,7 @@ async function runSuite(name, ctxOpt){
      gm: "https://mail.google.com/mail/u/0/#all/shouldneverrender", msgs: [{k: "us", ts: now() - 200, t: "Welcome!"}, {k: "them", by: "Alex", ts: now() - 90, t: "Can I sync my Garmin?"}]}
   ];
 
-  const say = (c, st, extra) => box.push({id: box.length + 1, d: "out", cid: c.command_id + ":" + box.length, ...seal({command_id: c.command_id, status: st, ...extra}, "mileset-hq-ack-v1")});
+  const say = (c, st, extra) => box.push({id: box.length + 101, d: "out", cid: c.command_id + ":" + box.length, ...seal({command_id: c.command_id, status: st, ...extra}, "mileset-hq-ack-v1")});
   const ownTap = it => it.kind === "card" && OWN.test((it.what || "") + "\n" + (it.details || ""));
   const listing = () => Object.values(items).map(it => ({...it, own_tap: ownTap(it), sign: it.id + "|" + (it.sha || "")}));
 
