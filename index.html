@@ -5348,6 +5348,7 @@ html.native-ios :is(#app,.still-pg) :is(.card:has(>.tgl),.card:has(>.card-h:firs
 html.native-ios .sheet:is(.fadd,.fed) .fa-gh{margin:6px 0 -6px;font:600 var(--fs-17)/1.3 var(--f-body);color:var(--ink);text-transform:none;letter-spacing:-.2px}   /* Add food and Edit food: the same headings as every other iPhone screen */
 html.native-ios[data-theme="light"] .sheet:is(.fadd,.fed){background:var(--bg)!important} html.native-ios[data-theme="light"] .sheet:is(.fadd,.fed) .fa-grp{background:var(--surface)}
 /* Pop-ups: a round X at the top right closes them, as in Apple's own; the web app keeps its button at the bottom */
+.back.own{visibility:hidden}   /* Apple's own is showing instead (ownTop) */
 html.native-ios .sheet:has(.btn.sx){position:relative}
 html.native-ios .sheet .btn.sx.sx.sx{position:absolute;top:27px;right:16px;z-index:5;width:30px;min-width:0;height:30px;min-height:0;margin:0!important;padding:0;border:0;border-radius:50%;background:var(--sunk);color:var(--muted);font-size:0;line-height:0;overflow:visible}
 html.native-ios .sheet .btn.sx.sx.sx::before{content:"";position:absolute;inset:-7px}
@@ -20744,7 +20745,29 @@ const clearLeaving = () => qa("body > .back.out").forEach(x => x.remove());
   document.body.appendChild = n => { if (n && n.classList && n.classList.contains("back") && !n.classList.contains("out")) clearLeaving(); return ap(n); }; }
 if (typeof MutationObserver === "function") new MutationObserver(recs => {
   if (recs.some(r => [...r.addedNodes].some(n => n.classList && n.classList.contains("back") && !n.classList.contains("out")))) clearLeaving();   // and for a backdrop added any other way
-  syncSheetLock(); }).observe(document.body, {childList: true});
+  syncSheetLock(); ownTop(); }).observe(document.body, {childList: true});
+/* ---------- Apple's own boxes and short lists in the iPhone app (Boss, Jan 1, 2027: "the slide up and the pop ups are Apple native ones") ----------
+   The page still builds its box, which stays in charge but unseen (.own). The iPhone shows the same words as an Apple alert or a list on an
+   Apple sheet (ios/App/App/MilesetAskPlugin.swift) and a pick there presses our button, so what a button does lives in one place. On the web,
+   in an older build or if the iPhone can't show it, ours is simply what you see. tests/own_pops.mjs */
+const OWN_SURE = ".lgout, .sheet:has(#mvgo)", OWN_PICK = ".fls:has(> #fl-h), .tds, .skp, .cnt";
+let own = null;   // the .back that Apple's one is standing in for
+function ownTop(){
+  if (!isNativeIOS) return; const P = capPlugin("MilesetAsk"); if (!P) return;
+  if (own && (!own.isConnected || own.classList.contains("out"))){ own = null; Promise.resolve(P.hide()).catch(() => {}); }
+  const b = qa("body > .back:not(.out)").pop(), sh = b && b.querySelector(".sheet"); if (!sh || own || b.dataset.mine) return;
+  const sure = sh.matches(OWN_SURE), pick = !sure && sh.matches(OWN_PICK); if (!sure && !pick) return;
+  const say = e => e ? e.textContent.replace(/\s+/g, " ").trim() : "", no = sh.querySelector('[data-act="close"], #mvno'), all = [...sh.querySelectorAll("button")].filter(x => x !== no), title = say(sh.querySelector("h2"));
+  const mine = () => { if (own === b) own = null; b.dataset.mine = "1"; b.classList.remove("own"); };   // ours after all
+  const asked = sure ? P.sure({title, text: say(sh.querySelector("p")), yes: say(all[0]), no: say(no), red: !!sh.closest(".lgout")})
+    : P.pick({title, text: say(sh.querySelector(".sub")), note: say(sh.querySelector(".fine")), rows: all.map(x => { const t = x.querySelector("b"); return {title: say(t || x), text: t ? [...x.querySelectorAll("small, div > span, em")].map(say).join(" ") : "", off: x.disabled, act: !x.closest(".fll, .mvl, .dhs-acts")}; })});
+  own = b; b.classList.add("own");
+  Promise.resolve(asked).then(q => {
+    if (own !== b) return; own = null; if (!b.isConnected || b.classList.contains("out")) return;
+    const x = q && all[q.i]; (x || no).click(); if (x && x.matches(".srcb")) return;   // Sources open over it: closing them brings the list back
+    setTimeout(() => { if (own !== b && b.isConnected && !b.classList.contains("out")) mine(); }, 700);
+  }, mine);
+}
 const closeTop = b => { const d = b && b.dataset.pds; closeMenu(); if (d) pdsOpen(d); };   // Cancel in Change workout or Move goes back to the day sheet it was opened from
 function closeMenu(){ if (askStay) return; if (nv) nvShut(); if (bcS && !$(".back.srcs:not(.out)")) bcStop(); const so = $(".back.srcs:not(.out)"); if (so){ so.classList.add("out"); syncSheetLock(); setTimeout(() => { so.remove(); syncSheetLock(); }, reduceMotion ? 0 : 350); return; }
   if (apl && $(".back:not(.out) .apls")) aplFlush(); if (mywEd) mywDraftKeep(); const b = $(".back:not(.out)");

@@ -10,6 +10,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window = UIWindow(windowScene: windowScene)
         window?.rootViewController = MilesetViewController()
         window?.overrideUserInterfaceStyle = .dark   // the page switches it with its theme (MilesetAppearancePlugin)
+        // Apple's calendars and wheels open over the page and take the window's colour: the app's red, not Apple's blue (--accent-2)
+        window?.tintColor = UIColor { $0.userInterfaceStyle == .light
+            ? UIColor(red: 168.0 / 255.0, green: 31.0 / 255.0, blue: 35.0 / 255.0, alpha: 1.0)
+            : UIColor(red: 240.0 / 255.0, green: 78.0 / 255.0, blue: 83.0 / 255.0, alpha: 1.0) }
         window?.backgroundColor = MilesetViewController.pageColor
         window?.makeKeyAndVisible()
 
