@@ -5346,7 +5346,7 @@ html.native-ios #app .card-h>.lbl{margin:0!important;padding:0!important;font:60
 html.native-ios #app .mp-seg{margin:4px 0 0}
 html.native-ios .mp-n{margin:16px 0 -6px;font:400 var(--fs-15)/1.3 var(--f-body);color:var(--muted);font-variant-numeric:tabular-nums}
 html.native-ios #app .ed-h{font:600 var(--fs-20)/1.25 var(--f-body);letter-spacing:-.01em;color:var(--ink);margin:24px 16px 8px} html.native-ios #app .mp-w :is(.ed-h,.ed-f){margin-left:0;margin-right:0}
-html.native-ios .mp-m{display:block;position:relative} html.native-ios .mp-m:is(div),html.native-ios .mp-m>summary{display:flex;align-items:center;gap:12px;min-height:60px;padding:9px 16px;list-style:none;cursor:pointer} html.native-ios .mp-m>summary::-webkit-details-marker{display:none}
+html.native-ios .mp-m{display:block;position:relative} html.native-ios .mp-m:is(div),html.native-ios .mp-m>summary{display:flex;align-items:center;gap:12px;min-height:60px;padding:9px 16px!important;list-style:none;cursor:pointer} html.native-ios .mp-m>summary::-webkit-details-marker{display:none}
 html.native-ios .mp-m span{flex:1;min-width:0;font:400 var(--fs-17)/1.3 var(--f-body);color:var(--ink);overflow-wrap:anywhere} html.native-ios .mp-m span small{display:block;font:400 var(--fs-13)/1.3 var(--f-body);color:var(--muted)}
 html.native-ios .mp-m em{flex:none;text-align:right;font:400 var(--fs-17)/1.3 var(--f-body);color:var(--ink);font-variant-numeric:tabular-nums} html.native-ios .mp-m em small{display:block;font:400 var(--fs-13)/1.3 var(--f-body);color:var(--muted)}
 html.native-ios .mp-m>p{margin:0;padding:0 16px 14px;font:400 var(--fs-15)/1.45 var(--f-body);color:var(--muted)}
@@ -16768,7 +16768,7 @@ function edEasyPage(st, p, from, w, pl, k){
   const nu = !!st.nu;   // the next plan: an easy week and time off belong to the one that is running
   const cl = HP.cleanClasses(p.classes), rest = edRest(p, w), hn = hurtNow(), ez = hn || HP.pauseOn(plan, TODAY) ? null : easyNow(), race = !edNoRace(p) && p.raceDate;
   const long = !from.length ? '' : (mixOn(p) ? edRow("gp-mix", "Each week", mixLine(mixNow(st, pl))) : '') + (ldOn(p) ? edRow("gp-lds", "Long days", "Ride " + DAYS[p.longDay] + ", run " + DAYS[HP.longRunDayOf(p, from)]) : !(k === "fit" && !w.runs.length) ? edRow("gp-long", k === "run" ? "Long run day" : "Longer session day", DAYF[p.longDay]) : '');
-  const ci = calmIOS(), goal = edRow("gp-goal", "Goal", edMainName(p) + (race ? ", " + fmtD(p.raceDate) : ""), {nodlg: 1}), more = edRow("gp-full", "More settings", "Miles, pace, lifting", {nodlg: 1});   // iPhone: the goal first, then the week, then this week only
+  const ci = calmIOS(), goal = edRow("gp-goal", "Goal", edMainName(p) + (race ? ", " + fmtD(p.raceDate).replace(" ", "\u00a0") : ""), {nodlg: 1}), more = edRow("gp-full", "More settings", "Miles, pace, lifting", {nodlg: 1});   // iPhone: the goal first, then the week, then this week only
   return (ci ? edG(goal) + edH("Your week") : '') + '<div class="g-grp ed-cw">' + edCircles("run", k === "run" || (k === "fit" && p.cardio === "run") ? "Run" : k === "fit" ? "Cardio" : "Train", w.runs) + edCircles("lift", "Strength", w.lifts) +
       cl.map((c, i) => edCircles("oth", esc(clsNm(c)), c.days, {act: "gp-oday", k: i, more: clsMin(c.min)})).join("") + edCircles("rest", "Rest", rest, {act: "gp-rest"}) +
       (clsOn(p) && cl.length < HP.CLASSES_MAX ? edPlus("gp-clsadd", "Add a sport") : '') + long + '</div>' + edF(edTips(st, w, pl).map(esc).join(" ")) +
