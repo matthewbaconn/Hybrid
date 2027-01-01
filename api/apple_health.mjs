@@ -210,6 +210,28 @@ function hideTwins(rows){
   }
   return hidden.size ? rows.filter((a, i) => !hidden.has(i)) : rows;
 }
+/* The same workout, hours apart (Jan 1, 2027; a member who travelled saw about 20 workouts twice). Apple Health gives a moment, not a clock
+   time, so it is written in the time zone of the phone when it synced; Garmin, WHOOP and Oura give the clock where the workout was done.
+   After a trip the two copies sit exactly 2, 3 or 11 hours apart (and 5 for New York rows saved on the UTC clock before Dec 22). One such pair could be chance, so a pair counts only when the same gap
+   joins at least two workouts within 4 days: same kind, same length to the minute, distances that agree, a gap of whole half hours up to
+   14 hours. Strava's copies and anything typed in by hand are left alone. Nothing stored changes. */
+const SHIFT_MAX = 14 * 60, SHIFT_DAYS = 4 * 1440;
+function hideShifted(rows){
+  const at = new Map(), pairs = new Map(), hidden = new Set(), lost = new Set();
+  rows.forEach((b, j) => { const t = startMin(b); if (Number.isFinite(t) && b.source && !["apple", "manual", "strava"].includes(b.source)) at.set(t, [...(at.get(t) || []), j]); });
+  if (!at.size) return rows;
+  const same = (a, b) => { const m = a.minutes || 0, n = b.minutes || 0, x = kindOf(a), y = kindOf(b);
+    return Math.min(m, n) > 5 && Math.abs(m - n) <= 1 && (x === y || x === "other" || y === "other") && !(a.mi >= .1 && b.mi >= .1 && Math.abs(a.mi - b.mi) > Math.max(.05, a.mi * .03)); };
+  rows.forEach((a, i) => { const t = startMin(a); if (a.source !== "apple" || !Number.isFinite(t)) return;
+    for (let s = -SHIFT_MAX; s <= SHIFT_MAX; s += 30) if (s) for (const j of at.get(t + s) || []) if (same(a, rows[j])) pairs.set(s, [...(pairs.get(s) || []), {i, j, t}]); });
+  const rank = a => [written(a), a.source === "garmin", a.mi >= .1, a.source !== "apple"].reduce((v, x) => v * 2 + (x ? 1 : 0), 0);
+  // the gap that joins the most workouts first; each copy is used once
+  for (const list of [...pairs.values()].sort((x, y) => y.length - x.length)) for (const p of list){
+    if (lost.has(p.i) || lost.has(p.j) || !list.some(q => q.i !== p.i && q.j !== p.j && Math.abs(q.t - p.t) <= SHIFT_DAYS)) continue;
+    lost.add(p.i); lost.add(p.j); hidden.add(rank(rows[p.i]) > rank(rows[p.j]) ? p.j : p.i);
+  }
+  return hidden.size ? rows.filter((a, i) => !hidden.has(i)) : rows;
+}
 export function hideCopies(rows){
   const near = new Map(), groups = new Set(), hidden = new Set();   // near: start minute -> the rows that began then
   rows.forEach((a, i) => {
@@ -226,7 +248,7 @@ export function hideCopies(rows){
     const keep = g.sort((x, y) => x - y).reduce((k, j) => rank(rows[j]) > rank(rows[k]) ? j : k);
     g.forEach(j => { if (j !== keep) hidden.add(j); });
   }
-  return hideTwins(rows.filter((a, i) => !hidden.has(i))).map(({noted, ...a}) => a);
+  return hideShifted(hideTwins(rows.filter((a, i) => !hidden.has(i)))).map(({noted, ...a}) => a);
 }
 
 /* one day's numbers from every sample stored for it. Sleep: the asleep stretches joined, so a watch and a phone that both

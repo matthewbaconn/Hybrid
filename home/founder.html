@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>document.documentElement.classList.add("js")</script>
-<script>!function(d){var t;try{t=localStorage.getItem("hy-theme")}catch(e){}d.dataset.theme=t==="light"?"light":"dark"}(document.documentElement)</script>
+<script>!function(d){var t;try{t=localStorage.getItem("hy-theme")}catch(e){}d.dataset.theme=t==="light"?"light":"dark"}(document.documentElement)</script><script src="/store-help.js" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <title>Meet the founder: built by someone who lifts and runs | Mileset</title>
@@ -370,6 +370,7 @@ html[data-live] .cd1 .cells,html[data-live] .cd1 .lbl{display:none}html[data-liv
 .paths + .spots{text-align:center}
 /* footer */
 footer{padding:44px var(--g) calc(44px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+@media (max-width:760px){footer{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}}   /* room for the red button (.stk) */
 footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 .calmfoot{display:flex;flex-direction:column;gap:12px}
 .calmfoot .tools{display:flex;flex-wrap:wrap;gap:2px 22px;align-items:center}.calmfoot .tools>span{color:var(--ink);font-weight:600;margin-right:4px}

@@ -101,11 +101,11 @@ const setLink = (db, v) => db.prepare("INSERT INTO app_config (key, value, updat
   await runCron(db);
   t(sent.length === 0, "a message with {ios_beta_url} but no requires is held, never sent raw");
 }
-// 4b. "requires": "app_store" (Dec 21): the real Jan 1 file waits until Apple lists the app, then goes once. The clock is set to
-// Jan 1, 9:00am Eastern and after, so the file is tested exactly as it is.
-{ const db = freshDb(), real = JSON.parse(fs.readFileSync(path.join(root, "mail", "outbox.json"), "utf8")), ID = "com.milesetapp.app", SAID = "Mileset is now on the App Store";
+// 4b. "requires": "app_store" (Dec 21): an email that waits until Apple lists the app, then goes once. The clock is set to Jan 1, 9:00am
+// Eastern and after. On Jan 1 Apple never gave the server a usable answer, so the real file now has a plain send time: same words, no question to Apple.
+{ const db = freshDb(), {send_after, ...file} = JSON.parse(fs.readFileSync(path.join(root, "mail", "outbox.json"), "utf8")), real = {...file, requires: "app_store", send_after_live: "2027-01-01T14:00:00Z"}, ID = "com.milesetapp.app", SAID = "Mileset is now on the App Store";
   const app = o => ({resultCount: 1, results: [{bundleId: ID, releaseDate: past, trackViewUrl: "https://apps.apple.com/us/app/mileset/id1234567890", ...o}]});
-  t(real.requires === "app_store" && !real.send_after && real.send_after_live === "2027-01-01T14:00:00Z", "the App Store email has no plain send time, so a server without this change can't send it");
+  t(!file.requires && !file.send_after_live && send_after === "2027-01-01T14:00:00Z", "the App Store email goes by its time alone: the app is in the store (checked by hand, Jan 1)");
   t(!/Wahoo|COROS|Polar|Suunto/.test(real.message) && /If you joined before January 1, Mileset stays free for you for life\./.test(real.message) && !/first 100|founding/i.test(real.message) && /The Mileset Team$/.test(real.message) && !/\u2014|\bI\b/.test(real.message), "its words: no Wahoo, everyone who joined before January 1 is free for life, written as we and signed by the team");
   const go = async (l, at = "2027-01-01T14:00:00Z", extra) => { lookup = l; sent.length = 0; asked = ""; outboxFile = {...real, ...extra}; await runCron(db, {WEEKLY_NOW: at}); return sent.filter(m => (m.text || "").includes(SAID)).length; };
   t(await go({resultCount: 0, results: []}) === 0 && /bundleId=com\.milesetapp\.app/.test(asked), "Jan 1, 9:00am, not in the App Store: nothing sends, and it asked about our app");
@@ -120,6 +120,10 @@ const setLink = (db, v) => db.prepare("INSERT INTO app_config (key, value, updat
   t(await go(app(), "2027-01-10T14:00:00Z") === 5 && new Set(to()).size === 5, "in the store, 9:00am: everyone gets it once (got " + to().join(", ") + ")");
   t(!to().includes("gone@mileset.test") && sent.every(m => !/\{name\}/.test(m.text + m.html) && /unsubscribe/i.test(m.html)), "not people who unsubscribed; name filled in, unsubscribe link there");
   t(await go(app(), "2027-01-10T14:15:00Z") === 0 && await go(app(), "2027-01-12T15:00:00Z") === 0 && !asked, "and never twice");
+  // the real file, as it is, its time set to an hour ago so the 7-day limit never makes this test go stale
+  const db2 = freshDb(), plain = async () => { lookup = null; sent.length = 0; asked = ""; outboxFile = {...file, send_after: past}; await runCron(db2); return sent.filter(m => (m.text || "").includes(SAID)).length; };
+  t(await plain() === 5 && !asked, "the real file: everyone gets it even when Apple doesn't answer, and Apple isn't asked");
+  t(await plain() === 0, "the real file: never twice");
 }
 // 5. /api/me carries the link only when valid
 { const db = freshDb();
