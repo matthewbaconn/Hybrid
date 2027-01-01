@@ -3871,18 +3871,18 @@ html body .ibar.ibar{position:sticky!important;top:0!important;z-index:24;displa
 @media (prefers-reduced-motion:reduce){.ibar,.ibar .ibar-t{transition:none}}
 /* Dec 19 (build 11, item 4): the Add food sheet. Two fixed heights: the choices at half height, anything you type or review at
    full height, so the sheet doesn't jump as its content changes; only the middle scrolls. */
-.sheet.fadd{display:flex!important;flex-direction:column;gap:0!important;padding:8px 0 0!important;overflow:hidden!important;transition:height .32s cubic-bezier(.2,.9,.25,1)}
-.sheet.fadd::before{align-self:center;flex:none}.sheet.fadd .fa-body .slist{background:var(--sunk)!important;margin-inline:0!important}html[data-theme="light"] .sheet.fadd .fa-body .slist{background:var(--surface)!important}
+.sheet:is(.fadd,.fed){display:flex!important;flex-direction:column;gap:0!important;padding:8px 0 0!important;overflow:hidden!important;transition:height .32s cubic-bezier(.2,.9,.25,1)}
+.sheet:is(.fadd,.fed)::before{align-self:center;flex:none}.sheet:is(.fadd,.fed) .fa-body .slist{background:var(--sunk)!important;margin-inline:0!important}html[data-theme="light"] .sheet:is(.fadd,.fed) .fa-body .slist{background:var(--surface)!important}
 .sheet.fadd.fa-half{height:min(580px,calc(100dvh - 12px - var(--sat)))}
-.sheet.fadd.fa-full{height:calc(100dvh - 12px - var(--sat))}
-.sheet.fadd .fa-hd{flex:none;display:grid!important;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:10px 16px 8px}
-.sheet.fadd .fa-hd h2{display:flex;flex-direction:column;align-items:center;text-align:center;font:600 var(--fs-17)/1.375rem var(--f-body)!important;letter-spacing:-.2px!important}
-.sheet.fadd .fa-hd h2 small{font:400 var(--fs-12)/1rem var(--f-body);color:var(--muted)}
+.sheet.fadd.fa-full,.sheet.fed{height:calc(100dvh - 12px - var(--sat))}
+.sheet:is(.fadd,.fed) .fa-hd{flex:none;display:grid!important;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:10px 16px 8px}
+.sheet:is(.fadd,.fed) .fa-hd h2{display:flex;flex-direction:column;align-items:center;text-align:center;font:600 var(--fs-17)/1.375rem var(--f-body)!important;letter-spacing:-.2px!important}
+.sheet:is(.fadd,.fed) .fa-hd h2 small{font:400 var(--fs-12)/1rem var(--f-body);color:var(--muted)}
 .fa-tb{justify-self:start;min-height:44px;padding:0 4px;border:0;background:none;color:var(--accent-2);font:400 var(--fs-17) var(--f-body);letter-spacing:-.2px}
 .fa-tb.fa-add{justify-self:end;font-weight:600}
 .fa-tb:disabled{color:var(--hint)}
 .fa-tb:active:where(:not(.np)){opacity:.4}
-.sheet.fadd .fa-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;align-content:start;gap:14px;padding:6px 16px calc(24px + env(safe-area-inset-bottom,0px))}
+.sheet:is(.fadd,.fed) .fa-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;align-content:start;gap:14px;padding:6px 16px calc(24px + env(safe-area-inset-bottom,0px))}
 .fa-seg{display:flex;flex-wrap:wrap;padding:2px;border-radius:var(--r-in);background:var(--track)}
 .fa-seg button{flex:1 0 21%;min-width:max-content;padding:0 6px;min-height:44px;border:0;border-radius:var(--r-in);background:none;color:var(--ink);font:500 var(--fs-13) var(--f-body);transition:background-color .2s ease}
 .fa-seg button[aria-checked="true"]{background:var(--mark);font-weight:600;box-shadow:0 3px 8px var(--shade),0 3px 1px var(--shade)}
@@ -3895,6 +3895,13 @@ html body .ibar.ibar{position:sticky!important;top:0!important;z-index:24;displa
 .fa-r i{font-style:normal;color:var(--muted)}
 .fa-gh{margin:4px 16px -8px;font:400 var(--fs-13)/1.125rem var(--f-body);color:var(--muted);text-transform:uppercase;letter-spacing:.2px}
 .fa-gf{margin:-6px 16px 0;font:400 var(--fs-13)/1.125rem var(--f-body);color:var(--muted)}
+/* Edit food */
+button.fd-n{padding-block:4px;margin-block:-4px} button.fd-n,button.fi{display:block;padding-inline:0;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer} .fd-r[data-act]{cursor:pointer} .fed-tip{margin-top:8px}
+.fed-day b{font-weight:400;color:var(--accent-2)} .fed-day input{position:absolute;inset:0;width:100%!important;height:100%;opacity:0;cursor:pointer}
+.fed .fa-r input{min-height:44px} .fed .err:empty{display:none} .fed .err{margin:0 16px}
+.fed-del{display:block;width:100%;min-height:48px;border:0;background:none;color:var(--crit-t);font:400 var(--fs-17) var(--f-body)}
+.fed-q .fa-body > :not(.fed-ask){display:none!important} .fed-q .fa-add{visibility:hidden}
+.fed-ask{display:grid;gap:12px;padding-top:8px} .fed-ask h3{margin:0;font:700 var(--fs-22)/1.2 var(--f-body);outline:0} .fed-ask p{margin:0 0 8px;color:var(--muted);font:400 var(--fs-17)/1.4 var(--f-body)} .fed-ask .btn{width:100%;min-height:48px}
 html[data-theme="light"] .fa-grp{background:var(--surface)}
 html[data-theme="light"] .fa-seg button[aria-checked="true"]{background:var(--surface)}
 html[data-theme="light"] .fa-r + .fa-r::before{background:var(--line)}
@@ -5741,7 +5748,8 @@ const clearObj = o => { for (const k in o) delete o[k]; };
 const OUTBOX = "hy-outbox", MECACHE = "hy-me";
 /* Dec 8: a run saved from Start with my phone waits too. It carries its own id (cid) and the server keeps one row per id,
    so sending it twice never makes two workouts */
-const canWait = (m, p, d) => (m === "PUT" && (/^\/api\/(profile|done|checkin|weight|lifts)$/.test(p) || /^\/api\/activity\/[^/]+\/(name|details)$/.test(p))) || (m === "POST" && /^\/api\/(activity|food)$/.test(p) && !!(d && d.cid));
+const foodPut = p => { const m = /^\/api\/food\/([a-f0-9]{20}|q[a-z0-9]+-\d+)$/.exec(p); return m ? m[1] : ""; };   // a change to a logged food: its id ("q…" while the food itself still waits)
+const canWait = (m, p, d) => (m === "PUT" && (/^\/api\/(profile|done|checkin|weight|lifts)$/.test(p) || /^\/api\/activity\/[^/]+\/(name|details)$/.test(p) || foodPut(p))) || (m === "POST" && /^\/api\/(activity|food)$/.test(p) && !!(d && d.cid));
 const obGet = () => { try { return JSON.parse(localStorage.getItem(OUTBOX) || "[]"); } catch(e){ return []; } };
 const obSet = L => { try { if (L.length) localStorage.setItem(OUTBOX, JSON.stringify(L)); else localStorage.removeItem(OUTBOX); } catch(e){} obPill(obMine().length); };
 /* changes wait for the member who made them: kept through a sign-out or an expired session and sent when they sign back in,
@@ -5759,8 +5767,8 @@ function obAdd(m, p, d){
   /* a plan restart (resetFrom) is never merged with another plan change: it deletes done marks on the server, so it has to go
      in the order it was made, after the marks made before it and before the ones made after it */
   const once = p === "/api/lifts" || (p === "/api/profile" && d && d.resetFrom);
-  const L = obGet(), k = m + " " + p + " " + (once ? Date.now() + Math.random() : (d && (d.cid || d.key || d.date)) || ""), i = L.findIndex(x => x.k === k);
-  if (i >= 0){ const old = L.splice(i, 1)[0]; if (/\/details$/.test(p)) d = {...old.d, ...d}; }
+  const L = obGet(), k = m + " " + p + " " + (once ? Date.now() + Math.random() : foodPut(p) ? "" : (d && (d.cid || d.key || d.date)) || ""), i = L.findIndex(x => x.k === k);
+  if (i >= 0){ const old = L.splice(i, 1)[0]; if (/\/details$/.test(p) || foodPut(p)) d = {...old.d, ...d}; }
   L.push({k, m, p, d, u: me && me.id}); obSet(L);
   if (!obSaid){ obSaid = true; toast("No signal. It's saved on your phone and will sync when you're back online."); }
 }
@@ -5769,11 +5777,23 @@ const foodReal = {}, foodQid = (d, i) => "q" + d.cid + "-" + i;
 const foodQrows = d => d.items.map((x, i) => ({id: foodQid(d, i), date: d.date, meal: d.meal, name: String(x.name || "").trim().slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat), queued: true})).filter(x => x.name);
 function foodSent(d, rows){   // d: what was sent. The server leaves out rows with no name, in order
   const now = obGet().find(y => y.p === "/api/food" && y.d.cid === d.cid), named = d.items.map((x, i) => i).filter(i => String(d.items[i].name || "").trim());
-  named.forEach((i, n) => { const row = rows && rows[n]; if (!row) return; const q = foodQid(d, i), here = (food[d.date] || []).find(x => x.id === q); foodReal[q] = row.id;
-    if (here && food[d.date].some(x => x.id === row.id)) food[d.date] = food[d.date].filter(x => x !== here);   // the answer was lost, and a fresh copy already brought it
+  named.forEach((i, n) => { const row = rows && rows[n]; if (!row) return; const q = foodQid(d, i), all = Object.values(food).flat(), here = all.find(x => x.id === q); foodReal[q] = row.id;   // it may have been moved to another day meanwhile
+    if (here && all.some(x => x.id === row.id)) foodGone(q);   // the answer was lost, and a fresh copy already brought it
     else if (here) Object.assign(here, row, {queued: undefined}); else if (now && !now.d.items[i].name) api("DELETE", "/api/food/" + row.id).catch(() => {}); });   // removed while it was on its way
+  const L = obGet(), mine = L.filter(y => foodPut(y.p).startsWith("q" + d.cid + "-")); if (!mine.length) return;   // changed before it was sent: the change goes next, and stays on the page
+  mine.forEach(y => { const r = foodReal[foodPut(y.p)]; if (!r) return; y.p = "/api/food/" + r; y.k = "PUT " + y.p + " "; foodSet(r, y.d); }); obSet(L);
 }
+/* Changing a logged food (Jan 1, 2027; foodEdit below). foodAt: where a food is now. foodSet: a change put on the page, also onto another day.
+   obFoodDrop: a change that waits for signal goes when its food goes */
+const foodAt = id => { for (const q of [id, foodReal[id]]) if (q) for (const d in food){ const i = food[d].findIndex(x => x.id === q); if (i >= 0) return {d, i, x: food[d][i]}; } return null; };
+const foodGone = id => { const at = foodAt(id); if (at) food[at.d].splice(at.i, 1); return !!at; };
+function foodSet(id, d){
+  const at = foodAt(id); if (!at) return false; Object.assign(at.x, d);
+  if (d.date && d.date !== at.d){ food[at.d].splice(at.i, 1); (food[d.date] = food[d.date] || []).push(at.x); } return true;
+}
+const obFoodDrop = f => { const L = obGet(), K = L.filter(y => { const id = foodPut(y.p); return !id || !f(id); }); if (K.length !== L.length) obSet(K); };
 function foodUnqueue(id){   // a row removed before it was sent. Its place stays, empty, so the others keep theirs
+  obFoodDrop(y => y === id);
   const L = obGet(), x = L.find(y => y.p === "/api/food" && id.startsWith("q" + y.d.cid + "-")); if (!x) return;
   const i = +id.slice(id.lastIndexOf("-") + 1); x.d.items[i] = {...x.d.items[i], name: ""}; obSet(x.d.items.some(y => y.name) ? L : L.filter(y => y !== x));
 }
@@ -5787,7 +5807,8 @@ function obFlush(){
       const x = obMine()[0]; if (!x) break; let r;
       try { r = await fetch(API + x.p, {method: x.m, headers: {"Content-Type": "application/json", Authorization: "Bearer " + token}, body: JSON.stringify(x.d), signal: AbortSignal.timeout(obWait(x.p))}); } catch(e){ break; }
       if (r.status === 401 || r.status === 429 || r.status >= 500) break;   // try again later: nothing is thrown away
-      if (!r.ok){ const j = await r.json().catch(() => ({})); bad = j.error || "One change couldn't be saved."; }
+      if (r.status === 410 && foodPut(x.p)){ foodGone(foodPut(x.p)); save(); safeRender(); }   // a change to a food that was deleted on another phone
+      else if (!r.ok){ const j = await r.json().catch(() => ({})); bad = j.error || "One change couldn't be saved."; if (foodPut(x.p)) setTimeout(refreshMe, 300); }
       else sent++;
       // A details edit can be queued before its POST gets a server id, even after a lost response.
       let saved;
@@ -5796,7 +5817,7 @@ function obFlush(){
         if (!saved || !saved.id) break;
       }
       if (x.p === "/api/food"){ const j = r.ok ? await r.json().catch(() => null) : null; if (r.ok && !(j && j.items)) break;   // the answer was cut off: sent again, never twice
-        if (r.ok) foodSent(x.d, j.items); else if (food[x.d.date]) food[x.d.date] = food[x.d.date].filter(y => !y.id.startsWith("q" + x.d.cid + "-")); obSet(obGet().filter(y => y.k !== x.k)); safeRender(); continue; }
+        if (r.ok) foodSent(x.d, j.items); else { const q = "q" + x.d.cid + "-"; for (const k in food) food[k] = food[k].filter(y => !y.id.startsWith(q)); obFoodDrop(y => y.startsWith(q)); } obSet(obGet().filter(y => y.k !== x.k)); safeRender(); continue; }
       const L = obGet();
       if (saved){
         const temp = "q" + x.d.cid, prefix = "/api/activity/" + temp + "/";
@@ -5828,7 +5849,8 @@ function obApply(){
     else if (p === "/api/weight") weights[d.date] = Math.round(d.lb * 10) / 10;
     else if (p === "/api/profile" && d.profile) plan = buildPlan(d.profile);
     else if (p === "/api/activity"){ if (!acts.some(a => a.cid === d.cid)) acts.push({...d, route: undefined, id: "q" + d.cid, source: "manual"}); }
-    else if (p === "/api/food") foodQrows(d).forEach(x => { const L = food[d.date] = food[d.date] || []; if (!foodDelWait[x.id] && !L.some(y => y.id === x.id || y.id === foodReal[x.id])) L.push(x); });
+    else if (p === "/api/food") foodQrows(d).forEach(x => { const L = food[d.date] = food[d.date] || []; if (!foodDelWait[x.id] && !foodAt(x.id)) L.push(x); });
+    else if (foodPut(p)) foodSet(foodPut(p), d);
     else if (p === "/api/lifts") (d.sets || []).forEach(x => { liftLog = liftLog.filter(y => !(y.date === d.date && y.ex.toLowerCase() === x.ex.toLowerCase())); liftLog.push(liftRow(d.date, x)); });
     else { const m = /^\/api\/activity\/([^/]+)\/(name|details)$/.exec(p), a = m && acts.find(y => y.id === decodeURIComponent(m[1])); if (a){ if (m[2] === "name") a.name = d.name; else Object.assign(a, d); } }
   } catch(e){} });
@@ -6261,7 +6283,7 @@ async function apiCall(method, path, data){
 const sayAgain = (m, p) => (m === "GET" && p === "/api/me") || (m === "PUT" && p === "/api/settings") || (m === "POST" && p === "/api/login") ? 8000 : m === "POST" && (p === "/api/signup" || p === "/api/auth/google") ? 25000 : 0;
 async function apiSend(method, path, data){
   let r; const asked = token, wait = token && canWait(method, path, data), aiWait = method === "POST" && AI_WAIT[path];
-  if (wait && method === "PUT" && /^\/api\/activity\/q/.test(path)){
+  if (wait && method === "PUT" && /^\/api\/(activity|food)\/q/.test(path)){
     obAdd(method, path, data); obFlush(); return {queued: true};
   }
   if (token && obMine().length && (wait || (method === "GET" && path === "/api/me"))){ const empty = await obFlush(); if (token !== asked) return LATE; if (wait && !empty){ obAdd(method, path, data); return {queued: true}; } }
@@ -9084,7 +9106,7 @@ function foodCard(inner){
   const nav = '<div class="fdate"><button class="arrow" type="button" data-act="fday" data-dir="-1" aria-label="Previous day"' + (back >= 30 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div><b>' + dayLbl + '</b><span>' + comma(e.cal) + ' of ' + comma(tgt) + ' cal</span></div><button class="arrow" type="button" data-act="fday" data-dir="1" aria-label="Next day"' + (back <= 0 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>';
   let rows = '';
   MEALS.forEach(m => { const xs = list.filter(x => x.meal === m); if (!xs.length) return;
-    rows += '<div class="mealh">' + (MEAL_H[m] || m) + '</div><ul class="fl">' + xs.map(x => '<li><div class="fi"><b>' + esc(x.name) + '</b><span>P ' + n0(x.protein) + ' · C ' + n0(x.carbs) + ' · F ' + n0(x.fat) + '</span></div><span class="fc">' + comma(n0(x.cal)) + '</span><button class="x" type="button" data-act="fdel" data-id="' + esc(x.id) + '" aria-label="Remove ' + esc(x.name) + '">✕</button></li>').join("") + '</ul>'; });
+    rows += '<div class="mealh">' + (MEAL_H[m] || m) + '</div><ul class="fl">' + xs.map(x => '<li><button class="fi" type="button" data-act="fedit" data-id="' + esc(x.id) + '"><b>' + esc(x.name) + '</b><span>P ' + n0(x.protein) + ' · C ' + n0(x.carbs) + ' · F ' + n0(x.fat) + '</span></button><span class="fc">' + comma(n0(x.cal)) + '</span><button class="x" type="button" data-act="fdel" data-id="' + esc(x.id) + '" aria-label="Remove ' + esc(x.name) + '">✕</button></li>').join("") + '</ul>'; });
   const manual = '<div class="manual"><label class="nm">Food<input id="m-name" maxlength="80" placeholder="Chicken burrito bowl"></label>' +
     ['cal:Calories','protein:Protein g','carbs:Carbs g','fat:Fat g'].map(x => { const [k, l] = x.split(":"); return '<label>' + l + '<input id="m-' + k + '" inputmode="numeric"></label>'; }).join("") + '</div>' +
     '<button class="btn" type="button" data-act="fsave">Save food</button>';
@@ -9201,9 +9223,9 @@ function renderFood(){
   else {
     let rows = '';
     MEALS.forEach(m => { const xs = list.filter(x => x.meal === m); if (!xs.length){ if (cps.length < 2 && !(sel === TODAY && faOn())) rows += fzCopyRow(sel, m); return; }
-      rows += '<div class="fz-mt"><span>' + MEAL_H[m] + '</span><span>' + comma(xs.reduce((t, x) => t + n0(x.cal), 0)) + ' cal</span></div>' + xs.map(x => '<div class="fd-r' + (foodNew && foodNew.has(x.id) ? ' fd-new' : '') + '" data-fid="' + esc(x.id) + '"><div class="fd-n"><b>' + esc(x.name) + '</b><span>P ' + n0(x.protein) + ' · C ' + n0(x.carbs) + ' · F ' + n0(x.fat) + '</span></div><span class="fd-c">' + comma(n0(x.cal)) + '</span><button class="fd-x" type="button" data-act="fdel" data-id="' + esc(x.id) + '" aria-label="Remove ' + esc(x.name) + '">' + D_X + '</button></div>').join(""); });
+      rows += '<div class="fz-mt"><span>' + MEAL_H[m] + '</span><span>' + comma(xs.reduce((t, x) => t + n0(x.cal), 0)) + ' cal</span></div>' + xs.map(x => '<div class="fd-r' + (foodNew && foodNew.has(x.id) ? ' fd-new' : '') + '" data-fid="' + esc(x.id) + '" data-act="fedit" data-id="' + esc(x.id) + '"><button class="fd-n" type="button" data-act="fedit" data-id="' + esc(x.id) + '"><b>' + esc(x.name) + '</b><span>P ' + n0(x.protein) + ' · C ' + n0(x.carbs) + ' · F ' + n0(x.fat) + '</span></button><span class="fd-c">' + comma(n0(x.cal)) + '</span><button class="fd-x" type="button" data-act="fdel" data-id="' + esc(x.id) + '" aria-label="Remove ' + esc(x.name) + '">' + D_X + '</button></div>').join(""); });
     if (!list.length && rows) rows = '<div class="fz-none">' + ic("fork") + '<span>Nothing logged ' + (sel === TODAY ? 'yet today' : 'this day') + '</span></div>' + rows;
-    meals = '<div class="fd-box">' + (rows || '<div class="fz-none">' + ic("fork") + '<span>Nothing logged ' + (sel === TODAY ? 'yet today' : 'this day') + '</span></div>') + (cl ? '' : addRow) + (cps.length > 1 ? qxRow({i: "plus", t: 'Copy a meal from ' + (sel === TODAY ? 'yesterday' : 'the day before'), a: 'data-act="qsopen" data-k="copy"'}) : '') + '</div>';
+    meals = '<div class="fd-box">' + (rows || '<div class="fz-none">' + ic("fork") + '<span>Nothing logged ' + (sel === TODAY ? 'yet today' : 'this day') + '</span></div>') + (cl ? '' : addRow) + (cps.length > 1 ? qxRow({i: "plus", t: 'Copy a meal from ' + (sel === TODAY ? 'yesterday' : 'the day before'), a: 'data-act="qsopen" data-k="copy"'}) : '') + '</div>' + (list.length && !localStorage.getItem("hy-fedit") ? '<p class="fd-fine fed-tip">Tap a food to change it.</p>' : '');   // until the first time
   }
   // the bottom input row: a few words go to the food read (then the review sheet); the camera and barcode use the add sheet's own paths
   const ai = aiOn();
@@ -9488,6 +9510,76 @@ function foodSheetRender(){
     '<div class="fa-body"><input type="hidden" id="food-meal" value="' + esc(meal) + '"><div class="fa-seg" role="radiogroup" aria-label="Meal">' + MEALS.map(m => '<button type="button" role="radio" data-act="fmeal" data-m="' + m + '" aria-checked="' + (m === meal) + '">' + MEAL_H[m].replace("Snacks", "Snack") + '</button>').join("") + '</div>' + body + '</div>';
   bcMount();
   if (v === "barcode"){ const add = el.querySelector('.fa-body [data-act="bcadd"]'), hb = el.querySelector(".fa-add"); if (add && hb){ hb.dataset.act = "bcadd"; hb.disabled = false; } }
+}
+
+/* ============ Edit food (Jan 1, 2027: a member couldn't change a food once it was logged) ============
+   Tap a food: its name, amount, numbers, meal and day. The amount is a multiple of what was logged, since a log has no weight or unit; it
+   scales the four numbers from the logged ones, and a number typed by hand becomes the one it scales from. The change is on the page at once
+   and sent after, or when the signal is back; Undo sends the old values. Apple Health keeps what was written when it was logged.
+   tests/food_edit.mjs, tests/food_edit_api.mjs */
+let fed = null;
+const FED_K = [["cal", "Calories", ""], ["protein", "Protein", "g"], ["carbs", "Carbs", "g"], ["fat", "Fat", "g"]], FED_AMT = [[.5, "½", "Half"], [1, "1", "As logged"], [1.5, "1½", "One and a half"], [2, "2", "Double"]];
+function foodAmt(v){ v = String(v).trim().replace(",", "."); const f = /^(?:(\d+)\s+)?(\d+)\/(\d+)$/.exec(v), n = f ? +(f[1] || 0) + f[2] / f[3] : /^(\d+\.?\d*|\.\d+)$/.test(v) ? +v : 0; return n > 0 && n <= 20 ? n : null; }
+function openFoodEdit(id){
+  const at = foodAt(id); if (!at) return; const x = at.x; try { localStorage.setItem("hy-fedit", "1"); } catch(e){}
+  closeMenu(); document.querySelectorAll(".toast").forEach(e => e.remove()); fed = {id: x.id, was: {name: x.name, cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat), meal: x.meal, date: at.d}}; fed.base = {...fed.was}; fed.amt = 1; fed.meal = x.meal; fed.date = at.d;
+  const r = (k, l, u, v) => '<label class="fa-r"><span>' + l + '</span><input id="fed-' + k + '" inputmode="' + (k === "amt" ? "decimal" : "numeric") + '" autocomplete="off" aria-label="' + l + (u === "g" ? ' in grams' : '') + '" value="' + v + '">' + (u ? '<i aria-hidden="true">' + u + '</i>' : '') + '</label>';
+  const from = addDays(TODAY, -30), b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet fed" role="dialog" aria-modal="true" aria-labelledby="fed-h"><div class="fa-hd"><button class="fa-tb" type="button" data-act="close">Cancel</button><h2 id="fed-h">Edit food</h2><button class="fa-tb fa-add" type="button" data-act="fedsave" disabled>Save</button></div>' +
+    '<div class="fa-body"><div class="fa-grp"><input id="fed-name" class="fa-name" maxlength="80" aria-label="Food name" autocomplete="off" value="' + esc(x.name) + '"></div>' +
+    '<p class="fa-gh" id="fed-ah">Amount</p><div class="fa-seg" role="radiogroup" aria-labelledby="fed-ah">' + FED_AMT.map(([n, s, w]) => '<button type="button" role="radio" data-act="fedamt" data-n="' + n + '" aria-label="' + w + '" aria-checked="' + (n === 1) + '">' + s + '</button>').join("") + '</div>' +
+    '<div class="fa-grp">' + r("amt", "Times what you logged", "×", "1") + '</div>' +
+    '<p class="fa-gh" id="fed-nh">Nutrition</p><div class="fa-grp" role="group" aria-labelledby="fed-nh">' + FED_K.map(([k, l, u]) => r(k, l, u, fed.was[k])).join("") + '</div>' +
+    '<p class="fa-gh" id="fed-mh">Meal and day</p><div class="fa-seg" role="radiogroup" aria-labelledby="fed-mh">' + MEALS.map(m => '<button type="button" role="radio" data-act="fedmeal" data-m="' + m + '" aria-checked="' + (m === x.meal) + '">' + m + '</button>').join("") + '</div>' +
+    '<div class="fa-grp"><label class="fa-r fed-day"><span>Day</span><b id="fed-dl">' + esc(foodDayWord(at.d)) + '</b><input id="fed-date" type="date" aria-label="Day" min="' + (at.d < from ? at.d : from) + '" max="' + TODAY + '" value="' + at.d + '"></label></div>' +
+    '<p class="err" id="fed-err" role="alert"></p><div class="fa-grp"><button class="fed-del" type="button" data-act="feddel">Delete food</button></div></div></div>';
+  document.body.appendChild(b);
+}
+// what would be saved: only what's different from the log. null with a message when a box can't be read
+function fedDiff(say){
+  const no = m => { if (say) $("#fed-err").textContent = m; return null; }, d = {}, name = $("#fed-name").value.trim();
+  if (!name) return no("Add a food name."); if (name !== fed.was.name) d.name = name;
+  if (foodAmt($("#fed-amt").value) == null) return no("Check the amount: use a number, like 1.5.");
+  for (const [k, l] of FED_K){ const n = foodNum($("#fed-" + k).value), w = l.toLowerCase();
+    if (n == null) return no("Check the " + w + ": use a number, like " + (k === "cal" ? "250." : "30.")); if (n > FOOD_MAX[k]) return no("That's too " + (k === "cal" ? "many " : "much ") + w + " for one food. Check the number.");
+    if (n !== fed.was[k]) d[k] = n; }
+  if (fed.meal !== fed.was.meal) d.meal = fed.meal; if (fed.date !== fed.was.date) d.date = fed.date; return d;
+}
+function fedDraw(){ const d = fedDiff(); $("#fed-err").textContent = ""; $('.fed [data-act="fedsave"]').disabled = !!d && !Object.keys(d).length; }   // a box that can't be read keeps Save on, so the tap says what's wrong
+function fedScale(n, typed){ fed.amt = n; if (!typed) $("#fed-amt").value = n; FED_K.forEach(([k]) => { $("#fed-" + k).value = Math.round(fed.base[k] * n); }); qa('.fed [data-act="fedamt"]').forEach(b => b.setAttribute("aria-checked", String(+b.dataset.n === n))); fedDraw(); }
+document.addEventListener("input", ev => {
+  const id = ev.target.id || ""; if (!fed || id.slice(0, 4) !== "fed-") return;
+  if (id === "fed-amt"){ const n = foodAmt(ev.target.value); if (n) fedScale(n, true); else fedDraw(); return; }
+  if (id === "fed-date"){ const v = ev.target.value; if (!v || v > ev.target.max || v < ev.target.min) ev.target.value = fed.date; else fed.date = v; $("#fed-dl").textContent = foodDayWord(fed.date); }
+  const k = id.slice(4), n = FED_K.some(x => x[0] === k) ? foodNum(ev.target.value) : null; if (n != null) fed.base[k] = n / fed.amt;
+  fedDraw();
+});
+document.addEventListener("click", ev => { if (ev.target.id === "fed-date" && matchMedia("(hover:hover) and (pointer:fine)").matches) try { ev.target.showPicker(); } catch(e){} });   // with a mouse the whole row opens the calendar
+function fedSave(when){
+  const d = fedDiff(true); if (!d) return; if (!Object.keys(d).length){ closeMenu(); return; }
+  if (d.date === TODAY && faOn() && !when){   // food moved onto today during a fast asks what logging it would ask
+    $(".fed .fa-body").insertAdjacentHTML("beforeend", '<div class="fed-ask"><h3 id="fas-h" tabindex="-1">You\'re fasting</h3><p>' + faLeft().say + ' left. When did you eat this?</p><button class="btn primary" type="button" data-act="fednow">Just now, end my fast</button><button class="btn" type="button" data-act="fedbefore">Before the fast</button><button class="btn ghost" type="button" data-act="fedback">Back</button></div>');
+    $(".sheet.fed").classList.add("fed-q"); $("#fas-h").focus({preventScroll: true}); return; }
+  if (when === "before"){ d.date = isoLocal(new Date(Date.parse(fast.start))); if (d.date === fed.was.date) delete d.date; } else if (when) faEnd();
+  const id = fed.id, was = Object.fromEntries(Object.keys(d).map(k => [k, fed.was[k]])); closeMenu(); if (!Object.keys(d).length) return;
+  foodEdit(id, d, was, d.date ? "Moved to " + foodDayWord(d.date).replace(/^(Today|Yesterday)$/, w => w.toLowerCase()) : d.meal && Object.keys(d).length === 1 ? "Moved to " + d.meal.toLowerCase() : "Saved");
+}
+// one change after the other for each food, so a quick Undo can't reach the server before the change it undoes
+const foodSending = {};
+function foodEdit(id, d, was, say){
+  captureFood(); if (!foodSet(id, d)) return; save(); render(); const at = foodAt(id).x, k = at.id;
+  const undo = was && (() => foodEdit(at.id, was, null, "Changed back")), told = () => toast(say, undo); told(); if (mode !== "account") return;
+  foodSending[k] = (foodSending[k] || Promise.resolve()).then(() => api("PUT", "/api/food/" + (foodReal[at.id] || at.id), d)).then(j => { if (j && j.queued && undo) told(); })
+    .catch(e => { if (e.status === 410) foodGone(at.id); else if (was) foodSet(at.id, was); save(); render(); toast(e.message); });
+}
+function fedAct(act, a){
+  if (act === "fedit"){ const r = a.closest(".fd-r"); if (r && r.classList.contains("swo")){ r.querySelector(".fd-sw")?.remove(); r.classList.remove("swo", "sw"); return; } openFoodEdit(a.dataset.id); return; }   // a tap on a food swiped open closes it
+  if (!fed) return;
+  if (act === "fedamt"){ haptic("selection"); fedScale(+a.dataset.n); }
+  else if (act === "fedmeal"){ haptic("selection"); fed.meal = a.dataset.m; qa('.fed [data-act="fedmeal"]').forEach(b => b.setAttribute("aria-checked", String(b === a))); fedDraw(); }
+  else if (act === "fedsave") fedSave(); else if (act === "fednow") fedSave("now"); else if (act === "fedbefore") fedSave("before");
+  else if (act === "feddel"){ const at = foodAt(fed.id); closeMenu(); if (!at) return; fdate = at.d; const b = document.createElement("button"); b.dataset.act = "fdel"; b.dataset.id = at.x.id; b.hidden = true; document.body.append(b); b.click(); b.remove(); }   // the same delete as the row's own, with its Undo
+  else if (act === "fedback"){ $(".fed-ask").remove(); $(".sheet.fed").classList.remove("fed-q"); }
 }
 
 /* ============ race search (worldwide, via the server's web search) ============ */
@@ -14461,7 +14553,7 @@ function dayHoldItems(date){
 }
 function lpItems(el){
   if (el.matches(".fd-r")){ const id = el.dataset.fid; if (!id) return [];
-    return [{t: "Log again", act: "fagain", d: {id}, ic: "plus"}, {gap: 1}, {t: "Delete", act: "fdel", d: {id}, ic: "trash", red: 1}]; }
+    return [{t: "Edit", act: "fedit", d: {id}, ic: "edit"}, {t: "Log again", act: "fagain", d: {id}, ic: "plus"}, {gap: 1}, {t: "Delete", act: "fdel", d: {id}, ic: "trash", red: 1}]; }
   if (el.matches(".actc")){ const x = acts.find(y => y.id === el.dataset.id) || (typeof feedActs === "function" ? feedActs().find(y => y.id === el.dataset.id) : null); if (!x) return [];
     const it = [{t: "Open", act: "actopen", d: {id: x.id}, ic: "open"}];
     if (canEdit(x)) it.push({t: "Edit", act: "aedit", d: {id: x.id}, ic: "edit"});
@@ -19031,7 +19123,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "501";
+const APP_VERSION = "502";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -19458,10 +19550,11 @@ async function pushOn(set){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2027-01-01.4";
+const NEW_ID = "2027-01-01.5";
 const NEWS_PRO = ["Low recovery days adjust themselves", "Strength that builds", "Your week adjusts when you miss a day"];   // the Pro ones get the Pro label
 const NEWS = [
   ["cal", "Your week, at the top of Today", "See what's done and what's next. The line under it changes through the day.", "today", null, "2027-01-01.4"],
+  ["pencil", "Change a food you logged", "On Food, tap a food to change its name, amount, numbers, meal or day. Undo puts it back.", "food", null, "2027-01-01.5"],
   ["spark", "Ask your coach to change it", "Tell your coach what you want: skip or move a workout, log food or a run, swap an exercise, plan time off, change your goal or a setting. It shows a button, and nothing changes until you tap it.", "today", null, "2027-01-01.4"],
   ["bike", "Tell your coach the days you ride", "Ride, swim or take a class on the same days every week? Tell your coach. You see the new week first, then tap Confirm. Workouts you added yourself now stay when your plan changes.", "plan", null, "2027-01-01.4"],
   ["cal", "Change my plan, in one place", "Tap Change my plan at the top of Plan. Tap a day to move a run, strength or rest day, add a sport you do every week, or change your goal. Tap Update my plan when it looks right.", "plan", null, "2027-01-01.3"],
@@ -19560,6 +19653,7 @@ const NEWS_UP = {
   "Tell your coach the days you ride": ["Weekly rides and classes", "Tell your coach the days.", "", "figure.outdoor.cycle"],
   "What's next after your plan": ["What's next after your plan", "Keep going or pick a new goal.", "", "flag.checkered"],
   "What's next, and credit for what you did": ["Credit for what you did", "Progress counts checked workouts.", "", "checkmark.circle"],
+  "Change a food you logged": ["Change a logged food", "Fix its amount, meal or day.", "", "pencil"],
   "Add a triathlon to your plan": ["Add a triathlon", "Fit one in before your race.", "", "figure.open.water.swim"],
 };
 let nlBusy = false, nlT = 0;
@@ -22169,6 +22263,7 @@ document.addEventListener("click", ev => {
     addFood(fs.meal || mealNow(), [x]).then(() => { fs.err = ""; fs.manual = false; fs.man = null; render(); }).catch(e => no(e.message));
     return;
   }
+  if (/^fed(it|amt|meal|save|now|before|back|del)$/.test(act)){ fedAct(act, a); return; }
   if (act === "fdel"){   // Dec 19 (build 11, the Mac's review): 5 seconds to Undo; the server is told once they're up
     captureFood(); const L = food[fdate] || [], i = L.findIndex(x => x.id === a.dataset.id); if (i < 0) return;
     const [gone] = L.splice(i, 1); save(); render(); haptic("soft");

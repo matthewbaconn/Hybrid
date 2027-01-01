@@ -14,7 +14,7 @@ export const isD1Full = e => !!e && (D1_FULL.test(String(e.message || e)) || !!(
 export const BUSY_RETRY_AFTER = 5;
 // Preserve the existing Retry-After response for these routes. Never replay a handler.
 export const retriesWhenBusy = (method, path) => method === "GET" && (path === "/api/hq-state" || path.startsWith("/api/hq/"));
-export const foodWrite = (method, path) => (method === "POST" && path === "/api/food") || (method === "DELETE" && /^\/api\/food\/[a-f0-9]{20}$/.test(path))
+export const foodWrite = (method, path) => (method === "POST" && path === "/api/food") || ((method === "DELETE" || method === "PUT") && /^\/api\/food\/[a-f0-9]{20}$/.test(path))
   || (method === "PUT" && (path === "/api/profile" || path === "/api/done"))
   || (method === "POST" && (path === "/api/account/setup-step" || path === "/api/account/terms"));
 /** routes that answer 503 "busy, try again shortly" instead of a 500 when the export outlasts the waits */

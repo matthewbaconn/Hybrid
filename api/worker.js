@@ -92,6 +92,11 @@ function manualTime(b){
 const n0 = x => { x = Math.round(Number(x)); return Number.isFinite(x) && x >= 0 && x < 20000 ? x : 0; };
 const isDate = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 const MEALS = ["Breakfast", "Lunch", "Dinner", "Snack"];
+// one food's numbers, logged or changed: a slip gets a message instead of being saved (Dec 30)
+function foodTooMuch(x){
+  for (const [k, max, what] of [["cal", 10000, "calories"], ["protein", 1000, "protein"], ["carbs", 1500, "carbs"], ["fat", 1000, "fat"]])
+    if (Number(x && x[k]) > max) throw new HttpError(400, "That's too " + (k === "cal" ? "many " : "much ") + what + " for one food. Check the number.");
+}
 const HQ_STATE_MAX = 90000;   // HQ mailbox state ciphertext cap: one row must restore under D1's 100 KB statement limit
 const HQ_READS_HR = 600;  // HQ mailbox: tab reads (k = "r") an hour, kept apart from the 200 commands an hour (Dec 8)
 const HQ_BOX_KEEP_MS = 6 * 3600e3;   // Dec 4: how long HQ commands and confirmations are kept (was two days)
@@ -5056,8 +5061,7 @@ async function route(req, env, path, ctx){
     const meal = MEALS.includes(b.meal) ? b.meal : "Snack", t = now();
     // Dec 30: a slip in the number (12000 calories, 4500 g) used to be saved as it was, or as 0 from 20,000 up. It gets a message instead.
     // cid: the app's own id for one tap on Save, so sending it again after a lost reply never adds the food twice.
-    for (const x of list) for (const [k, max, what] of [["cal", 10000, "calories"], ["protein", 1000, "protein"], ["carbs", 1500, "carbs"], ["fat", 1000, "fat"]])
-      if (Number(x && x[k]) > max) throw new HttpError(400, "That's too " + (k === "cal" ? "many " : "much ") + what + " for one food. Check the number.");
+    for (const x of list) foodTooMuch(x);
     const cid = /^[a-z0-9]{6,40}$/.test(String(b.cid || "")) ? String(b.cid) : "";
     const ids = await Promise.all(list.map((x, i) => cid ? sha256(user.id + "|food|" + cid + "|" + i).then(h => h.slice(0, 20)) : rand(10)));
     const rows = list.map((x, i) => ({id: ids[i], date: b.date, meal, name: String(x.name || "").trim().slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)})).filter(x => x.name);
@@ -5068,6 +5072,21 @@ async function route(req, env, path, ctx){
   }
   let m = path.match(/^\/api\/food\/([a-f0-9]{20})$/);
   if (M === "DELETE" && m){ await env.DB.prepare("DELETE FROM food WHERE id = ? AND user_id = ?").bind(m[1], user.id).run(); return {ok: true}; }
+  /* Jan 1, 2027: a logged food can be changed (name, numbers, meal or day), only by the member who logged it. Only what is sent changes, so
+     sending the same change twice is safe. 410, not 404: it was deleted, on another phone perhaps. tests/food_edit_api.mjs */
+  if (M === "PUT" && m){
+    const b = await body(req), set = {};
+    if (b.date !== undefined){ if (!isDate(b.date)) throw new HttpError(400, "Bad food entry."); set.date = b.date; }
+    if (b.meal !== undefined){ if (!MEALS.includes(b.meal)) throw new HttpError(400, "Bad food entry."); set.meal = b.meal; }
+    if (b.name !== undefined){ set.name = String(b.name || "").trim().slice(0, 80); if (!set.name) throw new HttpError(400, "Add a food name."); }
+    foodTooMuch(b);
+    for (const k of ["cal", "protein", "carbs", "fat"]) if (b[k] !== undefined){ if (typeof b[k] !== "number" || !(b[k] >= 0)) throw new HttpError(400, "Check the numbers."); set[k] = n0(b[k]); }
+    const ks = Object.keys(set); if (!ks.length) throw new HttpError(400, "Nothing to change.");
+    await env.DB.prepare("UPDATE food SET " + ks.map(k => k + " = ?").join(", ") + " WHERE id = ? AND user_id = ?").bind(...ks.map(k => set[k]), m[1], user.id).run();
+    const item = await env.DB.prepare("SELECT id, date, meal, name, cal, protein, carbs, fat FROM food WHERE id = ? AND user_id = ?").bind(m[1], user.id).first();
+    if (!item) throw new HttpError(410, "That food was already deleted.");
+    return {item};
+  }
   if (M === "POST" && path === "/api/food/analyze"){ await limit(env, "ai:" + user.id); return analyze(env, user, await body(req)); }
   /* StoreKit 2 signed transaction verification from the iOS app */
   if (M === "POST" && path === "/api/billing/apple/verify"){
