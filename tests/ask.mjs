@@ -21,9 +21,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const wait = async ms => globalThis.clockSkip ? globalThis.clockSkip(ms) : sleep(ms);   // waiting out the questions-a-minute limit; the fake clock (clock_ny_evening.mjs) just moves on
 
 // stand-in AI: records what it was sent, answers with whatever the current step wants
+const queue = [];   // answers to give first, one per call; then `reply`
 const mock = http.createServer((req, res) => { let b = ""; req.on("data", c => b += c); req.on("end", () => {
   try { seen.push(JSON.parse(b)); } catch(e){ seen.push({bad: b}); }
-  res.writeHead(200, {"Content-Type": "application/json"}); res.end(JSON.stringify({stop_reason: "end_turn", content: [{type: "text", text: typeof reply === "string" ? reply : JSON.stringify(reply)}]}));
+  res.writeHead(200, {"Content-Type": "application/json"}); res.end(JSON.stringify({stop_reason: "end_turn", content: [{type: "text", text: (r => typeof r === "string" ? r : JSON.stringify(r))(queue.length ? queue.shift() : reply)}]}));
 }); }).listen(MOCK, "127.0.0.1");
 
 const dir = mkdtempSync(join(tmpdir(), "ask-")), WR = existsSync("node_modules/wrangler/bin/wrangler.js") ? [process.execPath, ["node_modules/wrangler/bin/wrangler.js"]] : ["npx", ["wrangler"]], wEnv = {...process.env, CI: "1", XDG_CONFIG_HOME: process.env.XDG_CONFIG_HOME || tmpdir()};
@@ -288,6 +289,18 @@ try {
     const i = await say([S("ai", {on: false}), S("email", {to: "a@b.c"}), S("units", {to: "stones"}), S("run_time", {time: "25:00"}), S("activity", {date: d(1), name: "x"}), S("auto", {on: "yes"}), S("sleep_src", {to: "spy"}), S("notif_on"), S("shoes", {name: "Red Boston", mi: 20})]); ok(J(i) === J([S("shoes", {name: "Red Boston", mi: 20})]), "settings: what isn't the coach's, or can't be, is dropped: " + J(i));
     const c = JSON.parse(seen[seen.length - 1].messages.slice(-1)[0].content).context; ok(c.settings && c.settings.units && c.settings.runs_by === "pace" && !/email|token/i.test(J(c.settings)), "the coach knows what they're set to: " + J(c.settings));
     const n = await say([S("look", {to: "light"})], ["sports", "day", "log", "setup", "off", "lift", "food"]), c2 = JSON.parse(seen[seen.length - 1].messages.slice(-1)[0].content).context; ok(!n.length && !/"type":"set"/.test(seen[seen.length - 1].system) && !c2.settings, "an older app is never offered it"); }
+  // 18. the first real run of sections 10 to 17 (Jan 1, 2027): "Tap the button below" came back twice with no button. The coach is asked once more
+  sql("UPDATE ai_usage SET count = 0 WHERE user_id = '" + uid + "' AND day LIKE 'ask:%'");   // this account's 40 questions for today are used up by now
+  { const J = JSON.stringify, race = addDays(today, 140), say = async (q, ...r) => { queue.length = 0; queue.push(...r); reply = {answer: "Nothing more."}; const n = seen.length, j = await (await call(owner, "POST", "/api/ask", {q, can: ["setup", "food", "day"]})).json(); return {...j, calls: seen.length - n}; },
+      meal = {type: "food", what: "mealplan", diet: "vegetarian", avoid: "mushrooms"}, none = {answer: "Here's a plan with no mushrooms. Tap the button below to create it.", actions: []};
+    const a = await say("Make me a vegetarian meal prep plan", none, {answer: "Tap the button below to make it.", actions: [meal]}), m = seen[seen.length - 1].messages;
+    ok(a.calls === 2 && J(a.actions) === J([{...meal, time: "normal"}]) && a.answer === "Tap the button below to make it.", "a promised button that isn't there: asked once more, and it is there: " + J(a));
+    ok(m[m.length - 2].role === "assistant" && /no mushrooms/.test(m[m.length - 2].content) && m[m.length - 1].role === "user" && /button/.test(m[m.length - 1].content), "the second try sees its own first answer and what was wrong");
+    const b = await say("Switch me to a marathon", {answer: "The button below opens your new plan.", actions: [{type: "setup", goal: "marathon", race_date: "May 23"}]}, {answer: "The button below opens your new plan.", actions: [{type: "setup", goal: "marathon", race_date: race}]});
+    ok(b.calls === 2 && b.actions.length === 1 && b.actions[0].race_date === race && /May 23/.test(seen[seen.length - 1].messages.slice(-1)[0].content), "a button the app had to refuse is named to the coach, which puts it right: " + J(b));
+    const c = await say("Make me a meal plan", none, none); ok(c.calls === 2 && !c.actions.length && c.answer === "Here's a plan with no mushrooms.", "still none after the second try: no word about a button that isn't there: " + J(c));
+    const e = await say("Make me a meal plan", {answer: "Tap the button below.", actions: []}, "not an answer {"); ok(e.calls === 2 && !/button/i.test(e.answer) && e.answer.length > 20, "nothing left to say: a plain line, never an empty answer: " + J(e));
+    const f = await say("What should I eat?", {answer: "Eat some carbs.", actions: []}), g = await say("Make me a meal plan", {answer: "Tap the button below.", actions: [meal]}); ok(f.calls === 1 && g.calls === 1 && g.actions.length === 1, "every other answer is still one call"); }
 } catch(e){ ok(false, "test crashed: " + (e && e.stack || e) + (e && e.cause ? " cause=" + (e.cause.stack || e.cause) : "") + "\ndevLog:\n" + devLog); }
 finally { stop(); }
 console.log(failed ? failed + " problem(s)" : "ALL PASS");
