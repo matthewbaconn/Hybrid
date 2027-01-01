@@ -1193,6 +1193,7 @@ textarea::placeholder{color:var(--muted);opacity:.8}
 .rnote summary svg{width:16px;height:16px;flex:none;color:var(--accent-2)} .rnote p{margin:6px 0 0;font-size:var(--fs-15);line-height:1.4;color:var(--muted)}
 .rfeel{font-size:var(--fs-15)}
 .ci-row{display:flex;align-items:center;gap:12px}
+.ci-row:has(> [data-act="askfeel"]){flex-wrap:wrap} .ci-row:has(> [data-act="askfeel"]) > div{flex-basis:70%}   /* the long button goes under the words, not beside them */
 .ci-row > b{font:700 var(--fs-28)/1 var(--f-body);color:var(--tone)}
 .ci-row div{flex:1;min-width:0} .ci-row strong{display:block;font-weight:700;color:var(--tone)} .ci-row div span{font-size:var(--fs-13);color:var(--muted)}
 .cio button.on{background:var(--accent);color:var(--on-accent)}
