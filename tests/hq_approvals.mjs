@@ -53,7 +53,11 @@ async function run(){
   const page = await ctx.newPage(), cmds = [], box = [], cErr = [], urls = [], bodies = [];
   const PC = {set: true, fails: 0, locked: 0};                    // Vesper's passcode state (vesper/passcode.py)
   let apv = false, items = freshItems(), keysSaved = [], listed = [], newer = {}, noList = false, longSay = "", dropBox = 0, dropCode = 0, dropped = [];
-  const say = (c, st, extra) => box.push({id: box.length + 1, d: "out", cid: c.command_id + ":" + box.length, ...seal({command_id: c.command_id, status: st, ...extra}, "mileset-hq-ack-v1")});
+  // Jan 1, 2027 ("it's just stuck on approving"): as on the live mailbox, hours of older answers sit in front of the ones to
+  // this page (1,160 that morning), a read gives 50 at a time, and the heartbeat is the newest row when the page opens.
+  const OLD = 1200, oldRow = {d: "out", cid: null, ...seal({command_id: "someone-else", status: "completed", say: "old"}, "mileset-hq-ack-v1")};
+  const mail = since => [...Array.from({length: Math.max(0, OLD - 1 - since)}, (_, i) => ({id: since + i + 1, ...oldRow})).slice(0, 50), ...box.filter(r => r.id > since)].slice(0, 50);
+  const say = (c, st, extra) => box.push({id: OLD + box.length + 1, d: "out", cid: c.command_id + ":" + box.length, ...seal({command_id: c.command_id, status: st, ...extra}, "mileset-hq-ack-v1")});
   const listing = () => Object.values(items).map(it => ({...it, own_tap: ownTap(it), sign: lineOf(it), upd: it.upd || it.at})).sort((a, b) => a.at - b.at);
   // passcode.check(): not set refuses; locked refuses even a right one; no or malformed answer doesn't count; a wrong
   // answer counts, five lock; a right one clears. Dec 3: HQ sends pc = {m, r} (made in the browser), never the passcode.
@@ -105,14 +109,14 @@ async function run(){
     if (/actions\/runs/.test(u)) return json(route, {workflow_runs: []});
     if (/\/api\/founding/.test(u)) return json(route, {left: 80, max: 100, members: 20});
     if (/\/api\/me$/.test(u)) return json(route, {error: "no"}, 401);
-    if (/\/api\/hq\/tel\//.test(u)) return json(route, {tel: {id: 9, ...seal(tel(), "mileset-hq-tel-v1")}, now: new Date().toISOString()});
+    if (/\/api\/hq\/tel\//.test(u)) return json(route, {tel: {id: OLD, ...seal(tel(), "mileset-hq-tel-v1")}, now: new Date().toISOString()});
     if (/\/api\/hq\/box\//.test(u)){
       if (q.method() === "OPTIONS") return route.fulfill({status: 204, headers: {"access-control-allow-origin": "*", "access-control-allow-headers": "content-type"}});
       if (q.method() === "POST"){ const b = JSON.parse(q.postData());
         if (dropBox > 0){ dropBox--; dropped.push(b.cid); return dropCode ? json(route, {error: "busy"}, dropCode) : route.abort(); }   // Dec 6: a lost request
         if (cmds.some(x => x.command_id === b.cid)) return json(route, {id: 1, dup: true});      // the mailbox stores an id once
-        const c = open(b, "mileset-hq-cmd-v1"); cmds.push(c); vesper(c); return json(route, {id: cmds.length}, 201); }
-      const since = +new URL(u).searchParams.get("since") || 0; return json(route, {rows: box.filter(r => r.id > since)}); }
+        const c = open(b, "mileset-hq-cmd-v1"); cmds.push(c); vesper(c); return json(route, {id: OLD + box.length}, 201); }
+      const since = +new URL(u).searchParams.get("since") || 0; return json(route, {rows: mail(since)}); }
     return route.fulfill({status: 404, body: ""}); };
   await ctx.route(/^https:\/\//, routes);
   const base = await serve(), BASE = base + "/hq/";
