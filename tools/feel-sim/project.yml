@@ -1,0 +1,17 @@
+name: FeelTest
+options: {bundleIdPrefix: com.milesetapp.feeltest, deploymentTarget: {iOS: "18.0"}}
+targets:
+  FeelTest:
+    type: application
+    platform: iOS
+    sources: [App]
+    info: {path: build/Info.plist, properties: {UILaunchScreen: {}}}
+    settings: {PRODUCT_BUNDLE_IDENTIFIER: com.milesetapp.feeltest, SWIFT_VERSION: "5.0"}
+  FeelUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies: [{target: FeelTest}]
+    settings: {GENERATE_INFOPLIST_FILE: YES, SWIFT_VERSION: "5.0"}
+schemes:
+  FeelTest: {build: {targets: {FeelTest: all, FeelUITests: [test]}}, test: {targets: [FeelUITests]}}
