@@ -18,6 +18,7 @@ let failed = 0, reply = {answer: "ok", actions: []};
 const seen = [];
 const ok = (cond, msg) => { console.log((cond ? "ok " : "::error::") + msg); if (!cond) failed++; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const wait = async ms => globalThis.clockSkip ? globalThis.clockSkip(ms) : sleep(ms);   // waiting out the questions-a-minute limit; the fake clock (clock_ny_evening.mjs) just moves on
 
 // stand-in AI: records what it was sent, answers with whatever the current step wants
 const mock = http.createServer((req, res) => { let b = ""; req.on("data", c => b += c); req.on("end", () => {
@@ -41,7 +42,7 @@ try {
   // One account may ask 10 times a minute. From check 9 on (paced), a question waits only when 9 went out in the last minute (Jan 1: a full
   // minute's wait before each of the coach's new checks took this step past the 40 minute limit on GitHub).
   let paced = false; const asked = [];
-  const call = async (token, method, path, data) => { if (path === "/api/ask"){ while (paced && asked.length > 8 && Date.now() - asked[asked.length - 9] < 61000) await sleep(500); asked.push(Date.now()); } return send(token, method, path, data); };
+  const call = async (token, method, path, data) => { if (path === "/api/ask"){ while (paced && asked.length > 8 && Date.now() - asked[asked.length - 9] < 61000) await wait(500); asked.push(Date.now()); } return send(token, method, path, data); };
   const signup = async email => (await (await call(null, "POST", "/api/signup", {email, password: "Ask-bar-test-123!", name: "Ask Test", agree: true, adult: true})).json()).token;
   const owner = await signup(OWNER), member = await signup("member-" + Date.now() + "@example.com");
   ok(!!owner && !!member, "signed up a throwaway owner and a throwaway member");
@@ -163,7 +164,7 @@ try {
   ok(sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'ai_consent'")[0].n === 2, "AI coach: each yes or no is written to the event log");
 
   // 5. adding workouts (strength today + 3 mile easy run Saturday), saving on profile, and move/swap still work
-  await sleep(62000);   // 10 AI calls/min per account: reset the minute window before the add checks
+  await wait(62000);   // 10 AI calls/min per account: reset the minute window before the add checks
   const sat = addDays(today, (5 - dow + 7) % 7 || 7);   // the next Saturday after today (on a Saturday both adds landed on today and the check failed)
   reply = {answer: "Tap below to add those to your plan.", actions: [
     {type: "add", date: today, kind: "lift", title: "Strength · full body", min: 45, html: "<script>"},
@@ -213,7 +214,7 @@ try {
     && JSON.stringify(HP.dayOf(swapped, d2).sessions.map(s => s.title)) === JSON.stringify(HP.dayOf(basePlan, d1).sessions.map(s => s.title)),
     "swaps still trade the two days' sessions cleanly");
   // 9. (Dec 29) paces the member set themself, see 2b; a fresh minute, because one account may ask 10 times a minute
-  await sleep(61000); paced = true;
+  await wait(61000); paced = true;
   const ctxWith = async over => { reply = {answer: "ok", actions: []}; await call(owner, "PUT", "/api/profile", {profile: {...profile, ...over}}); await call(owner, "POST", "/api/ask", {q: "Why are my paces what they are?"});
     return JSON.parse(seen[seen.length - 1].messages.slice(-1)[0].content).context; };
   const noRace = {heightIn: 70, age: 30, sex: "m", goal: "marathon", goalSec: 10140, weekly: 55, longest: 16, prDist: "none", prSec: null, easyPace: null, paceUnknown: true, pv: 4, built: today, start: monday};
