@@ -22,6 +22,8 @@ jobs:
         run: |
           cd api && npm install --no-audit --no-fund >/dev/null && npm install --no-save --no-audit --no-fund wrangler@4 >/dev/null
           node ../tests/watch_autodone.mjs
+      - name: "First open of the iPhone app: one count and one alert per phone, and email sign-ups noted as iphone (Jan 1)"
+        run: cd api && node ../tests/first_open.mjs
       - name: Every notification is two short lines and opens the screen it talks about (Dec 21)
         run: node tests/notif_copy.mjs
       - name: The morning check-in waits for the night, once a morning (Dec 28)
