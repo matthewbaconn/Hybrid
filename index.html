@@ -5189,6 +5189,10 @@ html.nv .askbar .qct .t{display:block;flex:none;font:500 min(var(--fs-15),22px)/
 .nv-menu .nv-s{opacity:1;pointer-events:auto}
 .nv-m{position:fixed;left:14px;right:var(--nvx);bottom:calc(var(--tbb) + 60px);z-index:59;max-width:460px;max-height:calc(100vh - var(--tbb) - 60px - var(--sat) - 12px);overflow-y:auto;margin-left:auto;padding:12px;border-radius:var(--r-sheet);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);transform-origin:calc(100% - 28px) 100%;transform:translateY(26px) scale(.9);opacity:0;visibility:hidden;will-change:transform,opacity;transition:transform .32s var(--nve),opacity .16s linear,visibility 0s .32s;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .nv-menu .nv-m{transform:none;opacity:1;visibility:visible;transition:transform .32s var(--nve),opacity .16s linear}
+/* Apple's own tab bar lies over ours (iPhone app, iOS 26; appleBar in the script): ours keeps its place and its taps' meaning, unseen, and is the one under a sheet's dimming */
+html.apb .tabbar.tbf,html.apb .tabbar.tbf *{opacity:0!important;transition:none!important}   /* all the time Apple's bar is in use: never the one and then the other */
+html.apb:not([data-theme="light"]){--nvg:color-mix(in srgb,color-mix(in srgb,var(--sunk) 95%,var(--ink)) 88%,transparent)}   /* the coach and the + in the grey of Apple's glass */
+html.apb body::after{background:linear-gradient(to top,var(--bg) 30%,color-mix(in srgb,var(--bg) 82%,transparent) 68%,transparent)}   /* nothing readable passes between the coach and the tabs */
 body:has(#tabbar[hidden]) :is(.nv-s,.nv-m,.nv-add),html.native-ios body.kb-open :is(.nv-s,.nv-m,.nv-add){display:none}
 @media (hover:none) and (pointer:coarse){body.kb-open :is(.nv-s,.nv-m,.nv-add){display:none}}
 html.nv .still-ask{display:none}
@@ -5282,63 +5286,117 @@ html.nv .ckb .ask-f.ask-f{position:relative;z-index:2;margin-top:4px;padding:3px
 @media (max-width:360px),(max-height:680px){.ckb .ask-h .cav.cav{width:40px;height:40px}.ckb .ask-h .cav.cav svg{width:22px;height:17px}.ckb .ask-h.ask-h{flex-direction:row;padding:18px 0 6px;gap:10px}.ckb .ask-h .who{justify-items:start;text-align:left}.ckb .ck-w,.ckb .ck-s{display:none}.ckb .ask-m.ask-m{font-size:var(--fs-15)}.ck-q,.ckb .ask-chips:not(:empty){display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}.ck-q button,.ckb .ask-chips button{font-size:var(--fs-15);padding:8px 10px;max-width:100%}}
 @media (prefers-reduced-motion:reduce){.ck-think .ck-gl,.ckb .ask-m.new{animation:none}}
 /* ---------- Calmer iPhone screens (Jan 1, 2027): only in the iPhone app; the web app keeps its own look. calmIOS() in the script draws the parts called ci- ---------- */
-html.native-ios #app :is(.qx-h,.sgroup>h2,.fd-h){margin:0 0 2px;padding-inline:0;font:600 var(--fs-20)/1.25 var(--f-body);letter-spacing:-.01em;color:var(--ink);text-transform:none}
-html.native-ios #app :is(.pa-seg,.cm-seg){display:flex;gap:0;padding:2px;border-radius:var(--r-pill);background:var(--sunk);min-height:38px;align-items:stretch}
-html.native-ios #app :is(.pa-seg,.cm-seg) button{position:relative;flex:1;min-height:32px;border-radius:var(--r-pill);font:600 var(--fs-13)/1 var(--f-body);color:var(--ink);background:none;box-shadow:none}
-html.native-ios #app :is(.pa-seg,.cm-seg) button::after{content:"";position:absolute;inset:-6px 0}   /* 44px to tap */
-html.native-ios #app :is(.pa-seg,.cm-seg) button:is([aria-selected="true"],[aria-pressed="true"]){background:var(--mark);color:var(--ink);box-shadow:0 1px 3px var(--shade)}
-html.native-ios[data-theme=light] #app :is(.pa-seg,.cm-seg) button:is([aria-selected="true"],[aria-pressed="true"]){background:var(--surface)}
-html.native-ios #app .srcb.srcb.srcb span{text-decoration:none}
+html.native-ios :is(#app,.still-pg) :is(.qx-h,.sgroup>h2,.fd-h){margin:0 0 2px;padding-inline:0;font:600 var(--fs-20)/1.25 var(--f-body);letter-spacing:-.01em;color:var(--ink);text-transform:none}
+html.native-ios :is(#app,.still-pg) :is(.pa-seg,.cm-seg){display:flex;gap:0;padding:2px;border-radius:var(--r-pill);background:var(--sunk);min-height:38px;align-items:stretch}
+html.native-ios :is(#app,.still-pg) :is(.pa-seg,.cm-seg) button{position:relative;flex:1;min-height:32px;border-radius:var(--r-pill);font:600 var(--fs-13)/1 var(--f-body);color:var(--ink);background:none;box-shadow:none}
+html.native-ios :is(#app,.still-pg) :is(.pa-seg,.cm-seg) button::after{content:"";position:absolute;inset:-6px 0}   /* 44px to tap */
+html.native-ios :is(#app,.still-pg) :is(.pa-seg,.cm-seg) button:is([aria-selected="true"],[aria-pressed="true"]){background:var(--mark);color:var(--ink);box-shadow:0 1px 3px var(--shade)}
+html.native-ios[data-theme=light] :is(#app,.still-pg) :is(.pa-seg,.cm-seg) button:is([aria-selected="true"],[aria-pressed="true"]){background:var(--surface)}
+html.native-ios :is(#app,.still-pg) .srcb.srcb.srcb span{text-decoration:none}
 /* Plan */
-html.native-ios .ci-wk{display:flex;align-items:center;min-height:44px;margin:0 -16px}
+/* the largest text sizes: Change my plan goes under the week, never off the edge */
+html.native-ios .ci-wk{display:flex;flex-wrap:wrap;row-gap:6px;align-items:center;min-height:44px;margin:0 -16px}
 html.native-ios .ci-wk .arrow{flex:none;width:36px;min-width:36px;height:44px;border:0;border-radius:0;background:none!important;box-shadow:none}
 html.native-ios .ci-wk .arrow:first-child{margin-left:-12px}
-html.native-ios #app .ci-wk .pv6-sub{flex:none;text-align:center;white-space:nowrap;color:var(--muted)}
+html.native-ios :is(#app,.still-pg) .ci-wk .pv6-sub{flex:none;text-align:center;white-space:nowrap;color:var(--muted)}
 html.native-ios .ci-wk .pv6-sub b{display:block;font:600 var(--fs-15)/1.2 var(--f-body);color:var(--ink)} html.native-ios .ci-wk .pv6-sub small{display:block;font:400 var(--fs-13)/1.2 var(--f-body)}
-html.native-ios .ci-sp{flex:1}
+html.native-ios .ci-sp{flex:1} @media (max-width:359px){html.native-ios .ci-wk.ci-wk>:is(.arrow,.calbtn){width:32px;min-width:32px;position:relative} html.native-ios .ci-wk>:is(.arrow,.calbtn)::after{content:"";position:absolute;inset:0 -6px}}
 html.native-ios .ci-wk .calbtn{flex:none;width:44px;min-width:44px;height:44px;border:0;background:none}
-html.native-ios.nv #app .ci-wk .pv6-adj{position:relative;flex:none;min-height:36px;margin:0 0 0 4px;padding:0 14px;border-radius:var(--r-pill);background:var(--surface);color:var(--accent-2);font:600 var(--fs-15)/1 var(--f-body)}
-html.native-ios.nv #app .ci-wk .pv6-adj.ci-l{padding:0 12px;font-size:var(--fs-13)}
-@media (max-width:359px){ html.native-ios .ci-wk .arrow{width:30px;min-width:30px} html.native-ios.nv #app .ci-wk .pv6-adj.ci-l{margin-left:0;padding:0 8px} }   /* the smallest phones: the button stays whole in a wider font too */
+html.native-ios.nv :is(#app,.still-pg) .ci-wk .pv6-adj{position:relative;flex:none;min-height:36px;margin:0 0 0 4px;padding:0 14px;border-radius:var(--r-pill);background:var(--surface);color:var(--accent-2);font:600 var(--fs-15)/1 var(--f-body)}
+html.native-ios.nv :is(#app,.still-pg) .ci-wk .pv6-adj.ci-l{padding:0 12px;font-size:var(--fs-13)}
+@media (max-width:359px){ html.native-ios.nv :is(#app,.still-pg) .ci-wk .pv6-adj.ci-l{margin-left:0;padding:0 8px} }   /* the smallest phones: the button stays whole in a wider font too */
 html.native-ios .ci-wk .pv6-adj::after{content:"";position:absolute;inset:-4px 0}
-html.native-ios #app .pv6-head:has(.ci-wk){padding-left:0;padding-right:0;margin-top:4px}
-html.native-ios.nv #app .qx-days .pv6-day.today{outline:0!important;border-color:transparent!important;box-shadow:none!important;background:var(--surface)!important}
-html.native-ios.nv #app .qx-days .pv6-day.today::after,html.native-ios.nv #app .qx-days .pv6-day.today::before{display:none!important}
-html.native-ios.nv #app .qx-days .pv6-day.today .qx-day b{display:grid;place-items:center;width:32px;height:32px;margin:0 auto;border-radius:50%;background:var(--accent);color:var(--on-accent)}
-html.native-ios.nv #app .qx-days .pv6-day.pv6-day:not(:first-child){border-top:1px solid var(--line)!important;border-radius:0!important}
-.ci-eat{margin:0 0 8px}.ci-eat b{color:var(--ink)}
+html.native-ios :is(#app,.still-pg) .pv6-head:has(.ci-wk){padding-left:0;padding-right:0;margin-top:4px}
+html.native-ios.nv :is(#app,.still-pg) .qx-days .pv6-day.today{outline:0!important;border-color:transparent!important;box-shadow:none!important;background:var(--surface)!important}
+html.native-ios.nv :is(#app,.still-pg) .qx-days .pv6-day.today::after,html.native-ios.nv :is(#app,.still-pg) .qx-days .pv6-day.today::before{display:none!important}
+html.native-ios.nv :is(#app,.still-pg) .qx-days .pv6-day.today .qx-day b{display:grid;place-items:center;width:32px;height:32px;margin:0 auto;border-radius:50%;background:var(--accent);color:var(--on-accent)}
+html.native-ios.nv :is(#app,.still-pg) .qx-days .pv6-day.pv6-day:not(:first-child){border-top:1px solid var(--line)!important;border-radius:0!important}
+.ci-eat{margin:0 0 8px;padding-inline:16px}.ci-eat b{color:var(--ink)}
+/* what passes behind the bars fades out before the gap between them, so no half line of text shows there or beside the + */
+html.native-ios.nv body::after{position:fixed;z-index:28;pointer-events:none;background:linear-gradient(to top,var(--bg) 42%,color-mix(in srgb,var(--bg) 90%,transparent) 64%,transparent)}
+html.native-ios .svb{--svc:var(--accent-2)!important} html.native-ios .svb.svb-lift{--svc:var(--ink)!important}   /* red words on the page: the lighter red, which reads on black */
+html.native-ios :is(#app,.still-pg) :is(.zp,[id^="pz-"]){padding-inline:0!important;text-align:center!important}   /* zone and pace boxes: the whole number shows */
 /* Food */
-html.native-ios #app .qx-food{margin-top:12px} html.native-ios #app .qx-food>.fd-s:first-child{margin-top:8px}
-html.native-ios #app .ci-log{padding:0;overflow:hidden}
-html.native-ios #app .ci-log .fz-in{background:none;border:0;box-shadow:none;border-radius:0;min-height:54px}
-html.native-ios #app .ci-log .fz-in:has(#fz-text:placeholder-shown) .fz-go{display:none}
-html.native-ios #app .ci-log .fz-ways{display:flex;gap:0;margin:0;border-top:1px solid var(--line)}
-html.native-ios #app .ci-log .fz-way{flex:1;min-height:48px;border:0;border-radius:0;background:none;box-shadow:none}
-html.native-ios #app .ci-log .fz-way+.fz-way{border-left:1px solid var(--line)}
-html.native-ios #app .qx-food .fz-rec .fz-rc svg{color:var(--muted)}
+html.native-ios :is(#app,.still-pg) .qx-food{margin-top:12px} html.native-ios :is(#app,.still-pg) .qx-food>.fd-s:first-child{margin-top:8px}
+html.native-ios :is(#app,.still-pg) .ci-log{padding:0;overflow:hidden}
+html.native-ios :is(#app,.still-pg) .ci-log .fz-in{background:none;border:0;box-shadow:none;border-radius:0;min-height:54px}
+html.native-ios :is(#app,.still-pg) .ci-log .fz-in:has(:is(#fz-text,[data-sid="fz-text"]):placeholder-shown) .fz-go{display:none}
+html.native-ios :is(#app,.still-pg) .ci-log .fz-ways{display:flex;gap:0;margin:0;border-top:1px solid var(--line)}
+html.native-ios :is(#app,.still-pg) .ci-log .fz-way{flex:1;min-height:48px;border:0;border-radius:0;background:none;box-shadow:none}
+html.native-ios :is(#app,.still-pg) .ci-log .fz-way+.fz-way{border-left:1px solid var(--line)}
+html.native-ios :is(#app,.still-pg) .qx-food .fz-rec .fz-rc svg{color:var(--muted)}
 /* Activities and the workout page */
-html.native-ios #app .ci-fh{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-bottom:-8px}
+html.native-ios :is(#app,.still-pg) .ci-fh{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-bottom:-8px}
 html.native-ios .ci-pop{position:relative;display:flex;align-items:center;gap:6px;min-height:44px;color:var(--accent-2);font:400 var(--fs-17)/1 var(--f-body)}
 html.native-ios .ci-pop svg{width:10px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 html.native-ios .ci-pop select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:var(--fs-17)}
-html.native-ios #app .a6-ttl.qx-at{min-height:0;height:auto;margin-bottom:-6px}
-html.native-ios #app .adet-h h1{font:700 var(--fs-34)/1.15 var(--f-body);letter-spacing:-.02em}
-html.native-ios #app .astats~.amap.big{height:220px;min-height:0}
+html.native-ios :is(#app,.still-pg) .a6-ttl.qx-at{min-height:0;height:auto;margin-bottom:-6px}
+html.native-ios :is(#app,.still-pg) .adet-h h1{font:700 var(--fs-34)/1.15 var(--f-body);letter-spacing:-.02em}
+html.native-ios :is(#app,.still-pg) .astats~.amap.big{height:220px;min-height:0}
 /* Profile, Devices, Coaching and training */
-html.native-ios #app .slist.pro .srow>svg:first-child{display:none}
-html.native-ios #app .slist.pro .srow>div{border:0!important}
-html.native-ios #app .slist.pro .srow::after,html.native-ios #app .slist.pro .srow::before{display:none!important}
-html.native-ios #app .slist.pro .srow+.srow{border-top:1px solid var(--line)!important;margin-left:16px;padding-left:0!important;width:calc(100% - 16px)!important}
-html.native-ios #app .apps :is(.dvc.icard.icard.icard,.slist.slist.slist,.slist .icard.icard.icard){background:var(--surface)!important}
-html.native-ios #app .apps .arow.arow.arow>button:not(.dvm),html.native-ios #app .apps .arow.arow.arow>button:not(.dvm) *{font:600 var(--fs-15)/1 var(--f-body)!important}
-html.native-ios #app .apps .arow.arow.arow>button:not(.dvm){position:relative;min-height:34px!important;height:auto!important;padding:0 16px!important}
-html.native-ios #app .apps .arow.arow.arow>button:not(.dvm)::after{content:"";position:absolute;inset:-5px 0}
-html.native-ios #app .apps .atile img.brt-apple-health{box-shadow:0 0 0 1px var(--line);border-radius:var(--r-in)}
-html.native-ios #app .card-h:has(>.lbl){padding-left:0!important;margin-left:0!important} html.native-ios #app .card-h:has(>.lbl)>svg{display:none}
-html.native-ios #app .card:has(>.tgl)>.card-h:has(>.lbl){margin-left:-16px!important}   /* the heading sits above the box here, in line with "Your plan" */
+html.native-ios :is(#app,.still-pg) .slist.pro .srow>svg:first-child{display:none}
+html.native-ios :is(#app,.still-pg) .slist.pro .srow>div{border:0!important}
+html.native-ios :is(#app,.still-pg) .slist.pro .srow::after,html.native-ios :is(#app,.still-pg) .slist.pro .srow::before{display:none!important}
+html.native-ios :is(#app,.still-pg) .slist.pro .srow+.srow{border-top:1px solid var(--line)!important;margin-left:16px;padding-left:0!important;width:calc(100% - 16px)!important}
+html.native-ios :is(#app,.still-pg) .apps :is(.dvc.icard.icard.icard,.slist.slist.slist,.slist .icard.icard.icard){background:var(--surface)!important}
+html.native-ios :is(#app,.still-pg) .apps .arow.arow.arow>button:not(.dvm),html.native-ios :is(#app,.still-pg) .apps .arow.arow.arow>button:not(.dvm) *{font:600 var(--fs-15)/1 var(--f-body)!important}
+html.native-ios :is(#app,.still-pg) .apps .arow.arow.arow>button:not(.dvm){position:relative;min-height:34px!important;height:auto!important;padding:0 16px!important}
+html.native-ios :is(#app,.still-pg) .apps .arow.arow.arow>button:not(.dvm)::after{content:"";position:absolute;inset:-5px 0}
+html.native-ios :is(#app,.still-pg) .apps .atile img.brt-apple-health{box-shadow:0 0 0 1px var(--line);border-radius:var(--r-in)}
+html.native-ios :is(#app,.still-pg) .card-h:has(>.lbl){padding-left:0!important;margin-left:0!important} html.native-ios :is(#app,.still-pg) .card-h:has(>.lbl)>svg{display:none}
+html.native-ios :is(#app,.still-pg) :is(.card:has(>.tgl),.card:has(>.card-h:first-child):not(.invc))>.card-h:has(>.lbl){margin-left:-16px!important}   /* the heading sits above the box here, in line with "Your plan" */
 html.native-ios .sheet:is(.fadd,.fed) .fa-gh{margin:6px 0 -6px;font:600 var(--fs-17)/1.3 var(--f-body);color:var(--ink);text-transform:none;letter-spacing:-.2px}   /* Add food and Edit food: the same headings as every other iPhone screen */
 html.native-ios[data-theme="light"] .sheet:is(.fadd,.fed){background:var(--bg)!important} html.native-ios[data-theme="light"] .sheet:is(.fadd,.fed) .fa-grp{background:var(--surface)}
-html.native-ios #app .card-h>.lbl{margin:0!important;padding:0!important;font:600 var(--fs-20)/1.25 var(--f-body)!important;color:var(--ink)!important;text-transform:none}
+/* Pop-ups: a round X at the top right closes them, as in Apple's own; the web app keeps its button at the bottom */
+html.native-ios .sheet:has(.btn.sx){position:relative}
+html.native-ios .sheet .btn.sx.sx.sx{position:absolute;top:27px;right:16px;z-index:5;width:30px;min-width:0;height:30px;min-height:0;margin:0!important;padding:0;border:0;border-radius:50%;background:var(--sunk);color:var(--muted);font-size:0;line-height:0;overflow:visible}
+html.native-ios .sheet .btn.sx.sx.sx::before{content:"";position:absolute;inset:-7px}
+html.native-ios .sheet .btn.sx.sx.sx::after{content:"";position:absolute;inset:0;background:linear-gradient(currentColor,currentColor) center/13px 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 13px no-repeat;transform:rotate(45deg);border-radius:0}
+html.native-ios .sheet:is(.legal,.pzs,.calw,.rsearch,.chg)>.btn.sx.sx.sx{position:sticky;top:12px;order:-1;justify-self:end;margin:0 0 -30px auto!important;box-shadow:0 1px 6px var(--shade),0 0 0 1px var(--line)}   /* the long ones: it stays as they scroll */
+html.native-ios .sheet.sheet.chg:has(.btn.sx){background:var(--surface)!important} html.native-ios .sheet.sheet.chg:has(.btn.sx)::before{position:sticky;top:0;z-index:5} html.native-ios .sheet.sheet.chg:has(.btn.sx)>h2:first-child{position:sticky;top:-14px;z-index:4;margin:-54px -19px -2px;padding:40px 63px 10px 19px;background:var(--surface)}   /* Change workout: its title stays with the X, and the list goes under both */
+html.native-ios .sheet:has(.btn.sx)>:is(h2,header,.rghd):first-child{padding-right:44px}
+/* Change workout: one list with lines between, like every other list */
+html.native-ios .chg .chgtabs{padding:2px;border-radius:var(--r-pill)} html.native-ios .chg .chgtabs button{min-height:32px;border-radius:var(--r-pill);font:600 var(--fs-13)/1 var(--f-body);color:var(--ink);position:relative} html.native-ios .chg .chgtabs button::after{content:"";position:absolute;inset:-6px 0}
+html.native-ios .chg .chgtabs button[aria-pressed="true"]{background:var(--mark);color:var(--ink)} html.native-ios[data-theme="light"] .chg .chgtabs button[aria-pressed="true"]{background:var(--surface)}
+html.native-ios .chg .chgl{margin:18px 0 8px;font:600 var(--fs-17)/1.3 var(--f-body);letter-spacing:-.2px;text-transform:none;color:var(--ink)}
+html.native-ios .chg .mvl{gap:0;border-radius:var(--r-card);background:var(--sunk);overflow:hidden}
+html.native-ios .chg .mvl .mvo.mvo{position:relative;border:0!important;border-radius:0;background:none!important;box-shadow:none!important;padding:12px 14px} html.native-ios .chg .mvl .mvo::before{display:none}
+html.native-ios .chg .mvl .mvo+.mvo::after{content:"";position:absolute;left:14px;right:0;top:0;height:.5px;background:var(--line)}
+html.native-ios .chg .mvo .cw-ic{background:none;color:var(--muted);width:26px;height:26px} html.native-ios .chg .mvo .ty{font:400 var(--fs-13)/1.3 var(--f-body);letter-spacing:0;text-transform:none;color:var(--muted)}
+html.native-ios :is(#app,.still-pg) .card-h>.lbl{margin:0!important;padding:0!important;font:600 var(--fs-20)/1.25 var(--f-body)!important;color:var(--ink)!important;text-transform:none}
+/* Meal prep and Change my plan, calmer on iPhone */
+html.native-ios :is(#app,.still-pg) .mp-seg{margin:4px 0 0}
+html.native-ios .mp-n{margin:16px 0 -6px;font:400 var(--fs-15)/1.3 var(--f-body);color:var(--muted);font-variant-numeric:tabular-nums}
+html.native-ios :is(#app,.still-pg) .ed-h{font:600 var(--fs-20)/1.25 var(--f-body);letter-spacing:-.01em;color:var(--ink);margin:24px 16px 8px} html.native-ios :is(#app,.still-pg) .mp-w :is(.ed-h,.ed-f){margin-left:0;margin-right:0}
+html.native-ios .mp-m{display:block;position:relative} html.native-ios .mp-m:is(div),html.native-ios .mp-m>summary{display:flex;align-items:center;gap:12px;min-height:60px;padding:9px 16px!important;list-style:none;cursor:pointer} html.native-ios .mp-m>summary::-webkit-details-marker{display:none}
+html.native-ios .mp-m span{flex:1;min-width:0;font:400 var(--fs-17)/1.3 var(--f-body);color:var(--ink);overflow-wrap:anywhere} html.native-ios .mp-m span small{display:block;font:400 var(--fs-13)/1.3 var(--f-body);color:var(--muted)}
+html.native-ios .mp-m em{flex:none;text-align:right;font:400 var(--fs-17)/1.3 var(--f-body);color:var(--ink);font-variant-numeric:tabular-nums} html.native-ios .mp-m em small{display:block;font:400 var(--fs-13)/1.3 var(--f-body);color:var(--muted)}
+html.native-ios .mp-m>p{margin:0;padding:0 16px 14px;font:400 var(--fs-15)/1.45 var(--f-body);color:var(--muted)}
+html.native-ios .mp-m + .mp-m::before{content:"";position:absolute;left:16px;right:0;top:0;height:.5px;background:var(--line)}
+html.native-ios .mp-m .rchev{transform:rotate(90deg);transition:transform .2s ease;margin:0 -6px 0 -4px} html.native-ios .mp-m[open] .rchev{transform:rotate(-90deg)} html.native-ios .mp-m:is(div) em{margin-right:18px} @media (prefers-reduced-motion:reduce){html.native-ios .mp-m .rchev{transition:none}}
+html.native-ios :is(#app,.still-pg) .card.form>.mp-h.mp-h{margin-left:-16px!important}
+/* Activities: the day and the watch's full name on one line */
+html.native-ios .qx-ac.qx-r{gap:10px} html.native-ios .qx-ac .qx-t small{letter-spacing:-.01em} html.native-ios .qx-ac .rchev{margin-left:-6px}
+/* Forms: one line per answer, name on the left and what you typed on the right, as in Apple's own forms */
+html.native-ios .aform{gap:0;grid-template-columns:minmax(0,1fr)} html.native-ios .aform .sx-mf:not([hidden]){display:block} html.native-ios .aform .sx-mf>*{margin:0}
+html.native-ios .aform .two,html.native-ios .aform .three{display:block}
+html.native-ios .aform :is(.two,.three)>label{display:flex;align-items:center;gap:14px;min-height:48px;border-bottom:.5px solid var(--line);font:400 var(--fs-17)/1.3 var(--f-body);color:var(--ink)}
+html.native-ios .aform :is(.two,.three)>label>:is(input,select){flex:1;min-width:0;width:auto;min-height:44px;margin:0;padding:0;border:0!important;background-color:transparent!important;box-shadow:none!important;text-align:right;text-align-last:right;font-size:var(--fs-17);color:var(--muted)}
+html.native-ios .aform :is(.two,.three)>label>input:focus{color:var(--ink);outline:none}
+html.native-ios .aform label>input[type="date"]{flex:none!important;margin-left:auto!important} html.native-ios .aform input[type="date"]::-webkit-date-and-time-value{text-align:right} html.native-ios .aform input[list]::-webkit-calendar-picker-indicator{display:none!important}
+html.native-ios .aform .manual-measures{padding:14px 0 4px} html.native-ios .aform>.q{padding:14px 0} html.native-ios .aform>.btns{margin-top:18px}
+/* Food log: plain rows with lines between */
+html.native-ios :is(#app,.still-pg) .fl{gap:0} html.native-ios :is(#app,.still-pg) .fl li{position:relative;border-radius:0;background:none;padding:9px 0;min-height:56px}
+html.native-ios :is(#app,.still-pg) .fl li+li::before{content:"";position:absolute;left:0;right:0;top:0;height:.5px;background:var(--line)}
+html.native-ios :is(#app,.still-pg) .fl .fi b{font-weight:400;font-size:var(--fs-17)} html.native-ios :is(#app,.still-pg) .fl .fc{font-weight:400;font-size:var(--fs-17);font-variant-numeric:tabular-nums} html.native-ios :is(#app,.still-pg) .fl .x{width:44px;height:44px;margin:-4px -12px -4px -8px}
+html.native-ios :is(#app,.still-pg) .mealh{margin:12px 0 0;font:600 var(--fs-15)/1.3 var(--f-body);color:var(--ink)}
+html.native-ios :is(#app,.still-pg) .fdate{background:none;padding:0} html.native-ios :is(#app,.still-pg) .fdate .arrow{background:var(--sunk)}
+html.native-ios .mp-tip{margin:0;font:400 var(--fs-15)/1.4 var(--f-body)!important;color:var(--ink)}
+html.native-ios .mp-gi{gap:12px;min-height:48px;padding:6px 16px!important;font:400 var(--fs-17)/1.3 var(--f-body)!important} html.native-ios .mp-gi span{flex:1}
+html.native-ios :is(#app,.still-pg) .mp-gi input{position:relative;appearance:none;-webkit-appearance:none;flex:none!important;width:24px!important;min-width:24px;height:24px!important;border-radius:50%;background:none;border:0!important;box-shadow:inset 0 0 0 1.5px var(--muted)!important} html.native-ios :is(#app,.still-pg) .mp-gi input:checked{background:var(--ink)!important;box-shadow:none!important} html.native-ios :is(#app,.still-pg) .mp-gi input:checked::after{content:"";position:absolute;left:8.5px;top:5px;width:5px;height:10px;border:solid var(--on-ink);border-width:0 2px 2px 0;transform:rotate(45deg)}
+html.native-ios .ed-cw .ed-wk.ed-wk{position:relative;padding:12px 12px 10px} html.native-ios .ed-cw .ed-wk + .ed-wk::before{content:"";position:absolute;left:16px;right:0;top:0;height:.5px;background:var(--line)}
+html.native-ios .ed-cw .ed-wh{margin-bottom:4px;font-size:var(--fs-17)} html.native-ios .ed-cw .ed-wh b{font-weight:400} html.native-ios .ed-cw .ed-wh em{font-size:var(--fs-15)}
+html.native-ios .ed-cw .ed-d[aria-pressed="false"]{background:none}
 </style>
 </head>
 <body>
@@ -6966,7 +7024,7 @@ function actThumb(a){
 function actRow(a, all){
   const rows = a6lifts(a, all), st = a6stats(a, rows), by = k => { const x = st.find(z => z[0] === k); return x ? x[1] + (x[2] ? (x[2][0] === "/" ? '' : ' ') + x[2] : '') : ''; }, prs = rows.filter(a6pr).length, up = a6faster(a, all), min = a.minutes > 0 ? durTxt(a.minutes).replace(/^(\d+)m$/, "$1 min") : '';
   const d = by("Distance").replace(/\.0(?=\s|$)/, ""), v = d || min || (by("Sets") && by("Sets") + ' sets'), w = d ? by("Pace") || by("Speed") || min : by("Volume") || by("Avg HR"), src = gDev(a) || srcName(a.source, "Mileset"), s = cm.shared[a.id];
-  return '<button type="button" data-hap="light" class="qx-r two qx-ac" data-act="actopen" data-id="' + esc(a.id) + '">' + actThumb(a) + '<span class="qx-t"><b>' + esc(a.name) + '</b><small>' + (daysBetween(a.date, TODAY) < 1 ? 'Today' : DAYF[dow(a.date)]) + ' · ' + src + (prs ? ' · <u class="k-good">' + prs + ' PR' + (prs > 1 ? 's' : '') + '</u>' : '') + (s && !s.hidden && s.kudos ? ' · ' + cmCount(s.kudos, "kudos", "kudos") : '') + (s && !s.hidden && s.comments ? ' · ' + cmCount(s.comments, "comment") : '') + '</small></span>' +
+  return '<button type="button" data-hap="light" class="qx-r two qx-ac" data-act="actopen" data-id="' + esc(a.id) + '">' + actThumb(a) + '<span class="qx-t"><b>' + esc(a.name) + '</b><small>' + (daysBetween(a.date, TODAY) < 1 ? 'Today' : (calmIOS() ? DAYS : DAYF)[dow(a.date)]) + ' · ' + src + (prs ? ' · <u class="k-good">' + prs + ' PR' + (prs > 1 ? 's' : '') + '</u>' : '') + (s && !s.hidden && s.kudos ? ' · ' + cmCount(s.kudos, "kudos", "kudos") : '') + (s && !s.hidden && s.comments ? ' · ' + cmCount(s.comments, "comment") : '') + '</small></span>' +
     '<span class="qx-v">' + (v ? '<b>' + v + '</b>' : '') + (w ? '<em' + (up ? ' class="k-good" aria-label="' + w + ', faster than usual"><i aria-hidden="true">▲</i> ' : '>') + w + '</em>' : '') + '</span>' + D_NEXT + '</button>';
 }
 function actRows(list, all, ws, first){
@@ -9660,7 +9718,7 @@ function rsRender(){
   if (planLimits && planLimits.race_search === false){
     el.innerHTML = '<h2 class="sec-t" style="font-size:var(--fs-22)">Find your race</h2><p class="sub">Race search is part of Mileset Pro. You can still type your race date directly, and your plan tapers for it either way.</p>' +
       milesetLock("race_search", "Race search", "Search marathons, halves, triathlons and HYROX races by name or city.") +
-      '<button class="btn block" type="button" data-act="close" style="margin-top:10px">Close</button>';
+      '<button class="btn block sx" type="button" data-act="close" style="margin-top:10px">Close</button>';
     return;
   }
   el.innerHTML = '<h2 class="sec-t" style="font-size:var(--fs-22)">Find your race</h2><p class="sub">Search by name, city or sport. Picking one sets your race day. Check the date on the race\'s own website.</p>' +
@@ -9669,7 +9727,7 @@ function rsRender(){
     (v.busy ? '<p class="sub">Looking through race websites. This takes about 10–20 seconds.</p>' : '') +
     (v.res ? (v.res.length ? '<div class="rs-list">' + v.res.map((r, i) => '<button class="rs-item" type="button" data-act="rspick" data-i="' + i + '"><div><b>' + esc(r.name) + '</b><span>' + esc(r.city || '') + (r.city ? ' · ' : '') + DAYF[dow(r.date)] + ', ' + fmtD(r.date) + ' ' + r.date.slice(0, 4) + '</span></div><em class="chip2">' + esc(SPORT_NAME[r.sport] || "Race") + '</em></button>').join("") + '</div>' +
       '<p class="fine">Double-check the date on the race\'s own site.</p>' : '<p class="sub">No upcoming races found for that. Try the race name plus the city, or type the date yourself.</p>') : '') +
-    '<button class="btn block" type="button" data-act="close">Cancel</button>';
+    '<button class="btn block sx" type="button" data-act="close">Cancel</button>';
 }
 async function rsSearch(){
   const v = rsv; v.q = ($("#rs-q") || {}).value.trim(); if (v.q.length < 3){ v.err = "Type at least 3 letters."; rsRender(); return; }
@@ -10178,6 +10236,7 @@ function mealsHtml(){
       milesetLock("mealplan", "Meal prep & grocery list", "Unlock weekly meal prep plans with Mileset.") + '</section>';
   }
   if (aiSt && aiSt.available && !aiSt.on) return '<section class="card"><div class="card-h">' + ic("spark") + '<span class="lbl">AI coach is off</span></div><p class="sub">' + (aiSt.needs ? 'Approve the AI coach on Today or in Settings before generating meal prep plans with AI.' : 'You turned off AI coach features. Turn it on in Settings → Coaching and training to make meal prep plans.') + '</p><button class="btn block" type="button" data-act="go" data-scr="set-train">AI settings</button></section>';
+  if (calmIOS() && mealplan) return mealsIOS();
   const t = mealTargets(), v = mpv || (mpv = {diet: mealplan ? mealplan.diet : "any", avoid: mealplan ? mealplan.avoid : "", time: "normal", open: !mealplan});
   let h = '';
   if (mealplan){
@@ -10189,7 +10248,10 @@ function mealsHtml(){
       mealplan.grocery.map((g, gi) => '<div class="groc"><h3>' + esc(g.section) + '</h3>' + (g.items || []).map((it, ii) => { const k = gi + "-" + ii; return '<label class="gi' + (gd[k] ? ' done' : '') + '"><input type="checkbox" data-groc="' + k + '"' + (gd[k] ? ' checked' : '') + '><span>' + esc(it) + '</span></label>'; }).join("") + '</div>').join("") + '</section>';
     if (mealplan.tips && mealplan.tips.length) h += '<section class="card"><div class="card-h"><span class="lbl">Prep tips</span></div><ul class="tips">' + mealplan.tips.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul></section>';
   }
-  h += '<section class="card form"><div class="card-h mp-h" style="--tone:var(--accent-2)"><span class="lbl">' + (mealplan ? 'Make a new plan' : 'Make a meal prep plan') + '</span><span class="r">Average day: ' + comma(t.cal) + ' cal · ' + t.protein + ' g protein</span></div>' +
+  return h + mealForm(t, v);
+}
+function mealForm(t, v){
+  return '<section class="card form"><div class="card-h mp-h" style="--tone:var(--accent-2)"><span class="lbl">' + (mealplan ? 'Make a new plan' : 'Make a meal prep plan') + '</span><span class="r">Average day: ' + comma(t.cal) + ' cal · ' + t.protein + ' g protein</span></div>' +
     /* Dec 22 (fit and feel): one inset list like iPhone Settings; the choices are iOS menus (value on the right with up-down chevrons) */
     '<div class="lgA-card wform-ios ios-form"><label class="lgA-row" for="mp-diet"><span>Eating style</span><span class="selw"><select id="mp-diet">' + [["any","No preference"],["vegetarian","Vegetarian"],["vegan","Vegan"],["pescatarian","Pescatarian"],["dairy-free","Dairy-free"],["gluten-free","Gluten-free"]].map(([k, l]) => '<option value="' + k + '"' + (v.diet === k ? ' selected' : '') + '>' + l + '</option>').join("") + '</select>' + UPDOWN + '</span></label>' +
     '<label class="lgA-row" for="mp-avoid"><span>Leave out</span><input id="mp-avoid" type="text" maxlength="120" value="' + esc(v.avoid || "") + '" placeholder="e.g. shrimp" aria-describedby="mp-avoid-n"></label>' +
@@ -10198,7 +10260,19 @@ function mealsHtml(){
     (v.err ? '<p class="err" role="alert">' + esc(v.err) + '</p>' : '') +
     '<button class="btn primary block" type="button" data-act="mpgo"' + (v.busy ? ' disabled aria-busy="true"' : '') + '>' + (v.busy ? 'Making your plan… (up to a minute)' : 'Make my plan') + '</button>' +
     '<p class="fine">General meal ideas sized to your daily targets, not a medical diet. If you have a food allergy, always check labels yourself.</p></section>';
-  return h;
+}
+/* Meal prep in the iPhone app (Jan 1, 2027): the meals and the grocery list side by side, a meal opens to how it's made, and making a new plan waits at the bottom */
+let mpSeg = "meals";
+const grocAll = () => mealplan.grocery.reduce((n, g) => n + (g.items || []).length, 0), grocLine = () => { const gd = groceryDone(), n = mealplan.grocery.reduce((a, g, gi) => a + (g.items || []).filter((it, ii) => gd[gi + "-" + ii]).length, 0), all = grocAll(); return n === all && all ? "All picked up" : n + " of " + all + " picked up"; };
+function mealsIOS(){
+  const t = mealTargets(), v = mpv || (mpv = {diet: mealplan.diet, avoid: mealplan.avoid, time: "normal"}), gd = groceryDone(), seg = (k, l) => '<button type="button" role="tab" data-act="mpseg" data-k="' + k + '" aria-selected="' + (mpSeg === k) + '">' + l + '</button>';
+  let h = '<div class="mp-w"><div class="cm-seg mp-seg" role="tablist" aria-label="Meal prep">' + seg("meals", "Meals") + seg("groc", "Grocery list") + '</div>';
+  if (mpSeg === "groc") h += '<p class="mp-n" id="groc-list">' + grocLine() + '</p>' + mealplan.grocery.map((g, gi) => edH(esc(g.section)) + edG((g.items || []).map((it, ii) => { const k = gi + "-" + ii; return '<label class="g-r gi mp-gi' + (gd[k] ? ' done' : '') + '"><input type="checkbox" data-groc="' + k + '"' + (gd[k] ? ' checked' : '') + '><span>' + esc(it) + '</span></label>'; }).join(""))).join("");
+  else h += mealplan.preps.map(pr => { const tot = (pr.meals || []).reduce((a, m) => ({c: a.c + n0(m.cal), p: a.p + n0(m.protein)}), {c: 0, p: 0});
+      return edH(esc(pr.label)) + edG((pr.meals || []).map(m => { const row = '<span><small>' + esc(m.slot) + '</small>' + esc(m.name) + '</span><em>' + comma(n0(m.cal)) + ' cal<small>' + n0(m.protein) + ' g protein</small></em>';
+        return m.how ? '<details class="mp-m"><summary class="g-r">' + row + D_NEXT + '</summary><p>' + esc(m.how) + '</p></details>' : '<div class="g-r mp-m">' + row + '</div>'; }).join("")) + edF(comma(tot.c) + " cal and " + tot.p + " g protein a day"); }).join("") +
+    (mealplan.tips && mealplan.tips.length ? edH("Prep tips") + edG(mealplan.tips.map(x => '<p class="g-r mp-tip">' + esc(x) + '</p>').join("")) : '');
+  return h + '</div>' + (mpSeg === "meals" ? mealForm(t, v) : '');
 }
 
 const UPDOWN = '<svg class="updown" viewBox="0 0 12 16" aria-hidden="true"><path d="M3 6l3-3 3 3M3 10l3 3 3-3"/></svg>';   // iOS menu chevrons (Dec 22)
@@ -10465,7 +10539,7 @@ const cmH = (t, sub) => '<h2 id="cms-h">' + t + '</h2>' + (sub ? '<p class="cm-s
 const cmIn = (l, f, v, attr) => '<label class="cm-l"><span>' + l + '</span><input data-f="' + f + '" value="' + esc(v == null ? "" : v) + '" autocomplete="off" ' + (attr || '') + '></label>';
 const cmErr = s => s.err ? '<p class="err" role="alert">' + esc(s.err) + '</p>' : '';
 const cmBtn = (s, l, act, attr) => cmErr(s) + '<button type="button" class="btn primary block" data-act="' + act + '"' + (attr || '') + (s.busy ? ' disabled aria-busy="true"' : '') + '>' + (s.busy ? 'One moment…' : l) + '</button>';
-const cmClose = l => '<button type="button" class="btn block" data-act="close">' + (l || 'Close') + '</button>';
+const cmClose = l => '<button type="button" class="btn block sx" data-act="close">' + (l || 'Close') + '</button>';
 const cmOpt = (k, l, sub, on, act) => cmRow('', l, sub, '<i class="cm-ck' + (on ? ' on' : '') + '"></i>', 'data-act="' + (act || "cmpick") + '" data-k="' + k + '" role="radio" aria-checked="' + !!on + '"');
 const cmGoalFocus = () => { const p = (plan && plan.profile) || {}, g = String(p.goal || ""); return g === "hyrox" ? "hyrox" : /^tri/.test(g) ? "tri" : p.lifts > 0 ? (planRuns() ? "both" : "lift") : planRuns() ? "run" : "both"; };
 const CM_WHY = [["name", "Name or username"], ["nudity", "Nudity or sexual content"], ["hate", "Hate or harassment"], ["violence", "Violence"], ["fake", "Pretending to be someone else"], ["spam", "Spam"], ["other", "Something else"]];
@@ -12151,7 +12225,7 @@ function openFeel(){
   b.innerHTML = '<div class="sheet fls" role="dialog" aria-modal="true" aria-labelledby="fl-h"><h2 id="fl-h">How are you feeling?</h2><div class="fll">' +
     row("sore", "A little sore", pn("The next 3 days go easier"), pz) + (h && h.kind === "easy" ? '' : row("easy", "Make this week easy", pn(ez.ok ? easyRunsTxt(ez.runs, ez.mi) + " over the next 7 days" : EASY_NO[ez.why]), pz || !ez.ok)) + row("run", "It hurts when I run", pn("Runs and leg days pause for 7 days"), pz) + row("lift", "It hurts when I lift", pn("Lifting pauses for 7 days, runs stay"), pz) +
     row("off", "I can\'t train", "Time off until you\'re back, then easier days first") + row("away", "I\'m sick or away", "Pick your days off") + '</div><p class="fine">' + FEEL_NOTE + '</p>' + srcBtn("pain", "Sources") +
-    (pz ? '<button class="btn primary block" type="button" data-act="pauseend">I\'m back: start today</button>' : h ? '<button class="btn block" type="button" data-act="hurtend">I\'m back to normal</button>' : '') + '<button class="btn block" type="button" data-act="close">Close</button></div>';
+    (pz ? '<button class="btn primary block" type="button" data-act="pauseend">I\'m back: start today</button>' : h ? '<button class="btn block" type="button" data-act="hurtend">I\'m back to normal</button>' : '') + '<button class="btn block sx" type="button" data-act="close">Close</button></div>';
   document.body.appendChild(b);
 }
 /* the hurt entries kept when a new choice starts on `from`: a running one ends the day before, one not started yet goes */
@@ -12198,7 +12272,7 @@ function wuOpen(key){
   closeMenu(); const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet fls" role="dialog" aria-modal="true" aria-labelledby="wu-h"><h2 id="wu-h">Warm up for your ' + (k === "lift" ? 'lift' : 'run') + '</h2><ul class="fll">' +
     WU[k].map(x => '<li>' + x[0] + '<small>' + (x[1] % 60 ? x[1] + ' sec' : x[1] / 60 + ' min') + '</small></li>').join("") + '</ul><p class="fine">Skip any move that hurts.</p>' +
-    '<button class="btn primary block" type="button" data-act="wustart" data-key="' + key + '">Start warm-up</button><button class="btn block" type="button" data-act="close">Close</button></div>';
+    '<button class="btn primary block" type="button" data-act="wustart" data-key="' + key + '">Start warm-up</button><button class="btn block sx" type="button" data-act="close">Close</button></div>';
   document.body.appendChild(b);
 }
 function wuStart(key){
@@ -12468,7 +12542,7 @@ function logRows(d1o){
 function openTd(k){
   closeMenu(); const day = plan && dayOf(TODAY); if (!day) return; const d1o = !trainedYet(), R = k === "log" ? logRows(d1o) : changeRows(day, d1o);
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
-  b.innerHTML = '<div class="sheet fls tds" role="dialog" aria-modal="true" aria-labelledby="tds-h"><h2 id="tds-h">' + (k === "log" ? "Log something" : "Change today") + '</h2><div class="fll">' + R.map(r => '<button type="button" ' + r[0] + ' data-hap="light"><span><b>' + r[1] + '</b><small>' + r[2] + '</small></span>' + D_CHEV + '</button>').join("") + '</div><button class="btn block" type="button" data-act="close">Close</button></div>';
+  b.innerHTML = '<div class="sheet fls tds" role="dialog" aria-modal="true" aria-labelledby="tds-h"><h2 id="tds-h">' + (k === "log" ? "Log something" : "Change today") + '</h2><div class="fll">' + R.map(r => '<button type="button" ' + r[0] + ' data-hap="light"><span><b>' + r[1] + '</b><small>' + r[2] + '</small></span>' + D_CHEV + '</button>').join("") + '</div><button class="btn block sx" type="button" data-act="close">Close</button></div>';
   document.body.appendChild(b); const f = b.querySelector(".fll button"); if (f) f.focus({preventScroll: true});
 }
 /* The week in review (Dec 23, Build 13, features.weekreview; HP.weekReview): one card in Today's single card spot from Sunday evening (once
@@ -12727,7 +12801,7 @@ function calMenu(){
     row("calbz", "cal", "Mark busy days", "Days you can't train. Workouts move around.") +
     row("calmv", "swap", "Move a workout", "Give a coming session a new day.") +
     row("calkey", "help", keyOn() ? "Hide color key" : "Show color key", "What the marks under each date mean.") +
-    row("calwk", "bars", "Weekly totals", "Planned and done, week by week.") + '</div><button class="btn block" type="button" data-act="close">Close</button>');
+    row("calwk", "bars", "Weekly totals", "Planned and done, week by week.") + '</div><button class="btn block sx" type="button" data-act="close">Close</button>');
 }
 function calApply(prof, msg, undoMsg){   // the save pattern of savePause: rebuild, save, toast with undo, then the server
   const prev = plan; plan = buildPlan(prof); fbCache = null; closeMenu(); save(); render();
@@ -12844,7 +12918,7 @@ function calMoveOpen(){
   let rows = '';
   for (let k = 0; k < 14; k++){ const date = addDays(TODAY, k), d = dayOf(date);
     if (d && d.sessions.length && canMoveFrom(date) && moveTargets(date).length) rows += '<button class="srow" type="button" data-act="mvopen" data-date="' + date + '"><div><b>' + dayName(date) + '</b><span>' + esc(dayLabel(d)) + '</span></div>' + CS_CHEV + '</button>'; }
-  calSheet("calv", '<h2 id="cs-h">Move a workout</h2>' + (rows ? '<p class="sub">Pick the day to move. You choose where it goes next.</p><div class="slist">' + rows + '</div>' : '<p class="sub">Nothing to move in the next two weeks.</p>') + '<button class="btn block" type="button" data-act="close">Close</button>');
+  calSheet("calv", '<h2 id="cs-h">Move a workout</h2>' + (rows ? '<p class="sub">Pick the day to move. You choose where it goes next.</p><div class="slist">' + rows + '</div>' : '<p class="sub">Nothing to move in the next two weeks.</p>') + '<button class="btn block sx" type="button" data-act="close">Close</button>');
 }
 /* weekly totals: planned against done, this week highlighted */
 function calTotalsOpen(){
@@ -12856,7 +12930,7 @@ function calTotalsOpen(){
     const now = plan.weeks.indexOf(w) === cw;
     return '<div class="cw-r' + (now ? ' now' : '') + '"><div><b>Week ' + w.n + (now ? '<em>This week</em>' : '') + '</b><span>' + DAYS[0] + ' ' + fmtD(w.start) + ' – ' + DAYS[6] + ' ' + fmtD(addDays(w.start, 6)) + '</span></div>' +
       '<div class="cw-n">' + (dist ? '<b>' + uDn(cm) + ' of ' + uDn(pm) + ' ' + uDU() + '</b>' : '') + '<span>' + cs + ' of ' + ps + (ps === 1 ? ' session' : ' sessions') + '</span></div></div>'; }).join("");
-  const sh = calSheet("calw", '<h2 id="cs-h">Weekly totals</h2><div class="cw-l">' + rows + '</div><button class="btn block" type="button" data-act="close">Close</button>');
+  const sh = calSheet("calw", '<h2 id="cs-h">Weekly totals</h2><div class="cw-l">' + rows + '</div><button class="btn block sx" type="button" data-act="close">Close</button>');
   const el = sh.querySelector(".cw-r.now"); if (el) sh.scrollTop += el.getBoundingClientRect().top - sh.getBoundingClientRect().top - (sh.clientHeight - el.offsetHeight) / 2;
 }
 /* Send to watch (Dec 10): one button on the Plan tab, one sheet. Garmin goes through the server (gwsync, same call as Settings >
@@ -13239,8 +13313,8 @@ function chgRender(){
   el.innerHTML = '<h2 id="chg-h">Change workout</h2><p class="sub">' + DAYF[dow(chg.key.slice(0, 10))] + ', ' + fmtD(chg.key.slice(0, 10)) + ': <b style="color:var(--ink)">' + escU(s.title) + '</b>' + (s.was ? ' (planned: ' + escU(s.was) + ')' : '') + '</p>' +
     '<div class="chgtabs" role="group" aria-label="How to change it">' + tabs.map(([k, l]) => '<button type="button" data-act="chgtab" data-k="' + k + '" aria-pressed="' + (chg.tab === k) + '">' + l + '</button>').join("") + '</div>' +
     (chg.err ? '<p class="err" role="alert">' + esc(chg.err) + '</p>' : '') + body +
-    '<div class="cw-foot">' + (chg.tab === "own" ? '<button class="btn primary block" type="button" data-act="chgown">Use my workout</button>' : '') +
-    (s.custom ? '<button class="btn block" type="button" data-act="chgreset">Back to the planned workout</button>' : '') + '<button class="btn block" type="button" data-act="close">Cancel</button></div>';
+    (isNativeIOS && chg.tab !== "own" && !s.custom ? '' : '<div class="cw-foot">') + (chg.tab === "own" ? '<button class="btn primary block" type="button" data-act="chgown">Use my workout</button>' : '') +
+    (s.custom ? '<button class="btn block" type="button" data-act="chgreset">Back to the planned workout</button>' : '') + (isNativeIOS ? (chg.tab !== "own" && !s.custom ? '' : '</div>') + '<button class="btn block sx" type="button" data-act="close">Cancel</button>' : '<button class="btn block" type="button" data-act="close">Cancel</button></div>');
   if ((chg.tab === "similar" || chg.tab === "search") && chg.q){ const q = $("#chg-q"); if (q) q.focus(); }
 }
 function setCustom(sess, msg){
@@ -13414,11 +13488,11 @@ const NV_I = {home: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.4
   meal: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>', cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   tabs: '<rect x="1.5" y="6.5" width="21" height="11" rx="5.5"/><path d="M7 12h.01M12 12h.01M17 12h.01"/>'};
 const nvSvg = k => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + NV_I[k] + '</svg>';
-const nvTiny = () => innerWidth <= 360 || screen.height <= 667 || innerHeight < 650;   // the smallest iPhones start folded on the tabs, so Start isn't covered. Jan 1: not a 6.1-inch iPhone in Safari (659 to 664 points high), where every change of tab took two taps and Start clears the bar
+const nvTiny = () => innerWidth <= 360 || screen.height <= 667 || !isNativeIOS && innerHeight < 650;   // the smallest iPhones start folded on the tabs, so Start isn't covered. Jan 1: not a 6.1-inch iPhone in Safari (659 to 664 points high), where every change of tab took two taps and Start clears the bar
 const nvOpen = () => document.body.classList.contains("nv-menu");
 function navSync(){
-  if (isNav()){ if (!nv) nvOn(); return; }
-  if (nv) nvOff();
+  if (isNav()){ if (!nv) nvOn(); apbCheck(); return; }
+  if (nv){ apbOff(); nvOff(); }
   if (mode === "account" && me && plan) try { if (localStorage.getItem("hy-oldbar") !== me.id) localStorage.setItem("hy-oldbar", me.id); } catch(e){}   // they've used the old bar on this phone: they'll be told when it changes
 }
 /* the frosting sits beside the sliding layers, never inside their rounded clip: a browser can't blur the page through that. One shape for open
@@ -13467,6 +13541,51 @@ function nvAt(){   // each screen comes back as it was left
   addEventListener("resize", () => { if (nv && innerWidth >= 700) nvFold(false); });
   bar.addEventListener("click", e => { if (nv && nv.min){ e.preventDefault(); e.stopPropagation(); haptic("light"); nvFold(false); } }, true);
   addEventListener("keydown", e => { if (e.key === "Escape" && nv && nvOpen()){ nvMenu(false); nv.add.focus(); } }); }
+
+/* ---------- Apple's own tab bar in the iPhone app (held as `applebar`; Boss, Jan 1, 2027) ----------
+   Our bar stays in the page, unseen, and stays in charge: it has the tabs, the open one, the fold and every rule about when it steps aside.
+   Apple's bar (ios/App/App/MilesetBarPlugin.swift, iOS 26) is laid exactly over it and copies it, and a tap on it presses our button. On an
+   older or a very small iPhone, on the web, with the switch off, or if the iPhone doesn't answer, our own bar is simply what you see.
+   tests/apple_bar.mjs */
+let apb = null, apbBusy = false;   // apb: {last, tm} while Apple's bar is up
+const apbWant = () => isNativeIOS && !!nv && !!(feat && feat.applebar) && !nvTiny() && innerWidth < 700;
+async function apbIcon(b){   // the tab's own icon, as a picture Apple's bar can colour
+  const v = b.querySelector("svg"), c = v.cloneNode(true), st = getComputedStyle(v), n = 78; c.removeAttribute("class"); c.setAttribute("xmlns", "http://www.w3.org/2000/svg"); c.setAttribute("width", n); c.setAttribute("height", n);
+  c.setAttribute("style", "color:black;stroke-width:" + st.strokeWidth + ";stroke-linecap:" + st.strokeLinecap + ";stroke-linejoin:" + st.strokeLinejoin + ";fill:" + (st.fill === "none" ? "none" : "black") + ";stroke:" + (st.stroke === "none" ? "none" : "black"));
+  const i = new Image(); i.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(c.outerHTML); await i.decode(); const k = document.createElement("canvas"); k.width = k.height = n; k.getContext("2d").drawImage(i, 0, 0, n, n); return k.toDataURL("image/png");
+}
+function apbState(){
+  const a = nv.tabs.find(b => b.getAttribute("aria-current") === "page"), r = bar.getBoundingClientRect(), d = document, up = !!a && !bar.hidden && !d.getElementById("splash") && r.width > 0 && !d.body.classList.contains("nv-menu") && !d.body.classList.contains("asking");
+  const top = up && d.elementFromPoint(r.left + r.height / 2, r.top + r.height / 2), on = !!top && !!top.closest("#tabbar");   // anything over our bar is over Apple's too
+  return {shown: on, folded: nv.min, tab: a ? a.dataset.tab : "", tint: a ? getComputedStyle(a).color : "", x: r.left, y: r.top, w: r.width, h: r.height};
+}
+function apbSync(){
+  if (!apb) return; if (!apbWant()){ apbOff(); return; }
+  const o = apbState(); if (!o.w && apb.last) for (const k of ["x", "y", "w", "h"]) o[k] = apb.last[k];   // while it's away the bar keeps its place
+  const s = JSON.stringify(o); if (apb.last && s === JSON.stringify(apb.last)) return; apb.last = o;
+  document.documentElement.classList.toggle("apb-in", o.shown); if (o.shown) bar.setAttribute("aria-hidden", "true"); else bar.removeAttribute("aria-hidden");
+  const P = capPlugin("MilesetBar"); P.sync({...o, now: reduceMotion}).then(q => { if (!q || !q.on) apbOff(); }, apbOff);
+}
+const apbSoon = () => { if (apb && !apb.tm) apb.tm = setTimeout(() => { if (apb){ apb.tm = 0; apbSync(); } }, 50); };
+async function apbOn(){
+  const P = capPlugin("MilesetBar"); if (apb || apbBusy || !P || !apbWant()) return; apbBusy = true;
+  try {
+    const tabs = await Promise.all(nv.tabs.filter(b => !b.hidden).map(async b => ({id: b.dataset.tab, title: b.querySelector("span").textContent, icon: await apbIcon(b)})));
+    const q = await P.setup({tabs}); if (!q || !q.on || !apbWant()){ if (q && q.on) P.remove(); else apbNo = true; return; }
+    apb = {last: null, tm: 0}; document.documentElement.classList.add("apb"); apbSync();
+  } catch(e){ apbNo = true; } finally { apbBusy = false; }
+}
+let apbNo = false;   // this iPhone doesn't have it: not asked again until the app is opened anew
+function apbOff(){
+  if (!apb) return; clearTimeout(apb.tm); apb = null; document.documentElement.classList.remove("apb", "apb-in"); bar.removeAttribute("aria-hidden");
+  const P = capPlugin("MilesetBar"); if (P) Promise.resolve(P.remove()).catch(() => {});
+}
+function apbCheck(){ if (apb) apbSoon(); else if (!apbNo && apbWant()) apbOn(); }
+if (isNativeIOS){
+  const P = capPlugin("MilesetBar"); if (P && P.addListener) P.addListener("tap", e => { const b = nv && apb && nv.tabs.find(x => x.dataset.tab === (e && e.tab)); if (b) b.click(); if (apb){ apb.last = null; apbSoon(); } });   // sent again after a tap, so the two never disagree
+  new MutationObserver(apbSoon).observe(document.documentElement, {subtree: true, childList: true, attributes: true, attributeFilter: ["class", "hidden", "inert", "data-theme", "aria-current"]});
+  for (const e of ["resize", "animationend", "transitionend", "visibilitychange"]) document.addEventListener(e, apbSoon, true); addEventListener("resize", apbSoon);
+}
 
 /* ---- the + ---- one big step from the member's own day, then shortcuts they can put in their own order */
 const NX_T = {photo: ["Photo", "Take a photo of your food"], scan: ["Scan", "Scan a barcode"], words: ["Describe", "Describe what you ate"], start: ["Start", "Start a workout"], log: ["Log", "Log a workout"], kg: ["Weight", "Log your weight"]};
@@ -14578,7 +14697,7 @@ function pzRender(){
     '<p class="sub">' + (s.why === "surgery" ? 'Follow your surgeon\'s timeline before you train again.' : s.why === "travel" ? 'A walk or a short easy run while you\'re away is a bonus, never required.' : 'Pain that doesn\'t ease, or a fever? Check with a doctor before you train again.') + '</p>' +
     '<button class="btn primary block pzgo" type="button" data-act="pzsave"' + (ok ? '' : ' disabled') + '>' + (s.edit ? 'Save changes' : 'Start time off') + '</button>' +
     (on ? '<button class="btn block" type="button" data-act="pauseend">I\'m back: start today</button>' : s.edit ? '<button class="btn block" type="button" data-act="pzdrop">Cancel this time off</button>' : '') +
-    '<button class="btn block" type="button" data-act="close">Close</button>';
+    '<button class="btn block sx" type="button" data-act="close">Close</button>';
 }
 function savePause(list, msg){
   const prof = {...plan.profile}, keep = HP.cleanPauses(list).filter(x => x.to >= addDays(TODAY, -60)).map(x => { const o = {from: x.from}; if (x.open) o.open = 1; else o.to = x.to; if (x.why) o.why = x.why; return o; });
@@ -14752,7 +14871,7 @@ function openDayHold(date){
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet dhs" role="dialog" aria-modal="true" aria-labelledby="dh-h"><h2 id="dh-h">' + (date === TODAY ? 'Today' : DAYF[k]) + ', ' + fmtD(date) + '</h2>' +
     '<p class="sub">' + (pz ? 'Time off' + (pz.why ? ': ' + PZ_WHY[pz.why].toLowerCase() : '') + '. ' + (pz.open ? 'Until you\'re back.' : 'Back ' + fmtD(addDays(pz.to, 1)) + '.') : d.sessions.length ? escU(d.sessions.map(x => x.title).join(" + ")) : 'Rest day') + '</p>' +
-    '<div class="dhs-acts">' + acts + '<button class="btn block" type="button" data-act="close">Close</button></div></div>';
+    '<div class="dhs-acts">' + acts + '<button class="btn block sx" type="button" data-act="close">Close</button></div></div>';
   document.body.appendChild(b); const f = b.querySelector(".dhs-acts button"); if (f) f.focus({preventScroll: true});
 }
 { let hold = null, hx = 0, hy = 0, heldAt = 0;
@@ -16732,12 +16851,12 @@ function edEasyPage(st, p, from, w, pl, k){
   const nu = !!st.nu;   // the next plan: an easy week and time off belong to the one that is running
   const cl = HP.cleanClasses(p.classes), rest = edRest(p, w), hn = hurtNow(), ez = hn || HP.pauseOn(plan, TODAY) ? null : easyNow(), race = !edNoRace(p) && p.raceDate;
   const long = !from.length ? '' : (mixOn(p) ? edRow("gp-mix", "Each week", mixLine(mixNow(st, pl))) : '') + (ldOn(p) ? edRow("gp-lds", "Long days", "Ride " + DAYS[p.longDay] + ", run " + DAYS[HP.longRunDayOf(p, from)]) : !(k === "fit" && !w.runs.length) ? edRow("gp-long", k === "run" ? "Long run day" : "Longer session day", DAYF[p.longDay]) : '');
-  return '<div class="g-grp ed-cw">' + edCircles("run", k === "run" || (k === "fit" && p.cardio === "run") ? "Run" : k === "fit" ? "Cardio" : "Train", w.runs) + edCircles("lift", "Strength", w.lifts) +
+  const ci = calmIOS(), goal = edRow("gp-goal", "Goal", edMainName(p) + (race ? ", " + fmtD(p.raceDate).replace(" ", "\u00a0") : ""), {nodlg: 1}), more = edRow("gp-full", "More settings", "Miles, pace, lifting", {nodlg: 1});   // iPhone: the goal first, then the week, then this week only
+  return (ci ? edG(goal) + edH("Your week") : '') + '<div class="g-grp ed-cw">' + edCircles("run", k === "run" || (k === "fit" && p.cardio === "run") ? "Run" : k === "fit" ? "Cardio" : "Train", w.runs) + edCircles("lift", "Strength", w.lifts) +
       cl.map((c, i) => edCircles("oth", esc(clsNm(c)), c.days, {act: "gp-oday", k: i, more: clsMin(c.min)})).join("") + edCircles("rest", "Rest", rest, {act: "gp-rest"}) +
       (clsOn(p) && cl.length < HP.CLASSES_MAX ? edPlus("gp-clsadd", "Add a sport") : '') + long + '</div>' + edF(edTips(st, w, pl).map(esc).join(" ")) +
-    edG(edRow("gp-goal", "Goal", edMainName(p) + (race ? ", " + fmtD(p.raceDate) : ""), {nodlg: 1}) +
-      (nu ? '' : hn && hn.kind === "easy" ? edRow("gp-out", "Your easy week is on", "until " + fmtD(hn.to), {k: "feelopen"}) : ez && ez.ok ? edRow("gp-out", "Make this week easy", "", {k: "easy", quiet: 1, nodlg: 1}) : '') +
-      (nu ? '' : edRow("gp-out", "Time off and busy days", "", {k: "cal", quiet: 1, nodlg: 1})) + edRow("gp-full", "More settings", "Miles, pace, lifting", {nodlg: 1}));
+    (() => { const now = (nu ? '' : hn && hn.kind === "easy" ? edRow("gp-out", "Your easy week is on", "until " + fmtD(hn.to), {k: "feelopen"}) : ez && ez.ok ? edRow("gp-out", "Make this week easy", "", {k: "easy", quiet: 1, nodlg: 1}) : '') +
+      (nu ? '' : edRow("gp-out", "Time off and busy days", "", {k: "cal", quiet: 1, nodlg: 1})); return ci ? (now ? edH("This week") + edG(now) : '') + edG(more) : edG(goal + now + more); })();
 }
 function edPlanPage(st){
   const p = st.p, from = edLongFrom(st), w = edWeek(st), pl = edBuild(st), k = w.k, kind = (RACES[p.goal] || {}).kind, runs = k === "run" || kind === "hyrox" || kind === "tri";
@@ -18250,7 +18369,7 @@ function plEnd(end){
   const route = venue !== "treadmill" && gps && PL.pts.length >= 10 ? PL.pts : undefined, sport = type === "other" ? (s.type === "walk" ? "Walk" : "") : "", pre = {name: uX(s.title), minutes: min, mi: mi || "", venue, route, type, sport, date};
   PL = null; tab = "today";
   if (!full){ aw = {open: true, err: s.mi && !mi ? "Your phone didn't measure the distance. Add how far you went." : "", busy: false, pre}; return plForm(); }
-  plLog({type, name: uX(s.title), mi: mi || 0, minutes: min, cal: 0, avg_hr: 0, work_pace: 0, date, sport, venue, rpe: 0, route}, key, pre);
+  plLog({type, name: uX(s.title), mi: mi || 0, minutes: min, seconds: Math.round(secs), cal: 0, avg_hr: 0, work_pace: 0, date, sport, venue, rpe: 0, route}, key, pre);
 }
 function plForm(){ go("workouts"); setTimeout(() => { const f = qa(".aform").find(e => e.getClientRects().length), t = f && (f.querySelector("label") || f); if (!f) return;
   if (aw && aw.err){ f.scrollIntoView({behavior: "smooth", block: "center"}); return; }
@@ -19206,13 +19325,13 @@ const cmAfterDoc = b => { const s = b.cmBack, at = scr; b.cmBack = null; setTime
 function openDoc(k, first){
   if (k === "sources"){   // on top of an open sheet (the coach, today's recovery): closing it goes back there
     const s = document.createElement("div"); s.className = "back srcs"; s.dataset.close = "1";
-    s.innerHTML = '<div class="sheet legal" role="dialog" aria-modal="true" aria-labelledby="src-h"><h2 class="sec-t" id="src-h" tabindex="-1" style="font-size:var(--fs-22)">Sources</h2>' + srcHtml(first) + '<button class="btn block" type="button" data-act="close">Close</button></div>';
+    s.innerHTML = '<div class="sheet legal" role="dialog" aria-modal="true" aria-labelledby="src-h"><h2 class="sec-t" id="src-h" tabindex="-1" style="font-size:var(--fs-22)">Sources</h2>' + srcHtml(first) + '<button class="btn block sx" type="button" data-act="close">Close</button></div>';
     document.body.appendChild(s); s.querySelector("h2").focus({preventScroll: true}); return;
   }
   const from = cms && cms.el.isConnected && !cms.el.classList.contains("out") ? cms : null; if (from) cmsKeep();   // read from a Friends sheet: closing it brings that sheet back, with what was typed
   closeMenu();
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
-  b.innerHTML = '<div class="sheet legal" role="dialog" aria-modal="true" aria-label="' + DOC_T[k] + '"><h2 class="sec-t" style="font-size:var(--fs-22)">' + DOC_T[k] + '</h2>' + legalHtml(k) + '<button class="btn block" type="button" data-act="close">Close</button></div>';
+  b.innerHTML = '<div class="sheet legal" role="dialog" aria-modal="true" aria-label="' + DOC_T[k] + '"><h2 class="sec-t" style="font-size:var(--fs-22)">' + DOC_T[k] + '</h2>' + legalHtml(k) + '<button class="btn block sx" type="button" data-act="close">Close</button></div>';
   b.cmBack = from; document.body.appendChild(b); b.querySelector("button").focus();
 }
 let consentv = null;
@@ -19669,7 +19788,7 @@ const NEWS = [
   ["flag", "Add a triathlon to your plan", "Racing a sprint or Olympic triathlon before your main race? On Plan, tap Change my plan, then Goal, then Add a race. The day before and the day after are kept easy.", "plan", null, "2027-01-01.3"],
   ["timer", "A fasting timer", "On Food, tap Start a fast and pick 12, 14 or 16 hours. Food logging pauses until it's over, you can end it any time, and we tell you when it's done.", "food", null, "2027-01-01.3"],
   ["run", "Runs keep going when locked", "Start a run with GPS, lock your phone and put it away: Mileset keeps counting your distance and telling you each step.", "today", null, "2027-01-01.5", "ios"],
-  ["check", "Cleaner iPhone screens", "Plan, Food, Activities, your workouts and settings have more room and fewer buttons. Everything is still there.", "plan", null, "2027-01-01.5", "ios"],
+  ["check", "Cleaner iPhone screens", "Plan, Food, Activities, your workouts and settings have more room and fewer buttons. So do Meal prep, Change my plan and both logs, for workouts and food. Everything is still there.", "plan", null, "2027-01-01.5", "ios"],
   ["check", "What's next, and credit for what you did", "On a rest day, Today shows your next workout. After a quiet week you get one easy way back in. Progress now counts the workouts you check off by hand.", "today", null, "2027-01-01.4"],
   ["plus", "A new bottom bar", "Today is on the left and your coach is right above it. Tap + from any tab to add food, a workout or your weight. The tabs fold as you scroll; tap the round button to open them.", "today", null, "2027-01-01.2"],
   ["check", "Cleaner screens", "Each screen shows the main thing on top, then short rows with a number each. Tap a row for the details.", "training", null, "2027-01-01.2"],
@@ -21147,7 +21266,7 @@ function paChartRender(){
     (got.length ? paSpark(v, k === "sleep" ? {bars: (x, i) => i === v.length - 1 ? "c-latest" : "", zero: true, h: 140} : {cls: "c-ink", h: 140}) +
       '<div class="pa-stats"><div><span>Low</span><b>' + f(Math.min(...got)) + '</b></div><div><span>High</span><b>' + f(Math.max(...got)) + '</b></div><div><span>Average</span><b>' + f(got.reduce((s, x) => s + x, 0) / got.length) + '</b></div></div>' +
       '<p class="pa-hint">' + got.length + (got.length === 1 ? ' day' : ' days') + ' with a reading' + (n > 21 ? '. Mileset keeps the last 3 weeks of watch data here.' : '.') + '</p>'
-    : '<p class="pa-say">No readings in this range yet.</p>') + '<button class="btn block" type="button" data-act="close">Close</button>';
+    : '<p class="pa-say">No readings in this range yet.</p>') + '<button class="btn block sx" type="button" data-act="close">Close</button>';
 }
 /* ----- The simpler screens' shared pieces (Build 13, held as `clean` and `depth`; see isClean) -----
    qxRow: one line of a list. o: {i icon, t name, by a quiet credit beside it, m mini chart, v number, w small word, k its colour, a what a tap does}.
@@ -22644,7 +22763,8 @@ document.addEventListener("click", ev => {
   if (act === "fsmore"){ captureFood(); fsh.quick = false; foodSheetRender(); return; }
   if (act === "fsv"){ captureFood(); fsh.view = a.dataset.v; fs.err = ""; fs.errKind = ""; if (a.dataset.v === "manual") fs.manual = true; if (a.dataset.v === "menu"){ fs.est = null; if (fs.photo && !hasFoodAiConsent()) fs.photo = null; } foodSheetRender(); return; }
   if (act === "frecent"){ const x = recentFoods()[+a.dataset.i]; if (!x) return; addFood(fs.meal || mealNow(), [{name: x.name, cal: x.cal, protein: x.protein, carbs: x.carbs, fat: x.fat}]).then(() => render()).catch(e => toast(e.message)); return; }
-  if (act === "gofood"){ const to = a.dataset.scr, at = a.dataset.at; go(to); if (at) scrollToPart(at, to); return; }   // read before go(): go() parks the Food tab (paneOff renames data-scr)
+  if (act === "mpseg"){ if (mpSeg !== a.dataset.k){ mpSeg = a.dataset.k; haptic("selection"); render(); } return; }
+  if (act === "gofood"){ const to = a.dataset.scr, at = a.dataset.at; if (to === "meals") mpSeg = at === "groc-list" ? "groc" : "meals"; go(to); if (at) scrollToPart(at, to); return; }   // read before go(): go() parks the Food tab (paneOff renames data-scr)
   if (act === "fday"){ captureFood(); fdate = addDays(fdate, +a.dataset.dir); if (fdate > TODAY) fdate = TODAY; fs.err = ""; fs.note = ""; render(); return; }
   if (act === "calics"){ addToCal(); return; }
   if (act === "calon" || act === "calreset"){
@@ -22922,7 +23042,7 @@ document.addEventListener("change", ev => {
   if (ev.target.id === "w-ask"){ try { localStorage.setItem("hy-wask", ev.target.checked ? "on" : "off"); } catch(e){} return; }
   if (ev.target.id === "food-barcode"){ const file = ev.target.files && ev.target.files[0]; if (file){ captureFood(); bcStop(); scanBarcode(file); } return; }
   if (["pz-from", "pz-to", "pz-days"].includes(ev.target.id)){ pzInput(ev.target); return; }
-  if (ev.target.dataset && ev.target.dataset.groc){ const g = groceryDone(); if (ev.target.checked) g[ev.target.dataset.groc] = 1; else delete g[ev.target.dataset.groc]; try { localStorage.setItem("hy-groc-" + mealplan.id, JSON.stringify(g)); } catch(e){} ev.target.closest(".gi").classList.toggle("done", ev.target.checked); return; }
+  if (ev.target.dataset && ev.target.dataset.groc){ const g = groceryDone(); if (ev.target.checked) g[ev.target.dataset.groc] = 1; else delete g[ev.target.dataset.groc]; try { localStorage.setItem("hy-groc-" + mealplan.id, JSON.stringify(g)); } catch(e){} ev.target.closest(".gi").classList.toggle("done", ev.target.checked); haptic("selection"); const n = $(".mp-n"); if (n) n.textContent = grocLine(); return; }
   if (!setup) return;
   const n = ev.target.name;
   if (n === "unitsPick"){ readStepSoft(); unitsSet(ev.target.value); render(); return; }   // read what was typed in the old unit first

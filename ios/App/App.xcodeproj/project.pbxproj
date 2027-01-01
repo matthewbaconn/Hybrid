@@ -27,6 +27,7 @@
 		AA11000F2FE994000072D4E8 /* MilesetGoogleAuthPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1100102FE994000072D4E8 /* MilesetGoogleAuthPlugin.swift */; };
 		AC3300072FE994000072D4E8 /* MilesetWidgetPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC3300082FE994000072D4E8 /* MilesetWidgetPlugin.swift */; };
 		AC3300F12FE994000072D4E8 /* MilesetRunPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC3300F22FE994000072D4E8 /* MilesetRunPlugin.swift */; };
+		AC3300E12FE994000072D4E8 /* MilesetBarPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC3300E22FE994000072D4E8 /* MilesetBarPlugin.swift */; };
 		AE5500012FE994000072D4E8 /* MilesetUpdatePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE5500022FE994000072D4E8 /* MilesetUpdatePlugin.swift */; };
 		AD4400012FE994000072D4E8 /* MilesetSleepSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD4400022FE994000072D4E8 /* MilesetSleepSync.swift */; };
 		AC3300012FE994000072D4E8 /* MilesetWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC3300022FE994000072D4E8 /* MilesetWidget.swift */; };
@@ -84,6 +85,7 @@
 		AA1100102FE994000072D4E8 /* MilesetGoogleAuthPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MilesetGoogleAuthPlugin.swift; sourceTree = "<group>"; };
 		AC3300082FE994000072D4E8 /* MilesetWidgetPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MilesetWidgetPlugin.swift; sourceTree = "<group>"; };
 		AC3300F22FE994000072D4E8 /* MilesetRunPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MilesetRunPlugin.swift; sourceTree = "<group>"; };
+		AC3300E22FE994000072D4E8 /* MilesetBarPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MilesetBarPlugin.swift; sourceTree = "<group>"; };
 		AE5500022FE994000072D4E8 /* MilesetUpdatePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MilesetUpdatePlugin.swift; sourceTree = "<group>"; };
 		AD4400022FE994000072D4E8 /* MilesetSleepSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MilesetSleepSync.swift; sourceTree = "<group>"; };
 		AC3300022FE994000072D4E8 /* MilesetWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MilesetWidget.swift; sourceTree = "<group>"; };
@@ -144,6 +146,7 @@
 				AA1100142FE994000072D4E8 /* MilesetMapPlugin.swift */,
 				AC3300082FE994000072D4E8 /* MilesetWidgetPlugin.swift */,
 				AC3300F22FE994000072D4E8 /* MilesetRunPlugin.swift */,
+				AC3300E22FE994000072D4E8 /* MilesetBarPlugin.swift */,
 				AE5500022FE994000072D4E8 /* MilesetUpdatePlugin.swift */,
 				AD4400022FE994000072D4E8 /* MilesetSleepSync.swift */,
 				AA1100062FE994000072D4E8 /* MilesetStoreKitPlugin.swift */,
@@ -302,6 +305,7 @@
 				AA1100132FE994000072D4E8 /* MilesetMapPlugin.swift in Sources */,
 				AC3300072FE994000072D4E8 /* MilesetWidgetPlugin.swift in Sources */,
 				AC3300F12FE994000072D4E8 /* MilesetRunPlugin.swift in Sources */,
+				AC3300E12FE994000072D4E8 /* MilesetBarPlugin.swift in Sources */,
 				AE5500012FE994000072D4E8 /* MilesetUpdatePlugin.swift in Sources */,
 				AD4400012FE994000072D4E8 /* MilesetSleepSync.swift in Sources */,
 				AA1100052FE994000072D4E8 /* MilesetStoreKitPlugin.swift in Sources */,

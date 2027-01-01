@@ -146,7 +146,8 @@ const sheetBottom = p => p.evaluate(async () => { const s = document.querySelect
 const SKIP_ACT = /logout|signout|delete|delacct|acctdel|reset|rebuild|rmplan|unlink|disconnect|garmindis|stravadis|ouradis|whoopdis|sample|install|gtstart|share|export|copy|cal(dl|sub|add)|hautoopen|ext|upgrade|buy|restore|report|tfa|2fa|fphoto|fcam|barcode|scan|photo|camera|healthconn|hkconn|pushon|notifon|exit|leave/i;
 
 async function crawl(browser, theme, mode){
-  const me = member(), tag = mode + "-" + theme + (W !== 393 ? "-" + W : "") + (UNITS === "metric" ? "-metric" : "");
+  const me = member(); if (process.env.OPEN) me.features = {...(me.features || {}), ask: true, ...Object.fromEntries(fs.readFileSync(path.join(root, "api/wrangler.toml"), "utf8").match(/BUILD13_OPEN = "([^"]*)"/)[1].split(",").map(k => [k, true]))}, me.ai = {on: true, asked: true, needs: false, available: true};   // OPEN=1: everything members really have on
+  const tag = mode + "-" + theme + (W !== 393 ? "-" + W : "") + (UNITS === "metric" ? "-metric" : "");
   const {ctx, p, errs} = await openApp(browser, {theme, native: mode === "ios", me});
   if (UNITS === "metric") await p.evaluate(() => { window.__metric = 1; });
   const found = [], shots = [];

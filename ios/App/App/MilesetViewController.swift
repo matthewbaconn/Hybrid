@@ -27,6 +27,7 @@ class MilesetViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(MilesetUpdatePlugin())
         bridge?.registerPluginInstance(MilesetHapticsPlugin())
         bridge?.registerPluginInstance(MilesetRunPlugin())
+        bridge?.registerPluginInstance(MilesetBarPlugin())
 
         // Dark until the page says otherwise (Settings > Appearance can pick Light or System; see MilesetAppearancePlugin).
         overrideUserInterfaceStyle = .dark
@@ -53,6 +54,10 @@ class MilesetViewController: CAPBridgeViewController {
             // Native feel (Dec 11): no pinch zoom and no link preview pop-ups on a long press, like Strava or Runna.
             webView.scrollView.pinchGestureRecognizer?.isEnabled = false
             webView.allowsLinkPreview = false
+            // Apple's own calendars and wheels in the page take the app's red, not Apple's blue (--accent-2 in each look).
+            webView.tintColor = UIColor { $0.userInterfaceStyle == .light
+                ? UIColor(red: 168.0 / 255.0, green: 31.0 / 255.0, blue: 35.0 / 255.0, alpha: 1.0)
+                : UIColor(red: 240.0 / 255.0, green: 78.0 / 255.0, blue: 83.0 / 255.0, alpha: 1.0) }
             if webView.pageZoom != 1.0 { webView.pageZoom = 1.0 }
             applyTextSize(force: true)
             applySolidBars()

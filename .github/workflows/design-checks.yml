@@ -75,7 +75,7 @@ jobs:
       # whole in the month on a 320-wide iPhone, Grocery list opens at the list, and the splash counts as drawn on iPhone
       - name: Fit and feel (back names, month labels at 320, Grocery list, splash)
         if: always()
-        run: node tests/fit_feel_checks.mjs && node tests/haptics.mjs && node tests/calm_ios.mjs && node tests/locked_run.mjs   # Jan 1, 2027: taps, calmer screens and a run with the phone locked, in the iPhone app
+        run: node tests/fit_feel_checks.mjs && node tests/haptics.mjs && node tests/calm_ios.mjs && node tests/apple_bar.mjs && node tests/swipe_native.mjs && node tests/locked_run.mjs   # Jan 1, 2027: taps, calmer screens and a run with the phone locked, in the iPhone app
       # Dec 12 (Matthew: fix iPhone layouts before build 6): every screen at 10 iPhone sizes, 320 to 440 wide, plus larger text.
       # Nothing off the edge, cut off, under the notch or home bar, or smaller than a 44-point tap.
       - name: iPhone sizes (every screen at 10 widths and larger text)
