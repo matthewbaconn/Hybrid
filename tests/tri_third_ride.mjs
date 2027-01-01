@@ -87,7 +87,7 @@ async function open(prof, {ride3 = true, theme = "dark", w = 393} = {}){
     if (u.pathname === "/api/me") return r.fulfill({json: {user: {id: "g1", name: "Alex", email: "g@t.test", terms_at: "2026-11-18T10:00:00Z", created: at(-30)}, profile: s.prof, activities: [], done: [], features: {...FEAT, ride3}, strava: {}, garmin: {}, push: {}, settings: {tips: ["today", "plan", "food", "training", "activities", "moved"]}}});   // they have seen the first-look guides (tests/calm_start.mjs), which would sit over the page
     if (r.request().method() === "PUT" && u.pathname === "/api/profile") s.prof = s.saved = JSON.parse(r.request().postData()).profile; return r.fulfill({json: {ok: true}}); });
   await ctx.addInitScript(th => { localStorage.setItem("hp-token", "x"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-theme", th); }, theme);
-  s.tap = async (q, ms = 420) => { await p.click(q); await p.waitForTimeout(ms); }; s.row = () => p.$eval('[data-act="gp-mix"]', e => e.innerText.replace(/\s+/g, " ").trim());
+  s.tap = async (q, ms = 420) => { await p.click(q); await p.waitForTimeout(ms); }; s.row = () => p.evaluate(() => document.querySelector('[data-act="gp-mix"]').innerText.replace(/\s+/g, " ").trim());   // found and read in one go: a page drawn again in between leaves a loose row, whose text has no spaces
   s.shot = async n => { if (SHOTS){ await p.waitForTimeout(250); await p.screenshot({path: SHOTS + "/" + n + ".jpg", type: "jpeg", quality: 92}); } };
   await p.goto("http://localhost:8436/#plan"); await p.waitForSelector("#tabbar:not([hidden])", {timeout: 20000}); await s.tap('[data-act="adjust"]', 600); return s; }
 const old = {...base, start: at(-14), built: at(-14)};
