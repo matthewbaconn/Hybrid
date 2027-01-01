@@ -110,7 +110,7 @@ async function run(name, ctxOpt, phone){
   PRIV.hq2.duet.t = iso(12);   // each run gets a fresh clock, so a slow first run doesn't turn "12 min ago" into 13 on the second
   const browser = await chromium.launch(), ctx = await browser.newContext({timezoneId: TZID, ...ctxOpt}), page = await ctx.newPage(), cmds = [], box = [], cErr = [];
   await page.addInitScript(FACE, PW);
-  let telAge = 20, spendToday = 0.67, claimed = 18, checksGuard = "success", hsCalls = 0;
+  let telAge = 20, spendToday = 0.67, claimed = 18, ends = null, checksGuard = "success", hsCalls = 0;
   const say = (c, st, extra) => box.push({id: box.length + 1, d: "out", cid: c.command_id + ":" + box.length, ...seal({command_id: c.command_id, status: st, ...extra}, "mileset-hq-ack-v1")});
   const FIN = {range: "30d", burn: 21.4, revenue: 0, revenue_note: "TEST no paid plans yet.", net: -21.4, run30: 26.6, days: Array.from({length: 30}, (_, i) => [day(i - 29), i % 7 ? 0.4 + i / 40 : 0]), by_job: {chat: 9.1, "growth-sprint": 6.0, worker: 3.3}, by_model: {}, cap: 5, warn_pct: 80};
   const vesper = c => { if (c.t === "read" && c.q === "mail"){ say(c, "running", {tier: 1}); setTimeout(() => say(c, "completed", {ok: true, result: c.tid ? {title: "Mail desk", lines: ["x"], thread: MAILTH[c.tid] || null, ...(c.tid === "k" + KEYS.desk ? {more: [{id: "g201", who: "Kay Lin", s: "TEST Half marathon question"}]} : {})} : MAIL}), 250); return; }
@@ -120,7 +120,7 @@ async function run(name, ctxOpt, phone){
     [iso(30), "vesper", "outreach", "Sent 3 founding invites, one to test.runner@example.com"], [iso(50), "mac", "research", "Checked run club pages for new sign-up links"],
     [iso(70), "vesper", "member_email", "Day 1 nudge went to 2 new members"]];
   const tel = () => ({can: ["reply", "retry"], pc_kdf: KDF, ev: evs, run: [["growth-sprint", iso(3)]], at: Math.round(Date.now() / 1000) - telAge, spend: {today: spendToday, cap: 5, limit: 5, paused: spendToday >= 5, reason: spendToday >= 5 ? "cap reached" : "", month: 8.27, month_cap: 17}});
-  const state = () => { hsCalls++; return {v: 2, now: new Date().toISOString(), founding: {max: 100, claimed, left: 100 - claimed, ends: null}, members: {total: claimed, active_d7: 7},
+  const state = () => { hsCalls++; return {v: 2, now: new Date().toISOString(), founding: {max: 100, claimed, left: ends ? 0 : 100 - claimed, ends}, members: {total: claimed, active_d7: 7},
     activation: {signed_up: claimed, first_workout: 9, with_plan: 15, rate: Math.round(1000 * 9 / claimed) / 10, within_72h: {eligible: 7, trained: 1}}, retention: {eligible: 10, week1: 6, week2: 3},
     problems: {waiting: 2, last_at: iso(40)}, stalled_72h: {total: 7, with_plan: 5, app_emailed: 6}, signups: {d1: 1, d7: 3, last_at: iso(300)}, sources: {ig: {signed_up: 5, trained: 1, w1_7d: 1, w2_7d: 0}, fb: {signed_up: 2, trained: 1, w1_7d: 1, w2_7d: 1}, unknown: {signed_up: 11, trained: 7, w1_7d: 5, w2_7d: 3}, ig_bio: {signed_up: 1, trained: 1, w1_7d: 1, w2_7d: 0}, member_invite_chloe_1: {signed_up: 1, trained: 0, w1_7d: 0, w2_7d: 0}},
     visits: {site_7d: 415, app_7d: 120, days: Array.from({length: 14}, (_, i) => [day(i - 13), 30 + i, 8])}, history: Array.from({length: 10}, (_, i) => [day(i - 9), 10 + i, 8 + i, 4 + (i >> 1), 2]),
@@ -340,6 +340,9 @@ async function run(name, ctxOpt, phone){
   await shot("3-alerts");
   telAge = 20; spendToday = 0.67; claimed = 19; await page.evaluate(() => HQ.syncNow()); await wait(() => /19\s*of 100 spots/.test(document.querySelector("#hkpi").textContent));
   check(/19\s*of 100 spots/.test(await txt("#hkpi")), T("Founding numbers are live, never hard-coded (18 becomes 19)"));
+  ends = "2026-01-01T05:00:00.000Z"; await page.evaluate(() => HQ.syncNow()); await wait(() => /offer ended/.test(document.querySelector("#hkpi").textContent));
+  check(/19\s*of 100 spots taken, offer ended/.test(await txt("#hkpi")), T("once the Founding offer is over, HQ keeps the spots really taken and says it ended"));
+  ends = null; await page.evaluate(() => HQ.syncNow()); await wait(() => /81 left/.test(document.querySelector("#hkpi").textContent));
 
   // 6. Growth & Money
   await at("score"); await page.waitForSelector("#score");
