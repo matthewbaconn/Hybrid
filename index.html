@@ -3902,6 +3902,9 @@ html[data-theme="light"] .fa-r + .fa-r::before{background:var(--line)}
 .ed-f + .g-grp,.ed > .g-grp + .g-grp{margin-top:22px}
 .g-r.ed-r{min-height:48px;padding-block:7px!important;gap:10px}
 .ed-r > span{overflow-wrap:anywhere}
+.nu-o > svg{flex:none;width:20px;height:20px;color:var(--accent-2)}.g-grp.nu-wk > div.g-r{align-items:flex-start;min-height:0;padding-block:11px!important;gap:12px}.nu-wk > div.g-r > span{flex:none;width:44px;color:var(--muted)}.nu-wk b{flex:1;max-width:none;text-align:left;font-weight:500;color:var(--ink)}.nu-wk em{display:block;font-style:normal}.nu-wk i{font-style:normal;color:var(--muted)}
+.nuc h3{margin:0}.nuc p{margin:4px 0 14px;color:var(--muted)}.nu-set{margin-bottom:12px}
+.pl-said{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 8px 6px 16px!important;min-height:56px}.pl-said button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:var(--r-pill);background:var(--press);color:var(--ink);font:600 var(--fs-15) var(--f-body)}
 .ed-r small{display:block;margin-top:1px;font:400 var(--fs-15)/1.3 var(--f-body);color:var(--muted)}
 .ed-r b{max-width:60%;text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .ed-r b.ed-add,.ed-r.ed-plus{color:var(--accent-2)!important}
@@ -11764,7 +11767,7 @@ function nextUpHtml(first, last){
   return '<section class="ds t6s"><div class="t6card nx"><h3>Your ' + esc(raced ? low + ' plan' : 'plan') + ' is done</h3>' + (big ? '<div class="nx-big">' + big + '</div><p class="nx-l">' + bigL + '</p>' : '<p class="nx-l">No workouts were logged in this plan.</p>') +
       (st.length > 1 ? '<div class="nx-st">' + st.map(x => '<div><b>' + esc(String(x[0])) + '</b><span>' + x[1] + '</span></div>').join("") + '</div>' + (S.race && S.cut ? '<p class="nx-c">From the last ' + S.back + ' days</p>' : '') : '') + '</div></section>' +
     '<section class="ds t6s"><div class="t6card nx"><h3>What\'s next</h3><p class="nx-l">' + easy + '</p>' +
-      row("nxrace", "Pick your next race", "A new plan that starts from where you are now") + row("nxfit", "Stay fit, no race", "Same training days, starting Monday") + '</div></section>';
+      (easyP() ? row('nu" data-v="keep', "Keep going as now", nuKeepSub()) + row('nu" data-v="goal', "New goal or race", "Your days and sports carry over") + row('nu" data-v="easy', "An easier few weeks", "3 easy weeks, then it builds again") : '') + (easyP() ? '' : row("nxrace", "Pick your next race", "A new plan that starts from where you are now") + row("nxfit", "Stay fit, no race", "Same training days, starting Monday")) + '</div></section>';
 }
 
 /* ---------- A low recovery day changes itself (Dec 21 one tap, Dec 22 by itself; Pro) ----------
@@ -11861,10 +11864,10 @@ function weighAsk(){
   const aw = avgWeight(TODAY); let no = null; try { no = localStorage.getItem("hy-wskip"); } catch(e){}
   return weights[TODAY] || no === TODAY || !wAsk() ? '' : '<section class="ds"><div class="dh"><span>Morning weigh-in</span><button class="dact" type="button" data-act="wskip">Not today</button></div><div class="dg"><div class="dp dw"><div class="wform"><input id="w-lb" inputmode="decimal" placeholder="' + (aw ? uWn(aw).toFixed(1) : "Weight") + '" aria-label="Weight in ' + (uM() ? 'kilograms' : 'pounds') + '"><span>' + uWU() + '</span><button class="btn primary" type="button" data-act="wsave">Save</button></div>' + (wf && wf.err ? '<p class="err" role="alert">' + esc(wf.err) + '</p>' : '') + '</div></div></section>';
 }
-const TD_NAME = {rev: "your week in review", fuel: "fuel", nums: "your numbers", shift: "your week", friends: "friends", cyc: "your cycle", up: "your plan", missed: "a missed workout", lift: "your lift", week: "your first week", first: "your first week", ck: "check-in", weigh: "weigh-in", food: "fuel", paces: "your paces", pro: "Pro", sleep: "sleep", link: "your watch", nudge: "reminders", blocked: "reminders", tm: "treadmill", apple: "Apple Health", src: "a quick question", q7: "a quick question", city: "weather", ios: "the iPhone app", ai: "your coach"};
+const TD_NAME = {nu: "what's next", rev: "your week in review", fuel: "fuel", nums: "your numbers", shift: "your week", friends: "friends", cyc: "your cycle", up: "your plan", missed: "a missed workout", lift: "your lift", week: "your first week", first: "your first week", ck: "check-in", weigh: "weigh-in", food: "fuel", paces: "your paces", pro: "Pro", sleep: "sleep", link: "your watch", nudge: "reminders", blocked: "reminders", tm: "treadmill", apple: "Apple Health", src: "a quick question", q7: "a quick question", city: "weather", ios: "the iPhone app", ai: "your coach"};
 function todayCards(day, d1o){   // {top: the card on its turn, more: [[key, html]] the rest}
   const open = ci || ciForce, src = sourceCard(), all = !d1o, Q = [
-    ["ai", () => aiCard()], ["missed", () => missedCard()], ["lift", () => liftAskCard()], ["rev", () => all ? weekRevCard() : ''], ["week", () => firstWeekCard(day)], ["first", () => firstCard(day)], ["up", () => upRow()], ["shift", () => shiftCard()],
+    ["ai", () => aiCard()], ["nu", () => nuCard()], ["missed", () => missedCard()], ["lift", () => liftAskCard()], ["rev", () => all ? weekRevCard() : ''], ["week", () => firstWeekCard(day)], ["first", () => firstCard(day)], ["up", () => upRow()], ["shift", () => shiftCard()],
     ["ck", () => all && !open && !checkins[TODAY] && !watchLinked() && !HP.pauseOn(plan, TODAY) ? checkinCard() : ''], ["weigh", () => all ? weighAsk() : ''], ["paces", () => all ? autoCard() : ''], ["pro", () => all ? proRecapCard() || pmCard("today") : ''],
     ["sleep", () => all ? sleepAskCard() : ''], ["apple", () => all ? appleNudge() : ''], ["link", () => all && fwStep() !== "watch" ? linkCard() : ''], ["nudge", () => nudgeCard()], ["blocked", () => blockedCard()], ["tm", () => all ? tmAskCard() : ''],
     ["src", () => src], ["q7", () => src ? '' : q7Card()], ["cyc", () => all && !cyc.on ? cycleCard(day) : ''], ["city", () => all ? cityCard() : ''], ["ios", () => iosBetaCard()], ["food", () => all ? foodWorkoutCard() || keepGoingCard() : '']];
@@ -11974,7 +11977,7 @@ function renderToday(){
   const g = drillGreet(greeting(p, w)), rings = t6Rings(day, w), hero = t6Hero(day, d1o, g.sub, g.own1);
   if (d1o) return col(head + upr, asks + rings + hurtCard() + hero + connectRow() + firstWeekCard(day) + ckS + S(liftAskCard()) + S(firstCard(day)) + S(shiftCard()) + S(missedCard()) + S(nudgeCard()) + S(blockedCard()) + logS + (feat && feat.source && !srcSent ? S(sourceCard()) : S(q7Card())) + t6Chips(day));
   const pmHtml = partnerCard();
-  const extra = S(liftAskCard()) + S(firstCard(day)) + S(sleepAskCard()) + S(cycleCard(day)) + weighS + S(shiftCard()) + S(missedCard()) + S(foodWorkoutCard()) + S(keepGoingCard()) + (fwStep() === "watch" ? '' : S(linkCard())) + S(nudgeCard()) + S(blockedCard()) + S(tmAskCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
+  const extra = S(nuCard()) + S(liftAskCard()) + S(firstCard(day)) + S(sleepAskCard()) + S(cycleCard(day)) + weighS + S(shiftCard()) + S(missedCard()) + S(foodWorkoutCard()) + S(keepGoingCard()) + (fwStep() === "watch" ? '' : S(linkCard())) + S(nudgeCard()) + S(blockedCard()) + S(tmAskCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
   return col(head + wxl, asks + rings + hurtCard() + proS + hero + connectRow() + S(weekRevCard()) + firstWeekCard(day) + ckS + t6Fuel(day) + t6Tiles(d1o && !wxPaced(day)) + extra + t6Chips(day));
 }
 /* Pick your start day (Dec 3, Matthew: "Build it"). The plan builder asks when Day 1 is: today (as before), tomorrow, next
@@ -12530,13 +12533,13 @@ function pcToggle(){ if (pcBusy) return; if (reduceMotion && !planCal) mcal = nu
     pcSettle(g, Math.abs(v) > .35 ? v > 0 : planCal ? g.p > .75 : g.p > .25); };
   document.addEventListener("touchend", end, {passive: true}); document.addEventListener("touchcancel", end, {passive: true}); }
 function renderPlan(){
-  const wi = wkSel != null ? wkSel : Math.max(0, weekOf(TODAY)), w = plan.weeks[wi], mo = planCal ? pv6Month(wi) : '', bd = calBounds(), cl = isClean(), nn = nxPlan(wi);
+  const wi = wkSel != null ? wkSel : easyP() && weekOf(TODAY) < 0 && TODAY > plan.weeks[0].start ? plan.weeks.length - 1 : Math.max(0, weekOf(TODAY)), w = plan.weeks[wi], mo = planCal ? pv6Month(wi) : '', bd = calBounds(), cl = isClean(), nn = nxPlan(wi);
   const off = dir => planCal ? mcal.pick || (dir < 0 ? mcal.ix <= bd.lo : mcal.ix >= bd.hi) : wi === (dir < 0 ? 0 : plan.weeks.length - 1);   // one pair of arrows: weeks, or months while the month is open
   let h = '<section class="card weekhead-card ptitle pv6-head"><div class="pv6-top"><div class="pv6-tt"><span class="pv6-sub">Week ' + w.n + '&nbsp;· ' + (cl ? '' : esc(phT(w.phase)) + '&nbsp;· ') + pv6Range(w.start) + '</span><h2 class="sec-t pv6-h">Plan</h2></div><button class="pv6-adj' + (easyP() ? ' cp' : '') + '" type="button" data-act="adjust">' + (easyP() ? 'Change my plan' : 'Adjust plan') + '</button>' +
     '<div class="pv6-btns"><button class="calbtn" type="button" data-act="pcal" aria-label="Month calendar" aria-expanded="' + planCal + '">' + ic("cal") + '</button>' +
     '<button class="arrow" type="button" data-act="' + (planCal ? 'calmon' : 'wk') + '" data-dir="-1" aria-label="Previous ' + (planCal ? 'month' : 'week') + '"' + (off(-1) ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
     '<button class="arrow" type="button" data-act="' + (planCal ? 'calmon' : 'wk') + '" data-dir="1" aria-label="Next ' + (planCal ? 'month' : 'week') + '"' + (off(1) ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div></div>' +
-    '<div class="pv6-cw">' + (planCal ? mo : pv6Track(wi)) + '</div><div class="pv6-grab" data-act="pcal" aria-hidden="true"><i></i></div></section>' + (wi === weekOf(TODAY) ? shiftCard() : '') + nn + (cl ? qxWeek(wi) : pv6WeekCard(wi, isNav() ? pcWkBy(w) : '', !!nn) + (simple() && !hasWatch() ? '' : sendWatchBtn())) + '<div class="days pv6-days' + (cl || simple() ? ' sx-days' : '') + (cl ? ' qx-days' : '') + '">';
+    '<div class="pv6-cw">' + (planCal ? mo : pv6Track(wi)) + '</div><div class="pv6-grab" data-act="pcal" aria-hidden="true"><i></i></div></section>' + (planSaidHtml() || (wi === plan.weeks.length - 1 ? nuPlan() : '')) + (wi === weekOf(TODAY) ? shiftCard() : '') + nn + (cl ? qxWeek(wi) : pv6WeekCard(wi, isNav() ? pcWkBy(w) : '', !!nn) + (simple() && !hasWatch() ? '' : sendWatchBtn())) + '<div class="days pv6-days' + (cl || simple() ? ' sx-days' : '') + (cl ? ' qx-days' : '') + '">';
   w.days.forEach((d, k) => { if (simple() && (d.preJoin || d.pre) && !d.paused) return; h += pv6Day(d, k); });   // Build 13: days before they joined aren't theirs to read
   const src = eatOn() && eatKnown() ? srcBtn("food", "Sources for calories") : '';
   return h + '</div>' + (cl ? qxPlanRows(w) + src : src + planTools());
@@ -13162,7 +13165,7 @@ function askWeekOf(a){   // -> {p, say: [what changes]} or {err}; never touches 
 }
 function askWeekProf(p){   // the same new-plan fields the setup flow sets, so a coach change and a Settings change build the same plan
   const o = plan.profile, so = p.startOn && p.startOn > TODAY ? p.startOn : null, prof = {...p, start: mondayOf(so || TODAY), built: TODAY, pv: HP.PLAN_V, rwFit: 1};
-  delete prof.startOn; if (so) prof.startOn = so; delete prof.upAt; delete prof.keepPv; prof.fitAt = o.fitAt || o.built || o.start || TODAY;
+  delete prof.startOn; if (so) prof.startOn = so; delete prof.upAt; delete prof.keepPv; delete prof.next; prof.fitAt = o.fitAt || o.built || o.start || TODAY;
   if (Array.isArray(prof.adds)){ prof.adds = prof.adds.filter(x => x && x.date < TODAY); if (!prof.adds.length) delete prof.adds; }
   return HP.withMoves(prof, HP.keepMoves(plan, prof, TODAY));   // a workout moved to another day stays there when it still fits (Dec 22)
 }
@@ -15491,7 +15494,7 @@ function setupBuild(){
   // a day made easier for low recovery, or after a hard workout, belonged to the old plan: the new one is looked at fresh
   HP.dropEased(prof);
   const mvd = o => o && !o.sample && prof.swaps ? HP.keepMoves({profile: {...o, swaps: prof.swaps}}, prof, TODAY) : {swaps: [], adds: []}, kept = mvd(plan && plan.profile);
-  delete prof.adds; delete prof.upAt; delete prof.keepPv; HP.withMoves(prof, kept);   // a workout moved to another day stays there when it still fits the new plan (HP.keepMoves, Dec 22); before, a rebuild dropped every move
+  delete prof.adds; delete prof.upAt; delete prof.keepPv; delete prof.next; HP.withMoves(prof, kept);   // a workout moved to another day stays there when it still fits the new plan (HP.keepMoves, Dec 22); before, a rebuild dropped every move
   if (plan && plan.profile.myWorkouts && !prof.myWorkouts) prof.myWorkouts = plan.profile.myWorkouts;   // your own workouts survive a new plan   // built: the day they made it, so earlier days that week never read as missed
   // training location: from "Use my location", or look up the typed city (doesn't hold up the plan)
   const cur = (wxLoc() || {}).place || "", city = setup.city || "";
@@ -15512,7 +15515,7 @@ function setupBuild(){
   const saving = mode === "account" ? api("PUT", "/api/profile", {profile: prof, resetFrom: TODAY}) : Promise.resolve();
   Promise.all([wait, saving]).then(() => {
     if (mode === "account") Object.keys(done).forEach(k => { if (k >= TODAY) delete done[k]; });
-    plan = buildPlan(prof); setup = null; const cp = easyP() && !firstPlan && setup0.ed; setupDraft.clear(); save(); setTab(cp ? "plan" : "today", true); if (cp){ haptic("success"); toast("Your plan is updated.", () => undoPlan(prev0, "Changed back."), 0, true); }
+    plan = buildPlan(prof); setup = null; const cp = easyP() && !firstPlan && setup0.ed; setupDraft.clear(); save(); setTab(cp ? "plan" : "today", true); if (cp){ haptic("success"); planSay("Your plan is updated.", prev0); }
     if (firstPlan && mode === "account") firstRemind();
   }).catch(e => { setup.err = e.message; if (setup.ed){ setup.step = 0; render(); return; } setup.step = 3; if (HP.isRun3(setup.p)) setup.rs = RUN_FLOW.length - 1; render(); });
 }
@@ -15525,7 +15528,7 @@ const ED_NAME = {fitness: "Run fitter", "fit-lose": "Lose weight", "fit-maintain
 const ED_NOUN = {half: "half marathon", marathon: "marathon", "5k": "5K", "10k": "10K", "50k": "50K", hyrox: "HYROX", swim: "swim", bike: "ride"};
 const edNoun = p => ED_NOUN[p.goal] || (/^tri_/.test(p.goal) ? "triathlon" : "race");
 const edMainName = p => p.goal === "swim" || p.goal === "bike" ? HP.raceName({...p, raceName: null}) : ED_NAME[p.goal === "everyday" ? "fit-" + (p.bodyGoal || "maintain") : p.goal] || (RACES[p.goal] || {}).name || "Your goal";
-const edNoRace = p => p.goal === "fitness" || p.goal === "everyday";
+const edNoRace = p => p.goal === "fitness" || p.goal === "everyday" || !!p.noRace;   // noRace: they carried on after a triathlon, HYROX, ride or swim with no new date yet
 const edKind = p => HP.isRun3(p) ? "run" : p.goal === "everyday" ? "fit" : "multi";
 const edTimed = p => HP.isRun3(p) && p.goal !== "fitness";
 const edAnd = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
@@ -15533,8 +15536,84 @@ const edDays = a => a.length > 3 ? a.length + " days a week" : edAnd(a.map(d => 
 const edAway = d => { const n = daysBetween(TODAY, d); return n === 1 ? "1 day" : n < 14 ? n + " days" : Math.round(n / 7) + " weeks"; };
 const edDate = d => fmtD(d) + ", " + d.slice(0, 4);
 const edLift = p => p.liftDays && p.liftDays.length ? p.liftDays.length : p.noLift ? 0 : p.lifts || 0;
+/* ===== What's next (Jan 1, 2027; Boss: "the app says so and asks one clear question") =====
+   From the Monday of a plan's last week, Today and Plan say when it ends and ask what's next: keep going, a new goal or race, or an easier few
+   weeks. Everything already set carries over (days, other sports and their lengths, strength, rest), the page shows the new week, and nothing is
+   saved before Start. Picked early, it waits in profile.next and takes over on its first day (HP.turnPlan), so the last week stays as it is.
+   Held with `easyplan`. tests/whats_next.mjs */
+/* "Your plan is updated" with Undo sits in the page, under the week, so it covers nothing (Boss, Dec 31). It goes when they leave Plan or change the plan again. */
+let planSaid = null;
+function planSay(msg, prev){ planSaid = {msg, prev, on: plan}; if (tab === "plan") render(); }
+const planSaidHtml = () => planSaid && planSaid.on === plan ? '<div class="card pl-said" role="status"><span>' + esc(planSaid.msg) + '</span>' + (planSaid.prev ? '<button type="button" data-act="plansaid">Undo</button>' : '') + '</div>' : '';
+function planUndo(){
+  const x = planSaid && planSaid.prev; if (!x) return; plan = x; fbCache = null; wkSel = null; save(); haptic("light"); planSay("Changed back.");
+  if (mode === "account") api("PUT", "/api/profile", {profile: x.profile}).catch(e => toast(e.message));
+}
+const nuLast = () => addDays(plan.weeks[plan.weeks.length - 1].start, 6), nuOn = () => easyP() && !!plan && !plan.profile.sample && !HP.preStart(plan, TODAY) && TODAY >= plan.weeks[plan.weeks.length - 1].start;
+const nuStart = () => TODAY > nuLast() ? TODAY : addDays(nuLast(), 1), nuWhen = d => d === TODAY ? "today" : DAYF[dow(d)];
+const NU_DATED = ["sample", "start", "startOn", "raceDate", "raceName", "raceCity", "raceUrl", "goalSec", "noRace", "swaps", "autoMv", "autoEz", "autoHd", "skips", "custom", "hurt", "upAt", "keepPv", "next"];
+function nuCard(){
+  if (!nuOn() || TODAY > nuLast() || plan.profile.next) return ''; const e = nuLast();
+  return '<section class="card nuc" aria-label="What\'s next"><h3>Your plan ends ' + (e === TODAY ? "today" : DAYF[dow(e)]) + '</h3><p>What\'s next? Your days and sports carry over.</p><button class="btn primary block" type="button" data-act="nu" data-hap="light">See my new week</button></section>';
+}
+function nuPlan(){
+  if (!nuOn()) return ''; const n = plan.profile.next; if (!n) return TODAY > nuLast() ? '<section class="card nuc"><h3>Your plan is done</h3><p>What\'s next? Your days and sports carry over.</p><button class="btn primary block" type="button" data-act="nu" data-hap="light">See my new week</button></section>' : nuCard();
+  return '<div class="g-grp nu-set">' + edRow("nu", "Next plan", "Starts " + nuWhen(n.start), {nodlg: 1}) + '</div>';
+}
+/* what they ran lately, a week, from their own logged and watch runs. Strava's are left out: this number is saved with the plan, and the coach reads it */
+function nuMiles(){
+  const r = acts.filter(a => a.type === "run" && a.source !== "strava" && a.mi > 0 && a.date > addDays(TODAY, -28) && a.date <= TODAY), wk = new Set(r.map(a => Math.floor(daysBetween(a.date, TODAY) / 7)));
+  return wk.size < 3 ? null : {mi: Math.round(r.reduce((t, a) => t + a.mi, 0) / 4), far: Math.round(Math.max(...r.map(a => a.mi)) * 2) / 2};
+}
+const nuRaced = () => { const g = plan.profile.goal; return !!plan.raceDate && !edNoRace(plan.profile) && /^(half|marathon|50k|tri_)/.test(g); };
+function nuDraft(){
+  const o = plan.profile, p = {...o}, s = nuStart(), w = HP.weeklyFromAdds(o, TODAY), m = nuMiles(); NU_DATED.forEach(k => delete p[k]);
+  if (w.classes.length) p.classes = w.classes; const keep = (k, f) => { const l = (Array.isArray(o[k]) ? o[k] : []).filter(f); if (l.length) p[k] = l; else delete p[k]; };
+  keep("adds", x => x && x.date >= s && !w.drop.includes(HP.addKey(x))); keep("busy", x => (x && x.date ? x.date : x) >= s); keep("pauses", x => x && x.to >= s); keep("events", x => x && x.date >= s);
+  if (!/^(fitness|everyday)$/.test(p.goal)){ if (HP.isMulti(p.goal)) p.noRace = 1; else p.goal = "fitness"; }
+  if (m && p.weekly != null){ p.weekly = m.mi; p.longest = m.far; if (p.peak != null && p.peak <= m.mi){ delete p.peak; delete p.peakGoal; } }
+  if (!Array.isArray(p.days)) p.days = []; return p;
+}
+const nuKeepSub = () => "Same days, " + (plan.profile.goal === "everyday" ? "another year" : "12 more weeks");
+function nuOpen(v){
+  if (!plan) return; planSaid = null; const n = plan.profile.next, from = scr, how = v && v !== "goal" ? v : n ? n.how || "keep" : nuRaced() ? "easy" : "keep"; let p = nuDraft();
+  if (n){ p = HP.turnPlan(plan.profile, n.start); p = {...p}; ["start", "startOn", "hurt"].forEach(k => delete p[k]); }
+  closeMenu(); scrollMem[viewKey()] = window.scrollY;
+  nav("fwd", () => { scr = null; setup = {step: 0, ed: "nu", nu: how, direct: true, p, from}; render(); window.scrollTo(0, 0); if (v === "goal") nuPick("goal"); });
+}
+const nuKey = p => [p.goal, p.raceDate, p.raceName, p.bodyGoal, p.goalSec].join("|");
+function nuPick(k){
+  const st = setup; if (k === "goal"){ st.was = nuKey(st.p); scrollMem["ed:nu"] = window.scrollY; nav("fwd", () => { st.ed = "goals"; st.via = false; st.err = ""; render(); window.scrollTo(0, 0); }); return; }
+  if (st.nu === "goal"){ st.p = nuDraft(); st.seeded = st.pre = st.seed = st.seedVals = null; } st.nu = k; st.err = ""; haptic("light"); edRender();
+}
+function nuGoalBack(st){ if (st.ed === "goals" && st.was != null && nuKey(st.p) !== st.was) st.nu = "goal"; st.was = null; }
+function nuProf(st){
+  const o = plan.profile, s = nuStart(), prof = {...edClean(st), start: mondayOf(s), built: s, pv: HP.PLAN_V, rwFit: 1}; delete prof.sample; delete prof.startOn; ride3Stamp(prof);
+  prof.fitAt = ["prDist", "prSec", "easyPace"].every(k => (o[k] == null ? null : o[k]) === (prof[k] == null ? null : prof[k])) ? o.fitAt || o.built || o.start || TODAY : TODAY;
+  if (st.nu === "easy") for (let i = 0, f = s; i < 3; i++, f = addDays(f, 7)){ const e = HP.easyWeek(buildPlan(prof), f); if (e.ok) prof.hurt = (prof.hurt || []).concat(e.entry); }
+  return prof;
+}
+function nuPage(st){
+  const s = nuStart(), e = nuLast(), goal = st.nu === "goal", p = st.p; let pl = null; try { pl = buildPlan(nuProf(st)); } catch(x){}
+  const o = (k, t, sub) => '<button class="g-r ed-r nu-o" type="button" data-act="gp-nup" data-k="' + k + '" aria-pressed="' + (st.nu === k) + '"><span>' + t + '<small>' + sub + '</small></span>' + (st.nu === k ? ic("check") : k === "goal" ? D_NEXT : '') + '</button>';
+  const wk = pl && pl.weeks.find(w => addDays(w.start, 6) >= s), ds = wk ? wk.days.filter(d => d.date >= s) : [], days = (wk && ds.length < 3 && pl.weeks[pl.weeks.indexOf(wk) + 1] ? pl.weeks[pl.weeks.indexOf(wk) + 1].days : ds);
+  const ses = x => x.sessions.filter(y => !y.skipped), lab = d => ses(d).length ? ses(d).map(y => '<em>' + escU(y.title) + (/\d/.test(y.title) ? '' : y.mi > 0 ? ' · ' + uD(y.mi) + ' ' + uDU() : y.min > 0 && y.type !== "lift" ? ' · ' + clsMin(y.min) : '') + '</em>').join("") : '<i>Rest</i>';
+  const N = pl ? pl.weeks.length : 0, note = (N ? (N > 51 ? "A year of training" : N + " weeks") + (pl.raceDate ? ", to " + fmtD(pl.raceDate) : "") + ". " : "") + (st.nu === "easy" ? "The first 3 weeks are easy, then it builds again." : wk && wk.miles > 0 ? "About " + uDn(wk.miles, 0) + " " + uDW() + " of running in the first week." : "");
+  return '<section class="setup view ed nu" data-ed="nu"><header class="scrbar ibar"><button class="iconbtn ibar-back" type="button" data-act="gp-back" aria-label="Back"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>' + esc(st.from ? "Back" : TAB_T[tab] || "Back") + '</span></button><p class="ibar-t" aria-hidden="true">What\'s next?</p></header><h1 class="ibar-lt">What\'s next?</h1>' +
+    edF(TODAY > e ? "Your plan is done. Your days and sports carry over." : "Your plan ends " + (e === TODAY ? "today" : DAYF[dow(e)]) + ". Your days and sports carry over.") +
+    edG(o("keep", "Keep going as now", nuKeepSub()) + o("goal", "New goal or race", goal ? esc(edMainName(p)) + (p.raceDate ? ", " + fmtD(p.raceDate) : "") : "Build toward something new") + o("easy", "An easier few weeks", "3 easy weeks, then it builds again")) +
+    (pl ? edH("Your new week, from " + (s === TODAY ? "today" : DAYF[dow(days[0].date)] + ", " + fmtD(days[0].date))) + '<div class="g-grp nu-wk">' + days.map(d => '<div class="g-r"><span>' + DAYS[dow(d.date)] + '</span><b>' + lab(d) + '</b></div>').join("") + '<button class="g-r ed-r ed-plus" type="button" data-act="gp-nue"><span>Change something</span></button></div>' + edF(esc(note)) : '') +
+    '<div class="ed-foot"><p class="err" id="s-err" role="alert">' + esc(st.err || "") + '</p><button class="btn primary block" type="button" data-act="gp-save">Start ' + nuWhen(s) + '</button><p>' + (s === TODAY ? 'Your past workouts stay.' : 'This week stays as it is.') + '</p></div></section>';
+}
+function nuSave(st){
+  const prof = nuProf(st), prev = plan, o = plan.profile, early = TODAY <= nuLast(), diff = (a, b) => JSON.stringify(a) !== JSON.stringify(b); let save1 = prof;
+  if (early){ const set = {}; for (const k of Object.keys(prof)) if (k !== "next" && diff(prof[k], o[k])) set[k] = prof[k]; save1 = {...o, next: {start: prof.start, how: st.nu, set, off: [...new Set(Object.keys(o).concat(NU_DATED, "adds", "busy", "pauses", "events"))].filter(k => !(k in prof) && k !== "next")}}; }
+  else if (prof.next) delete prof.next;
+  const go1 = () => { if (!early) Object.keys(done).forEach(k => { if (k >= TODAY) delete done[k]; }); plan = buildPlan(save1); fbCache = null; setup = null; wkSel = null; setupDraft.clear(); save(); setTab("plan", true); haptic("success"); planSay(early ? "Your next plan starts " + nuWhen(prof.start) + "." : "Your new plan is on.", prev); };
+  api("PUT", "/api/profile", early ? {profile: save1} : {profile: save1, resetFrom: TODAY}).then(go1).catch(x => { st.err = x.message; if (setup === st) edRender(); });
+}
 function edOpen(direct){   // direct: "Adjust plan" on the Plan tab opens the Training plan page itself, and Back returns to Plan
-  const p = {...plan.profile}, from = scr; delete p.sample; delete p.start; if (!Array.isArray(p.days)) p.days = [];
+  const p = {...plan.profile}, from = scr; planSaid = null; delete p.sample; delete p.start; if (!Array.isArray(p.days)) p.days = [];
   if (direct && !edNoRace(p) && !(p.raceDate > TODAY)) direct = false;   // the race is over: a new date or goal comes first
   closeMenu(); scrollMem[viewKey()] = window.scrollY; nav("fwd", () => { scr = null; setup = {step: 0, ed: direct ? "plan" : "goals", direct: !!direct, p, from}; render(); window.scrollTo(0, 0); });
 }
@@ -15603,7 +15682,7 @@ const CLS_SP = [["swim", "Swim"], ["bike", "Ride"], ["run", "Run"], ["lift", "St
 const clsOn = p => !!(feat && feat.classes) || HP.cleanClasses(p.classes).length > 0;
 const clsNm = c => c.sport === "other" ? c.name || "Class" : (CLS_SP.find(x => x[0] === c.sport) || [, "Class"])[1];
 const clsMin = m => m < 60 ? m + " min" : Math.floor(m / 60) + " h" + (m % 60 ? " " + m % 60 + " min" : "");
-/* Change my plan (Jan 1, 2027; Boss's girlfriend's family joined and couldn't tell where anything was or how to change it). One button on Plan, one short
+/* Change my plan (Jan 1, 2027; a new member couldn't tell where anything was or how to change it). One button on Plan, one short
    page: the week as rows of day circles (run, strength, any other sport, rest), the goal, an easy week, time off, and everything else behind More
    settings. Nothing is gone: the rest of the old Training plan page is More settings, and Goals opens from the Goal row. Held as `easyplan`
    (api/build13.mjs). tests/change_plan.mjs */
@@ -15718,16 +15797,17 @@ const edRow = (act, label, val, o) => { o = o || {}; const unset = val == null |
 const edPlus = (act, label) => '<button class="g-r ed-r ed-plus" type="button" data-act="' + act + '" aria-haspopup="dialog"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v14M2 9h14"/></svg><span>' + label + '</span></button>';
 const edH = t => '<h2 class="ed-h">' + t + '</h2>', edF = t => t ? '<p class="ed-f">' + t + '</p>' : '', edG = h => '<div class="g-grp">' + h + '</div>';
 function renderEd(st){
-  const goals = st.ed === "goals", ez = easyP(), sub = ez && (st.more || (goals && st.via)), title = goals ? "Goals" : !ez ? "Training plan" : st.more ? "More settings" : "Change my plan", up = sub ? "Change my plan" : goals || st.direct ? (st.from ? "Back" : TAB_T[tab] || "Back") : "Goals";
+  if (st.ed === "nu") return nuPage(st);
+  const goals = st.ed === "goals", ez = easyP(), sub = ez && (st.nu || st.more || (goals && st.via)), title = goals ? "Goals" : !ez ? "Training plan" : st.more ? "More settings" : "Change my plan", up = st.nu && !st.more && !st.via ? "What's next" : sub ? "Change my plan" : goals || st.direct ? (st.from ? "Back" : TAB_T[tab] || "Back") : "Goals";
   return '<section class="setup view ed" data-ed="' + st.ed + '"><header class="scrbar ibar"><button class="iconbtn ibar-back" type="button" data-act="gp-back" aria-label="Back to ' + esc(up) + '"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>' + esc(up) + '</span></button><p class="ibar-t" aria-hidden="true">' + title + '</p></header><h1 class="ibar-lt">' + title + '</h1>' +
     (goals ? edGoals(st) : edPlanPage(st)) +
     '<div class="ed-foot"><p class="err" id="s-err" role="alert">' + esc(st.err || "") + '</p><button class="btn primary block" type="button" data-act="' + (sub ? 'gp-back">Done' : goals ? 'gp-next">' + (ez ? 'Next: your week' : 'Next: training plan') : 'gp-save">Update my plan') + '</button>' + (goals || sub ? '' : '<p>Rebuilds from this week. Your past workouts stay.</p>') + '</div></section>';
 }
 function edGoals(st){
   const p = st.p, w = edWeek(st), race = !edNoRace(p), wg = edWeightGoal(p), evs = edEvents(p), pl = !race && evs.length ? edBuild(st) : null;
-  const sub = race ? (p.raceDate && p.raceDate > TODAY ? edAway(p.raceDate) + " to go" : "Pick your race day") : p.goal === "fitness" ? "12 weeks, no race needed" : "Strength and cardio, no race needed";
+  const sub = race ? (p.raceDate && p.raceDate > TODAY ? edAway(p.raceDate) + " to go" : "Pick your race day") : p.goal === "fitness" || p.noRace ? "12 weeks, no race needed" : "Strength and cardio, no race needed";
   const hero = edG('<div class="ed-hero"><div><p>Main goal</p><strong>' + esc(edMainName(p)) + '</strong><p>' + sub + '</p></div><button type="button" data-act="gp-main" aria-haspopup="dialog" aria-label="Change your main goal">Change</button></div>' +
-    (race ? edRow("gp-date", "Race day", p.raceDate ? edDate(p.raceDate) : "", {pill: 1}) + (edTimed(p) ? edRow("gp-time", "Goal time", p.goalSec ? fmtTime(p.goalSec) : "", {pill: 1}) : '') +
+    (p.noRace ? edRow("gp-date", "Race day", "", {pill: 1}) : race ? edRow("gp-date", "Race day", p.raceDate ? edDate(p.raceDate) : "", {pill: 1}) + (edTimed(p) ? edRow("gp-time", "Goal time", p.goalSec ? fmtTime(p.goalSec) : "", {pill: 1}) : '') +
       (p.raceName ? edRow("gp-race", esc(p.raceName), "", {quiet: 1, sub: esc(p.raceCity || "Your race")}) : mode === "account" ? edRow("gp-find", "Find my race", "", {quiet: 1}) : '')
       : p.goal === "everyday" && p.bodyGoal !== "maintain" && p.bodyGoal ? edRow("gp-weight", "Goal weight", p.goalWeight != null ? edWeightLine(p) : "", {k: p.bodyGoal}) : ''));
   const also = (w.lifts.length ? edRow("gp-strength", "Strength", edDays(w.lifts)) : '') +
@@ -15753,14 +15833,15 @@ const edPeak = (p, st) => p.peak != null ? p.peak : runPeakDefault(p, st);
 const edShortLine = p => { const s = p.shortDays || []; if (!s.length) return "None"; const c = shortCap(p); return edDays(s.map(x => +x.d)) + ", " + (c.u === "min" ? c.v + " min" : uD(c.v)); };
 const edRest = (p, w) => { const c = HP.cleanClasses(p.classes); return DAYS.map((_, d) => d).filter(d => !w.runs.includes(d) && !w.lifts.includes(d) && !c.some(x => x.days.includes(d))); };
 function edEasyPage(st, p, from, w, pl, k){
+  const nu = !!st.nu;   // the next plan: an easy week and time off belong to the one that is running
   const cl = HP.cleanClasses(p.classes), rest = edRest(p, w), hn = hurtNow(), ez = hn || HP.pauseOn(plan, TODAY) ? null : easyNow(), race = !edNoRace(p) && p.raceDate;
   const long = !from.length ? '' : (mixOn(p) ? edRow("gp-mix", "Each week", mixLine(mixNow(st, pl))) : '') + (ldOn(p) ? edRow("gp-lds", "Long days", "Ride " + DAYS[p.longDay] + ", run " + DAYS[HP.longRunDayOf(p, from)]) : !(k === "fit" && !w.runs.length) ? edRow("gp-long", k === "run" ? "Long run day" : "Longer session day", DAYF[p.longDay]) : '');
   return '<div class="g-grp ed-cw">' + edCircles("run", k === "run" || (k === "fit" && p.cardio === "run") ? "Run" : k === "fit" ? "Cardio" : "Train", w.runs) + edCircles("lift", "Strength", w.lifts) +
       cl.map((c, i) => edCircles("oth", esc(clsNm(c)), c.days, {act: "gp-oday", k: i, more: clsMin(c.min)})).join("") + edCircles("rest", "Rest", rest, {act: "gp-rest"}) +
       (clsOn(p) && cl.length < HP.CLASSES_MAX ? edPlus("gp-clsadd", "Add a sport") : '') + long + '</div>' + edF(edTips(st, w, pl).map(esc).join(" ")) +
     edG(edRow("gp-goal", "Goal", edMainName(p) + (race ? ", " + fmtD(p.raceDate) : ""), {nodlg: 1}) +
-      (hn && hn.kind === "easy" ? edRow("gp-out", "Your easy week is on", "until " + fmtD(hn.to), {k: "feelopen"}) : ez && ez.ok ? edRow("gp-out", "Make this week easy", "", {k: "easy", quiet: 1, nodlg: 1}) : '') +
-      edRow("gp-out", "Time off and busy days", "", {k: "cal", quiet: 1, nodlg: 1}) + edRow("gp-full", "More settings", "Miles, pace, lifting", {nodlg: 1}));
+      (nu ? '' : hn && hn.kind === "easy" ? edRow("gp-out", "Your easy week is on", "until " + fmtD(hn.to), {k: "feelopen"}) : ez && ez.ok ? edRow("gp-out", "Make this week easy", "", {k: "easy", quiet: 1, nodlg: 1}) : '') +
+      (nu ? '' : edRow("gp-out", "Time off and busy days", "", {k: "cal", quiet: 1, nodlg: 1})) + edRow("gp-full", "More settings", "Miles, pace, lifting", {nodlg: 1}));
 }
 function edPlanPage(st){
   const p = st.p, from = edLongFrom(st), w = edWeek(st), pl = edBuild(st), k = w.k, kind = (RACES[p.goal] || {}).kind, runs = k === "run" || kind === "hyrox" || kind === "tri";
@@ -15777,7 +15858,7 @@ function edPlanPage(st){
   }
   const race = !edNoRace(p) && p.raceDate, sc = startChoices(p).find(c => c[0] === startPickOf(st)), v = pl && pl.weeks.length;
   return wk + (ez ? '' : edF(edTips(st, w, pl).map(esc).join(" "))) + now + (w.lifts.length ? edH("Lifting") + edG(edOptRow(p, "liftGear") + edOptRow(p, "liftMin") + edOptRow(p, "liftExp")) : '') +
-    edH("Your plan") + edG(edRow("gp-start", "Start", sc ? sc[1].replace(" · ", ", ") : "Today") + (k === "run" && v ? edRow("gp-preview", "See the plan first", v + (v === 1 ? " week" : " weeks")) : '') + (wkSwapOn(st) ? edRow("gp-weeks", "Swap two weeks", "", {quiet: 1}) : '')) + (pl && pl.note ? edF(esc(uX(pl.note))) : '') +
+    edH("Your plan") + edG((st.nu ? '' : edRow("gp-start", "Start", sc ? sc[1].replace(" · ", ", ") : "Today")) + (k === "run" && v && !st.nu ? edRow("gp-preview", "See the plan first", v + (v === 1 ? " week" : " weeks")) : '') + (wkSwapOn(st) ? edRow("gp-weeks", "Swap two weeks", "", {quiet: 1}) : '')) + (pl && pl.note ? edF(esc(uX(pl.note))) : '') +
     edH("About you") + edG(edRow("gp-text", "First name", p.name || "", {k: "name"}) + edNum("weight", "Weight", p.weight != null ? uW(p.weight) : "") + edNum("height", "Height", p.heightIn ? hText(p.heightIn) : "") + edNum("age", "Age", p.age != null ? String(p.age) : "") + edOptRow(p, "sex") + edOptRow(p, "daily") +
       '<label class="g-r ed-r wt-toggle"><span>Track my weight</span><input type="checkbox" role="switch" data-act="gp-track"' + (tracksWeight(p) ? ' checked' : '') + '></label>' + edRow("gp-units", "Units", uM() ? "Kilometers, kg" : "Miles, lb") + edRow("gp-city", "Where you train", st.city != null ? st.city : (wxLoc() || {}).place || "")) +
     edF("Your weight, height and age set your food targets. Your city sets the weather and heat-adjusted paces.");
@@ -15855,7 +15936,7 @@ const edDateNote = d => d <= TODAY ? "Pick a day from tomorrow on." : DAYF[dow(d
 function edDateSheet(){
   const p = setup.p;
   edSheet({t: "Race day", cols: edDateCols(p.raceDate && p.raceDate > TODAY ? p.raceDate : addDays(TODAY, 84)), note: (m, d, y) => edDateNote(edYmd(m, d, y)),
-    done: (m, d, y) => { const x = edYmd(m, d, y); if (x <= TODAY) return "Pick a race day from tomorrow on."; p.raceDate = x; } });
+    done: (m, d, y) => { const x = edYmd(m, d, y); if (x <= TODAY) return "Pick a race day from tomorrow on."; p.raceDate = x; delete p.noRace; } });
 }
 const ED_T0 = {"5k": 1470, "10k": 3120, half: 6900, marathon: 15000, "50k": 19800};
 function edTimeSheet(t, dist, cur, set, rm){
@@ -15984,23 +16065,28 @@ function edCheck(st){
   if ((k === "run" || kind === "hyrox" || kind === "tri") && p.weekly == null && !edKept(p, "weekly")) return ["Add your " + uDW() + " a week now. 0 is fine.", "plan", () => edNumSheet("weekly")];
   return null;
 }
-function edSave(){
-  const st = setup, e = edCheck(st);
-  if (e){ st.err = e[0]; const move = st.ed !== e[1]; st.ed = e[1]; if (e[1] === "goals"){ if (easyP()) st.via = true; else st.direct = false; } edRender(); if (move || !e[2]) window.scrollTo(0, 0); if (e[2]) e[2](); return; }
+function edClean(st){
   const p = edFinal(st); if (p.goal === "everyday" && p.cardio === "run" && p.fitLevel === "regular"){ p.weekly = p.weekly || 8; p.longest = p.longest || 3; }
   if (p.weekly != null && p.longest == null) p.longest = Math.max(2, Math.round(p.weekly * .3));
   if (HP.isRun3(p) && !(p.prDist && p.prDist !== "none" && p.prSec)) p.paceUnknown = !p.easyPace;
-  st.p = p; st.seeded = st.pre = st.seed = st.seedVals = null; st.err = ""; st.step = 4; setupBuild();
+  return p;
+}
+function edSave(){
+  const st = setup, e = edCheck(st);
+  if (e){ st.err = e[0]; const move = st.ed !== e[1]; st.ed = e[1]; if (e[1] === "goals"){ if (st.nu) st.was = nuKey(st.p); else if (easyP()) st.via = true; else st.direct = false; } edRender(); if (move || !e[2]) window.scrollTo(0, 0); if (e[2]) e[2](); return; }
+  if (st.nu){ nuSave(st); return; }
+  st.p = edClean(st); st.seeded = st.pre = st.seed = st.seedVals = null; st.err = ""; st.step = 4; setupBuild();
 }
 function edBack(){
   const st = setup; if (easyP() && (st.more || (st.ed === "goals" && st.via))){ nav("back", () => { st.ed = "plan"; st.more = st.via = false; st.err = ""; render(); restoreScroll("ed:plan"); }); return; }
+  if (st.nu && st.ed !== "nu"){ nav("back", () => { nuGoalBack(st); st.ed = "nu"; st.err = ""; render(); restoreScroll("ed:nu"); }); return; }
   if (st.ed === "plan" && !st.direct){ nav("back", () => { st.ed = "goals"; st.err = ""; render(); restoreScroll("ed:goals"); }); return; }
   nav("back", () => { setup = null; scr = st.from; render(); restoreScroll(viewKey()); });
   if (st.dirty) toast("Your changes weren't saved.", () => { scr = null; setup = st; render(); });
 }
 function edAct(act, a){   // every tap on the two pages and their sheets; true when it was one of these
   if (!setup || !setup.ed) return false; const st = setup, p = st.p, k = a.dataset.k, v = a.dataset.v;
-  if (act === "gp-back") edBack(); else if (act === "gp-save") edSave();
+  if (act === "gp-back") edBack(); else if (act === "gp-save") edSave(); else if (act === "gp-nup") nuPick(k); else if (act === "gp-nue"){ scrollMem["ed:nu"] = window.scrollY; nav("fwd", () => { st.ed = "plan"; st.err = ""; render(); window.scrollTo(0, 0); }); }
   else if (act === "gp-next"){ if (!edNoRace(p) && !(p.raceDate > TODAY)){ st.err = "Pick your race day first."; edRender(); edDateSheet(); } else { scrollMem["ed:goals"] = window.scrollY; nav("fwd", () => { st.ed = "plan"; st.err = ""; render(); window.scrollTo(0, 0); }); } }
   else if (act === "gp-done") edDone(); else if (act === "gp-pick") edPick(v);
   else if (act === "gp-rm"){ const r = edS && edS.rm; if (r){ closeMenu(); r[1](); edTouch(); edRender(); } }
@@ -19574,7 +19660,7 @@ function stillPage(c){
 const stillAt = (u, y) => { const pg = u && u.querySelector(".still-pg"); if (!pg) return; pg.scrollTop = y;
   if (pg.scrollTop < y - 1){ pg.firstChild.style.minHeight = y + innerHeight + "px"; pg.scrollTop = y; } };   // the bottom of a page keeps its place even where the coach bar's room is gone
 const snapKey = () => setup && setup.ed ? "ed:" + (setup.more ? "more" : setup.ed) : viewKey();
-const edUnder = st => easyP() && (st.more || (st.ed === "goals" && st.via)) ? "ed:plan" : st.ed === "plan" && !st.direct ? "ed:goals" : st.from ? "scr:" + st.from : viewKey();   // the screen Back from Goals or Training plan lands on
+const edUnder = st => st.nu && st.ed !== "nu" && !st.more && !st.via ? "ed:nu" : easyP() && (st.more || (st.ed === "goals" && st.via)) ? "ed:plan" : st.ed === "plan" && !st.direct ? "ed:goals" : st.from ? "scr:" + st.from : viewKey();   // the screen Back from Goals or Training plan lands on
 function snapKeep(dir){
   if (dir === "fwd"){ const a = document.getElementById("app"); if (!a || !a.firstChild) return;
     const el = document.createElement("div"); el.className = a.className.replace(/\b(swiping|swipe-settle|pulling)\b/g, "").trim() || "wrap";
@@ -20635,7 +20721,7 @@ function setTab_(t, scroll, bar){
   let keep = null;
   if (bar && t !== from){ tabMem[from] = {top: foodFrom, nt: ntFrom, trail: scrTrail, scr: scr && !NO_KEEP.test(scr) && !pfRoot() ? scr : null, actSel, wkSel, y: window.scrollY}; keep = tabMem[t] || null; delete tabMem[t]; }
   else if (bar){ delete tabMem[t]; actSel = null; actName = null; wkSel = null; planCal = false; }   // tap the tab you are on: back to its top
-  scr = null; foodFrom = false; scrTrail = []; ntFrom = null;
+  scr = null; foodFrom = false; scrTrail = []; ntFrom = null; if (t !== "plan") planSaid = null;
   const more = t === "more";   // More is gone (Dec 21): an old link, bookmark or saved tab opens Today with the Profile sheet up
   if (!["today","plan","activities","recovery","training","food"].includes(t)) t = "today";
   { const g = x => x === "recovery" ? "training" : x; if (g(t) !== g(from)){ tgEnd(); tipHold = false; } }   // Today's guide waits for the next visit after setup
@@ -21010,7 +21096,7 @@ document.addEventListener("click", ev => {
     if (r.date <= TODAY){ rsv.err = "That race has already started. Pick a later one."; rsRender(); return; }
     if (!setup){ const p0 = plan ? {...plan.profile} : blankProfile(); delete p0.sample; delete p0.start; if (p0.goal === "everyday" || p0.goal === "fitness") p0.goal = "half"; setup = {step: 0, p: p0}; scr = null; }
     if (r.sport && r.sport !== "other" && RACES[r.sport]){ if (setup.ed) edSetGoal(setup, r.sport); else setup.p.goal = r.sport; }
-    Object.assign(setup.p, {raceDate: r.date, raceName: r.name, raceCity: r.city || null, raceUrl: r.url || null}); setup.err = ""; setup.dirty = true;
+    Object.assign(setup.p, {raceDate: r.date, raceName: r.name, raceCity: r.city || null, raceUrl: r.url || null}); delete setup.p.noRace; setup.err = ""; setup.dirty = true;
     closeMenu(); render(); window.scrollTo(0, 0); return;
   }
   if (act.startsWith("myw") && mywAct(act, a)) return;
@@ -21286,6 +21372,8 @@ document.addEventListener("click", ev => {
   if (act === "easetoday"){ easeToday(); return; }
   if (act === "hdwhy"){ hdWhy = hdWhy === TODAY ? "" : TODAY; haptic("light"); render(); const e = document.querySelector('[data-act="hdwhy"]'); if (e) e.focus({preventScroll: true}); return; }
   if (act === "easeback"){ easeBack(); return; }
+  if (act === "plansaid"){ planUndo(); return; }
+  if (act === "nu"){ nuOpen(a.dataset.v); return; }
   if (act === "nxrace" || act === "nxfit"){ closeMenu(); scr = null; const p = {...plan.profile}; ["sample", "start", "startOn", "raceDate", "raceName", "goalSec", "swaps", "autoMv", "autoEz", "autoHd", "skips", "custom", "adds", "pauses", "busy", "events"].forEach(k => delete p[k]); if (act === "nxfit") p.goal = HP.isMulti(p.goal) ? "everyday" : "fitness"; setup = {step: 0, p, startPick: act === "nxfit" ? "monday" : null}; render(); window.scrollTo(0, 0); return; }
   if (act === "openpaywall"){ openPaywall(a.dataset.f || "upgrade"); return; }
   if (act === "webupgrade"){ openWebUpgrade(a.dataset.f || "upgrade"); return; }
