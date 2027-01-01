@@ -2,23 +2,23 @@
 // Pure functions of the plan, the member's settings and the clock, so tests/watch_autodone.mjs can check them without a
 // server. plan.js (HP) and units.js (HU) must be loaded first, as api/worker.js does.
 //
-// Budget, shared by EVERY member reminder push (api/worker.js memberPush): at most 3 a member's local day (2 before Dec 18), never the same
-// kind twice a day, none in quiet hours (22:00 to 07:00 member-local; a member whose morning reminder is earlier than
-// 07:00, or whose bedtime is after 21:45, keeps the time they picked; the morning check-in follows the night itself and may go
-// from 05:00, api/morning.mjs). When only one slot is left, a push gives way to a
-// higher-ranked one still due later that day
-// (a push goes only if the slots left after it still cover every higher-ranked push due later today). Ranks: morning > logged > evening reminder or
-// Sunday recap > first-workout nudge > bedtime > the rest (Monday week, stress, Garmin quiet).
-// Not in the budget: workout reviews right after a sync (an answer to the member's own workout), Strava reconnect and
-// Strava spot alerts, the "Notifications are on" test, and every push to the owner (sign-ups, reports).
+// Budget, shared by every member reminder push (api/worker.js memberPush). Jan 1, 2027 (Boss's yes to the notification plan): the
+// morning message has its own place, and everything else shares ONE more a day, so at most 2 a member's local day (3 from Dec 18 to
+// then). Never the same kind twice a day, none in quiet hours (22:00 to 07:00 member-local; a member whose morning reminder is
+// earlier than 07:00, or whose bedtime is after 21:45, keeps the time they picked; the morning check-in follows the night itself and
+// may go from 05:00, api/morning.mjs). The one later message goes to what matters most that day: a push waits only for a
+// higher-ranked one that really has something to say today (laterDue), never for one that only might. Ranks: their own Day 1 time,
+// the evening reminder, Sunday's recap, the first workout, "Pick up from here" and the one connect reminder > a watch that stopped
+// syncing > food > stress > bedtime.
+// Beside the budget: the note when a workout arrives (an answer to their own workout, 2 a day, NOTES_PER_DAY), news from friends and
+// clubs (3 a day, api/community.mjs), "Fast done" (their own timer), Strava reconnect and Strava spot alerts, the "Notifications are
+// on" test, and every push to the owner (sign-ups, reports).
 import { swimOf, swimWords } from "./swims.mjs";
+import { weekTotals } from "./push_week.mjs";
 const HP = () => globalThis.HP;
 const HU = () => globalThis.HU;
-export const MAX_PER_DAY = 3, QUIET_FROM = "22:00", QUIET_TO = "07:00", EVENING_AT = "18:00";
-// Dec 18 (Matthew: "Smart automatic notifications, a few a day at most, never spammy"): the cap went from 2 to 3 a day, and
-// two new kinds: food (12:30, only when nothing is logged yet today) and stats (a real number from the member's own workouts,
-// at most once a week, sent at 18:00 only on a day the evening reminder has nothing to say).
-export const PUSH_RANK = {morning: 1, day1: 2, logged: 2, evening: 3, recap: 3, food: 4, first: 4, bed: 5, weekly: 6, stress: 6, gquiet: 6, dquiet: 6, stats: 6, connect: 6};
+export const MAX_PER_DAY = 2, NOTES_PER_DAY = 2, QUIET_FROM = "22:00", QUIET_TO = "07:00", EVENING_AT = "18:00";
+export const PUSH_RANK = {morning: 0, day1: 1, evening: 1, recap: 1, first: 1, pickup: 1, connect: 1, gquiet: 2, dquiet: 2, food: 3, stress: 4, bed: 5};
 export const MEMBER_KINDS = Object.keys(PUSH_RANK);
 const rank = k => PUSH_RANK[k] || 6;
 const mins = hm => +String(hm).slice(0, 2) * 60 + +String(hm).slice(3, 5);
@@ -33,25 +33,27 @@ export function quietWindow(st = {}){
 }
 export const isQuiet = (hm, st) => { const q = quietWindow(st); return hm >= q.from || hm < q.to; };
 
-/** Dec 28: the morning check-in goes when the night comes in (api/morning.mjs), 5:00 to noon, so its slot is kept until noon.
-    Kinds still due later today that outrank others (logged can't be foreseen, so it is never held a slot). */
-export function pendingKinds(hm, st = {}, sent = [], weekday = "", eveningAt = EVENING_AT){
-  const out = [];
-  if (st.n_morning !== false && !sent.includes("morning") && hm < "12:00") out.push("morning");
-  const eve = weekday === "Sun" && st.n_recap !== false ? "recap" : st.n_evening !== false ? "evening" : null;
-  if (eve && !sent.includes(eve) && hm < hmOf(mins(eveningAt) + 15)) out.push(eve);
-  return out;
-}
-
-/** The budget decision for one push: {ok, why}. sent = kinds already pushed to this member today. */
-export function budgetCheck({kind, hm, st = {}, sent = [], pending = []}){
+/** The budget decision for one push: {ok, why}. sent = kinds already pushed to this member today; due = kinds that really have
+    something to say later today (laterDue). */
+export function budgetCheck({kind, hm, st = {}, sent = [], due = []}){
   if (kind === "morning" ? hm < "05:00" : isQuiet(hm, st)) return {ok: false, why: "quiet"};
   if (sent.includes(kind)) return {ok: false, why: "repeat"};
-  if (sent.includes("connect") && kind !== "logged") return {ok: false, why: "full"};   // the one reminder to connect (api/connect_ask.mjs) has its day to itself
-  if (sent.length >= MAX_PER_DAY) return {ok: false, why: "full"};
-  // the slots left after this one must still cover every higher-ranked push due later today
-  if (sent.length + 1 + pending.filter(k => k !== kind && rank(k) < rank(kind)).length > MAX_PER_DAY) return {ok: false, why: "reserved"};
+  if (sent.includes("connect")) return {ok: false, why: "full"};   // the one reminder to connect (api/connect_ask.mjs) has its day to itself
+  if (kind === "morning") return {ok: true};
+  if (sent.some(k => k !== "morning")) return {ok: false, why: "full"};
+  if (due.some(k => k !== kind && rank(k) < rank(kind))) return {ok: false, why: "reserved"};
   return {ok: true};
+}
+/** What the 18:00 message will really have to say today: ["recap"], ["evening"] or []. U = the loaded member, muted = eveningMuted(). */
+export function laterDue({U, st = {}, L, eveningAt = EVENING_AT, muted = false}){
+  if (!U || !U.plan || L.hm >= hmOf(mins(eveningAt) + 15) || HP().pauseOn(U.plan, L.date)) return [];
+  if (L.weekday === "Sun" && st.n_recap !== false) return recapCopy(U.plan, U.acts, L.date, U.done, st.units_pref, U.joined) ? ["recap"] : [];
+  return st.n_evening !== false && !muted && eveningCopy(U.plan, U.acts, L.date, U.done, st.units_pref) ? ["evening"] : [];
+}
+/** The evening reminder goes quiet after two in a row that changed nothing, until they train again. days = the days it went out. */
+export function eveningMuted(days, acts, doneKeys){
+  const two = [...(days || [])].sort().slice(-2); if (two.length < 2) return false;
+  return !(acts || []).some(a => a.date >= two[0]) && ![...doneKeys].some(k => k.slice(0, 10) >= two[0]);
 }
 
 /** The day a member joined, where they live. users.created is UTC: read as it stands, someone in Australia who joined on Tuesday
@@ -86,7 +88,6 @@ export function openSessions(plan, acts, date, doneKeys){
   const m = H.dayMatches(plan, acts, date), other = {...H.insteadOf(plan, acts, date), ...H.optionalOn(plan, acts, date)};
   return day.sessions.map((s, i) => ({s, i})).filter(({s, i}) => !s.skipped && !doneKeys.has(date + "-" + i) && !m[i] && !other[i]);
 }
-const join2 = xs => xs.length > 2 ? xs.slice(0, 2).join(", ") + " and 1 more" : xs.join(" and ");
 /* ---------- the look (Dec 21, 2026) ----------
    Matthew, Dec 21: "I want to make sure all notifications look nice, smooth, and aesthetic. Maybe like Whoop and Oura and
    Runna combined." He picked the WHOOP style: two short lines that read at a glance on the lock screen, e.g.
@@ -176,12 +177,15 @@ export function dayPhrase(sessions, units){
 }
 const VERDICT = {ok: "On target.", easy: "Came in fast.", hard: "Harder than planned."};
 /** The notification right after a workout syncs (api/worker.js afterNewActivities). rv = its saved review (headline etc. are
-    not used here: the AI's words stay in the app), next = the next day's planned sessions. Opens that workout's recap. */
-export function workoutPush({act, sessionTitle, verdict, askFeel, next, units}){
-  const lead = VERDICT[verdict] || "Logged.";
-  const body = askFeel ? lead + " How did it feel?" : lead + (next ? " " + next : "");
+    not used here: the AI's words stay in the app), next = the next day's planned sessions. Opens that workout's recap.
+    week = the week so far, best = a new best (api/push_week.mjs), nextShort = the next day in fewer words. The parts that don't fit drop out. */
+export function workoutPush({act, sessionTitle, verdict, askFeel, next, nextShort, week, best, units}){
+  const lead = best || VERDICT[verdict] || "Logged.", w = week ? " " + week : "", ask = " How did it feel?";
+  const body = firstFit(BODY_MAX, askFeel ? [lead + w + ask, lead + ask] : [lead + w + (next ? " " + next : ""), nextShort && lead + w + " " + nextShort, lead + w, lead + (next ? " " + next : ""), lead]);
   return tidy({title: workoutTitle(sessionTitle || act.name, act, units), body, tag: "run-" + act.id, url: "./#recap=" + encodeURIComponent(act.id)});
 }
+/** "Long run tomorrow.": nextLine without the numbers */
+export const nextShort = (sessions, units, when = "tomorrow") => { const s = (sessions || []).filter(x => !x.skipped); return s.length ? sayName(s[0], units) + (s.length > 1 ? " + 1 more" : "") + " " + when + "." : ""; };
 /** The Day 1 reminder (Dec 21, 2026; asked for in setup): today is the first planned workout on or after the start day and the
     member has never trained. null = nothing to say. joined = the sign-up day: older synced workouts don't count as training. */
 export function day1Copy(plan, acts, today, doneKeys, st = {}, joined = ""){
@@ -193,14 +197,37 @@ export function day1Copy(plan, acts, today, doneKeys, st = {}, joined = ""){
   const h = +st.run_time.slice(0, 2);
   return tidy({title: "Day 1 at " + (h % 12 || 12) + ":" + st.run_time.slice(3) + (h < 12 ? " AM" : " PM"), body: cap1(dayPhrase(open.map(o => o.s), st.units_pref)) + ". Start it from Today.", tag: "day1-" + today, url: "./#today"});
 }
-/** 18:00 reminder: today has a planned workout that isn't done. null = nothing to say. */
+/** The name a member would say: "Strength", "Long run", "Tempo run" */
+const sayName = (s, units) => { const t = s.type === "lift" && !s.cls && /^strength\b/i.test(s.title || "") ? "Strength" : /^tempo$/i.test(shortName(s.title)) ? "Tempo run" : shortName(s.title); return HU() ? HU().text(t, units) : t; };
+const sayLow = (s, units) => lowerFirst(sayName(s, units));
+const sayAmount = (s, units) => s.cls ? "" : s.mi > 0 ? HU().distStr(s.mi, units) : s.yd > 0 ? HU().swimStr(s.yd, units) : s.type === "bike" && s.min > 0 ? long(s.min) : "";
+const firstFit = (n, xs) => xs.find(x => x && x.length <= n) || xs[xs.length - 1];
+/** Can the app's Move button take this whole day somewhere (canMove and missedDay in index.html)? */
+function wholeDayMoves(plan, date, today, open){
+  const H = HP(), day = H.dayOf(plan, date); if (!day || day.sessions.some(s => s.type === "race" || s.skipped) || open.length !== day.sessions.length) return false;
+  for (let k = -7; k <= 7; k++){ const x = H.addDays(date, k), d = x > today && x !== date && H.dayOf(plan, x); if (d && !d.paused && !d.sessions.some(s => s.type === "race" || s.skipped)) return true; }
+  return false;
+}
+/** 18:00 reminder: today has a planned workout that isn't done. It names it, and offers another day when the app can move it. Nothing
+    on race day: nobody needs telling, and a race isn't moved. null = nothing to say. */
 export function eveningCopy(plan, acts, today, doneKeys, units){
-  const open = openSessions(plan, acts, today, doneKeys); if (!open.length) return null;
-  return tidy({title: "Still time today", body: "Your " + join2(open.map(o => sessionPhrase(o.s, units))) + " is still open.", tag: "evening-" + today, url: "./#today"});
+  const all = openSessions(plan, acts, today, doneKeys); if (!all.length || all.some(o => o.s.type === "race")) return null;
+  const open = all.filter(o => !o.s.hurt && !o.s.ezOff && o.s.type !== "rest"); if (!open.length) return null;
+  const moves = wholeDayMoves(plan, today, today, all), names = open.map(o => sayName(o.s, units)), amt = sayAmount(open[0].s, units), one = open.length === 1;
+  const title = one ? firstFit(TITLE_MAX, [amt && names[0] + " · " + amt + " still open", names[0] + " · still open today", names[0] + " · still open", names[0] + " · open"]) : open.length + " workouts still open";
+  const list = one ? "" : names.length === 2 ? names[0] + " and " + lowerFirst(names[1]) + ". " : "";
+  const body = moves ? firstFit(BODY_MAX, [list + "No time today? You can move " + (one ? "it" : "them") + " to another day.", "No time today? You can move them to another day."]) : list + "There's still time today.";
+  return tidy({title, body, tag: "evening-" + today, url: "./#today"});
+}
+/** Yesterday's planned workout when nothing was done that day and the app can still move it: the words for it, or "". */
+export function missedName(plan, acts, yday, today, doneKeys, units, joined = ""){
+  const H = HP(), p = plan.profile || {}; if (yday < joined || yday < (p.built || "") || (acts || []).some(a => a.date === yday && H.tooHard(plan, a))) return "";
+  const open = openSessions(plan, acts, yday, doneKeys); if (!open.length || open.some(o => o.s.hurt || o.s.ezOff || o.s.type === "rest") || !wholeDayMoves(plan, yday, H.addDays(today, -1), open)) return "";
+  return open.length === 1 ? sayLow(open[0].s, units) : open.length + " workouts";
 }
 /** Sunday 18:00: this week's done vs planned, and next week's key session (a race, else the long run, else the hardest
     session, else the longest). Opens Plan, where next week is. */
-export function recapCopy(plan, acts, today, doneKeys, units, joined = ""){
+export function recapCopy(plan, acts, today, doneKeys, units, joined = "", stats = true){
   const H = HP(), mon = H.mondayOf(today);
   let planned = 0, done = 0;
   for (let k = 0; k < 7; k++){
@@ -217,26 +244,54 @@ export function recapCopy(plan, acts, today, doneKeys, units, joined = ""){
   }
   if (!planned && !key) return null;
   const title = !planned ? "Your week is set" : done >= planned ? "Every workout done · " + done + " of " + planned : "Week · " + done + " of " + planned + " workouts done";
-  const body = key ? "Next week's key session: " + H.DAYF[H.dow(key.d)] + "'s " + sessionPhrase(key.s, units) + "." : "Rest up. Next week is ready on Plan.";
+  // the week in numbers, and training time against last week when it's really up: what used to be a push of its own
+  const sums = weekTotals(plan, acts, doneKeys, today, units), up = stats ? statsLine(acts, today) : null, amt = key && sayAmount(key.s, units), day = key && H.DAYF[H.dow(key.d)] + "'s ";
+  const a = sums ? sums + ". " : "", u = up ? "Up " + up.pct + "% on last week. " : "", n = !key ? ["Next week is ready on Plan."] : key.s.type === "race" ? ["Next up: " + day + "race."] : [amt && "Next up: " + day + amt + " " + sayLow(key.s, units) + ".", "Next up: " + day + sayLow(key.s, units) + "."].filter(Boolean);
+  const body = firstFit(BODY_MAX, [...n.map(x => a + u + x), ...n.map(x => a + x), ...n]);
   return {...tidy({title, body, tag: "recap-" + today, url: "./#plan"}), planned, done};
 }
 const KIND_WORD = {easy: "run", long: "long run", workout: "run", race: "race", bike: "ride", swim: "swim", walk: "walk", hyrox: "HYROX session", cardio: "workout", brick: "brick"};
 /** The push after the server checked a session off from a synced workout. a = the activity, s = the planned session.
     Opens that workout's recap. */
-export function loggedCopy(a, s, date, today, units){
+export function loggedCopy(a, s, date, today, units, {week = "", best = ""} = {}){
   const H = HP(), lift = s.type === "lift" && !a.sub, add = lift && !(a.lifted && (a.lifted.lb > 0 || a.lifted.sets > 0));   // no weights to add after Pilates, or once they are in
   const body = date === today ? (add ? "Checked off from your watch. Add your weights." : "Checked off from your watch.")
     : H.DAYF[H.dow(date)] + "'s " + (lift ? "lift" : KIND_WORD[s.type] || "workout") + ", checked off from your watch.";
-  return tidy({title: workoutTitle(s.title || a.name, a, units), body, tag: "logged-" + today, url: "./#recap=" + encodeURIComponent(a.id)});
+  return tidy({title: workoutTitle(s.title || a.name, a, units), body: best || week ? firstFit(BODY_MAX, [(best || "Logged.") + (week ? " " + week : "") + (add ? " Add your weights." : ""), (best || "Logged.") + (week ? " " + week : ""), best || body]) : body, tag: "logged-" + today, url: "./#recap=" + encodeURIComponent(a.id)});
 }
 
-/* ---------- Dec 18: the lunch photo nudge and the stats line ---------- */
+/* ---------- food, bedtime, and a quiet week ---------- */
 export const FOOD_AT = "12:30";
-/** 12:30: nothing logged today. Quiet after three ignored days in a row (three food nudges and no food in that time). */
-export function foodNudge({eatenToday, foodNudges3d = 0, eaten3d = false}){
-  if (eatenToday) return null;
-  if (foodNudges3d >= 3 && !eaten3d) return null;
-  return {title: "Snap your lunch", body: "A photo of your plate logs the calories and macros.", url: "./#food"};
+/** 12:30, nothing logged today, for someone who logs food: today's target and why it is what it is. Only on a rest day or once today's
+    workout is done (before that, the workout comes first). lastLog = the last day they logged, nudges = food messages since then:
+    after three that changed nothing it stops until they log again. cal = today's target as the app shows it, rest = a rest day's this week. */
+export function foodCopy({sessions, cal, rest, lastLog, today, nudges = 0, units}){
+  if (!(cal > 0) || !lastLog || lastLog < HP().addDays(today, -7) || lastLog >= today || nudges >= 3) return null;
+  const ss = (sessions || []).filter(s => !s.skipped && s.type !== "rest"), top = ss.find(s => HP().isHard(s)) || ss[0], num = " · " + Math.round(cal).toLocaleString("en-US") + " cal", more = rest > 0 ? Math.round((cal - rest) / 10) * 10 : 0;
+  const title = !top ? "Rest day" + num : firstFit(TITLE_MAX, [sayName(top, units) + " day" + num, "Training day" + num]);
+  return tidy({title, body: (top && more >= 50 ? more.toLocaleString("en-US") + " more than a rest day. " : "") + "Nothing logged yet.", tag: "food-" + today, url: "./#food"});
+}
+/** Someone who has never logged food hears about it twice, a week apart, and never again. asked = times so far, last = the day of the last one. */
+export function foodAsk({asked = 0, last = "", today}){
+  return asked >= 2 || last && last > HP().addDays(today, -7) ? null : tidy({title: "Snap your lunch", body: "A photo of your plate logs the calories and macros.", tag: "food-" + today, url: "./#food"});
+}
+/** Bedtime: only the night before a long run, a hard workout or a race. avg = hours a night over the last 7 days, when known. */
+export function bedCopy({sessions, avg, today, units}){
+  const ss = (sessions || []).filter(s => !s.skipped && !s.hurt && !s.ezOff), s = ss.find(x => x.type === "race") || ss.find(x => x.type !== "walk" && HP().isHard(x)); if (!s) return null;
+  const amt = s.type === "race" ? "" : sayAmount(s, units), n = s.type === "race" ? "Race" : sayName(s, units);
+  return tidy({title: firstFit(TITLE_MAX, [amt && n + " tomorrow · " + amt, n + " tomorrow"]), body: "Aim for 7.5 h tonight." + (avg ? " You averaged " + avg.toFixed(1) + " h over the last 7 days." : ""), tag: "bed-" + today, url: "./#recovery"});
+}
+/** A week with nothing done: one message, then nothing until they're back. null = not in that week, or nothing ahead to start with.
+    The app's "Pick up from here" card is what the tap opens. "Lighter" only when the plan really eased back (plan.adapt). */
+export function pickupCopy(plan, acts, today, doneKeys, units){
+  const H = HP(), last = [...(acts || []).map(a => a.date), ...[...doneKeys].map(k => k.slice(0, 10))].filter(d => d <= today).sort().pop(), gone = last && H.daysBetween(last, today);
+  if (!(gone >= 7 && gone <= 9) || H.pauseOn(plan, today) || H.preStart(plan, today)) return null;
+  let missed = 0; for (let d = H.addDays(last, 1); d < today; d = H.addDays(d, 1)){ const x = H.dayOf(plan, d); if (x && !x.paused) missed += x.sessions.filter(s => !s.skipped && s.type !== "rest").length; }
+  if (missed < 3) return null;
+  for (let k = 0; k < 7; k++){ const d = H.addDays(today, k), x = H.dayOf(plan, d), s = x && !x.paused && x.sessions.find(y => !y.skipped && y.type !== "rest" && !y.hurt); if (!s) continue;
+    const amt = sayAmount(s, units), when = k === 0 ? "today" : k === 1 ? "tomorrow" : H.DAYF[H.dow(d)], f = "First up: " + sayLow(s, units) + (amt ? ", " + amt : "") + ", " + when + ".";
+    return {...tidy({title: "Pick up from here", body: plan.adapt && plan.adapt.kind === "missed" ? firstFit(BODY_MAX, ["Your week is lighter now. " + f, f]) : f, tag: "pickup-" + today, url: "./#today"}), last}; }
+  return null;
 }
 const hm2 = m => { m = Math.round(m); const h = Math.floor(m / 60), r = m % 60; return h ? h + " h" + (r ? " " + r + " min" : "") : r + " min"; };
 /** Training minutes this week so far against the same days last week, from the member's own workouts only.
@@ -247,6 +302,7 @@ export function statsLine(acts, today){
   const H = HP(), mon = H.mondayOf(today), n = H.dow(today);   // 0 = Monday
   if (n < 2) return null;
   const lastMon = H.addDays(mon, -7), best = {};
+  if ((acts || []).some(a => a.date >= lastMon && a.date <= today && (a.source === "strava" || a.source === "apple" && a.wear === "x"))) return null;   // Strava's workouts are in no statistic, and a week without them would be wrong
   for (const a of acts || []){
     const m = +a.minutes; if (!(m > 0) || !a.date) continue;
     const k = a.date + "|" + (a.type || ""); if (!best[k] || best[k] < m) best[k] = m;
@@ -257,5 +313,5 @@ export function statsLine(acts, today){
   if (now < 60 || then < 60) return null;
   const pct = Math.round((now - then) / then * 20) * 5;
   if (pct < 20) return null;
-  return {...tidy({title: "Training up " + pct + "% this week", body: hm2(now) + " so far, vs " + hm2(then) + " by now last week. Keep easy days easy.", url: "./#training"}), now: Math.round(now), then: Math.round(then), pct};
+  return {now: Math.round(now), then: Math.round(then), pct};   // said in Sunday's recap since Jan 1, 2027
 }

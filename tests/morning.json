@@ -71,6 +71,7 @@
   {"name": "notif_links", "area": "notifications"},
   {"name": "one_push", "area": "notifications"},
   {"name": "one_switch_notif", "area": "notifications"},
+  {"name": "push_plan", "area": "notifications"},
   {"name": "watch_steps", "area": "watch"},
   {"name": "watch_done", "area": "watch"},
   {"name": "send_watch", "area": "watch"},

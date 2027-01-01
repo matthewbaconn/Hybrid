@@ -1,5 +1,5 @@
 // Watch workouts check themselves off, the daily push budget, the new member pushes and iPhone notifications (Dec 11, 2026).
-// Part 1 (pure, no server): the budget helper (3 a day since Dec 18, quiet hours, ranks), the copy of the new pushes, and the APNs
+// Part 1 (pure, no server): the budget helper (the morning message and one more since Jan 1, 2027, quiet hours, ranks), the copy of the new pushes, and the APNs
 // request builder (a fake key made here with WebCrypto: JWT shape and signature, URL, headers, body, dead-token removal
 // with a stubbed fetch). Part 2: its own local API on a throwaway local database, with a stand-in Apple server, so it
 // never touches live data or sends a real notification. Checks: a synced run matching today's planned run gets a done
@@ -15,7 +15,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import "../units.js";
 import "../plan.js";
-import { budgetCheck, pendingKinds, isQuiet, quietWindow, sessionPhrase, eveningCopy, recapCopy, loggedCopy, openSessions, foodNudge, statsLine, joinDay, MAX_PER_DAY } from "../api/member_push.mjs";
+import { budgetCheck, laterDue, eveningMuted, isQuiet, quietWindow, sessionPhrase, eveningCopy, recapCopy, loggedCopy, openSessions, foodCopy, foodAsk, statsLine, joinDay, MAX_PER_DAY } from "../api/member_push.mjs";
 import { providerToken, apnsRequest, sendApns, deadToken, resetApnsCache, JWT_TTL_MS } from "../api/apns.mjs";
 const HP = globalThis.HP;
 
@@ -29,15 +29,19 @@ ok(joinDay("2026-12-21T21:30:00.000Z", "Australia/Hobart") === "2026-12-22" && j
 const st = {morning: "07:00", bedtime: "21:30"};
 ok(budgetCheck({kind: "evening", hm: "18:00", st, sent: []}).ok, "budget: first push of the day goes");
 ok(budgetCheck({kind: "evening", hm: "18:00", st, sent: ["morning"]}).ok, "budget: second push goes");
-ok(MAX_PER_DAY === 3 && budgetCheck({kind: "bed", hm: "21:30", st, sent: ["morning", "evening"]}).ok, "budget: a third push in a day goes (Dec 18: 3 a day)");
-ok(budgetCheck({kind: "bed", hm: "21:30", st, sent: ["morning", "food", "evening"]}).why === "full", "budget: a fourth push in a day is held");
+ok(MAX_PER_DAY === 2 && budgetCheck({kind: "bed", hm: "21:30", st, sent: ["morning", "evening"]}).why === "full", "budget: the morning message and one more, no third (Jan 1, 2027)");
+ok(budgetCheck({kind: "morning", hm: "09:00", st, sent: ["day1"]}).ok, "budget: the morning message has its own place");
 // Dec 18: the lunch photo nudge and the stats line
-ok(foodNudge({eatenToday: false}) && /photo of your plate/.test(foodNudge({eatenToday: false}).body), "food: nothing logged today, the photo nudge");
-ok(foodNudge({eatenToday: true}) === null, "food: something logged today, nothing");
-ok(foodNudge({eatenToday: false, foodNudges3d: 3, eaten3d: false}) === null && !!foodNudge({eatenToday: false, foodNudges3d: 3, eaten3d: true}), "food: three ignored days in a row and it goes quiet, until they log again");
+{ const f = o => foodCopy({sessions: [], cal: 2450, lastLog: "2026-12-15", today: "2026-12-16", units: "imperial", ...o});
+  ok(f({}).title === "Rest day · 2,450 cal" && f({}).body === "Nothing logged yet.", "food: today's target for someone who logs");
+  ok(f({sessions: [{type: "long", title: "Long run · 10 mi", mi: 10}], cal: 2900, rest: 2450}).title === "Long run day · 2,900 cal" && f({sessions: [{type: "long", title: "Long run · 10 mi", mi: 10}], cal: 2900, rest: 2450}).body === "450 more than a rest day. Nothing logged yet.", "food: a long run day says how much more");
+  ok(f({nudges: 2}) && f({nudges: 3}) === null, "food: three in a row that changed nothing and it stops until they log again");
+  ok(f({lastLog: "2026-12-08"}) === null && f({lastLog: null}) === null && f({lastLog: "2026-12-16"}) === null, "food: nothing after a week without logging, or once today is logged");
+  ok(foodAsk({today: "2026-12-16"}) && !foodAsk({asked: 1, last: "2026-12-10", today: "2026-12-16"}) && foodAsk({asked: 1, last: "2026-12-09", today: "2026-12-16"}) && !foodAsk({asked: 2, last: "2026-11-09", today: "2026-12-16"}), "food: never logged, asked twice ever, a week apart"); }
 { const wed = "2026-12-16", A = (date, minutes, type = "easy") => ({date, minutes, type});
   const s1 = statsLine([A("2026-12-07", 40), A("2026-12-09", 40), A("2026-12-14", 50), A("2026-12-16", 50)], wed);
-  ok(s1 && s1.pct === 25 && s1.title === "Training up 25% this week" && /1 h 40 min so far, vs 1 h 20 min by now last week/.test(s1.body), "stats: 100 min vs 80 min by Wednesday is up 25% (" + (s1 && s1.title) + ")");
+  ok(s1 && s1.pct === 25 && s1.now === 100 && s1.then === 80, "stats: 100 min vs 80 min by Wednesday is up 25%");
+  ok(statsLine([A("2026-12-07", 40), A("2026-12-09", 40), A("2026-12-14", 50), {...A("2026-12-16", 50), source: "strava"}], wed) === null, "stats: a Strava workout in either week, and nothing is said");
   ok(statsLine([A("2026-12-07", 40), A("2026-12-09", 40), A("2026-12-10", 90), A("2026-12-14", 50), A("2026-12-16", 50)], wed).pct === 25, "stats: last week's Thursday isn't counted against this Wednesday");
   ok(statsLine([A("2026-12-07", 40), A("2026-12-09", 40), A("2026-12-14", 50), A("2026-12-16", 50), A("2026-12-16", 48)], wed).pct === 25, "stats: a Garmin and Strava copy of one workout counts once");
   ok(statsLine([A("2026-12-07", 40), A("2026-12-09", 40), A("2026-12-14", 45), A("2026-12-16", 45)], wed) === null, "stats: up under 20%, nothing");
@@ -52,19 +56,9 @@ ok(isQuiet("04:29", {morning: "04:30"}) && !isQuiet("04:30", {morning: "04:30"})
 ok(quietWindow({bedtime: "23:00"}).from === "23:15" && !isQuiet("23:05", {bedtime: "23:00"}), "a 23:00 bedtime reminder still goes");
 ok(quietWindow({bedtime: "21:30"}).from === "22:00" && quietWindow({}).to === "07:00", "default quiet hours 22:00-07:00");
 // priority: when one slot is left, a lower-ranked push gives way to a higher one still due today
-let pend = pendingKinds("15:00", {...st}, ["morning"], "Tue");
-ok(pend.includes("evening") && !pend.includes("morning"), "pending at 15:00 after the morning push: the evening reminder (" + pend + ")");
-ok(budgetCheck({kind: "first", hm: "15:00", st, sent: ["morning", "food"], pending: pend}).why === "reserved", "priority: the first-workout nudge gives the last slot to the evening reminder");
-ok(budgetCheck({kind: "bed", hm: "15:00", st, sent: ["stress", "food"], pending: pend}).why === "reserved", "priority: bedtime gives way to the evening reminder");
-ok(budgetCheck({kind: "logged", hm: "15:00", st, sent: ["morning"], pending: pend}).ok, "priority: logged outranks the evening reminder");
-ok(budgetCheck({kind: "first", hm: "15:00", st, sent: [], pending: pend}).ok, "priority: with slots free the nudge goes");
-ok(budgetCheck({kind: "first", hm: "06:30", st: {morning: "06:00"}, sent: ["gquiet"], pending: ["morning", "evening"]}).why === "reserved", "priority: two higher pushes still due take the last two slots");
-pend = pendingKinds("06:30", {morning: "07:00"}, [], "Tue");
-ok(pend.includes("morning"), "pending before the morning push: morning");
-ok(budgetCheck({kind: "stress", hm: "07:00", st: {morning: "08:00"}, sent: ["gquiet"], pending: pendingKinds("07:00", {morning: "08:00"}, ["gquiet"], "Tue")}).why === "reserved", "priority: a stress push gives the last slot to the morning push");
-ok(pendingKinds("12:00", {n_recap: true}, [], "Sun").includes("recap") && !pendingKinds("12:00", {n_recap: true}, [], "Sun").includes("evening"), "Sunday: the recap replaces the evening reminder");
-ok(pendingKinds("12:00", {n_recap: false, n_evening: true}, [], "Sun").includes("evening"), "Sunday with the recap off: the evening reminder");
-ok(!pendingKinds("19:00", {}, [], "Tue").includes("evening"), "after 18:15 the evening reminder is no longer held a slot");
+ok(budgetCheck({kind: "food", hm: "12:30", st, sent: ["morning"], due: ["evening"]}).why === "reserved" && budgetCheck({kind: "food", hm: "12:30", st, sent: ["morning"]}).ok, "priority: food gives way to an evening reminder that has something to say, and only then");
+ok(budgetCheck({kind: "stress", hm: "15:00", st, sent: [], due: ["recap"]}).why === "reserved" && budgetCheck({kind: "evening", hm: "18:00", st, sent: [], due: ["evening"]}).ok, "priority: stress waits for the recap; nothing waits for itself");
+ok(budgetCheck({kind: "evening", hm: "18:00", st, sent: ["connect"]}).why === "full" && budgetCheck({kind: "morning", hm: "11:30", st, sent: ["connect"]}).why === "full", "the connect reminder has its day to itself");
 
 // copy, against a real plan
 const mon0 = HP.mondayOf(day(0)), start = HP.addDays(mon0, -14);
@@ -73,11 +67,16 @@ const T = day(0), plan = HP.applyAuto(HP.buildPlan(profile, T), [], T), s0 = HP.
 ok(sessionPhrase({title: "Easy run · 3 mi"}) === "easy 3 mi run" && sessionPhrase({title: "Easy run · 3 mi"}, "metric") === "easy 4.8 km run", "session phrase: easy 3 mi run (metric: km)");
 ok(sessionPhrase({title: "Strength · lower body · light"}) === "light lower body strength session", "session phrase: lifts");
 let ev = eveningCopy(plan, [], T, new Set(), "imperial");
-ok(ev && ev.title === "Still time today" && /^Your .+ is still open\.$/.test(ev.body) && ev.body.includes(sessionPhrase(s0)) && ev.url === "./#today", "evening copy: " + (ev && ev.title + " / " + ev.body));
+const many0 = HP.dayOf(plan, T).sessions.length;
+ok(ev && (many0 > 1 ? ev.title === many0 + " workouts still open" : / · .*(still )?open( today)?$/.test(ev.title)) && /You can move (it|them) to another day\.$/.test(ev.body) && ev.url === "./#today", "evening copy: " + (ev && ev.title + " / " + ev.body));
+{ const L = {date: T, hm: "12:30", weekday: "Tue"}, U = {plan, acts: [], done: new Set(), joined: ""};
+  ok(laterDue({U, st: {}, L})[0] === "evening" && !laterDue({U, st: {n_evening: false}, L}).length && !laterDue({U, st: {}, L, muted: true}).length && !laterDue({U, st: {}, L: {...L, hm: "18:15"}}).length, "due later: the evening reminder when a workout is open, not when it's off, resting or past");
+  ok(laterDue({U, st: {}, L: {...L, weekday: "Sun"}})[0] === "recap" && !laterDue({U: {...U, done: new Set(HP.dayOf(plan, T).sessions.map((x, i) => T + "-" + i))}, st: {}, L}).length, "due later: the recap on Sunday, nothing once today is done");
+  ok(eveningMuted(["2026-12-10", "2026-12-12"], [], new Set()) && !eveningMuted(["2026-12-12"], [], new Set()) && !eveningMuted(["2026-12-10", "2026-12-12"], [{date: "2026-12-13"}], new Set()) && !eveningMuted(["2026-12-10", "2026-12-12"], [], new Set(["2026-12-11-0"])), "two reminders that changed nothing and it rests, until they train again"); }
 const run = {id: "r1", date: T, type: "run", mi: 4.2, minutes: 38};
 const runOnly = HP.dayOf(plan, T).sessions.length === 1;
 ev = eveningCopy(plan, [run], T, new Set(), "imperial");
-ok(runOnly ? ev === null : ev && !ev.body.includes(sessionPhrase(s0)), "evening copy: a matched synced run counts as done");
+ok(runOnly ? ev === null : ev && !/workouts/.test(ev.title) || many0 > 2, "evening copy: a matched synced run counts as done");
 ok(eveningCopy(plan, [], T, new Set(HP.dayOf(plan, T).sessions.map((x, i) => T + "-" + i)), "imperial") === null, "evening copy: nothing when every session has a done row");
 const paused = HP.applyAuto(HP.buildPlan({...profile, pauses: [{from: T, to: T}]}, T), [], T);
 ok(eveningCopy(paused, [], T, new Set(), "imperial") === null, "evening copy: nothing on a paused day");
@@ -94,8 +93,8 @@ ok(lgY.body === HP.DAYF[HP.dow(yd)] + "'s run, checked off from your watch.", "l
   ok(lf.title === "Full body · 50 min" && lf.body === "Checked off from your watch. Add your weights.", "logged copy: lifts (" + lf.title + " / " + lf.body + ")"); }
 ok(/ · 6\.8 km @5:37\/km$/.test(loggedCopy(run, s0, T, T, "metric").title), "logged copy: metric");
 const sun = HP.addDays(mon0, 6), rc = recapCopy(plan, [], sun, new Set([mon0 + "-0"]), "imperial");
-ok(rc && /^Week · 1 of \d+ workouts done$/.test(rc.title) && /^Next week's key session: \w+'s .+\.$/.test(rc.body) && rc.url === "./#plan", "recap copy: " + (rc && rc.title + " / " + rc.body));
-ok(/long \d+(\.\d)? mi run/.test(rc.body), "recap: the key session is next week's long run");
+ok(rc && /^Week · 1 of \d+ workouts done$/.test(rc.title) && /Next up: \w+'s .+\.$/.test(rc.body) && rc.url === "./#plan", "recap copy: " + (rc && rc.title + " / " + rc.body));
+ok(/\d mi long run\.$/.test(rc.body), "recap: what's next is next week's long run");
 const rcNew = recapCopy(plan, [], sun, new Set(), "imperial", sun);
 ok(rcNew && rcNew.planned <= HP.dayOf(plan, sun).sessions.length, "recap: days before the member joined are not counted");
 
@@ -205,7 +204,7 @@ try {
   ok((await call("PUT", "/api/done", tk.Own, {key: LT + "-0", done: true})).status === 200, "Own checked off today's run in the app");
   sql(`${act("Auto", 1, LT, "run", 4.2, 38)} ${act("Own", 1, LT, "run", 3.1, 29)} ${act("Robot", 1, LT, "run", 4, 36)} ${act("Nomatch", 1, LT, "swim", 0.1, 3)} ${act("Nomatch", 2, day(-10), "run", 4, 36)}
        INSERT INTO notif_log (user_id, kind, day) VALUES ('${id.Budget}', 'p:morning', '${LT}'); INSERT INTO notif_log (user_id, kind, day) VALUES ('${id.Budget}', 'p:stress', '${LT}'); INSERT INTO notif_log (user_id, kind, day) VALUES ('${id.Budget}', 'p:gquiet', '${LT}');
-       INSERT INTO notif_log (user_id, kind, day) VALUES ('${id.Third}', 'p:stress', '${LT}'); INSERT INTO notif_log (user_id, kind, day) VALUES ('${id.Third}', 'p:gquiet', '${LT}');`);   // Third had two
+       INSERT INTO notif_log (user_id, kind, day) VALUES ('${id.Third}', 'p:morning', '${LT}'); INSERT INTO notif_log (user_id, kind, day) VALUES ('${id.Third}', 'x:gquiet', '${LT}');`);   // Third had one besides the morning's own place
   const before = {acts: sql("SELECT COUNT(*) AS n FROM activities")[0].n, profiles: sql("SELECT COUNT(*) AS n FROM profiles")[0].n};
 
   const tick = async () => { for (let k = 0; k < 4; k++){ try { if ((await fetch(API + "/__scheduled?cron=*+*+*+*+*")).ok) break; } catch(e){} await sleep(1000); } await sleep(5000); };
@@ -232,19 +231,18 @@ try {
   const isLogged = x => /^logged-/.test(x.body.aps["thread-id"] || "");
   const lgd = to("Auto").filter(isLogged);
   // Dec 21: WHOOP style, "<session> · 4.2 mi @9:03/mi" / "Checked off from your watch.", and it opens that workout's recap
-  ok(lgd.length === 1 && / · 4\.2 mi @\d+:\d\d\/mi$/.test(lgd[0].body.aps.alert.title) && lgd[0].body.aps.alert.body === "Checked off from your watch." && /^\.\/#recap=[\w-]+$/.test(lgd[0].body.url || ""), "logged push: " + bodyOf("Auto") + " -> " + (lgd[0] && lgd[0].body.url));
+  ok(lgd.length === 1 && / · 4\.2 mi @\d+:\d\d\/mi$/.test(lgd[0].body.aps.alert.title) && /^Logged\. (4\.2 of [\d.]+ mi this week|\d of \d workouts done this week)\.$/.test(lgd[0].body.aps.alert.body) && /^\.\/#recap=[\w-]+$/.test(lgd[0].body.url || ""), "logged push: " + bodyOf("Auto") + " -> " + (lgd[0] && lgd[0].body.url));
   const ah = (lgd[0] || {}).headers || {};
   ok(/^bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(ah.authorization || "") && ah["apns-topic"] === "com.milesetapp.app" && ah["apns-push-type"] === "alert", "APNs request carries the provider token and topic");
   ok(!to("Own").some(isLogged), "no logged push for a session the member checked off themselves");
   ok(to("Robot").length === 0, "no push for a test account");
   const ev1 = to("Evening").filter(x => !/^(Last week|Your week is set)/.test(x.body.aps.alert.title));   // on a Monday the "Last week" push can go too (its own test is weekly_push_goal)
-  ok(ev1.length === 1 && ev1[0].body.aps.alert.title === "Still time today" && ev1[0].body.aps.alert.body === "Your " + (HP.dayOf(lplan, LT).sessions.length > 1 ? sessionPhrase(today0) + " and " + sessionPhrase(HP.dayOf(lplan, LT).sessions[1]) : sessionPhrase(today0)) + " is still open.", "evening reminder: " + bodyOf("Evening"));
+  ok(ev1.length === 1 && /open( today)?$/.test(ev1[0].body.aps.alert.title) && /move (it|them) to another day\.$/.test(ev1[0].body.aps.alert.body), "evening reminder: " + bodyOf("Evening"));
   const cb = bodyOf("Comeback");
   // a member who has never logged a workout: the first-workout nudge stands in for the evening reminder (one push names today's workout)
-  ok(cb.length === 1 && /^(Still time today|Your first workout is ready) \//.test(cb[0]), "one push naming today's workout, and no morning check-in at noon (Dec 28; tests/morning_checkin.mjs): " + JSON.stringify(cb));
-  ok(to("Budget").length === 0, "a member who already had 3 pushes today gets no fourth");
-  // Dec 28: the server's own count still stopped at 2 while the budget said 3, so the evening reminder and Sunday recap were dropped
-  ok(to("Third").length === 1 && sql(`SELECT COUNT(*) AS n FROM notif_log WHERE user_id = '${id.Third}' AND kind LIKE 'p:%' AND day = '${LT}'`)[0].n === 3, "a member who had 2 pushes today gets the third, and it is counted: " + JSON.stringify(bodyOf("Third")));
+  ok(cb.length === 1 && /^(.* open( today)?|Your first workout is ready) \//.test(cb[0]), "one push naming today's workout, and no morning check-in at noon (Dec 28; tests/morning_checkin.mjs): " + JSON.stringify(cb));
+  ok(to("Budget").length === 0, "a member who already had the morning message and one more gets no third");
+  ok(to("Third").length === 1 && sql(`SELECT COUNT(*) AS n FROM notif_log WHERE user_id = '${id.Third}' AND kind LIKE 'p:%' AND day = '${LT}'`)[0].n === 2, "a member who had only the morning message gets the one later one, and it is counted: " + JSON.stringify(bodyOf("Third")));
   ok(sql(`SELECT COUNT(*) AS n FROM push_ios WHERE user_id = '${id.Dead}'`)[0].n === 0, "a token Apple says is gone (410) is removed");
   ok(sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'push_ios' AND ok = 0 AND detail LIKE 'expired token removed%'")[0].n === 0 && sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'push_ios' AND ok = 1 AND detail LIKE 'expired token removed%'")[0].n >= 1, "a removed dead token is logged as housekeeping, not a failure (incident fail-other)");
   ok(sql(`SELECT COUNT(*) AS n FROM notif_log WHERE user_id = '${id.Dead}' AND kind LIKE 'p:%'`)[0].n === 0, "a push that reached no phone isn't counted against the budget");

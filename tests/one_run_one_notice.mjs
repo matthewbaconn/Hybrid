@@ -69,6 +69,8 @@ try {
   ok((await (await call(token, "PUT", "/api/settings", {ai: true})).json()).ai.on === true, "the member said yes to the AI coach");
   const n = q => sql(q)[0].n;
   const settle = async () => { let last = -1; for (let i = 0; i < 20; i++){ await sleep(1000); const now = pushes.length + aiCalls * 100; if (now === last && i > 3) break; last = now; } };
+  // Jan 1, 2027: a member gets at most two workout notes a day; this test sends many in one day, so it starts that count again
+  const newNotes = () => sql("DELETE FROM notif_log WHERE user_id = '" + uid + "' AND kind IN ('note1', 'note2')");
   const garmin = data => fetch(API + "/api/garmin/push?k=" + PUSH_KEY, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(data)});
 
   // 1. Garmin sends the run's summary and its details (route, laps) at the same moment
@@ -110,7 +112,7 @@ try {
   // 4. Apple Health first: the iPhone app sends the run (Garmin Connect wrote it to Apple Health) before Garmin's own post
   //    reaches us. The Apple copy is announced; Garmin's copy then replaces it, silently.
   const start5 = start - 26 * 3600, d5 = new Date(start5 * 1000), local5 = d5.toISOString().slice(0, 19);
-  const p3 = pushes.length;
+  newNotes(); const p3 = pushes.length;
   const hk = await call(token, "POST", "/api/healthkit/sync", {tz: "UTC", workouts: [{start: local5, end: new Date((start5 + 2400) * 1000).toISOString().slice(0, 19), duration: 40, type: "Running", distance: 5.0, hr: 150, max_hr: 171}]});
   ok(hk.status === 200, "the iPhone app's Apple Health upload accepted (" + hk.status + " " + (hk.status === 200 ? "" : (await hk.text()).slice(0, 300)) + ")");
   await settle();
@@ -135,14 +137,14 @@ try {
     ["strength, weights logged", {activityType: "STRENGTH_TRAINING", activityName: "Strength", startTimeInSeconds: at(7), durationInSeconds: 3720, distanceInMeters: 0}, / · 8,625 lb$/],
     ["HYROX", {activityType: "HIIT", activityName: "HYROX", startTimeInSeconds: at(9), durationInSeconds: 4360, distanceInMeters: 0}, /^HYROX · 1:12:40$/],
     ["walk", {activityType: "WALKING", activityName: "Walking", startTimeInSeconds: at(11), durationInSeconds: 2280, distanceInMeters: 3380}, / · 2\.1 mi · 38 min$/]]){
-    const b4 = pushes.length;
+    newNotes(); const b4 = pushes.length;
     await garmin({activities: [{userId: "g-1", summaryId: "sp" + b4, startTimeOffsetInSeconds: 0, averageHeartRateInBeatsPerMinute: 130, ...act}]});
     await settle();
     ok(pushes.length === b4 + 1 && want.test(pushes[b4].title), name + ": " + pushes.slice(b4).map(p => p.title + " | " + p.body).join(" // "));
   }
 
   // 5. a genuinely different Garmin run later still gets its own notification
-  const p2 = pushes.length, start4 = start + 2.5 * 3600;
+  newNotes(); const p2 = pushes.length, start4 = start + 2.5 * 3600;
   await garmin({activities: [{...sum, summaryId: "ga4", startTimeInSeconds: start4, durationInSeconds: 1200, distanceInMeters: 3200}]});
   await settle();
   ok(pushes.length === p2 + 1, "a different run still gets its own notification (" + (pushes.length - p2) + ")");

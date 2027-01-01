@@ -1,7 +1,7 @@
 // The morning check-in waits for the night (Dec 28, 2026; api/morning.mjs). Runs the real api/worker.js in this process against a
 // throwaway SQLite database with a clock the test sets, and a stand-in for Apple's push server: nothing live is touched.
 // Checks: when it goes (night in, short night before 7:00, late, not in by 10:00, no tracker, trains early, rest day, already done,
-// app just opened, twice), what it says (as planned, eased, Free, race day), the switch, the 3 a day, Strava left out, Oura asked often.
+// app just opened, twice), what it says (as planned, eased, Free, race day), the switch, its own place in the day, Strava left out, Oura asked often.
 //   node tests/morning_checkin.mjs
 import {createECDH, webcrypto} from "node:crypto";
 import {DatabaseSync} from "node:sqlite";
@@ -27,7 +27,7 @@ const env = {DB, APP_URL: "https://app.milesetapp.com/", MILESET_DOMAIN: "on", A
 globalThis.caches = {default: {match: async () => undefined, put: async () => {}}};
 console.log = (...a) => { log.push(a.map(String).join(" ")); };
 const W = (await import("../api/worker.js")).default, HP = globalThis.HP;
-const {noneAt, nightEarly} = await import("../api/morning.mjs"), {budgetCheck, pendingKinds} = await import("../api/member_push.mjs");
+const {noneAt, nightEarly} = await import("../api/morning.mjs"), {budgetCheck} = await import("../api/member_push.mjs");
 console.log = (...a) => (/^(::error|ok |all |\d+ )/.test(String(a[0])) ? quiet(...a) : log.push(a.map(String).join(" ")));
 const settle = async t => { for (let i = 0; i < t.length; i++) await t[i]; }, ctx = t => ({waitUntil: p => t.push(Promise.resolve(p).catch(e => log.push("tail " + e.stack))), passThroughOnException(){}});
 const at = (hm, day = D) => { clock = Real.parse(day + "T" + hm + ":20Z") + 5 * 3600e3; };   // New York, winter
@@ -40,7 +40,7 @@ let k = 0; const all = [];
 /** a made-up member. nights: how many of the last days have a night of 7.5 h from src */
 async function member(name, {src = "garmin", nights = 8, set = {}, p = {}, acts = [], ago = 28, phone = true} = {}){
   const id = "m" + (++k), tok = String(k).padStart(64, "a"), phoneTok = String(k).padStart(64, "b"), made = back(ago) + "T12:00:00.000Z";
-  db.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at, last_seen, first_plan_at) VALUES (?, ?, ?, 'x', 'x', ?, ?, ?, ?)").run(id, name.toLowerCase().replace(/\W/g, "") + "@mc.test", "Alex Test", made, made, made, made);
+  db.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at, last_seen, first_plan_at) VALUES (?, ?, ?, 'x', 'x', ?, ?, ?, ?)").run(id, name.toLowerCase().replace(/\W/g, "") + "@mc.test", "Alex Test", made, made, back(1) + "T12:00:00.000Z", made);   // opened the app yesterday: someone away for a week hears nothing in the morning (tests/push_plan.mjs)
   db.prepare("INSERT INTO sessions (token_hash, user_id, created, expires) VALUES (?, ?, ?, '2028-01-01T00:00:00.000Z')").run(await sha(tok), id, made);
   db.prepare("INSERT INTO profiles (user_id, data, updated) VALUES (?, ?, ?)").run(id, JSON.stringify({...prof, ...p}), made);
   db.prepare("INSERT INTO settings (user_id, data) VALUES (?, ?)").run(id, JSON.stringify({tz: "America/New_York", ai: false, n_food: false, n_evening: false, n_recap: false, n_bed: false, n_stats: false, n_weekly: false, ...set}));
@@ -69,7 +69,7 @@ ok(noneAt(early.map(x => x.replace("06:10", "17:30"))) === "08:00", "evening wor
 ok(noneAt([...early.slice(0, 3), back(2) + "T18:00", back(4) + "T18:00"]) === "08:00", "mornings and evenings mixed: 8:00");
 ok(nightEarly("06:00", 4.9) && !nightEarly("06:00", 5) && !nightEarly("07:00", 3) && nightEarly("06:00", null), "before 7:00 only a night of 5 h or more");
 ok(budgetCheck({kind: "morning", hm: "05:00", st: {}}).ok && budgetCheck({kind: "morning", hm: "04:45", st: {}}).why === "quiet" && budgetCheck({kind: "stress", hm: "05:30", st: {}}).why === "quiet", "only the morning check-in may go between 5:00 and 7:00");
-ok(pendingKinds("11:45", {}, [], "Tue").includes("morning") && !pendingKinds("12:00", {}, [], "Tue").includes("morning") && !pendingKinds("09:00", {n_morning: false}, [], "Tue").includes("morning"), "its slot is kept until noon");
+ok(budgetCheck({kind: "morning", hm: "11:45", st: {}, sent: ["day1"]}).ok && budgetCheck({kind: "evening", hm: "18:00", st: {}, sent: ["morning"]}).ok, "the morning message has its own place: it never costs the later one, or the other way round");
 
 // 2. the night comes in
 at("04:00"); const A = await member("In early");
@@ -108,7 +108,7 @@ wipe(); at("04:00"); const N4 = await member("Checked in", {src: null, nights: 0
 const rest = {days: [2, 3, 4, 5, 6]};   // Tuesday off
 ok(!HP.dayOf(HP.buildPlan({...prof, ...rest}, D), D).sessions.length, "the rest-day plan rests on Tuesday");
 wipe(); at("04:00"); await member("Rest none", {src: null, nights: 0, p: rest}); await member("Rest late", {p: rest}); const R = await member("Rest in", {p: rest});
-r = await garmin(R, "07:10", 7.3); ok(r.sent.length === 1 && r.sent[0].body === "7h 18m of sleep. Rest day today." && r.sent[0].url === "./#recovery", "rest day, night in: " + JSON.stringify(r.sent));
+r = await garmin(R, "07:10", 7.3); ok(r.sent.length === 1 && r.sent[0].body === "7h 18m of sleep. Yesterday's strength is open: move it or skip it." && /^Rest day/.test(r.sent[0].title) && r.sent[0].url === "./#today", "rest day after a missed workout: " + JSON.stringify(r.sent));
 ok(!(await cron("08:00")).length && !(await cron("10:00")).length, "rest day with no night: silence");
 wipe(); at("04:00"); const K = await member("Trained early", {acts: [{date: D, hm: "05:40", mi: T[0].mi || 5, minutes: 48}]}); T.forEach((s, i) => db.prepare("INSERT INTO done (user_id, key) VALUES (?, ?)").run(K.id, D + "-" + i));
 r = await garmin(K, "07:10", 7.3); ok(r.sent.length === 1 && r.sent[0].body === "7h 18m of sleep. Today's workout is checked off." && /^Workout done, Alex/.test(r.sent[0].title), "already trained: never told to do it again: " + JSON.stringify(r.sent));
@@ -116,7 +116,7 @@ at("04:00"); const K2 = await member("Trained, no night"); T.forEach((s, i) => d
 wipe(); at("04:00"); const Q = await member("Race", {p: {raceDate: D, start: "2026-10-05", built: "2026-10-05"}}); r = await garmin(Q, "05:10", 5.5);
 ok(r.sent.length === 1 && r.sent[0].body === "5h 30m of sleep. Race day. Stick to your plan." && /^Big day/.test(r.sent[0].title), "race day: " + JSON.stringify(r.sent));
 wipe(); at("04:00"); const O = await member("Off", {set: {n_morning: false}}); r = await garmin(O, "07:10", 7.3); ok(!r.sent.length && !(await cron("08:00")).length && !(await cron("10:00")).length, "switched off: nothing");
-wipe(); at("04:00"); const P = await member("Full day"); for (const x of ["logged", "stress", "gquiet"]) db.prepare("INSERT INTO notif_log VALUES (?, ?, ?)").run(P.id, "p:" + x, D); r = await garmin(P, "09:10", 7.3); ok(!r.sent.length, "3 already today: no fourth");
+wipe(); at("04:00"); const P = await member("Full day"); for (const x of ["logged", "stress", "gquiet"]) db.prepare("INSERT INTO notif_log VALUES (?, ?, ?)").run(P.id, "p:" + x, D); r = await garmin(P, "09:10", 7.3); ok(r.sent.length === 1, "the morning message has its own place, whatever else went out");
 wipe(); at("04:00"); const S = await member("Pre start", {p: {startOn: "2027-01-18"}}); r = await garmin(S, "07:10", 7.3); ok(!r.sent.length && !(await cron("10:00")).length, "before Day 1: nothing " + JSON.stringify([r.sent, S.sent()]));
 
 // 5. a low morning: changed for everyone while the app is free, for Pro after January 1; Free is told about the easier version

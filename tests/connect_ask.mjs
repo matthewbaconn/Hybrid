@@ -43,7 +43,7 @@ const prof = {name: "Alex", goal: "half", raceDate: "2027-04-18", goalSec: 6600,
 let k = 0;
 async function member({joined = J, p = {}, set = {}, phone = true} = {}){
   const id = "c" + (++k), tok = String(k).padStart(64, "a"), made = joined + "T17:00:00.000Z";
-  db.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at, last_seen, first_plan_at) VALUES (?, ?, 'Alex Test', 'x', 'x', ?, ?, ?, ?)").run(id, id + "@ca.test", made, made, made, made);
+  db.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at, last_seen, first_plan_at) VALUES (?, ?, 'Alex Test', 'x', 'x', ?, ?, ?, ?)").run(id, id + "@ca.test", made, made, new Date(clock).toISOString(), made);   // they still open the app
   db.prepare("INSERT INTO sessions (token_hash, user_id, created, expires) VALUES (?, ?, ?, '2028-12-01T00:00:00.000Z')").run(await sha(tok), id, made);
   db.prepare("INSERT INTO profiles (user_id, data, updated) VALUES (?, ?, ?)").run(id, JSON.stringify({...prof, built: joined, ...p}), made);
   db.prepare("INSERT INTO settings (user_id, data) VALUES (?, ?)").run(id, JSON.stringify({tz: "America/New_York", ai: false, ...set}));

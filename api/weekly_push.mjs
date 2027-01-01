@@ -1,4 +1,5 @@
-// The Monday "Last week" push (Dec 7, 2026; called "Week done" until Dec 28). It used to say miles for every plan, so a member on an
+// The week in numbers for the weekly email (api/weekly_mail.mjs). It was also a Monday push until Jan 1, 2027: Sunday's recap says it now.
+// It used to say miles for every plan, so a member on an
 // everyday, lifting, own-sport, cycling or swim plan got "Week done: 0 of 0 mi". Now the headline uses what their plan
 // is built from:
 //   - running plans (5K to ultra, triathlon, HYROX): miles, exactly as before
@@ -6,7 +7,6 @@
 //   - swim plans: yards
 //   - everyday, lifting and own-sport plans (and any week with no planned miles): sessions done of planned, plus minutes
 // Pure function of the member's plan and workouts (plan.js must be loaded first, as api/worker.js does). tests/weekly_push_goal.mjs
-import { TITLE_MAX } from "./member_push.mjs";
 const HP = () => globalThis.HP;
 // units (Dec 7, from main's km/mi work): imperial members get exactly the old text; metric members get km and kg.
 // HU (units.js) is loaded by api/worker.js; it is only touched for metric members.
@@ -90,26 +90,4 @@ export function weeklySummary(U, today, units){
     : total ? "Week done: " + done + " of " + total + " sessions" + (allMin > 0 ? ", " + hm(allMin) : "")
     : "Week done" + (allMin > 0 ? ": " + hm(allMin) + " of training" : "");
   return {title, body: lines.join("\n"), tag: "weekly-" + today, done, total};
-}
-
-/** Dec 28 (Matthew, on a Monday: "it said my week was halfway completed ... that didn't make sense because the week just
-    started"): it goes out at noon on Monday about the week that ended on Sunday, so it says "Last week", never "Week done".
-    A title too long for the lock screen used to be cut in the middle of a number ("5 h 7"); now it falls back to the count.
-    The Monday push itself (Dec 21, Matthew: notifications should look "nice, smooth, and aesthetic", WHOOP style): the same
-    headline as weeklySummary, and one short line under it: sessions done (with how they went), then this week's total.
-    weeklySummary's longer body stays as it is for the weekly email (api/weekly_mail.mjs reads it). */
-export function weeklyPush(U, today, units){
-  const H = HP(), sum = weeklySummary(U, today, units), lines = String(sum.body || "").split("\n");
-  const sess = (lines.find(l => /^\d+ of \d+ sessions done/.test(l)) || "").replace(" sessions done", " done").replace(" · ", ", ");
-  const eff = (lines.find(l => /^Effort: /.test(l)) || "").replace(/^Effort: /, "");
-  const rides = lines.find(l => /^Rides: /.test(l)) || "";
-  const w = U.plan.weeks[H.weekIdx(U.plan, today)];
-  let next = (lines.find(l => /^This week: /.test(l)) || "").replace(/^This week: /, "");
-  if (w && w.miles > 0 && /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) /.test(next)) next = isM(units) ? HU().distStr(w.miles, units) : r1(w.miles) + " mi";   // a running week: its total, not every key session
-  let title = sum.title.replace(/^Week done/, "Last week");
-  if (title === "Last week") title = "Your week is set";   // nothing planned and nothing done: only this week's line is true
-  const short = title.length > TITLE_MAX; if (short) title = "Last week: " + sum.done + " of " + sum.total + " workouts";
-  const how = (short ? sess.replace(/^\d+ of \d+ done(, )?/, "") : sess) || eff;   // the count isn't said twice
-  const parts = [how ? how[0].toUpperCase() + how.slice(1) : "", rides, next ? "This week: " + next : ""].filter(Boolean);
-  return {title, body: parts.join(". ") + (parts.length ? "." : ""), tag: sum.tag};
 }
