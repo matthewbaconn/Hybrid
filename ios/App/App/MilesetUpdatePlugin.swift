@@ -41,7 +41,12 @@ public class MilesetUpdatePlugin: CAPPlugin, CAPBridgedPlugin {
                 if let host = host, host.presentingViewController != nil { host.dismiss(animated: false, completion: answer) } else { answer() }
             }
             self.model = model
-            page.present(host, animated: false)
+            page.present(host, animated: false) { model.open() }
+            // Apple never put it on screen: give the turn back, and the page draws its own
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self, weak host] in
+                guard !model.opened, model.closed != nil else { return }
+                model.closed = nil; self?.model = nil; host?.dismiss(animated: false); call.reject("not shown")
+            }
         }
     }
 
@@ -66,6 +71,7 @@ final class UpdateModel: ObservableObject {
     @Published var page = 0
     @Published var inner = false
     @Published var forward = true
+    private(set) var opened = false
     var closed: ((Int?) -> Void)?
 
     init(big: [UpdateBig], small: [UpdateSmall]) { self.big = big; self.small = small }
@@ -74,6 +80,8 @@ final class UpdateModel: ObservableObject {
     private var turn: Animation { still ? .easeInOut(duration: 0.2) : .spring(response: 0.4, dampingFraction: 0.92) }
 
     func open() {
+        guard !opened, closed != nil else { return }
+        opened = true
         UIImpactFeedbackGenerator(style: .soft).impactOccurred()
         withAnimation(still ? .easeOut(duration: 0.2) : .spring(response: 0.44, dampingFraction: 0.76)) { up = true }
     }
@@ -120,6 +128,7 @@ struct UpdatePopUp: View {
 
     var body: some View {
         ZStack {
+            Color.clear
             if model.up {
                 ZStack { Rectangle().fill(.ultraThinMaterial); Color.black.opacity(look == .dark ? 0.55 : 0.16) }
                     .ignoresSafeArea()
@@ -131,8 +140,8 @@ struct UpdatePopUp: View {
                     .transition(still ? .opacity : .asymmetric(insertion: .scale(scale: 0.82).combined(with: .opacity), removal: .scale(scale: 0.92).combined(with: .opacity)))
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-        .onAppear { model.open() }
     }
 
     private var card: some View {

@@ -16,6 +16,6 @@ open(p, "w").write(m + s[a:])
 P
   xcrun simctl install $D "$A"; xcrun simctl io $D recordVideo --codec h264 --force "out/$1.mov" > /dev/null 2>&1 & V=$!
   TEST_RUNNER_OUT="$O/$1" xcodebuild test-without-building -project PopTest.xcodeproj -scheme PopTest -destination "id=$D" -derivedDataPath ddt -parallel-testing-enabled NO > "out/$1.log" 2>&1 || X=1
-  kill -INT $V; wait $V; echo "== $1"; grep -E "^RESULT|error:" "out/$1.log" | cut -c1-200 | tee -a out/results.txt; xcrun simctl delete $D; }
-go light "iPhone 17" light large; go dark "iPhone 17" dark large; go text "iPhone 17" light accessibility-large; go small "iPhone SE (3rd generation)" dark large
+  kill -INT $V; wait $V; xcrun simctl spawn $D log show --last 6m --style compact --predicate 'process == "App"' 2>/dev/null | grep -E "MilesetUpdate|JS Eval|\[error\]|rror:" | cut -c1-400 | tail -60 > "out/$1-app.txt"; echo "== $1"; grep -E "^RESULT|error:" "out/$1.log" | cut -c1-200 | tee -a out/results.txt; xcrun simctl delete $D; }
+go light "iPhone 17" light large; [ $X = 0 ] || exit 1; go dark "iPhone 17" dark large; go text "iPhone 17" light accessibility-large; go small "iPhone SE (3rd generation)" dark large
 rm -f page.html; ls out; exit $X
