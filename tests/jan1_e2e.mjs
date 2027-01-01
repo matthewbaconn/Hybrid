@@ -518,7 +518,8 @@ await check("Ask bar: shows only when the server says so; ask, confirm a move, p
     if ((await page.locator(".sheet.asks .gsrc").count()) !== 1 || (await page.innerText(".sheet.asks .gsrc")).trim() !== "Uses Garmin data") throw new Error("the Garmin attribution line is missing or worded differently under a Garmin-based answer");
     const labels = await page.locator(".ask-acts .btn").allInnerTexts();
     if (labels.length !== 2 || !/^Move /.test(labels[0]) || !/^Open Food targets$/.test(labels[1])) throw new Error("action buttons: " + labels.join(" | "));
-    // the Coach sheet itself never fades: only its backdrop dims, so the page behind can't show through the messages
+    // the Coach sheet is solid once it has risen out of the coach bar: only its backdrop dims, so the page behind can't show through the messages
+    await page.waitForFunction(() => !document.querySelector(".back.askback.ck-mv"), null, {timeout: 5000});
     { const op = await page.evaluate(() => { const b = document.querySelector(".back.askback"), sh = b && b.querySelector(".sheet.asks"); return b && sh ? [getComputedStyle(b).opacity, getComputedStyle(sh).opacity, getComputedStyle(sh).backgroundColor] : null; });
       if (!op || op[0] !== "1" || op[1] !== "1" || /rgba\(.*,\s*0(\.\d+)?\)$/.test(op[2])) throw new Error("the Coach sheet is see-through: " + JSON.stringify(op)); }
     await page.waitForTimeout(300);   // let the backdrop's dim finish so the shot shows the settled sheet
