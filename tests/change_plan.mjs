@@ -15,7 +15,7 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
   fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(8097);
 let bad = 0; const J = JSON.stringify, t = (ok, name, x) => { console.log((ok ? "ok   " : "FAIL ") + name + (ok || x == null ? "" : "\n     " + (typeof x === "string" ? x : J(x)))); if (!ok) bad++; };
 const A = HP.addDays, real = new Date(), SUN = real.getDay() === 0, now = SUN ? new Date(real - 864e5) : real, T = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(x => String(x).padStart(2, "0")).join("-"), MON = HP.mondayOf(T), NEXT = A(MON, 7);
-const body = {weight: 185, heightIn: 70, age: 31, sex: "m", daily: "some", name: "Alex", pv: 7, rwFit: 1, built: A(T, -7), prDist: "none", liftExp: "Some"};
+const body = {miAsked: T, weight: 185, heightIn: 70, age: 31, sex: "m", daily: "some", name: "Alex", pv: 7, rwFit: 1, built: A(T, -7), prDist: "none", liftExp: "Some"};
 const FIT = {...body, goal: "fitness", weekly: 15, longest: 6, easyPace: 600, days: [0, 1, 3, 6], longDay: 6, lifts: 2, liftDays: [1, 4], ownWeek: 1, classes: [{sport: "bike", days: [2, 5], min: 60}]};
 const TRI = {...body, goal: "tri_olympic", hours: 7, weekly: 12, longest: 5, swimLevel: "ok", longRide: 25, days: [0, 1, 2, 3, 5, 6], longDay: 6, lifts: 1};
 const sun = A(MON, 6), last = p => ({...p, start: A(MON, -77)}), over = p => ({...p, start: A(MON, -84)});
