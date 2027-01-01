@@ -11241,7 +11241,7 @@ function startHtml(s, key, cl){   // cl: the simpler workout page, where the pho
   const gsend = mode !== "account" || !garmin.connected ? '' : !planLimits.watch_workouts ? milesetLock("watch_workouts", "Send workouts to watch", "Push structured pace & HR workouts directly to Garmin.") : garmin.workouts === -1 ? '<button class="btn primary block" type="button" data-act="go" data-scr="set-watch">' + ic("watch") + ' Allow workouts on my Garmin</button>' : '<button class="btn primary block" type="button" data-act="gwsync"' + (gwBusy ? ' disabled aria-busy="true"' : '') + '>' + ic("watch") + (gwBusy ? ' Sending…' : ' Send to my Garmin') + '</button>';
   if (watchRec() && cl && gsend) return gsend;
   if (watchRec()) return '<div class="rec">' + ic("watch") + '<div><b>' + (gsend ? 'Get it on your Garmin' : 'Record it on your watch') + '</b><span>' + (gsend ? 'Send it to your watch with pace targets and each step, then sync your watch.' : 'Start a ' + (tm ? 'treadmill ' : '') + what + ' on your watch. It checks off here when it syncs.') + '</span></div></div>' + gsend + phone.replace('Use my phone instead', 'Or let my phone coach me');
-  return '<button class="btn primary block" type="button" data-act="play" data-key="' + key + '">' + ic("run") + ' Start with my phone</button><p class="fine">A voice coach calls every step and the phone keeps time' + (tm || what === "swim" ? '' : ' and tracks distance by GPS') + ', then it logs itself.' + (tm || what === "swim" ? '' : ' Keep Mileset open on screen during the ' + what + ': iPhone stops GPS in the background.') + '</p>';
+  return '<button class="btn primary block" type="button" data-act="play" data-key="' + key + '">' + ic("run") + ' Start with my phone</button><p class="fine">A voice coach calls every step and the phone keeps time' + (tm || what === "swim" ? '' : ' and tracks distance by GPS') + ', then it logs itself.' + (tm || what === "swim" ? '' : (plRun() ? ' Turn GPS on when you start, and your phone can be locked: it keeps counting and talking.' : ' Keep Mileset open on screen during the ' + what + ': iPhone stops GPS in the background.')) + '</p>';
 }
 function sessHtml(s, key, big){
   if (s.skipped && s.hurt) return '<div class="sess skipped t-' + esc(s.type) + '"><h3 class="sess-t">' + escU(s.title) + ' <span class="chip">Paused</span></h3><p class="muted">Paused because it hurts. It isn\'t counted in your week or as missed.</p></div>';
@@ -18042,7 +18042,7 @@ function voiceSet(on){ try { localStorage.setItem(VOICE_KEY, on ? "on" : "off");
 function beepSet(on){ try { localStorage.setItem(BEEP_KEY, on ? "on" : "off"); } catch(e){} }
 // spoken units read as words: "2.4 km" is "2.4 kilometers", "/km" is "per kilometer" (and the same for miles)
 const plSpoken = t => String(t).replace(/(\d) ?km\b/g, "$1 kilometers").replace(/(\d) ?mi\b/g, "$1 miles").replace(/\/km\b/g, " per kilometer").replace(/\/mi\b/g, " per mile").replace(/\bkm\/h\b/g, "kilometers an hour").replace(/\bmph\b/g, "miles an hour");
-function say(t, queue){ try { if (!voiceOn() || !window.speechSynthesis) return; if (!queue) speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(plSpoken(t)); u.rate = 1.02; speechSynthesis.speak(u); } catch(e){} }
+function say(t, queue){ try { if (!voiceOn() || !window.speechSynthesis || (PL && PL.nat && document.visibilityState === "hidden")) return; if (!queue) speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(plSpoken(t)); u.rate = 1.02; speechSynthesis.speak(u); } catch(e){} }
 function plSay(t, queue){ if (PL && PL.voice) say(t, queue); }
 function keepAwake(o){ try { navigator.wakeLock && navigator.wakeLock.request("screen").then(w => { if (o.over) w.release(); else o.wake = w; }).catch(() => {}); } catch(e){} }
 /* the screen lock is dropped whenever the tab is hidden; take it back when the member returns to a running coach or timer */
@@ -18076,16 +18076,44 @@ const PLKEY = "hy-run";
 function plWake(){ try { navigator.wakeLock && navigator.wakeLock.request("screen").then(w => { if (PL) PL.wake = w; else w.release(); }).catch(() => {}); } catch(e){} }
 function plSave(){
   if (!PL) return; PL.saved = Date.now();
-  try { localStorage.setItem(PLKEY, JSON.stringify({u: me ? me.id : null, s: PL.s, key: PL.key, steps: PL.steps, i: PL.i, left: PL.left, start: PL.start, run: PL.run, mi: PL.mi, split: PL.split, splitAt: PL.splitAt, paused: PL.paused, voice: PL.voice, gps: PL.gps != null, prev: PL.prev, pts: PL.pts, gap: PL.gap, wx: PL.wx, at: Date.now()})); } catch(e){}
+  try { localStorage.setItem(PLKEY, JSON.stringify({u: me ? me.id : null, s: PL.s, key: PL.key, steps: PL.steps, i: PL.i, left: PL.left, start: PL.start, run: PL.run, mi: PL.mi, split: PL.split, splitAt: PL.splitAt, paused: PL.paused, voice: PL.voice, gps: PL.gps != null, prev: PL.prev, pts: PL.pts, gap: PL.gap, wx: PL.wx, at: PL.last || Date.now()})); } catch(e){}
 }
 const plStored = () => { try { const r = JSON.parse(localStorage.getItem(PLKEY) || "null"); return r && r.s && r.steps && r.steps.length && r.start && (!r.u || (me && r.u === me.id)) ? r : null; } catch(e){ return null; } };
-const plClear = () => { try { localStorage.removeItem(PLKEY); } catch(e){} };
-document.addEventListener("visibilitychange", () => { if (!PL) return; if (document.visibilityState === "visible") plWake(); else plSave(); });
+const plClear = () => { try { localStorage.removeItem(PLKEY); } catch(e){} const P = plRun(); if (P) P.stop({}).catch(() => {}); };
+document.addEventListener("visibilitychange", () => { if (!PL) return; if (document.visibilityState === "visible"){ plWake(); plTake(); } else { plSave(); if (PL.nat) PL.hold = Date.now(); } });
+/* Jan 1, 2027: the phone locked in a pocket used to stop the voice and the distance, because iOS pauses the page. With GPS on, the
+   iPhone app's own part (ios MilesetRunPlugin) keeps going: it gets what the voice will say as clock times, and keeps the points.
+   PL.hold: the page has been away, so nothing counts until those points are in. tests/locked_run.mjs */
+const plRun = () => capPlugin("MilesetRun");
+function plCues(at){   // from this step on, until one that waits for a tap
+  const out = []; let left = PL.left;
+  for (let i = PL.i; i < PL.steps.length && PL.steps[i].sec; i++, left = (PL.steps[i] || {}).sec){
+    if (PL.steps[i].sec > 30 && left > 10) out.push({at: at + (left - 10) * 1e3, say: "10 seconds"});
+    at += Math.max(0, left) * 1e3; const nx = PL.steps[i + 1];
+    out.push(nx ? {at, say: plSpoken(plCue(nx))} : {at, say: "Done. Nice work. Open Mileset to save it.", end: true});
+  }
+  return out;
+}
+function plNat(){
+  const P = plRun(); if (!P || !PL || PL.hold) return;
+  if (PL.gps == null){ if (PL.nat){ PL.nat = false; P.stop({}).catch(() => {}); } return; }
+  const km = uM(); PL.nat = true;
+  P.sync({cues: PL.paused ? [] : plCues(PL.last), paused: PL.paused, voice: PL.voice && voiceOn(), metres: PL.mi * 1609.344, unit: km ? 1000 : 1609.344, split: PL.split, splitRun: PL.splitAt,
+    run: PL.run, runAt: PL.last, one: km ? "kilometer" : "mile", many: km ? "kilometers" : "miles", per: km ? "per kilometer" : "per mile"}).catch(() => { if (PL) PL.nat = false; });
+}
+async function plTake(){   // back on the page: count what the phone measured meanwhile, then let the clock walk the steps
+  const o = PL, P = plRun(); if (!o || !o.nat || !P){ if (o) o.hold = 0; return; } if (o.taking) return; o.taking = true;
+  let pts = []; try { const j = await Promise.race([P.take({since: (o.prev && o.prev.t) || 0}), new Promise((_, x) => setTimeout(x, 3000))]); pts = (j && j.points) || []; } catch(e){}
+  if (PL !== o) return; o.taking = false;
+  const end = !o.paused && o.steps.slice(o.i).every(x => x.sec) ? o.last + (o.left + plSum(o.steps.slice(o.i + 1))) * 1e3 : Infinity;   // a run whose plan ended stops counting there
+  if (!o.paused) for (const [t, la, lo, acc, alt] of pts) if (t <= end) plFix({latitude: la, longitude: lo, accuracy: acc, altitude: alt > -9999 ? alt : null}, t, true);
+  o.hold = 0; plTick(); if (PL === o){ plDraw(); plSave(); }
+}
 addEventListener("pagehide", () => plSave());
 function plBack(r, last){ return {s: r.s, key: r.key, steps: r.steps, i: Math.min(+r.i || 0, r.steps.length - 1), left: r.left, start: r.start, last, paused: !!r.paused, voice: r.voice !== false, gps: null, mi: +r.mi || 0, wake: null, run: +r.run || 0, split: +r.split || 0, splitAt: +r.splitAt || 0, prev: r.prev || null, pts: Array.isArray(r.pts) ? r.pts : [], gap: +r.gap || 5, wx: !!r.wx}; }
 function plResume(r){
   PL = plBack(r, r.paused ? Date.now() : r.at);   // time while Mileset was closed counts: the run kept going
-  plMount(); if (r.gps) plGps();
+  plMount(); if (r.gps){ plGps(); if (plRun()){ PL.nat = true; PL.hold = Date.now(); plTake(); } }
   plSay("Back on. " + plCue(PL.steps[PL.i])); plDraw(); plSave();
 }
 function plRestore(){
@@ -18106,7 +18134,8 @@ function plRestore(){
 }
 function plCue(st){ const hz = HP.targetOf(plan.profile) === "hr" ? HP.hrFor(st.k, zonesNow(), plan.profile.goal) : null; return st.label.replace(/·/g, ",") + (hz ? ". Zone " + String(hz.zone).replace("–", " to ") + ", " + hz.lo + " to " + hz.hi + " beats" : "") + (PL && PL.s.venue === "treadmill" && st.k && plan.P[st.k] != null && paceSay().known ? ". Treadmill " + tmSpd(st.k === "E" || st.k === "L" ? plan.P[st.k] : st.c != null ? st.c : plan.P[st.k]).replace("–", " to ") + " " + uSU() : "") + (st.sec ? ". " + (st.sec >= 90 ? Math.round(st.sec / 60) + " minutes" : st.sec + " seconds") : ". Tap next when you're done") + (st.k && TALK[st.k] ? ". Effort: " + TALK[st.k].split(" · ")[0] : "") + "."; }
 function plTick(){
-  if (!PL || PL.paused) { if (PL) PL.last = Date.now(); return; }
+  if (!PL || PL.hold) return;   // the phone was locked: its points first (plTake)
+  if (PL.paused){ PL.last = Date.now(); return; }
   const now = Date.now(), dt = (now - PL.last) / 1000; PL.last = now; PL.run += dt;   // moving time, for the split pace
   const st = PL.steps[PL.i];
   if (st.sec){ const before = PL.left; PL.left -= dt; if (before > 10 && PL.left <= 10 && st.sec > 30) plSay("10 seconds"); if (PL.left <= 0) return plCatch(-PL.left); }
@@ -18171,7 +18200,7 @@ function plLog(x, key, pre, after, first){   // first: a save the finish sheet s
     .catch(e => { aw = {open: true, err: e.message, busy: false, pre}; plForm(); });
 }
 function plAct(k){
-  if (!PL) return;
+  if (!PL) return; if (PL.hold) return void setTimeout(() => plAct(k), 150);   // just unlocked: the locked part is counted first
   if (k === "pause"){ PL.paused = !PL.paused; PL.prev = null; plSay(PL.paused ? "Paused" : "Go"); plDraw(); plSave(); }
   else if (k === "next") plNext();
   /* Jan 1: Finish sits beside Next, and one tap on it ended the run for good. Well short of the plan it asks first; the clock keeps going */
@@ -18186,27 +18215,31 @@ function plAct(k){
 }
 function plGps(){
   if (!navigator.geolocation) return toast("This phone can't share location here.");
-  PL.gps = navigator.geolocation.watchPosition(p => { if (!PL || PL.paused || p.coords.accuracy > 35) return;
-    const c = {latitude: p.coords.latitude, longitude: p.coords.longitude, t: p.timestamp || Date.now()};
+  PL.gps = navigator.geolocation.watchPosition(p => { if (PL && !PL.hold) plFix(p.coords, p.timestamp || Date.now()); }, () => { toast("Location wasn't shared. Time still counts."); if (PL){ PL.gps = null; plDraw(); } }, {enableHighAccuracy: true, maximumAge: 2000});
+}
+function plFix(p, t, late){   // late: measured while the phone was locked
+    if (!PL || PL.paused || p.accuracy > 35 || (late && PL.prev && t <= PL.prev.t)) return;
+    const c = {latitude: p.latitude, longitude: p.longitude, t};
     if (PL.prev){ const d = plDist(PL.prev, c), h = (c.t - (PL.prev.t || 0)) / 3600e3;
       /* Dec 8: a gap (screen locked, app in the background) counts in a straight line when the speed is believable
          (under 15 mph); a far jump in a moment is a GPS glitch and still doesn't count */
-      if (d < .2 || (h > 0 && d / h < 15)){ PL.mi += d; plSplit(); plPoint(p.coords); } }
-    else plPoint(p.coords);
-    PL.prev = c; }, () => { toast("Location wasn't shared. Time still counts."); if (PL){ PL.gps = null; plDraw(); } }, {enableHighAccuracy: true, maximumAge: 2000});
+      if (d < .2 || (h > 0 && d / h < 15)){ PL.mi += d; plSplit(late && t); plPoint(p, late && t); } }
+    else plPoint(p, late && t);
+    PL.prev = c;
 }
 /* Dec 21: the route itself, for the colored map: [lat, lon, seconds moving, metres, metres up], a point every few seconds.
    Past 600 points every other one goes and the gap doubles, so a marathon stays small enough to keep on the phone. */
-function plPoint(c){
-  const t = Math.round(PL.run + (Date.now() - PL.last) / 1000), last = PL.pts[PL.pts.length - 1], f = v => Math.round(v * 1e5) / 1e5;
+const plRunAt = at => PL.run + ((at || Date.now()) - PL.last) / 1000;
+function plPoint(c, at){
+  const t = Math.round(plRunAt(at)), last = PL.pts[PL.pts.length - 1], f = v => Math.round(v * 1e5) / 1e5;
   if (last && t - last[2] < PL.gap) return;
   PL.pts.push([f(c.latitude), f(c.longitude), t, Math.round(PL.mi * 1609.344), typeof c.altitude === "number" ? Math.round(c.altitude * 10) / 10 : null]);
   if (PL.pts.length > 600){ PL.pts = PL.pts.filter((_, i) => i % 2 === 0); PL.gap *= 2; }
 }
 /* GPS splits (Dec 7): every whole mile, or kilometer for metric, the voice says the distance and that split's pace */
-function plSplit(){
+function plSplit(at){   // at: passed with the phone locked, already said out loud
   const n = Math.floor(uDn(PL.mi, 3)); if (n <= PL.split) return;
-  const secs = (PL.run - PL.splitAt) / Math.max(1, n - PL.split); PL.split = n; PL.splitAt = PL.run;
+  const r = at ? plRunAt(at) : PL.run, secs = (r - PL.splitAt) / Math.max(1, n - PL.split); PL.split = n; PL.splitAt = r; if (at) return;
   plSay(n + " " + (uM() ? (n === 1 ? "kilometer" : "kilometers") : (n === 1 ? "mile" : "miles")) + ". That split, " + plFmt(secs) + uPU() + ".", true);   // queued: never cuts off a step cue
 }
 function plDraw(light){
@@ -18214,6 +18247,7 @@ function plDraw(light){
   const st = PL.steps[PL.i], nx = PL.steps[PL.i + 1], tone = st.kind === "rest" ? "var(--easy)" : st.k && !["E", "L"].includes(st.k) ? "var(--race)" : "var(--accent)";
   const big = st.sec ? plFmt(PL.left) : plFmt(plMoving(PL, Date.now()));
   if (light){ const b = el.querySelector(".pl-big"); if (b) b.textContent = big; const g = el.querySelector(".pl-mi"); if (g) g.textContent = PL.gps != null ? uD(PL.mi, 2) : ""; return; }
+  plNat();   // every real change (next, pause, voice, GPS) tells the iPhone part
   el.style.setProperty("--pt-t", /accent/.test(tone) ? "var(--accent-2)" : tone);   // Mileset colors only (Matthew, Jan 1, 2027): small words the lighter red, buttons --accent, green is for stats
   el.innerHTML = '<div class="pl-top"><span>' + escU(PL.s.title) + '</span><span>' + (PL.i + 1) + ' / ' + PL.steps.length + '</span></div>' +
     '<div class="pl-now"><small>' + (st.kind === "rest" ? "Recover" : st.kind === "warm" ? "Warm up" : st.kind === "cool" ? "Cool down" : "Now") + '</small><h2>' + esc(st.label) + '</h2>' +
