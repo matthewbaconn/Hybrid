@@ -1,0 +1,221 @@
+Command line invocation:
+    /Applications/Xcode_27.1.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project PopTest.xcodeproj -scheme PopTest -destination id=3524C7BC-C460-42F8-9389-1B5CD0312E56 -derivedDataPath ddt -parallel-testing-enabled NO
+
+2027-01-01 21:21:16.513 xcodebuild[29821:98813] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2027-01-01 21:21:22.662439+0000 PopUITests-Runner[30430:100623] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'All tests' started at 2027-01-01 21:21:44.272.
+Test Suite 'PopUITests.xctest' started at 2027-01-01 21:21:44.278.
+Test Suite 'PopUITests' started at 2027-01-01 21:21:44.278.
+Test Case '-[PopUITests.PopUITests test_pop]' started.
+    t =     0.03s Start Test at 2027-01-01 21:21:44.313
+    t =     0.21s Set Up
+    t =     0.21s Open com.milesetapp.app
+    t =     0.21s     Launch com.milesetapp.app
+    t =     0.86s         Setting up automation session
+objc[30430]: Class UIAccessibilityLoaderWebShared is implemented in both /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.TnpymN/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x105828310) and /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.TnpymN/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x10587c398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =     9.01s         Wait for com.milesetapp.app to idle
+    t =    14.30s Waiting 60.0s for "Next" Button to exist
+    t =    15.40s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    15.40s         Checking existence of `"Next" Button`
+    t =    15.71s         Capturing element debug description
+    t =    16.36s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    16.36s         Checking existence of `"Next" Button`
+    t =    16.40s         Capturing element debug description
+    t =    17.34s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    17.34s         Checking existence of `"Next" Button`
+    t =    17.37s         Capturing element debug description
+    t =    18.32s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    18.32s         Checking existence of `"Next" Button`
+    t =    18.35s         Capturing element debug description
+    t =    19.34s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    19.34s         Checking existence of `"Next" Button`
+    t =    19.39s         Capturing element debug description
+    t =    20.37s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    20.38s         Checking existence of `"Next" Button`
+    t =    20.40s         Capturing element debug description
+    t =    21.31s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    21.31s         Checking existence of `"Next" Button`
+    t =    21.33s         Capturing element debug description
+    t =    22.34s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    22.34s         Checking existence of `"Next" Button`
+    t =    22.65s         Capturing element debug description
+    t =    23.32s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    23.32s         Checking existence of `"Next" Button`
+    t =    23.34s         Capturing element debug description
+    t =    24.39s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    24.39s         Checking existence of `"Next" Button`
+    t =    24.69s         Capturing element debug description
+    t =    25.37s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    25.37s         Checking existence of `"Next" Button`
+    t =    25.41s         Capturing element debug description
+    t =    26.38s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    26.39s         Checking existence of `"Next" Button`
+    t =    26.56s         Capturing element debug description
+    t =    27.36s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    27.36s         Checking existence of `"Next" Button`
+    t =    27.66s         Capturing element debug description
+    t =    28.33s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    28.33s         Checking existence of `"Next" Button`
+    t =    30.32s         Capturing element debug description
+    t =    31.32s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    31.32s         Checking existence of `"Next" Button`
+    t =    31.55s         Capturing element debug description
+    t =    32.39s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    32.39s         Checking existence of `"Next" Button`
+    t =    32.45s         Capturing element debug description
+    t =    33.32s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    33.32s         Checking existence of `"Next" Button`
+    t =    33.39s         Capturing element debug description
+    t =    34.35s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    34.35s         Checking existence of `"Next" Button`
+    t =    34.40s         Capturing element debug description
+    t =    35.37s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    35.37s         Checking existence of `"Next" Button`
+    t =    35.42s         Capturing element debug description
+    t =    36.34s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    36.34s         Checking existence of `"Next" Button`
+    t =    36.44s         Capturing element debug description
+    t =    37.37s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    37.37s         Checking existence of `"Next" Button`
+    t =    37.42s         Capturing element debug description
+    t =    38.37s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    38.37s         Checking existence of `"Next" Button`
+    t =    38.43s         Capturing element debug description
+    t =    39.38s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    39.39s         Checking existence of `"Next" Button`
+    t =    39.48s         Capturing element debug description
+    t =    40.32s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    40.32s         Checking existence of `"Next" Button`
+    t =    40.39s         Capturing element debug description
+    t =    41.32s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    41.33s         Checking existence of `"Next" Button`
+    t =    41.37s         Capturing element debug description
+    t =    42.32s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    42.32s         Checking existence of `"Next" Button`
+    t =    42.42s         Capturing element debug description
+    t =    43.37s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    43.38s         Checking existence of `"Next" Button`
+    t =    43.44s         Capturing element debug description
+    t =    44.38s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    44.39s         Checking existence of `"Next" Button`
+    t =    44.45s         Capturing element debug description
+    t =    45.31s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    45.31s         Checking existence of `"Next" Button`
+    t =    45.39s         Capturing element debug description
+    t =    46.32s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    46.33s         Checking existence of `"Next" Button`
+    t =    46.42s         Capturing element debug description
+    t =    47.37s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    47.37s         Checking existence of `"Next" Button`
+    t =    47.44s         Capturing element debug description
+    t =    48.38s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    48.38s         Checking existence of `"Next" Button`
+    t =    48.44s         Capturing element debug description
+    t =    49.38s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    49.39s         Checking existence of `"Next" Button`
+    t =    49.45s         Capturing element debug description
+    t =    50.37s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    50.37s         Checking existence of `"Next" Button`
+    t =    50.42s         Capturing element debug description
+    t =    51.33s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    51.33s         Checking existence of `"Next" Button`
+    t =    51.38s         Capturing element debug description
+    t =    52.32s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    52.32s         Checking existence of `"Next" Button`
+    t =    52.37s         Capturing element debug description
+    t =    53.33s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    53.33s         Checking existence of `"Next" Button`
+    t =    53.38s         Capturing element debug description
+    t =    54.31s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    54.31s         Checking existence of `"Next" Button`
+    t =    54.39s         Capturing element debug description
+    t =    55.34s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    55.34s         Checking existence of `"Next" Button`
+    t =    55.41s         Capturing element debug description
+    t =    56.32s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    56.32s         Checking existence of `"Next" Button`
+    t =    56.37s         Capturing element debug description
+    t =    57.32s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    57.32s         Checking existence of `"Next" Button`
+    t =    57.38s         Capturing element debug description
+    t =    58.32s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    58.32s         Checking existence of `"Next" Button`
+    t =    58.38s         Capturing element debug description
+    t =    59.33s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    59.33s         Checking existence of `"Next" Button`
+    t =    59.39s         Capturing element debug description
+    t =    60.32s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    60.32s         Checking existence of `"Next" Button`
+    t =    60.38s         Capturing element debug description
+    t =    61.31s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    61.31s         Checking existence of `"Next" Button`
+    t =    61.38s         Capturing element debug description
+    t =    62.32s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    62.32s         Checking existence of `"Next" Button`
+    t =    62.38s         Capturing element debug description
+    t =    63.32s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    63.32s         Checking existence of `"Next" Button`
+    t =    63.37s         Capturing element debug description
+    t =    64.32s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    64.32s         Checking existence of `"Next" Button`
+    t =    64.36s         Capturing element debug description
+    t =    65.33s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    65.33s         Checking existence of `"Next" Button`
+    t =    65.37s         Capturing element debug description
+    t =    66.33s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    66.33s         Checking existence of `"Next" Button`
+    t =    66.41s         Capturing element debug description
+    t =    67.32s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    67.32s         Checking existence of `"Next" Button`
+    t =    67.37s         Capturing element debug description
+    t =    68.32s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    68.33s         Checking existence of `"Next" Button`
+    t =    68.40s         Capturing element debug description
+    t =    69.32s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    69.33s         Checking existence of `"Next" Button`
+    t =    69.38s         Capturing element debug description
+    t =    70.32s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    70.32s         Checking existence of `"Next" Button`
+    t =    70.37s         Capturing element debug description
+    t =    71.32s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    71.32s         Checking existence of `"Next" Button`
+    t =    71.36s         Capturing element debug description
+    t =    72.32s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    72.32s         Checking existence of `"Next" Button`
+    t =    72.37s         Capturing element debug description
+    t =    73.33s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    73.33s         Checking existence of `"Next" Button`
+    t =    73.39s         Capturing element debug description
+    t =    74.33s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    74.33s         Checking existence of `"Next" Button`
+    t =    74.39s         Capturing element debug description
+    t =    74.39s     Checking existence of `"Next" Button`
+    t =    74.43s Collecting debug information to assist test failure triage
+    t =    74.43s     Requesting snapshot of accessibility hierarchy for app with pid 31626
+RESULT FAIL the pop-up opens
+/Users/runner/work/Hybrid/Hybrid/tools/update-pop-sim/UITests/PopUITests.swift:10: error: -[PopUITests.PopUITests test_pop] : failed - no pop-up
+    t =    75.48s Tear Down
+Test Case '-[PopUITests.PopUITests test_pop]' failed (75.795 seconds).
+Test Suite 'PopUITests' failed at 2027-01-01 21:23:00.109.
+	 Executed 1 test, with 1 failure (0 unexpected) in 75.795 (75.831) seconds
+Test Suite 'PopUITests.xctest' failed at 2027-01-01 21:23:00.111.
+	 Executed 1 test, with 1 failure (0 unexpected) in 75.795 (75.833) seconds
+Test Suite 'All tests' failed at 2027-01-01 21:23:00.112.
+	 Executed 1 test, with 1 failure (0 unexpected) in 75.795 (75.841) seconds
+2027-01-01 21:23:00.683 xcodebuild[29821:98813] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2027-01-01 21:23:00.684 xcodebuild[29821:98813] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2027-01-01 21:23:00.686 xcodebuild[29821:98813] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2027-01-01 21:24:26.223 xcodebuild[29821:98813] [MT] IDETestOperationsObserverDebug: 192.072 elapsed -- Testing started completed.
+2027-01-01 21:24:26.224 xcodebuild[29821:98813] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2027-01-01 21:24:26.225 xcodebuild[29821:98813] [MT] IDETestOperationsObserverDebug: 192.072 sec, +192.072 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/Hybrid/Hybrid/tools/update-pop-sim/ddt/Logs/Test/Test-PopTest-2027.01.01_21-21-14-+0000.xcresult
+
+Failing tests:
+	PopUITests.test_pop()
+
+** TEST EXECUTE FAILED **
+
+Testing started
