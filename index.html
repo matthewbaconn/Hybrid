@@ -19007,7 +19007,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "499";
+const APP_VERSION = "500";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -19437,6 +19437,7 @@ async function pushOn(set){
 const NEW_ID = "2027-01-01.4";
 const NEWS_PRO = ["Low recovery days adjust themselves", "Strength that builds", "Your week adjusts when you miss a day"];   // the Pro ones get the Pro label
 const NEWS = [
+  ["cal", "Your week, at the top of Today", "See what's done and what's next. The line under it changes through the day.", "today", null, "2027-01-01.4"],
   ["spark", "Ask your coach to change it", "Tell your coach what you want: skip or move a workout, log food or a run, swap an exercise, plan time off, change your goal or a setting. It shows a button, and nothing changes until you tap it.", "today", null, "2027-01-01.4"],
   ["bike", "Tell your coach the days you ride", "Ride, swim or take a class on the same days every week? Tell your coach. You see the new week first, then tap Confirm. Workouts you added yourself now stay when your plan changes.", "plan", null, "2027-01-01.4"],
   ["cal", "Change my plan, in one place", "Tap Change my plan at the top of Plan. Tap a day to move a run, strength or rest day, add a sport you do every week, or change your goal. Tap Update my plan when it looks right.", "plan", null, "2027-01-01.3"],
@@ -19534,6 +19535,7 @@ const NEWS_UP = {
   "Your week, at the top of Today": ["Your week, on Today", "See what's done and what's next.", "week"],
   "Tell your coach the days you ride": ["Weekly rides and classes", "Tell your coach the days.", "", "figure.outdoor.cycle"],
   "What's next after your plan": ["What's next after your plan", "Keep going or pick a new goal.", "", "flag.checkered"],
+  "What's next, and credit for what you did": ["Credit for what you did", "Progress counts what you check off.", "", "checkmark.circle"],
   "Add a triathlon to your plan": ["Add a triathlon", "Fit one in before your race.", "", "figure.open.water.swim"],
 };
 let nlBusy = false, nlT = 0;
