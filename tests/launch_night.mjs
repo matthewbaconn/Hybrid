@@ -1,5 +1,5 @@
-// The website's launch night lines (home/launch.js, from Jan 1, 2027 in New York): "Your plan is free",
-// the three money questions on /get-the-app, and the magazine link. None shows a moment before.
+// The website's launch night lines, in the pages themselves since January 1, 2027: "Your plan is free",
+// the three money questions on /get-the-app, and the magazine link.
 //   node tests/launch_night.mjs   (SHOTS=<dir> saves pictures)
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
@@ -8,7 +8,7 @@ const T = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", "
 const srv = http.createServer((q, r) => { let p = q.url.split("?")[0]; if (p === "/") p = "/index.html"; else if (!path.extname(p)) p += ".html";
   fs.readFile(path.join(root, p), (e, b) => { r.writeHead(e ? 404 : 200, {"content-type": T[path.extname(p)] || "application/octet-stream"}); r.end(e ? "" : b); }); }).listen(PORT);
 let bad = 0; const t = (ok, n) => { console.log((ok ? "ok   " : "FAIL ") + n); if (!ok) bad++; };
-const b = await chromium.launch(), B4 = "2027-01-01T04:58:00Z", AF = "2027-01-01T05:01:00Z";
+const b = await chromium.launch(), AF = "2027-01-01T05:01:00Z";
 const IOS = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1", AND = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
 async function open(u, at, o = {}){ const ctx = await b.newContext({viewport: {width: o.w || 393, height: o.h || 852}, deviceScaleFactor: SHOTS ? 2 : 1, reducedMotion: "reduce", ...(o.ua ? {userAgent: o.ua} : {}), colorScheme: o.light ? "light" : "dark"}), p = await ctx.newPage(); p.errs = [];
   p.on("pageerror", e => p.errs.push(e.message)); await p.route(/workers\.dev/, r => r.fulfill({json: {left: 0, members: 113, ...(o.old === undefined ? {oldlook: true} : o.old === null ? {} : {oldlook: o.old})}})); await p.clock.install({time: new Date(at)}); await p.goto("http://localhost:" + PORT + u); await p.waitForTimeout(250); return p; }
@@ -16,7 +16,6 @@ const body = async p => (await p.innerText("body")).replace(/\s+/g, " "), all = 
 const FREE = "Your plan is free, every week to race day. Pro is optional.", SOON = /free update|next update|new (icon|look)|look (arrives?|reaches|is coming)/i;
 const count = (s, x) => s.split(x).length - 1;
 try {
-  for (const u of ["/", "/get-the-app"]){ const p = await open(u, B4), w = await all(p); t(!/Pro is optional|Look for Mileset|Sustain|What does Pro add|How do I cancel/.test(w), u + " at 11:58 PM: none of it"); await p.context().close(); }
   for (const [n, o] of [["iPhone", {ua: IOS}], ["small iPhone", {ua: IOS, w: 320, h: 568}], ["Android", {ua: AND, w: 412, h: 915}], ["computer", {w: 1440, h: 900}]]){
     let p = await open("/", AF, o), w = await body(p);
     t(count(w, FREE) === 1 && !SOON.test(w), n + ", homepage: the free plan line once, nothing about the new look coming in an update");
@@ -50,7 +49,7 @@ try {
     const w = await body(p); t(!SOON.test(w) && !p.errs.length, u + ", " + n + ": nothing about the new look coming in an update " + (SOON.exec(w) || "")); await p.context().close(); }
   // pages that say it in their own words, whatever the date
   // Boss, Dec 31, 2026: "dont say spots are limited anywhere". Strava isn't open to every new member, so wherever it's named as a way to connect it says waitlist
-  for (const f of [...fs.readdirSync(root).filter(x => /\.(html|js|txt)$/.test(x)).filter(x => !/^(get-the-app\.html|launch\.js)$/.test(x)).map(x => "home/" + x), "tools/seo-guides.mjs"]) if (/spots?( are| is)? limited|limited spots/i.test(fs.readFileSync(path.join(root, "..", f), "utf8"))) t(false, f + " says spots are limited");
+  for (const f of [...fs.readdirSync(root).filter(x => /\.(html|js|txt)$/.test(x)).map(x => "home/" + x), "tools/seo-guides.mjs"]) if (/spots?( are| is)? limited|limited spots/i.test(fs.readFileSync(path.join(root, "..", f), "utf8"))) t(false, f + " says spots are limited");
   for (const f of ["index", "support"]) t(/Strava has a waitlist|New members join a waitlist/.test(fs.readFileSync(path.join(root, f + ".html"), "utf8")), f + ": Strava says waitlist");
   t(!/WHOOP,? and Oura connect immediately/.test(fs.readFileSync(path.join(root, "support.html"), "utf8")), "support: no longer promises WHOOP and Oura right away");
 } catch(e){ t(false, e.stack); }

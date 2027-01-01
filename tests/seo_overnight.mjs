@@ -1,4 +1,4 @@
-// The Dec 22, 2026 website bundle: the sign-up line and button at the top of the plan, calculator and guide pages (home/offer.js),
+// The Dec 22, 2026 website bundle: the button at the top of the plan, calculator and guide pages,
 // each page's data and "Updated" date, and the new tables on the HYROX, sleep, half marathon and calorie pages.
 //   node tests/seo_overnight.mjs        (CHROME=/path/to/chrome if Playwright's browser isn't installed; STATIC=1 skips the browser)
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import {createRequire} from "node:module"; import {fileURLToPath} from "node:url";
@@ -8,8 +8,7 @@ const HM = createRequire(import.meta.url)("../home/hyrox-math.js");
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const strip = s => s.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
 const one = (s, re) => { const m = [...s.matchAll(re)]; return m.length === 1 ? strip(m[0][1]) : null; };
-// page: [offer key, the button's own tag]
-// the 5K page left the offer list for its own test (5k-first4: the first 4 weeks, then sign up), which runs past Jan 1
+// page: [the tag its button had while the offer ran, the button's own tag]. The 5K page has its own test (5k-first4)
 const OFFER = {"half-marathon-plan-for-lifters": ["half", "half"], "marathon-plan-with-lifting": ["marathon-lift", "seo-marathon-lift"], "marathon-plan-that-adapts-to-sleep": ["sleep", "sleep"],
   "hyrox-training-plan": ["hyrox-plan", "hyroxplan"], "triathlon-training-plan": ["tri", "tri"], "race-pace-calculator": ["pace", "web_pace"], "fueling-calculator": ["fuel", "web_fuel"], "carb-loading-calculator": ["carbload", "calc-carbload"],
   "calorie-calculator-for-runners": ["calories", "calc-cal"], "training-load-check": ["load", "load"], "hyrox-pace-calculator": ["hyrox", "web_hyrox"], "hybrid-training-plan": ["hybrid-plan", "seo-hybrid-plan"], "run-or-lift-first": ["run-or-lift", "seo-run-or-lift"],
@@ -55,8 +54,8 @@ if (!process.env.STATIC){
   const T = {".css": "text/css", ".js": "text/javascript", ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp", ".jpg": "image/jpeg", ".woff2": "font/woff2"};
   const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (!path.extname(p)) p += ".html"; fs.readFile(path.join(root, "home", p), (e, b) => { r.writeHead(e ? 404 : 200, {"content-type": T[path.extname(p)] || "text/html"}); r.end(e ? "" : b); }); }).listen(8096);
   const b = await chromium.launch(process.env.CHROME ? {executablePath: process.env.CHROME} : {});
-  const DEC = "2026-12-23T15:00:00Z", LAST = "2027-01-01T04:59:00Z", JAN = "2027-01-01T05:00:00Z";
-  async function open(url, {now = DEC, left = 31, w = 390} = {}){
+  const NOW = "2027-01-02T15:00:00Z";
+  async function open(url, {now = NOW, left = 31, w = 390} = {}){
     const ctx = await b.newContext({viewport: {width: w, height: 844}, isMobile: w < 700, hasTouch: w < 700}), p = await ctx.newPage(); p.errs = []; p.on("pageerror", e => p.errs.push(e.message));
     await p.addInitScript(ms => { Date.now = () => ms; }, Date.parse(now));
     await p.route(/^https?:\/\/(?!localhost)/, r => /api\/founding$/.test(r.request().url()) && left !== null ? r.fulfill({status: 200, headers: {"access-control-allow-origin": "*"}, contentType: "application/json", body: JSON.stringify({left, members: 100 - left})}) : r.abort());
@@ -64,15 +63,11 @@ if (!process.env.STATIC){
   }
   const top = p => p.evaluate(() => { const a = document.querySelector("a.go-btn"), o = document.querySelector(".offer"), u = new URL(a.href), r = a.getBoundingClientRect(); return {src: u.searchParams.get("src"), go: u.searchParams.get("go"), goal: u.searchParams.get("goal"), ref: u.searchParams.get("ref"), host: u.host, bottom: r.bottom + scrollY, n: document.querySelectorAll("a.go-btn").length, offer: o ? o.textContent : "", wide: document.documentElement.scrollWidth > innerWidth + 1}; });
   try {
-    for (const [slug, [key, own]] of Object.entries(OFFER)){
-      let p = await open(slug), x = await top(p);
-      t(x.src === "offer-" + key && x.go === "plan" && x.host === "app.milesetapp.com" && x.n === 1 && x.offer === "Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features." && !x.wide && x.bottom < 844 && !p.errs.length, slug + ": one button on the first phone screen, with the offer " + JSON.stringify([x.src, Math.round(x.bottom), x.wide]) + p.errs);
-      await p.context().close();
-      p = await open(slug, {now: JAN}); x = await top(p); t(x.src === own && !x.offer && !x.go && !p.errs.length, slug + ": from Jan 1 no offer, and the button is the page's own (" + x.src + ")"); await p.context().close();
+    for (const [slug, [, own]] of Object.entries(OFFER)){
+      const p = await open(slug), x = await top(p);
+      t(x.src === own && !x.go && x.host === "app.milesetapp.com" && x.n === 1 && !x.offer && !x.wide && x.bottom < 844 && !p.errs.length, slug + ": one button on the first phone screen, the page's own, and no closed offer " + JSON.stringify([x.src, Math.round(x.bottom), x.wide]) + p.errs); await p.context().close();
     }
-    let p = await open("hyrox-pace-calculator", {now: LAST}), x = await top(p); t(!!x.offer, "the offer still shows in the last minute of Dec 31, New York time"); await p.context().close();
-    p = await open("hyrox-pace-calculator", {left: null}); x = await top(p); t(x.offer === "Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features." && x.src === "offer-hyrox", "count can't be read: no number is shown"); await p.context().close();
-    p = await open("hyrox-pace-calculator", {left: 0}); x = await top(p); t(x.offer === "Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features." && x.src === "offer-hyrox", "a zero count does not end the offer"); await p.context().close();
+    let p, x;
     p = await open("hyrox-pace-calculator?src=ig_bio&ref=abcd1234"); x = await top(p); t(x.src === "ig_bio" && x.ref === "abcd1234", "a visitor who came in with a tag or an invite keeps it"); await p.context().close();
     // the race a page is about is already tapped on the app's first question
     for (const [slug, goal] of [["hyrox-pace-calculator", "hyrox"], ["hyrox-training-plan", "hyrox"], ["how-long-to-train-for-hyrox", "hyrox"], ["5k-plan-for-beginners", "5k"], ["half-marathon-plan-for-lifters", "half"], ["marathon-plan-that-adapts-to-sleep", "marathon"], ["lose-weight-marathon-training", "marathon"], ["marathon-plan-with-lifting", "marathon"], ["race-pace-calculator", null]]){
