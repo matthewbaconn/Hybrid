@@ -118,6 +118,10 @@ const ck = x => x.p.evaluate(() => { const e = document.querySelector(".askback.
   const n = await open(nowatch(me())); await n.p.click("#askbar .qmv"); await n.w(900); c = await ck(n); t(!/recovery is/.test(c.txt) && !c.g, "no watch and no check-in: no made-up recovery, no Garmin", c); await n.ctx.close();
   const o = me(); o.features.rough = false; const y = await open(o); await y.p.emulateMedia({reducedMotion: "reduce"}); await y.w(100); await y.p.click("#askbar .qmv"); await y.w(60); c = await ck(y); t(c && !c.moving && !c.tf && !c.q.includes("I had a rough night"), "reduced motion: just there; the rough night answer only for those who have it", c); await y.p.click('[data-act="askclose"]'); await y.w(60); t(!(await y.p.$(".askback")), "and just gone"); await y.ctx.close(); }
 
+// ---- a 6.1-inch iPhone in Safari (Jan 1): 659 points are left of 852, and every change of tab took two taps ----
+for (const [n, H, tall, min] of [["6.1-inch in Safari", 659, 852, false], ["13 mini in Safari", 629, 812, true]]){ const {p, E, w, ctx} = await open(me(), {h: H});
+  await ctx.addInitScript(h => Object.defineProperty(Screen.prototype, "height", {get: () => h}), tall); await p.reload(); await p.waitForSelector(".t6go"); await w(1500); t((await st(p)).min === min, n + ": starts " + (min ? "folded" : "open"));
+  const s0 = await p.evaluate(() => { const a = document.getElementById("askbar"); return document.querySelector(".t6go").getBoundingClientRect().bottom - (a.classList.contains("min") ? innerHeight - 60 : a.querySelector(".qmv").getBoundingClientRect().top); }); if (!min) t(s0 <= 0, n + ": all of Start is above the bar", s0); await ctx.close(); }
 // ---- sizes ----
 for (const [n, o, fs2] of [["393 light", {theme: "light"}], ["320 light", {w: 320, h: 568, theme: "light"}], ["375x667", {w: 375, h: 667}], ["430", {w: 430, h: 932}], ["768", {w: 768, h: 1024}], ["1280", {w: 1280, h: 800, theme: "light"}], ["larger text", {}, "22px"]]){
   const {p, E, w, ctx} = await open(me(), o); if (fs2){ await p.evaluate(f => { document.documentElement.style.fontSize = f; }, fs2); await E("render()"); await w(200); }

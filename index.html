@@ -12850,7 +12850,7 @@ const NV_I = {home: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.4
   meal: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>', cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   tabs: '<rect x="1.5" y="6.5" width="21" height="11" rx="5.5"/><path d="M7 12h.01M12 12h.01M17 12h.01"/>'};
 const nvSvg = k => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + NV_I[k] + '</svg>';
-const nvTiny = () => innerWidth <= 360 || innerHeight <= 667;   // the smallest iPhones start folded on the tabs, so Start isn't covered
+const nvTiny = () => innerWidth <= 360 || screen.height <= 667 || innerHeight < 650;   // the smallest iPhones start folded on the tabs, so Start isn't covered. Jan 1: not a 6.1-inch iPhone in Safari (659 to 664 points high), where every change of tab took two taps and Start clears the bar
 const nvOpen = () => document.body.classList.contains("nv-menu");
 function navSync(){
   if (isNav()){ if (!nv) nvOn(); return; }
