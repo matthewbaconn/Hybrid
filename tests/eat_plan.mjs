@@ -25,7 +25,7 @@ async function see(who, o = {}){
   if (SH) await p.setViewportSize({width: o.w || 393, height: 1500});   // the whole week in one picture
   await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(250); R.cut = await shot("plan"); if (SH) await p.setViewportSize({width: o.w || 393, height: o.h || 852});
   // "Your plan is ready", drawn by the app's own function from this member's plan
-  await p.evaluate(() => { __t.ev('document.querySelector("#app").innerHTML = renderObReady({post: true}); document.querySelector("#tabbar").hidden = true; const a = document.querySelector(".askbar, #askbar"); if (a) a.style.display = "none"; window.scrollTo(0, 0); 1'); });
+  await p.evaluate(() => { __t.ev('document.querySelector("#app").innerHTML = renderObReady({post: false}, plan.profile); document.querySelector("#tabbar").hidden = true; const a = document.querySelector(".askbar, #askbar"); if (a) a.style.display = "none"; window.scrollTo(0, 0); 1'); });
   await p.waitForTimeout(200);
   R.ready = await p.evaluate(() => { const e = document.querySelector(".ob-eat"); return {eat: e ? e.innerText.replace(/\s+/g, " ") : "", nums: e ? [...e.querySelectorAll("b")].map(x => x.innerText) : [], tag: !!(e && e.querySelector(".ptag")), week: [...document.querySelectorAll(".ob-week li span")].map(x => ({t: x.innerText, fits: x.scrollWidth <= x.parentElement.clientWidth + 1 && x.offsetHeight < 1.6 * parseFloat(getComputedStyle(x).fontSize)})), all: document.querySelector(".obg-ready").innerText.replace(/\s+/g, " ")}; });
   R.cut = R.cut.concat(await shot("ready")); await ctx.close(); return R;

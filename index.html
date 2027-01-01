@@ -1993,7 +1993,7 @@ html[data-theme="light"] .ob-psheet{background:var(--sunk);box-shadow:0 -8px 28p
 .ob-week ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 .ob-week li{display:grid;justify-items:center;align-content:start;gap:6px;padding:8px 2px 8px;border-radius:var(--r-in);background:var(--surface);border:1px solid var(--line);min-height:112px}
 .ob-week li.first{border-color:var(--accent-2);box-shadow:0 0 0 1px var(--accent-2) inset}
-.ob-week li.past{opacity:.5}
+.ob-week li.past i{opacity:.4}   /* days already gone: a faded bar, words still readable (Jan 1, 2027) */
 .ob-week b{font:600 var(--fs-11)/1 var(--f-body);color:var(--muted)}
 .ob-week i{width:6px;height:52px;border-radius:var(--r-xs);background:var(--sunk);position:relative;overflow:hidden}
 .ob-week i::after{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--h);background:var(--accent-2);border-radius:var(--r-xs)}
@@ -5363,7 +5363,7 @@ const setupDraft = {
 // comes back to the same screen with the same answers. Never sent anywhere; cleared on the start page and once a plan is saved.
 const obDraft = {
   get(){ try { const d = JSON.parse(localStorage.getItem("hp-obdraft") || "null"); return d && d.g && d.g.scr && Date.now() - (d.ts || 0) < 864e5 ? d : null; } catch(e){ return null; } },
-  set(st){ try { const g = Object.assign({}, st.g, {open: null, sheetPrev: null, err: "", phase: null, pct: 0}); localStorage.setItem("hp-obdraft", JSON.stringify({g, d1: st.d1 || null, picks: st.picks || [], p: st.p || null, ts: Date.now()})); } catch(e){} },
+  set(st){ try { const g = Object.assign({}, st.g, {open: null, sheetPrev: null, err: "", phase: null, pct: 0}); if (g.scr === "build") g.scr = "ready"; localStorage.setItem("hp-obdraft", JSON.stringify({g, d1: st.d1 || null, picks: st.picks || [], p: st.p || null, ts: Date.now()})); } catch(e){} },
   clear(){ try { localStorage.removeItem("hp-obdraft"); } catch(e){} } };
 // the app's home: app.hybrdrunning.com, then app.milesetapp.com once the server says so (Nov 21, /api/home). Older addresses
 // forward a browser tab there and carry the login along (#move=<token>) and the #part it was opened with (&then=...).
@@ -5577,7 +5577,10 @@ let startPlan = (() => { try { const q = new URLSearchParams(location.search), s
 const startQ = (() => { try { const q = new URLSearchParams(location.search); return q.get("start") === "jan1" || q.get("src") === "start-jan" ? "jan1" : null; } catch(e){ return null; } })();
 // Guest steps (Dec 2, growth sprint's Dec 1 ask): where signed-out visitors stop between the app's front door and a new
 // account. Counts only: the step and the visitor's first ?src= tag, nothing about the person, once per step per tab.
-const GSTEPS = ["door", "q1", "q2", "q3", "q4", "form", "made"];
+// Jan 1, 2027: each question by name (s_train to s_about), "plan" (they saw their real first week), and the Pro offer seen and its button tapped
+// (offer_* in sign-up, pro_* anywhere else). On our own address automated browsers send nothing, so our tests don't count as people.
+const GSTEPS = ["door", "q1", "q2", "q3", "q4", "form", "made", "s_train", "s_weight", "s_main", "s_race", "s_miles", "s_about", "plan", "offer_seen", "offer_try", "pro_seen", "pro_try"];
+const isRobot = () => !!navigator.webdriver && /(^|\.)milesetapp\.com$/.test(location.hostname);
 /* First run split (Dec 4, 2026): a signed-out visitor who would see the first run is given a variant once, kept in localStorage:
    "week" (days and goal first, then your week) or "current" (the welcome page and questions as before). FR_SPLIT is the share who get
    "week"; set it to 1 to give it to everyone. ?fr=week or ?fr=current picks one for testing. Automated browsers (webdriver) are never
@@ -5607,8 +5610,8 @@ function frSend(step){
 }
 const frBody = () => { const v = frGet(), id = v ? frId() : ""; return v && id ? {variant: v, id} : undefined; };   // goes with the sign-up so signed_up carries the variant
 function gstep(st){
-  if (!API || mode !== "none") return;
-  frSend(st);
+  if (!API || isRobot() || (mode !== "none" && !/^(offer|pro)_/.test(st))) return;
+  if (mode === "none") frSend(st);
   if (!GSTEPS.includes(st)) return;
   try { const k = "hp-gs-" + st; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch(e){ return; }
   let src = ""; try { src = localStorage.getItem("hp-src") || ""; } catch(e){}
@@ -5632,7 +5635,7 @@ async function applyPending(){
     }
     if (meta.healthAsk === "allowed" && hkState && hkState.connected) hkSyncNow(true);
     plan = buildPlan(prof); setup = null; setupDraft.clear(); obDraft.clear(); tab = "today";
-    // Dec 19 (Option A): after the account, the rest of OB_ORDER (watches, the two primers, the ring, "Your plan is ready"), then Today
+    // Dec 19 (Option A): after the account, the rest of OB_ORDER (watches, the two primers, the iPhone offer), then Today
     const og = meta.g || (pendingSetupKeep && pendingSetupKeep.g), od = meta.d1 || (pendingSetupKeep && pendingSetupKeep.d1); pendingSetupKeep = null;
     if (og && od && obPostOpen(og, od, prof)) return true;
     render(); window.scrollTo(0, 0);
@@ -6061,7 +6064,7 @@ function openWebUpgrade(feature){
     '<div class="pw-dock"><button class="btn primary block pw-go" type="button" data-act="stripecheckout-yr">Start 7-day free trial</button>' +
       '<p class="pw-sum" aria-live="polite">' + pwWebSum("yearly") + '</p>' +
       '<button class="linkbtn pw-keep" type="button" data-act="close">Keep Free</button></div></div>';
-  document.body.appendChild(b); pwTry(b.querySelector(".sheet"));
+  document.body.appendChild(b); pwTry(b.querySelector(".sheet")); gstep("pro_seen");
 }
 let hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}, hkBgOn = false, hkSleepSent = null;
 let hkOffer = null, skProducts = [], skLoad = "idle", skBusy = false, skSel = "mileset_yearly";
@@ -14665,14 +14668,15 @@ function guidedSync(st){
    account (a screen that doesn't fit the answers so far is skipped); "account" is the "Save your plan" sheet (Apple, Google, email);
    names after it show once the account is made and the plan is saved. The two primers ask iOS for something, so they show in the
    iPhone app only. Any screen works on either side of "account". Why this order, with sources: PR #689. */
-const OB_ORDER = ["train", "weight", "main", "race", "miles", "about", "offer", "account", "wearables", "applehealth", "notifications", "pro", "build", "ready"];
+const OB_ORDER = ["train", "weight", "main", "race", "miles", "about", "build", "ready", "offer", "account", "wearables", "applehealth", "notifications", "pro"];   // Jan 1, 2027: the real first week comes before the account, never after it
 const OB_ASKS = ["train", "weight", "main", "race", "miles", "about", "account", "wearables", "applehealth", "notifications"];   // the screens the thin bar counts
+const obRuns = sp => sp === "run" || sp === "hyrox" || sp === "tri";
 function obWants(c, scr){
   const g = c.g, d = c.d1, cards = g.picks.filter(x => CARDIO_ORDER.includes(x)), sp = d.sport, dl = sp && d1Dists(sp);
   if (scr === "weight") return g.picks.includes("lose");
   if (scr === "main") return cards.length > 1;
   if (scr === "race") return sp === "hyrox" || (!!dl && !(sp === "fit" && g.picks.includes("lose")));
-  if (scr === "miles") return sp === "run";   // running plans only: a HYROX or triathlon plan is sized by hours, so the answer would barely move it
+  if (scr === "miles") return obRuns(sp);   // HYROX and triathlon too (Jan 1, 2027): hours size those plans, but under 8 miles a week they start with walk-runs and station skills
   if (scr === "applehealth") return isNativeIOS && g.wearables.includes("apple") && g.healthAsk !== "allowed";
   if (scr === "notifications") return isNativeIOS && g.notifAsk !== "allowed";
   if (scr === "offer") return mode === "none" && foundLive();
@@ -14891,12 +14895,12 @@ function renderObScreen(c){
   } else if (scr === "miles"){
     const M = uM(), w = d.weekly != null ? d.weekly : 15;
     if (g.open === "longest") sheet = obPickSheet("longest", obLgStart(d), g.err);
-    body = obHead("How much do you run now?", uDC() + " in a usual week. Your plan starts there.") +
-      (obSimple ? '<div class="ob-list"><button class="ob-frow ob-nr" type="button" data-act="gnorun" data-hap="light"><span>I\'m not running yet</span>' + OB_RCHEV + '</button></div>' : '') +
+    body = obHead("How much do you run now?", uDC() + " in a usual week. " + (d.sport === "run" ? "Your plan starts there." : "Your runs start there.")) +
+      '<div class="ob-list"><button class="ob-frow ob-nr" type="button" data-act="gnorun" data-hap="light"><span>I\'m not running yet</span>' + OB_RCHEV + '</button></div>' +
       '<div class="ob-unit-seg" role="group" aria-label="Distance units"><button type="button" data-act="gunit" data-v="imperial" aria-checked="' + (!M) + '" aria-label="Miles">mi</button><button type="button" data-act="gunit" data-v="metric" aria-checked="' + M + '" aria-label="Kilometers">km</button></div>' +
       '<div class="ob-miles" id="g-miles">' + obMiStart(d) + '</div>' +
       '<div class="ob-list" id="g-longrow"' + (obLongAsk(w) ? '' : ' hidden') + '>' + obAboutRow(c, "longest", "Longest run lately <small>Optional</small>", obLongTxt(d)) + '</div>';
-    skip = true; foot = obFoot("Continue");
+    foot = obFoot("Continue");   // no Skip (Jan 1, 2027): it quietly meant 15 miles a week. The wheel shows its number, and "not running yet" is one tap
   } else if (scr === "about"){
     const ht = obHt(d.heightIn), ds = d.days || [];
     const sexL = {m: "Male", f: "Female", x: "Prefer not to say"}[d.sex] || "";
@@ -14953,14 +14957,14 @@ function renderObPro(c){
   setTimeout(() => {
     const c2 = obCtx(); if (!c2 || c2.scr !== "pro") return;
     if (!obProWanted()) return obAdvance(c2);   // bought, restored or Founding: straight on
-    renderPaywall("onboarding"); loadSkProducts("onboarding");
+    renderPaywall("onboarding"); loadSkProducts("onboarding"); gstep("offer_seen");
   }, 0);
   return '<section class="setup view obg obg-pro">' + obTop(c, false) + '<div class="pw-inline sheet paywall" role="region" aria-labelledby="pw-h"></div></section>';   // drawn in the page, not a modal sheet, so a region
 }
 function renderObHealth(c){
   return '<section class="setup view obg obg-applehealth">' + obTop(c, false) +
     '<div class="ob-ahero"><img class="ob-ahicon" src="' + BRAND_LOGOS["apple-health"] + '" alt="Apple Health" width="84" height="84"><h2 id="obg-h">Mileset works best with Apple Health</h2><p>Next, Apple asks what to share. Turn them all on for the smartest plan.</p></div>' +
-    '<div class="ob-list ob-kv">' + [["Workouts", "Check off your plan"], ["Sleep and HRV", "Adjust each day"], ["Weight", "Track your goal"], ["Meals", "Saved back to Health"]].map(([a, b]) => '<div><span>' + a + '</span><em>' + b + '</em></div>').join("") + '</div>' +
+    '<div class="ob-list ob-kv">' + [["Workouts", "Check off your plan"], ["Sleep and HRV", "Your recovery score"], ["Weight", "Track your goal"], ["Meals", "Saved back to Health"]].map(([a, b]) => '<div><span>' + a + '</span><em>' + b + '</em></div>').join("") + '</div>' +
     '<p class="err" id="s-err" role="alert">' + esc(c.g.err || "") + '</p>' +
     '<div class="obg-foot"><button class="btn primary block" type="button" data-act="gahallow">Continue</button><button class="linkbtn oblink" type="button" data-act="gahskip">Not now</button></div></section>';
 }
@@ -15015,7 +15019,12 @@ function gBuildStart(){
       setTimeout(() => { const c2 = obCtx(); if (!c2 || c2.g !== g || g.phase !== "building") return; g.phase = null; c2.scr = "build"; obAdvance(c2); }, fast ? 60 : 450); }
   }, 40);
 }
-// A12: the real first week of the real plan
+// A12: the real first week of the real plan. Jan 1, 2027: shown before the account, so nobody is asked to save a plan they haven't seen
+function obProf(d){
+  const age = d.bday ? obAge(d.bday) : d.age, p = d1Profile(age === d.age ? d : Object.assign({}, d, {age}));
+  if (d.goalSec && ["5k", "10k", "half", "marathon"].includes(p.goal)) p.goalSec = d.goalSec;
+  return p;
+}
 function obReadyParts(prof){
   const out = {stats: "", strip: "", first: ""};
   try {
@@ -15033,21 +15042,21 @@ function obReadyParts(prof){
     const tag = s => { const t = String(s.title || "").split(" · ")[0]; return s.type === "lift" ? (/upper/i.test(t) ? "Upper" : /lower|leg/i.test(t) ? "Lower" : "Lift") : s.type === "long" || s.long ? "Long" : s.type === "workout" ? (/hill/i.test(t) ? "Hills" : /tempo/i.test(t) ? "Tempo" : "Speed") : s.type === "easy" ? "Easy" : s.type === "race" ? "Race" : (w => w.length <= 6 ? w : {bike: "Ride", swim: "Swim", hyx: "HYROX", walk: "Walk"}[pv6Cat(s)] || "Cardio")(t.split(" ")[0]); };   // a word that doesn't fit gives way to its sport, never a cut-off "Cadenc"
     out.strip = '<div class="ob-week"><span class="ob-week-l">Week ' + (w.n || 1) + '</span><ol>' + days.map((d, i) => { const s = (d.sessions || [])[0], isF = first && first.d.date === d.date;
       return '<li class="' + (s ? '' : 'rest') + (isF ? ' first' : '') + (d.date < TODAY ? ' past' : '') + '"><b>' + DAYS[i].slice(0, 1) + '</b><i style="--h:' + (s ? ht(s) : 0) + '%"></i><span>' + esc(s ? tag(s) : "Rest") + '</span></li>'; }).join("") + '</ol></div>';
-    if (first){ const st = (first.s.steps || [])[0];
-      out.first = '<section class="ob-first"><span>First workout · ' + (first.d.date === TODAY ? 'Today' : first.d.date === addDays(TODAY, 1) ? 'Tomorrow' : DAYF[dow(first.d.date)]) + '</span><h3>' + titleSplit(first.s.title) + '</h3>' + (st ? '<p>' + esc(uX(String(Array.isArray(st) ? st[0] : st))) + '</p>' : '') + '</section>'; }
+    if (first){ const sts = (first.s.steps || []).slice(0, 2).map(x => String(Array.isArray(x) ? x[0] : x)).join(" · ");   // two steps: "Easy 3 mi" alone under "Hill sprints" left the hills out
+      out.first = '<section class="ob-first"><span>First workout · ' + (first.d.date === TODAY ? 'Today' : first.d.date === addDays(TODAY, 1) ? 'Tomorrow' : DAYF[dow(first.d.date)]) + '</span><h3>' + titleSplit(first.s.title) + '</h3>' + (sts ? '<p>' + esc(uX(sts)) + '</p>' : '') + '</section>'; }
   } catch(e){}
   return out;
 }
-function renderObReady(c){
-  const prof = c.post && plan ? plan.profile : d1Profile(c.d1), parts = obReadyParts(prof);
+function renderObReady(c, prof = obProf(c.d1)){
+  const parts = obReadyParts(prof);
   return '<section class="setup view obg obg-ready"><div class="ob-glow" aria-hidden="true"></div>' +
-    (c.post ? '' : '<div class="obg-top"><button class="obg-back" type="button" data-act="gback" aria-label="Back">' + OB_CHEV_SVG + '</button></div>') +
+    '<div class="obg-top"><button class="obg-back" type="button" data-act="gback" aria-label="Back">' + OB_CHEV_SVG + '</button></div>' +
     '<div class="ob-rhead"><span>Your plan is ready</span><h2 id="obg-h">' + esc(obPlanLine(prof)) + '.</h2></div>' +
     parts.stats + parts.strip + parts.first +
-    '<div class="obg-foot"><button class="btn primary block" type="button" data-act="gnext">' + (c.post ? 'Start my first week' : API && mode === "none" ? 'Save my plan' : 'Start my plan') + '</button></div></section>';
+    '<div class="obg-foot"><button class="btn primary block" type="button" data-act="gnext">' + (API && mode === "none" ? 'Save my plan' : 'Start my plan') + '</button></div></section>';
 }
 function renderGuided(st){
-  const steps = guidedSteps(st);
+  const steps = guidedSteps(st); queueMicrotask(() => { const c = obCtx(); if (c && !c.post) gstep(c.scr === "ready" ? "plan" : "s_" + c.scr); });
   // a screen that isn't there any more (a refresh on the free-for-life offer just after it closed): the question just before it, not the first one
   if (!steps.includes(st.g.scr)) st.g.scr = steps.filter(s => OB_ORDER.indexOf(s) < OB_ORDER.indexOf(st.g.scr)).pop() || steps[0];
   return renderObScreen(obCtx() || {post: false, g: st.g, d1: st.d1, picks: st.picks, steps, scr: st.g.scr});
@@ -15071,8 +15080,7 @@ function obAdvance(c){
 function obSave(){
   const st = setup; if (!st || !st.g) return;
   if (st.d1.bday) st.d1.age = obAge(st.d1.bday);
-  const prof = Object.assign(d1Profile(st.d1), {_guided: true});
-  if (st.d1.goalSec && ["5k", "10k", "half", "marathon"].includes(prof.goal)) prof.goalSec = st.d1.goalSec;
+  const prof = Object.assign(obProf(st.d1), {_guided: true});   // the same plan the last screen showed
   pendingSetup = {step: -2, p: st.p, picks: st.picks.slice(), d1: JSON.parse(JSON.stringify(st.d1)), g: JSON.parse(JSON.stringify(st.g))};
   if (API && mode === "none"){
     pendingProf = prof; try { localStorage.setItem("hp-pending", JSON.stringify(Object.assign({}, prof, {_g: pendingSetup.g, _d1: pendingSetup.d1}))); } catch(e){}
@@ -15088,7 +15096,7 @@ function obPostOpen(g, d1, prof){
   const steps = obPostList({g, d1, picks: g.picks});
   if (!steps.length){ tab = "today"; render(); window.scrollTo(0, 0); return false; }
   obPost = {steps, i: 0, g, d1, prof}; obSegLast = 0;
-  if (steps[0] === "build") gBuildStart(); else { render(); window.scrollTo(0, 0); }
+  render(); window.scrollTo(0, 0);
   return true;
 }
 function obPostFinish(){
@@ -15121,7 +15129,7 @@ function obAskNotif(){
    the live password checklist). The plan line is the real one. */
 function renderObSheet(a){
   const ps = pendingSetup, prof = pendingProf;
-  let bg = ""; try { if (ps && ps.g && ps.d1){ const cx = {g: ps.g, d1: ps.d1}, steps = OB_ORDER.slice(0, OB_ORDER.indexOf("account")).filter(s => s !== "offer" && obWants(cx, s));   // the sheet dims the last question, not the offer
+  let bg = ""; try { if (ps && ps.g && ps.d1){ const cx = {g: ps.g, d1: ps.d1}, steps = OB_ORDER.slice(0, OB_ORDER.indexOf("account")).filter(s => s !== "offer" && obWants(cx, s));   // the sheet dims the plan they just saw, not the offer
     bg = renderObScreen({post: false, g: ps.g, d1: ps.d1, picks: ps.picks || ps.g.picks, steps, scr: steps[steps.length - 1]}).replace('<section class="setup view', '<section class="setup view ob-still'); } } catch(e){ bg = ""; }
   const showNativeG = isNativeIOS && !!GSI.iosCid, showWebG = !isNativeIOS && !!GSI.cid;
   // Dec 21 polish (version A): the plan as one summary row, the free-for-life line, then Apple's order of buttons
@@ -15139,7 +15147,7 @@ function renderObSheet(a){
     '<button class="emailbtn" type="button" data-act="authemail">' + ic("mail") + '<span>Continue with email</span></button></div>' +
     '<p class="err" role="alert">' + esc(a.err || "") + '</p>' +
     '<p class="ob-terms">By continuing you confirm you\'re 18 or older and agree to the <button class="linkbtn inl" type="button" data-act="doc" data-k="terms">Terms</button> and the <button class="linkbtn inl" type="button" data-act="doc" data-k="health">Health and safety notice</button>.</p>' +
-    '<button class="ob-sheet-alt" type="button" data-act="authback">Change my answers</button></form>';
+    '<button class="ob-sheet-alt" type="button" data-act="authback">Back to my plan</button></form>';
 }
 function renderSetup(){
   if (setup.ed && setup.step !== 4) return renderEd(setup);   // a member with a plan: the Goals and Training plan pages
@@ -16182,7 +16190,8 @@ function d1Profile(d){
   p.days = [...new Set(p.days.concat(p.longDay))].sort((a, b) => a - b);
   if (p.goal === "everyday") Object.assign(p, {fitLevel: "some", cardio: "walk", raceDate: null, goalSec: null});   // question 2's defaults
   else if (d.goal === "fitness"){ p.raceDate = null; p.goalSec = null; } else p.raceDate = d.date || p.raceDate;
-  if (d.sport === "run") Object.assign(p, obRunSave(d));   // what they run now; skipped, the blank profile's 15 and 6 stay
+  if (obRuns(d.sport)) Object.assign(p, obRunSave(d));   // what they run now; not asked yet, the blank profile's 15 and 6 stay
+  if (d.sport === "run" && d.weekly != null && d.weekly < 8) p.walkRun = 1;   // new plans only: run and walk minutes spelled out (walkRuns in plan.js)
   return Object.assign(ride3Stamp(p), extra, {start: mondayOf(TODAY), built: TODAY, pv: HP.PLAN_V, rwFit: 1}, d.lifts === 0 ? {noLift: true} : {});   // no lifting days picked: no lift sessions at all (plan.js)
 }
 const d1NeedsBody = st => !!(st && !st.fr && (pickInfo(st).lose || (st.d1 && st.d1.goal === "fit-lose")));
@@ -16665,7 +16674,7 @@ function openPaywall(feature){
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet paywall" role="dialog" aria-modal="true" aria-labelledby="pw-h"></div>';
   document.body.appendChild(b);
-  b.dataset.feature = feature || "";
+  b.dataset.feature = feature || ""; if (!giftUntil()) gstep("pro_seen");
   if (!(skProd("mileset_yearly") || skProd("mileset_monthly")) && skLoad !== "loading") skLoad = "idle";
   renderPaywall(feature);
   loadSkProducts(feature);
@@ -18292,7 +18301,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "490";
+const APP_VERSION = "491";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -19740,7 +19749,7 @@ function obSnapKeep(dir){
 { const draw = render; render = function(){
   let take = null, prev = obLast, o = null;
   try { o = obKey(); if (o && prev && prev.k !== o.k && o.k !== "app" && prev.k !== "app" && !/:sheet/.test(o.k + " " + prev.k)){
-    obSnapKeep(o.r > prev.r ? "fwd" : "back");
+    if (!(prev.k === "guided:build" && o.r > prev.r)) obSnapKeep(o.r > prev.r ? "fwd" : "back");   // the building ring is no step to go back to: under "Your plan is ready" lies the last question
     if (!reduceMotion && !noVT && !navDir){ pushEnd(); take = pushTake(); } }
     else if (o && prev && prev.k === "auth:signup:sheet" && o.k === "auth:signup") obSnapKeep("fwd");   // the email form's swipe back shows the "Save your plan" sheet it lands on (Dec 23)
     else if (o && prev && prev.k === "auth:signup" && o.k === "auth:signup:sheet") obSnapKeep("back"); } catch(e){ take = null; }
@@ -20835,7 +20844,7 @@ document.addEventListener("click", ev => {
       const te = document.getElementById("g-gtime");
       if (te){ const t = te.value.trim(), sec = t ? HP.parseTime(t) : null; if (t && !(sec > 0)){ g.err = "Type a goal time like 1:55:00, or leave it empty."; render(); return; } d.goalSec = sec || null; }
     } else if (c.scr === "miles"){
-      if (skip){ d.weekly = null; d.longest = null; } else if (obMiW) d.weekly = obMiVal(obMiW);
+      if (obMiW) d.weekly = obMiVal(obMiW);
     } else if (c.scr === "about"){
       if (skip){ d.heightIn = null; d.bday = null; d.age = null; d.sex = null; }
       if (!(d.days && d.days.length >= 3 && d.days.length <= 6)){ g.err = "Pick 3 to 6 training days."; render(); return; }
@@ -21358,10 +21367,11 @@ document.addEventListener("click", ev => {
   if (act === "skpick"){ const sh = a.closest(".sheet"); if (sh) sh.classList.add("pw-picked"); if (skSel !== a.dataset.id) haptic("light"); skSel = a.dataset.id || "mileset_yearly"; renderPaywall(); return; }
   if (act === "pwall"){ pwToggle(a); return; }
   if (act === "pwwebpick"){ pwWebPick(a); return; }
-  if (act === "skbuy"){ buySubscription(); return; }
+  if (act === "skbuy"){ gstep(obPost ? "offer_try" : "pro_try"); buySubscription(); return; }
   if (act === "skretry"){ const bk = a.closest(".back"); skLoad = "idle"; loadSkProducts(bk && bk.dataset.feature || undefined); return; }
   if (act === "skrestore"){ restoreSubscriptions(); return; }
   if (act === "stripecheckout" || act === "stripecheckout-yr"){
+    gstep("pro_try");
     if (isNativeIOS) return;
     a.disabled = true;
     api("POST", "/api/billing/stripe/checkout", {plan: act === "stripecheckout-yr" ? "yearly" : "monthly"})

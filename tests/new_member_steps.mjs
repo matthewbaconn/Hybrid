@@ -3,7 +3,7 @@ export default async X => { const {p, ctx, serve, t, tap, guide, has, text, look
   const scr = () => p.evaluate(() => { const s = document.querySelector(".obg"); return s ? (s.className.match(/obg-(\w+)/) || [])[1] : ""; }), next = () => tap('.obg-foot [data-act="gnext"]');
   await step("sign up", async () => {
     await p.goto(ORIGIN + "/"); await p.waitForSelector('.welcome [data-act="d1"]'); await p.waitForTimeout(1500); await look("welcome"); await tap('.welcome [data-act="d1"]'); await p.waitForSelector("#obg-h");
-    for (let i = 0; i < 12 && !await has(".ob-sheet"); i++){ const s = await scr();
+    for (let i = 0; i < 16 && !await has(".ob-sheet"); i++){ const s = await scr(); if (s === "build"){ await look("building"); await p.waitForFunction(() => !document.querySelector(".obg-build"), null, {timeout: 20000}); continue; }
       if (s === "train"){ await look("goals, nothing picked"); t(await p.locator('.obg-foot [data-act="gnext"]').isDisabled(), "Continue waits for a goal"); for (const v of who.picks) await tap('[data-k="pick"][data-v="' + v + '"]'); }
       if (s === "weight" && who.metric) await tap('[data-act="gunit"][data-v="metric"]');
       if (s === "main") await tap('[data-act="gpick"][data-k="sport"]' + (who.sport ? '[data-v="' + who.sport + '"]' : ""));
