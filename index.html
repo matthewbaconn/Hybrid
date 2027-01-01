@@ -5281,6 +5281,63 @@ html.nv .ckb .sheet.asks.asks::after{content:"";position:absolute;left:0;right:0
 html.nv .ckb .ask-f.ask-f{position:relative;z-index:2;margin-top:4px;padding:3px 4px 3px 17px;border:0;border-radius:var(--r-sheet);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}.ckb .err:not(:empty){margin:4px 0}
 @media (max-width:360px),(max-height:680px){.ckb .ask-h .cav.cav{width:40px;height:40px}.ckb .ask-h .cav.cav svg{width:22px;height:17px}.ckb .ask-h.ask-h{flex-direction:row;padding:18px 0 6px;gap:10px}.ckb .ask-h .who{justify-items:start;text-align:left}.ckb .ck-w,.ckb .ck-s{display:none}.ckb .ask-m.ask-m{font-size:var(--fs-15)}.ck-q,.ckb .ask-chips:not(:empty){display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}.ck-q button,.ckb .ask-chips button{font-size:var(--fs-15);padding:8px 10px;max-width:100%}}
 @media (prefers-reduced-motion:reduce){.ck-think .ck-gl,.ckb .ask-m.new{animation:none}}
+/* ---------- Calmer iPhone screens (Jan 1, 2027): only in the iPhone app; the web app keeps its own look. calmIOS() in the script draws the parts called ci- ---------- */
+html.native-ios #app :is(.qx-h,.sgroup>h2,.fd-h){margin:0 0 2px;padding-inline:0;font:600 var(--fs-20)/1.25 var(--f-body);letter-spacing:-.01em;color:var(--ink);text-transform:none}
+html.native-ios #app :is(.pa-seg,.cm-seg){display:flex;gap:0;padding:2px;border-radius:var(--r-pill);background:var(--sunk);min-height:38px;align-items:stretch}
+html.native-ios #app :is(.pa-seg,.cm-seg) button{position:relative;flex:1;min-height:32px;border-radius:var(--r-pill);font:600 var(--fs-13)/1 var(--f-body);color:var(--ink);background:none;box-shadow:none}
+html.native-ios #app :is(.pa-seg,.cm-seg) button::after{content:"";position:absolute;inset:-6px 0}   /* 44px to tap */
+html.native-ios #app :is(.pa-seg,.cm-seg) button:is([aria-selected="true"],[aria-pressed="true"]){background:var(--mark);color:var(--ink);box-shadow:0 1px 3px var(--shade)}
+html.native-ios[data-theme=light] #app :is(.pa-seg,.cm-seg) button:is([aria-selected="true"],[aria-pressed="true"]){background:var(--surface)}
+html.native-ios #app .srcb.srcb.srcb span{text-decoration:none}
+/* Plan */
+html.native-ios .ci-wk{display:flex;align-items:center;min-height:44px;margin:0 -16px}
+html.native-ios .ci-wk .arrow{flex:none;width:36px;min-width:36px;height:44px;border:0;border-radius:0;background:none!important;box-shadow:none}
+html.native-ios .ci-wk .arrow:first-child{margin-left:-12px}
+html.native-ios #app .ci-wk .pv6-sub{flex:none;text-align:center;white-space:nowrap;color:var(--muted)}
+html.native-ios .ci-wk .pv6-sub b{display:block;font:600 var(--fs-15)/1.2 var(--f-body);color:var(--ink)} html.native-ios .ci-wk .pv6-sub small{display:block;font:400 var(--fs-13)/1.2 var(--f-body)}
+html.native-ios .ci-sp{flex:1}
+html.native-ios .ci-wk .calbtn{flex:none;width:44px;min-width:44px;height:44px;border:0;background:none}
+html.native-ios.nv #app .ci-wk .pv6-adj{position:relative;flex:none;min-height:36px;margin:0 0 0 4px;padding:0 14px;border-radius:var(--r-pill);background:var(--surface);color:var(--accent-2);font:600 var(--fs-15)/1 var(--f-body)}
+html.native-ios.nv #app .ci-wk .pv6-adj.ci-l{padding:0 12px;font-size:var(--fs-13)}
+html.native-ios .ci-wk .pv6-adj::after{content:"";position:absolute;inset:-4px 0}
+html.native-ios #app .pv6-head:has(.ci-wk){padding-left:0;padding-right:0;margin-top:4px}
+html.native-ios.nv #app .qx-days .pv6-day.today{outline:0!important;border-color:transparent!important;box-shadow:none!important;background:var(--surface)!important}
+html.native-ios.nv #app .qx-days .pv6-day.today::after,html.native-ios.nv #app .qx-days .pv6-day.today::before{display:none!important}
+html.native-ios.nv #app .qx-days .pv6-day.today .qx-day b{display:grid;place-items:center;width:32px;height:32px;margin:0 auto;border-radius:50%;background:var(--accent);color:var(--on-accent)}
+html.native-ios.nv #app .qx-days .pv6-day.pv6-day:not(:first-child){border-top:1px solid var(--line)!important;border-radius:0!important}
+.ci-eat{margin:0 0 8px}.ci-eat b{color:var(--ink)}
+/* Food */
+html.native-ios #app .qx-food{margin-top:12px} html.native-ios #app .qx-food>.fd-s:first-child{margin-top:8px}
+html.native-ios #app .ci-log{padding:0;overflow:hidden}
+html.native-ios #app .ci-log .fz-in{background:none;border:0;box-shadow:none;border-radius:0;min-height:54px}
+html.native-ios #app .ci-log .fz-in:has(#fz-text:placeholder-shown) .fz-go{display:none}
+html.native-ios #app .ci-log .fz-ways{display:flex;gap:0;margin:0;border-top:1px solid var(--line)}
+html.native-ios #app .ci-log .fz-way{flex:1;min-height:48px;border:0;border-radius:0;background:none;box-shadow:none}
+html.native-ios #app .ci-log .fz-way+.fz-way{border-left:1px solid var(--line)}
+html.native-ios #app .qx-food .fz-rec .fz-rc svg{color:var(--muted)}
+/* Activities and the workout page */
+html.native-ios #app .ci-fh{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-bottom:-8px}
+html.native-ios .ci-pop{position:relative;display:flex;align-items:center;gap:6px;min-height:44px;color:var(--accent-2);font:400 var(--fs-17)/1 var(--f-body)}
+html.native-ios .ci-pop svg{width:10px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html.native-ios .ci-pop select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:var(--fs-17)}
+html.native-ios #app .a6-ttl.qx-at{min-height:0;height:auto;margin-bottom:-6px}
+html.native-ios #app .adet-h h1{font:700 var(--fs-34)/1.15 var(--f-body);letter-spacing:-.02em}
+html.native-ios #app .astats~.amap.big{height:220px;min-height:0}
+/* Profile, Devices, Coaching and training */
+html.native-ios #app .slist.pro .srow>svg:first-child{display:none}
+html.native-ios #app .slist.pro .srow>div{border:0!important}
+html.native-ios #app .slist.pro .srow::after,html.native-ios #app .slist.pro .srow::before{display:none!important}
+html.native-ios #app .slist.pro .srow+.srow{border-top:1px solid var(--line)!important;margin-left:16px;padding-left:0!important;width:calc(100% - 16px)!important}
+html.native-ios #app .apps :is(.dvc.icard.icard.icard,.slist.slist.slist,.slist .icard.icard.icard){background:var(--surface)!important}
+html.native-ios #app .apps .arow.arow.arow>button:not(.dvm),html.native-ios #app .apps .arow.arow.arow>button:not(.dvm) *{font:600 var(--fs-15)/1 var(--f-body)!important}
+html.native-ios #app .apps .arow.arow.arow>button:not(.dvm){position:relative;min-height:34px!important;height:auto!important;padding:0 16px!important}
+html.native-ios #app .apps .arow.arow.arow>button:not(.dvm)::after{content:"";position:absolute;inset:-5px 0}
+html.native-ios #app .apps .atile img.brt-apple-health{box-shadow:0 0 0 1px var(--line);border-radius:12px}
+html.native-ios #app .card-h:has(>.lbl){padding-left:0!important;margin-left:0!important} html.native-ios #app .card-h:has(>.lbl)>svg{display:none}
+html.native-ios #app .card:has(>.tgl)>.card-h:has(>.lbl){margin-left:-16px!important}   /* the heading sits above the box here, in line with "Your plan" */
+html.native-ios .sheet:is(.fadd,.fed) .fa-gh{margin:6px 0 -6px;font:600 var(--fs-17)/1.3 var(--f-body);color:var(--ink);text-transform:none;letter-spacing:-.2px}   /* Add food and Edit food: the same headings as every other iPhone screen */
+html.native-ios[data-theme="light"] .sheet:is(.fadd,.fed){background:var(--bg)!important} html.native-ios[data-theme="light"] .sheet:is(.fadd,.fed) .fa-grp{background:var(--surface)}
+html.native-ios #app .card-h>.lbl{margin:0!important;padding:0!important;font:600 var(--fs-20)/1.25 var(--f-body)!important;color:var(--ink)!important;text-transform:none}
 </style>
 </head>
 <body>
@@ -6939,7 +6996,8 @@ function renderActivities(){
   const F = [["all", "All"]].concat(main ? [[main, {run: "Runs", bike: "Rides", swim: "Swims"}[main]]] : [], [["lift", "Strength"], ["other", "Other"]]);
   if (!F.some(([k]) => k === actFilter)) actFilter = "all";
   const inF = (a, k) => k === "all" || (k === "other" ? ![main, "lift"].includes(a.type) : a.type === k);
-  h += '<div class="afilt a6-f" role="group" aria-label="Filter activities">' + F.map(([k, l]) => '<button type="button" data-act="afilt" data-k="' + k + '" aria-pressed="' + (actFilter === k) + '" aria-label="Show ' + (k === "all" ? 'all activities' : l.toLowerCase()) + '">' + l + '</button>').join("") + '</div>';
+  if (calmIOS()) h += '<div class="ci-fh"><h3 class="qx-h">Latest</h3><label class="ci-pop"><span>' + (actFilter === "all" ? 'All workouts' : F.find(([k]) => k === actFilter)[1]) + '</span>' + CI_UPD + '<select id="ci-filt" aria-label="Filter activities">' + F.map(([k, l]) => '<option value="' + k + '"' + (actFilter === k ? ' selected' : '') + '>' + (k === "all" ? 'All workouts' : l) + '</option>').join("") + '</select></label></div>';
+  else h += '<div class="afilt a6-f" role="group" aria-label="Filter activities">' + F.map(([k, l]) => '<button type="button" data-act="afilt" data-k="' + k + '" aria-pressed="' + (actFilter === k) + '" aria-label="Show ' + (k === "all" ? 'all activities' : l.toLowerCase()) + '">' + l + '</button>').join("") + '</div>';
   const list = all.filter(a => inF(a, actFilter));
   const EMPTY = {run: "No runs here yet. They come in from your watch or health app, or log one on the Today tab.", bike: "No rides here yet. They come in from your watch or health app, or log one on the Today tab.",
     swim: "No swims here yet. They come in from your watch or health app, or log one on the Today tab.", lift: "No strength sessions yet. Log one on the Today tab after you lift.",
@@ -7407,11 +7465,11 @@ function adMore(a){   // everything else: heart rate and climb, this week, lap d
   const say = adSay(a), L = adLines(a).filter(l => !say.includes(l)), laps = lapsOf(a), sp = a.type === "run" && !(ptsOf(a) || []).length && rcLaps(a) && laps.length > 1;
   return actChips(a, true).replace('class="achips"', 'class="achips adet-chips"') + (L.length || sp ? '<div class="qx-l qx-pad">' + L.map(l => '<p>' + l + '</p>').join("") + (sp ? '<p>Lap distances: ' + laps.slice(0, 12).map(l => uDn(l[0] / 1609.34, 2)).join(", ") + (laps.length > 12 ? '…' : '') + ' ' + uDU() + '</p>' : '') + '</div>' : '') + adxMore(a).replace(/^<details class="adx"( data-id="[^"]*")( open)?>/, '<details class="adx"$1 open>');
 }
-function actClean(a, rv, bars){
+function actClean(a, rv, bars, mid){   // mid: the iPhone app's map, chart and notes, under the numbers
   const sm = plan ? HP.actSummary(plan, feedActs(), a, TODAY, maxHrNow()) : null, pm = planMatch(a), laps = lapsOf(a), D = driftOf(a), q = k => 'data-act="qsopen" data-k="' + k + '"', id = 'data-id="' + esc(a.id) + '"', main = adxMain(a), show = main && (adxKind(a) === "lift" || !/class="lbl">Splits|>Splits</.test(main));
   const paces = a.type === "run" && !bars && laps.length > 1 ? lapBest(laps) : null, more = adMore(a), s = cm.shared[a.id], mine = cm.av && cmMay(a) && a.date >= addDays(TODAY, -CM_DAYS);
   const fast = a6faster(a, feedActs()), say = adSay(a).map(l => '<p>' + l + '</p>').join("");
-  let h = '<section class="card astats qx-ast"><div class="agrid">' + adxTop(a).map(([k, v]) => { const [n, u] = a6vu(v); return '<div><span>' + k + '</span><b>' + n + (u ? ' <small>' + u + '</small>' : '') + '</b></div>'; }).join("") + '</div>' + (fast || say ? '<div class="qx-note">' + fast + say + '</div>' : '') + '</section>' + (show ? main : '');
+  let h = '<section class="card astats qx-ast"><div class="agrid">' + adxTop(a).map(([k, v]) => { const [n, u] = a6vu(v); return '<div><span>' + k + '</span><b>' + n + (u ? ' <small>' + u + '</small>' : '') + '</b></div>'; }).join("") + '</div>' + (fast || say ? '<div class="qx-note">' + fast + say + '</div>' : '') + '</section>' + (mid || '') + (show ? main : '');
   h += qxList([rv ? qxRow({i: "spark", t: "Coach's note", w: rv.askFeel && coachOn ? "How did it feel?" : "", a: q("anote")}) : '',
     sm ? qxRow({i: "gauge", t: "How hard did it feel?", v: a.rpe > 0 ? a.rpe + ' of 10' : effKnown(a) ? sm.rpe + ' of 10' : '', w: a.rpe > 0 || effKnown(a) ? '' : 'Rate it', a: q("aeff")}) : '',
     pm ? qxRow({i: "check", t: "Plan match", v: pm.n + ' of ' + pm.m, a: q("aplan")}) : '',
@@ -7421,6 +7479,8 @@ function actClean(a, rv, bars){
     mine && !(s && s.hidden) ? qxRow({i: "user", t: s ? "Shared with friends" : "Share with friends", w: s && s.kudos ? cmCount(s.kudos, "kudos", "kudos") : "", a: 'data-act="cmshare" ' + id}) : '',
     mine && s && !s.hidden && s.comments ? qxRow({i: "mail", t: "Comments", v: String(s.comments), a: 'data-act="cmtalk" data-sid="' + esc(s.sid) + '"'}) : '',
     canEdit(a) ? qxRow({i: "pencil", t: "Edit workout", a: 'data-act="aedit" ' + id}) : '']);
+  if (mid != null){ const l = countOpts(a); h += qxList([!askRow(a) ? '' : qxRow({t: a.said ? 'You said: ' + esc((HP.SAID.find(x => x[0] === a.said) || [])[1] || "") : 'Not the one you had planned', w: 'Change', a: 'data-act="aedit" ' + id}),
+    l.length ? qxRow({t: l.length === 1 ? 'Count it as ' + cntName(l[0]) : 'From another day', w: l.length === 1 ? '' : 'Pick', a: 'data-act="cntopen" ' + id}) : ''], "Right workout?"); }
   if (cmOn() && !cmMay(a) && a.source !== "sample") h += '<p class="sub cm-c">' + (a.source === "strava" || a.origin === "strava" ? "Strava doesn't let other apps show its workouts to friends. Connect your watch to Mileset to share these." : "This one can't be shared with friends because of where it came from.") + '</p>';
   else if (mine && s && s.hidden) h += '<p class="sub cm-c">Taken down after a report</p>';
   if (a.source === "manual") h += '<button class="btn block" type="button" data-act="adel" ' + id + ' style="color:var(--crit-t)">Delete this workout</button>';
@@ -7439,12 +7499,14 @@ function actDetail(a){
       (a.src_name && a.src_name !== a.name ? '<button class="linkbtn" type="button" data-act="anreset">Use the original name</button>' : '') + '</div>' + (actName.err ? '<p class="err" role="alert">' + esc(actName.err) + '</p>' : '') + '</form>'
     : '<h1>' + esc(a.name) + '</h1>') + '<span class="sub">' + whenTxt(a) + ' · ' + (gDev(a) || srcName(a.source, a.source === "manual" && a.trk ? "Tracked in Mileset" : 'Logged by hand')) + '</span></div></div>';
   const noMap = !(pts && pts.length > 1), bars = noMap ? rcLaps(a) : '';
+  const ios = calmIOS(), head = h; if (ios) h = '';
   h += noMap ? bars : rcTop(a, pts);
   if (a.descr) h += '<p class="adescr">' + esc(a.descr) + '</p>';
   const meta = [a.tag && (TAGS.find(t => t[0] === a.tag) || [])[1], a.gear_id && (gear.find(g => g.id === a.gear_id) || {}).name, a.rpe && 'Felt ' + a.rpe + '/10'].filter(Boolean);
   if (meta.length) h += '<div class="achips adet-chips">' + meta.map(t => '<span>' + esc(t) + '</span>').join("") + '</div>';
-  h += askRow(a) + countRow(a);
+  if (!ios) h += askRow(a) + countRow(a);
   if (a.note) h += '<p class="apnote"><b>Private note</b>' + (isClean() ? ' ' : '') + esc(a.note) + '</p>';
+  if (ios) return head + actClean(a, rv, bars, h);
   if (isClean()) return h + actClean(a, rv, bars);
   const shareOk = canShareAct(a, pts);
   if (shareOk || canEdit(a)) h += '<div class="adet-b">' + (canEdit(a) ? '<button class="btn shbtn" type="button" data-act="aedit" data-id="' + esc(a.id) + '">' + ic("pencil") + ' Edit</button>' : '') + (shareOk ? '<button class="btn shbtn" type="button" data-act="ashare" data-id="' + esc(a.id) + '">' + ic("share") + ' Share</button>' : '') + '</div>';
@@ -9232,12 +9294,13 @@ function renderFood(){
   const camBtn = !ai ? '' : isNativeIOS ? '<button class="fz-way" type="button" data-act="nativephoto" aria-label="Take a photo of your food">' + ic("camera") + '<span>Photo</span></button>'
     : '<label class="fz-way">' + ic("camera") + '<span>Photo</span><input type="file" id="fz-photo" accept="image/*" capture="environment" aria-label="Take a photo of your food"></label>';
   const recent = recentFoods().slice(0, 4);
-  const input = '<form class="fz-in" id="fz-form" role="search" aria-label="Log food">' +
+  const ios = calmIOS(), allW = lab => '<button class="fz-rc" type="button" data-act="faddopen" aria-label="All ways to add food">' + lab + '</button>';
+  const input = (ios ? '<div class="fd-box ci-log">' : '') + '<form class="fz-in" id="fz-form" role="search" aria-label="Log food">' +
     '<input id="fz-text" maxlength="500" autocomplete="off" enterkeyhint="send" placeholder="What did you eat?" aria-label="What did you eat?">' +
     '<button class="fz-ib fz-go" type="submit" aria-label="Read what I ate"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>' +
     '</form><div class="fz-ways" role="group" aria-label="Other ways to log">' + camBtn + (liveOn() ? '<button class="fz-way" type="button" data-act="bclive" aria-label="Scan a barcode">' + ic("barcode") + '<span>Scan</span></button>' : '<label class="fz-way">' + ic("barcode") + '<span>Scan</span><input type="file" id="fz-barcode" accept="image/*" capture="environment" aria-label="Scan a barcode"></label>') +
-    '<button class="fz-way" type="button" data-act="fztype" aria-label="Type in the calories and macros">' + ic("pencil") + '<span>Type</span></button></div>' +
-    (cl ? '<div class="fz-rec qx-rec1" role="group" aria-label="Log a recent food again"><button class="fz-rc" type="button" data-act="faddopen" aria-label="All ways to add food">' + (recent.length ? 'All' : ic("plus") + '<span>More ways to add</span>') + '</button>' : recent.length ? '<div class="fz-rec" role="group" aria-label="Log a recent food again">' : '') + (cl || recent.length ? recent.map((x, i) => '<button class="fz-rc" type="button" data-act="frecent" data-i="' + i + '" aria-label="Log ' + esc(x.name) + ' again, ' + Math.round(x.cal) + ' cal">' + ic("plus") + '<span>' + esc(x.name) + '</span></button>').join("") + '</div>' : '') +
+    '<button class="fz-way" type="button" data-act="fztype" aria-label="Type in the calories and macros">' + ic("pencil") + '<span>Type</span></button></div>' + (ios ? '</div>' : '') +
+    (cl ? '<div class="fz-rec qx-rec1" role="group" aria-label="Log a recent food again">' + (!recent.length ? allW(ic("plus") + '<span>More ways to add</span>') : ios ? '' : allW('All')) : recent.length ? '<div class="fz-rec" role="group" aria-label="Log a recent food again">' : '') + (cl || recent.length ? recent.map((x, i) => '<button class="fz-rc" type="button" data-act="frecent" data-i="' + i + '" aria-label="Log ' + esc(x.name) + ' again, ' + Math.round(x.cal) + ' cal">' + ic("plus") + '<span>' + esc(x.name) + '</span></button>').join("") + (ios && recent.length ? allW('More ways') : '') + '</div>' : '') +
     (ai ? '' : mode === "sample" ? '<p class="fd-fine">Create an account to log food from a few words or a photo. Barcode and typed entries work now.</p>' : '');
   const fa = sel === TODAY && ready && faOn();   // the fasting timer: it takes the calories' place and the log row waits
   const top = fa ? faCard() : hero, log = fa ? faPaused(f) : input + (sel === TODAY && ready ? faBtn() : '');
@@ -10244,8 +10307,10 @@ function cmShareLine(a){
 }
 const cmSegHtml = () => '<div class="cm-seg" role="tablist" aria-label="Your workouts or your friends">' + [["you", "You"], ["friends", "Friends"]].map(([k, l]) => '<button type="button" role="tab" data-act="cmseg" data-k="' + k + '" aria-selected="' + (cmSeg === k) + '">' + l + '</button>').join("") + '</div>';
 
+const CI_UPD = '<svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 6l3-3 3 3M2 10l3 3 3-3"/></svg>';
+document.addEventListener("change", e => { if (e.target && e.target.id === "ci-filt"){ if (actFilter !== e.target.value) haptic("selection"); actFilter = e.target.value; render(); } });
 // + beside the Activities title: the log form, already open (Dec 23; it was four taps away)
-const a6Add = () => '<button type="button" class="a6-add" data-act="alog" aria-label="Log a workout">' + ic("plus") + '</button>';
+const a6Add = () => calmIOS() ? '' : '<button type="button" class="a6-add" data-act="alog" aria-label="Log a workout">' + ic("plus") + '</button>';
 /* ---------- Activities, on Friends ---------- */
 function cmFriendsHtml(subl){
   cmFeed();
@@ -11112,6 +11177,9 @@ const simple = () => mode === "account" && !!(feat && feat.simple);
    depth: the full Sleep, HRV and Resting heart rate pages. Off: every screen is exactly as it was. */
 /* nav: the one-row bar, the + menu, the coach's notes and Today in tiles (docs/build13-preview.md, tests/nav_bar.mjs) */
 const isNav = () => simple() && !!plan && !!feat.nav;
+/* The iPhone app's own, calmer screens (Boss, Jan 1, 2027: "the webapp and iPhone app can look different if it means the iPhone app ... looks as
+   native iOS as possible"). Same parts and buttons as the web app, laid out like an iPhone app; the CSS is under html.native-ios, "Calmer iPhone screens". tests/calm_ios.mjs */
+const calmIOS = () => isNativeIOS && isClean() && isNav();
 const isClean = () => mode === "account" && !!(feat && feat.clean), isDepth = () => mode === "account" && !!(feat && feat.depth);
 /* A new runner's paces are only a guess (setup never asks), so they read the same 9:19 to 10:43 a mile whoever they are. Until a recent
    race, a pace they set, or three of their own runs back the guess up, the app says how a run should feel instead. Display only: plan.P,
@@ -12978,10 +13046,11 @@ function pv6Day(d, k){
   else { raw = uX(lv.map((s, i) => { const t = s.title.split(" · ")[0]; return i ? t.toLowerCase() : t; }).join(" + ")); title = esc(raw);
     const am = lv.map((s, i) => { const a = pv6Amt(s); return a ? (i ? 'then ' : '') + a : ''; }).filter(Boolean);
     det = lv.map(s => '<b class="c-' + pv6Cat(s) + '">' + PV6_TN[pv6Cat(s)] + '</b>').filter((x, i, a) => a.indexOf(x) === i).join(' + ') + (am.length ? '<span> · ' + esc(am.join(" · ")) + '</span>' : ''); }
-  const eat = off ? 0 : eatDay(d.date, dn), eatR = eat && simple() && rest && title === "Rest" && !did && !mn && !dn;   // eatR: the short rest row has one line, so the number goes in it
+  const eat = off ? 0 : eatDay(d.date, dn), ios = calmIOS(), eatR = eat && simple() && rest && title === "Rest" && !did && !mn && !dn;   // eatR: the short rest row has one line, so the number goes in it
   const cl = isClean();   // the simpler Plan: the day on the left, then one plain line (how far or how long, and what to eat)
   if (cl && !rest && !sw) det = '<span>' + esc(lv.map((x, i) => (a => a && i ? 'then ' + a : a)(pv6Amt(x))).filter(Boolean).join(" · ") || PV6_TN[pv6Cat(lv[0])]) + '</span>';
-  if (cl && eat) det = rest && title === "Rest" && !did ? eatTxt(eat) : (det + '<span> · </span>' + eatTxt(eat));
+  if (ios && !today){ if (rest && title === "Rest" && !did && !mn) det = '<span>Walk, stretch, sleep</span>'; }   // the day's calories are in its sheet
+  else if (cl && eat) det = rest && title === "Rest" && !did ? eatTxt(eat) : (det + '<span> · </span>' + eatTxt(eat));
   else if (eat && !eatR) det = rest && title === "Rest" && !did && d.sessions.length === 0 ? eatTxt(eat).replace("eat <", "Eat <") : det + '<span> · </span>' + eatTxt(eat);
   const gl = rest || off ? '' : (sw ? ["str"] : lv.slice(0, 2).map(s => pv6Cat(s))).filter((c, i, a) => a.indexOf(c) === i).map(c => '<i class="pv6-gl c-' + c + '" aria-hidden="true">' + ic(PV6_GL[c]) + '</i>').join("");
   const right = dn ? '<i class="pv6-ok" aria-hidden="true">' + ic("check") + '</i>' : today && lv.length && !off ? (od ? '<span class="pv6-ms">' + exM + 'Did ' + escU(od.label.toLowerCase()) + '</span>' : '<span class="pv6-go">Start ›</span>') : !rest && d.date < TODAY ? '<span class="pv6-ms">' + (lv.length > 1 && nd ? nd + ' of ' + lv.length + ' done' : od ? exM + 'Did ' + escU(od.label.toLowerCase()) : 'Missed') + '</span>' : '';
@@ -13041,10 +13110,12 @@ function pcToggle(){ if (pcBusy) return; if (reduceMotion && !planCal) mcal = nu
 function renderPlan(){
   const wi = wkSel != null ? wkSel : easyP() && weekOf(TODAY) < 0 && TODAY > plan.weeks[0].start ? plan.weeks.length - 1 : Math.max(0, weekOf(TODAY)), w = plan.weeks[wi], mo = planCal ? pv6Month(wi) : '', bd = calBounds(), cl = isClean(), nn = nxPlan(wi);
   const off = dir => planCal ? mcal.pick || (dir < 0 ? mcal.ix <= bd.lo : mcal.ix >= bd.hi) : wi === (dir < 0 ? 0 : plan.weeks.length - 1);   // one pair of arrows: weeks, or months while the month is open
-  let h = '<section class="card weekhead-card ptitle pv6-head"><div class="pv6-top"><div class="pv6-tt"><span class="pv6-sub">Week ' + w.n + '&nbsp;· ' + (cl ? '' : esc(phT(w.phase)) + '&nbsp;· ') + pv6Range(w.start) + '</span><h2 class="sec-t pv6-h">Plan</h2></div><button class="pv6-adj' + (easyP() ? ' cp' : '') + '" type="button" data-act="adjust">' + (easyP() ? 'Change my plan' : 'Adjust plan') + '</button>' +
-    '<div class="pv6-btns"><button class="calbtn" type="button" data-act="pcal" aria-label="Month calendar" aria-expanded="' + planCal + '">' + ic("cal") + '</button>' +
-    '<button class="arrow" type="button" data-act="' + (planCal ? 'calmon' : 'wk') + '" data-dir="-1" aria-label="Previous ' + (planCal ? 'month' : 'week') + '"' + (off(-1) ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
-    '<button class="arrow" type="button" data-act="' + (planCal ? 'calmon' : 'wk') + '" data-dir="1" aria-label="Next ' + (planCal ? 'month' : 'week') + '"' + (off(1) ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div></div>' +
+  const arrow = (dir, d) => '<button class="arrow" type="button" data-act="' + (planCal ? 'calmon' : 'wk') + '" data-dir="' + dir + '" aria-label="' + (dir < 0 ? 'Previous ' : 'Next ') + (planCal ? 'month' : 'week') + '"' + (off(dir) ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg></button>';
+  const ios = calmIOS(), calb = '<button class="calbtn" type="button" data-act="pcal" aria-label="Month calendar" aria-expanded="' + planCal + '">' + ic("cal") + '</button>';
+  let h = '<section class="card weekhead-card ptitle pv6-head">' + (ios ? '<h2 class="sec-t pv6-h">Plan</h2><div class="ci-wk">' + arrow(-1, "M15 5l-7 7 7 7") + '<span class="pv6-sub"><b>' + (planCal ? 'Month' : 'Week ' + w.n) + '</b>' + (planCal ? '' : '<small>' + pv6Range(w.start) + '</small>') + '</span>' + arrow(1, "M9 5l7 7-7 7") + '<i class="ci-sp"></i>' + calb +
+      '<button class="pv6-adj' + (easyP() ? ' ci-l' : '') + '" type="button" data-act="adjust"' + (easyP() ? '>Change my plan' : ' aria-label="Adjust plan">Adjust') + '</button></div>' : '<div class="pv6-top"><div class="pv6-tt"><span class="pv6-sub">Week ' + w.n + '&nbsp;· ' + (cl ? '' : esc(phT(w.phase)) + '&nbsp;· ') + pv6Range(w.start) + '</span><h2 class="sec-t pv6-h">Plan</h2></div><button class="pv6-adj' + (easyP() ? ' cp' : '') + '" type="button" data-act="adjust">' + (easyP() ? 'Change my plan' : 'Adjust plan') + '</button>' +
+    '<div class="pv6-btns">' + calb +
+    arrow(-1, "M15 5l-7 7 7 7") + arrow(1, "M9 5l7 7-7 7") + '</div></div>') +
     '<div class="pv6-cw">' + (planCal ? mo : pv6Track(wi)) + '</div><div class="pv6-grab" data-act="pcal" aria-hidden="true"><i></i></div></section>' + (planSaidHtml() || (wi === plan.weeks.length - 1 ? nuPlan() : '')) + (wi === weekOf(TODAY) ? shiftCard() : '') + nn + (cl ? qxWeek(wi) : pv6WeekCard(wi, isNav() ? pcWkBy(w) : '', !!nn) + (simple() && !hasWatch() ? '' : sendWatchBtn())) + '<div class="days pv6-days' + (cl || simple() ? ' sx-days' : '') + (cl ? ' qx-days' : '') + '">';
   w.days.forEach((d, k) => { if (simple() && (d.preJoin || d.pre) && !d.paused) return; h += pv6Day(d, k); });   // Build 13: days before they joined aren't theirs to read
   const src = eatOn() && eatKnown() ? srcBtn("food", "Sources for calories") : '';
@@ -13084,6 +13155,7 @@ function pdsRender(){
   const date = pds, d = dayOf(date); if (!d){ pds = null; closeMenu(); return; }
   const k = dow(date), st = el.scrollTop;
   el.innerHTML = '<header class="day-h pds-h"><div><h2 id="pds-h">' + (date === TODAY ? 'Today' : DAYF[k]) + ', ' + fmtD(date) + '</h2>' + (movedNote(date) ? '<p class="mvmark">' + movedNote(date) + '</p>' : '') + '</div>' + moveBtn(date) + skipBtn(date) + '</header>' +
+    (calmIOS() && !d.paused && !d.pre && !d.preJoin && eatDay(date, pv6DayDone(d)) ? '<p class="sub ci-eat">' + eatTxt(eatDay(date, pv6DayDone(d))).replace("eat <", "Eat <") + '</p>' : '') +
     '<div class="day-b">' + (d.sessions.length ? d.sessions.map((s, i) => sessHtml(s, date + "-" + i, date === TODAY)).join("") + (t => /^Also/.test(t) ? '<p class="matched">' + ic("check") + '<span>' + escU(t) + '</span></p>' : '')(pv6Did(d)) + cntDay(date) : d.paused ? '<p class="muted">Plan paused. Rest up.</p>' : d.preJoin ? '<p class="muted">Before you joined. Your plan starts ' + fmtD(d.preJoin) + '.</p>' : d.pre ? '<p class="muted">Before your start day. Your plan begins ' + fmtD(plan.profile.startOn) + '.</p>' : '<p class="muted">Rest. ' + esc(pv6Did(d) || "Walk, stretch, sleep") + '.</p>' + cntDay(date)) + '</div>' +
     '<button class="btn block" type="button" data-act="close">Close</button>';
   el.scrollTop = st;
