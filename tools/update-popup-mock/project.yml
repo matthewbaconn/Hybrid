@@ -1,0 +1,9 @@
+name: PopMock
+options: {bundleIdPrefix: com.milesetapp.popmock, deploymentTarget: {iOS: "18.0"}}
+targets:
+  PopMock:
+    type: application
+    platform: iOS
+    sources: [App]
+    info: {path: build/Info.plist, properties: {UILaunchScreen: {}, CFBundleDisplayName: PopMock}}
+    settings: {PRODUCT_BUNDLE_IDENTIFIER: com.milesetapp.popmock, SWIFT_VERSION: "5.0"}
