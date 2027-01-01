@@ -9,7 +9,7 @@ let bad = 0; const t = (ok, name, x) => { if (!ok) bad++; console.log((ok ? "ok 
 // 1. the real words: every line has both pictures, and fits without an ugly wrap
 const UP = new Function("return " + SRC.match(/const NEWS_UP = (\{[\s\S]*?\n\});/)[1])(), swift = fs.readFileSync(path.join(root, "ios/App/App/MilesetUpdatePlugin.swift"), "utf8");
 for (const [k, [h, l, pic, sf]] of Object.entries(UP)){
-  t(h.length <= 24 && l.length <= 34, k + ": short enough for one line each", [h.length, l.length]);
+  t(h.length <= 24 && l.length <= (pic ? 34 : 28), k + ": short enough for one line each", [h.length, l.length]);
   t(pic ? ["light", "dark"].every(th => fs.existsSync(path.join(root, "brand/up-" + pic + "-" + th + ".webp"))) : true, k + ": a light and a dark picture"); t(!!sf, k + ": a symbol for its row");
 }
 t(Object.keys(UP).length <= 11, "no more than eight rows beside the big ones"); { const all = [...SRC.match(/const NEWS = \[[\s\S]*?\n\];/)[0].matchAll(/^  \["\w+", "([^"]+)"/gm)].map(m => m[1]); t(Object.keys(UP).every(k => all.includes(k) || k === "Your week, at the top of Today"), "every line belongs to a What's new title", Object.keys(UP).filter(k => !all.includes(k))); }   // the week row's line comes with weekrow
