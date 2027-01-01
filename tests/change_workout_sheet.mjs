@@ -94,5 +94,16 @@ for (const theme of ["light", "dark"]) {
   t(!errs.length, "iPhone app (" + theme + "): no page errors", errs.join(" | "));
   await ctx.close();
 }
+// the iPhone app: the title and the X stay as the list scrolls, and the list goes under both
+for (const theme of ["light", "dark"]) {
+  const {p, ctx} = await open(theme, {native: true, w: 375, h: 667});
+  await openSheet(p, easyKey); await p.evaluate(() => { document.querySelector(".sheet.chg").scrollTop = 170; }); await p.waitForTimeout(300);
+  const r = await p.evaluate(() => { const s = document.querySelector(".sheet.chg"), b = s.getBoundingClientRect(), h = s.querySelector("h2").getBoundingClientRect(), x = s.querySelector(".btn.sx").getBoundingClientRect(), at = (a, c) => document.elementFromPoint(a, c);
+    return {y: s.scrollTop, full: h.left <= b.left + 1 && h.right >= b.right - 1 && Math.abs(h.top - b.top) < 2, title: !!at(b.left + 60, h.top + h.height / 2)?.closest("h2"), x: !!at(x.left + 15, x.top + 15)?.closest(".sx"), inHead: x.top >= h.top && x.bottom <= h.bottom + 1}; });
+  t(r.y > 50 && r.full && r.title && r.x && r.inHead, "iPhone app (" + theme + "): scrolled, the title and the X stay on top and cover nothing", JSON.stringify(r));
+  if (SHOTS) await p.screenshot({path: path.join(SHOTS, "iphone-app-" + theme + "-scrolled.png")});
+  await p.evaluate(() => { document.querySelector(".sheet.chg").scrollTop = 0; }); await p.waitForTimeout(200); if (SHOTS) await p.screenshot({path: path.join(SHOTS, "iphone-app-" + theme + "-top.png")});
+  await ctx.close();
+}
 await b.close(); srv.close();
 console.log(bad ? bad + " FAILED" : "ALL PASS"); process.exit(bad ? 1 : 0);
