@@ -2428,6 +2428,7 @@ function loadScale(s, g, why){
     const long = s.type === "long", k = long ? "L" : "E", name = hard ? "Easy run" : String(s.title).replace(/ · [\d.]+ mi$/, "");
     x = {type: long ? "long" : "easy", title: name + " · " + mi + " mi", mi, k, steps: [["Easy, you should be able to talk", mi, k]], o: s.o};
     if (s.min) x.min = Math.max(10, Math.round(s.min * mi / s.mi));
+    if (s.venue) x.venue = s.venue;
   }
   if (!x || (x.title === s.title && x.min === s.min && JSON.stringify(x.steps) === JSON.stringify(s.steps)) || (s.min > 0 && x.min > s.min)) return s;
   return {...x, why, adapt: 1, was: s.title};
@@ -2550,7 +2551,7 @@ function adSess(s, g, why){
   if (s.type === "workout" && g >= .75) return s;
   const easy = s.type === "workout", mi = Math.max(1.5, half(s.mi * (easy ? Math.min(g, .7) : g))); if (Math.abs(mi - s.mi) < .5 && !easy) return s;
   const long = s.type === "long", k = long ? "L" : "E";
-  return {type: long ? "long" : "easy", title: (long ? "Long run · " : "Easy run · ") + mi + " mi", mi, k, steps: [["Easy, you should be able to talk", mi, k]], why, adapt: 1, was: s.title, o: s.o};
+  return {type: long ? "long" : "easy", title: (long ? "Long run · " : "Easy run · ") + mi + " mi", mi, k, steps: [["Easy, you should be able to talk", mi, k]], why, adapt: 1, was: s.title, o: s.o, ...(s.venue ? {venue: s.venue} : {})};   // a shorter run stays where the member runs it (treadmill or outside)
 }
 function adapt3(plan, acts, today, back){
   if (!plan || !Array.isArray(plan.weeks)) return plan;
