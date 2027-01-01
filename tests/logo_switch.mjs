@@ -9,7 +9,7 @@ const APP = rd("index.html").toString(), MIDNIGHT = Date.UTC(2027, 0, 1, 5);
 
 /* 1. the moment, and the files */
 t(LOGO_START === MIDNIGHT && new Date(MIDNIGHT).toLocaleString("en-US", {timeZone: "America/New_York"}) === "1/1/2027, 12:00:00 AM", "it starts at midnight New York time on January 1, 2027");
-t(APP.includes('Date.now()>=Date.parse("2027-01-01T05:00:00Z")') && rd("home/launch.js").includes('Date.parse("2027-01-01T05:00:00Z")'), "the web app and the website's January 1 words use the same moment");
+t(APP.includes('Date.now()>=Date.parse("2027-01-01T05:00:00Z")'), "the web app uses the same moment");
 t(!logoOn(MIDNIGHT - 1) && logoOn(MIDNIGHT) && logoPath("/home/icon.png", MIDNIGHT - 1) === "/home/icon.png" && logoPath("/home/icon.png", MIDNIGHT) === "/newlogo/home/icon.png" && logoPath("/home/index.html", MIDNIGHT) === "/home/index.html" && logoPath("/plan.js", MIDNIGHT) === "/plan.js", "old files until then, new ones after, everything else untouched");
 const have = walk(path.join(ROOT, "newlogo")).map(f => f.slice(path.join(ROOT, "newlogo").length)).sort();
 t(JSON.stringify(have) === JSON.stringify([...NEW_FILES].sort()), "the Worker's list is exactly the /newlogo/ folder (" + have.length + " files)");

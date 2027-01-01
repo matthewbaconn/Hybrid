@@ -34,7 +34,7 @@ t(!/\{\{|\}\}/.test(club + gym), "no template slot left unfilled");
 t(/Iron &amp; Oak Fitness/.test(gym) && !/Iron & Oak/.test(gym), "names are escaped");
 t(/Treasure Coast Running · Vero Beach, FL/.test(club) && !/Vero Beach/.test(gym), "the city shows only when given");
 t(/Your club runs count\./.test(club) && /Strength days that don&#39;t wreck your runs\./.test(gym), "the first card fits a club or a gym");
-t(/Everyone who joins before January 1, 2027/.test(club) && !/\/api\/founding/.test(club), "shows the date without a spots countdown");
+t(/Mileset has a free plan\. Mileset Pro is/.test(club) && !/free for life|before January 1|\/api\/founding/i.test(club), "says what is free and what Pro costs, not the closed offer");
 t(/ms-src/.test(club) && /first one wins/.test(club), "keeps the site's first-touch source script");
 t(/<meta name="robots" content="noindex">/.test(club) && /<link rel="canonical" href="https:\/\/milesetapp\.com\/founding\/treasure-coast-running">/.test(club), "noindex, with its own canonical address");
 t(/AI coaching for running, triathlon, HYROX, swimming and cycling, plus food tracking and nutrition guidance, in one app/.test(club), "leads with the positioning: AI coaching for the sports the plans cover, plus food tracking and nutrition guidance");

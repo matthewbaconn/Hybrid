@@ -1,41 +1,20 @@
+// The free-for-life offer closed on January 1, 2027. What someone reads without running any script (link previews, search engines, AI
+// assistants) must not make it, or send people to the beta, or count down. Terms, support and ambassadors still protect who has it.
+//   node tests/marketing_offer.mjs
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import vm from "node:vm";
-
-const read = file => fs.readFileSync(new URL("../home/" + file, import.meta.url), "utf8");
-const cutoff = Date.parse("2027-01-01T05:00:00Z");
-const offer = "Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features.";
+const dir = new URL("../home/", import.meta.url), files = fs.readdirSync(dir).filter(f => /\.(html|txt|js)$/.test(f)).map(f => ["home/" + f, fs.readFileSync(new URL(f, dir), "utf8")]);
+files.push(...["tools/seo-guides.mjs", "tools/partner-page.template.html"].map(f => [f, fs.readFileSync(new URL("../" + f, import.meta.url), "utf8")]));
 const plans = "Mileset has a free plan. Mileset Pro is $12.99 a month or $79.99 a year with 7 days free.";
-const guide = read("running-and-strength-training-plan.html");
-assert.ok(guide.includes(offer) && read("llms.txt").includes(offer));
-for (const now of [cutoff - 1, cutoff]) {
-  const before = now < cutoff;
-  const link = {href: "https://app.milesetapp.com/?src=guide"};
-  const inserted = [];
-  const text = {nodeValue: offer, parentNode: {nodeName: "P"}};
-  const meta = {content: offer};
-  const document = {
-    currentScript: {
-      getAttribute: () => "guide",
-      previousElementSibling: {querySelector: () => link},
-      parentNode: {insertBefore: p => inserted.push(p.textContent)}
-    },
-    createElement: () => ({}),
-    createTreeWalker() {
-      const nodes = [text];
-      return {nextNode: () => nodes.shift()};
-    },
-    querySelector: () => null,
-    querySelectorAll: selector => selector === "meta[content]" ? [meta] : []
-  };
-  const context = {document, URL, location: {hostname: "milesetapp.com"},
-    NodeFilter: {SHOW_TEXT: 4}, Date: {parse: Date.parse, now: () => now}};
-  vm.runInNewContext(read("offer.js"), context);
-  vm.runInNewContext(read("launch.js").replace("var ON = true;", "var ON = false;"), context);
-  assert.deepEqual(inserted, before ? [offer] : []);
-  assert.equal(text.nodeValue, before ? offer : plans);
-  assert.equal(meta.content, text.nodeValue);
-  const share = read("train-together.html").match(/var F=(.*?);/)[1];
-  assert.equal(vm.runInNewContext(share, context), before ? offer : "It's free to start.");   // a friend's invite doesn't read out prices
+const OLD = /before january 1|by december 31|first 100|never pay|founding 100|claim (my|a|your) spot|spots left|testflight|\bbeta\b|countdown to the|app store launch, jan|starting in january|everyone has the automatic part today|next update/i;
+let n = 0;
+for (const [f, s] of files){
+  const t = s.replace(/<!--[\s\S]*?-->/g, "").replace(/\/\*[\s\S]*?\*\//g, "");   // notes for us aren't the page
+  if (!/(terms|support)\.html$/.test(f)) assert.ok(!OLD.test(t), f + " still says: " + (OLD.exec(t) || [""])[0]);
+  if (!/(terms|support|ambassadors)\.html$|apply\.js$/.test(f)) assert.ok(!/free for life/i.test(t.replace(/Train on Mileset free for life and get a spot on the site/g, "")), f + " still makes the closed offer");
+  assert.ok(!/src="\/(launch|jan|offer)\.js"|createElement\("script"\)\)\.src = "\/launch/.test(s), f + " loads a script that only changed words on January 1");
+  assert.ok(!/© 20\d\d/.test(s), f + ": the year at the bottom is typed in, so it goes stale");
+  if (t.includes(plans)) n++;
 }
-console.log("Offer, metadata and invite passed immediately before and at midnight in New York.");
+assert.ok(n >= 20, "the free plan and Pro prices are in the source of " + n + " pages");
+console.log("No page's source makes the ended offer; " + n + " say the free plan and the prices.");
