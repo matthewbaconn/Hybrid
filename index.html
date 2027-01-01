@@ -20695,8 +20695,8 @@ function membersHtml(){
 }
 const FAQ = [
   ["How is my plan built?", "From your goal, your current fitness and the days you can train. It builds up for a few weeks, takes an easier week every third or fourth week, and eases off before race day. Everyday plans mix strength and cardio and keep building in 12-week blocks."],
-  ["Can I change my goal or race?", "Yes. Plan → Change goal or start a new plan. Your plan rebuilds from this week on, and your logged workouts and food stay."],
-  ["How do I find my race?", "Plan → Find a race, under your week. Search by name, city or sport and tap your race to set the date. Always double-check the date on the race's own website.", 1],
+  ["Can I change my goal or race?", "Yes. Plan → Change goal or start a new plan. Your plan rebuilds from this week on, and your logged workouts and food stay.", 0, "Yes. Plan → Change my plan → Goal. Your plan rebuilds from this week on, and your logged workouts and food stay."],
+  ["How do I find my race?", "Plan → Find a race, under your week. Search by name, city or sport and tap your race to set the date. Always double-check the date on the race's own website.", 1, "Plan → Change my plan → Goal → Find my race. Search by name, city or sport and tap your race to set the date. Always double-check the date on the race's own website."],
   ["How are my calories worked out?", "Your resting burn (BMR) comes from your height, weight, age and sex. Mileset adds how active your day is and the workouts you log, then adjusts for your goal: a deficit to lose, a small surplus to gain. It never goes below safe minimums."],
   ["What does readiness mean?", "A score from your morning check-in plus your watch's sleep, resting heart rate and HRV when linked. On low days Pro makes today's workout shorter or easier by itself, and you can undo it. Free suggests it."],
   ["Which watches work?", "Garmin, Oura and WHOOP connect directly. Apple Watch comes in through Apple Health. COROS, Polar, Suunto, Wahoo and Zwift come in through Strava, and Strava spots can be limited. Rides from Zwift don't come through Garmin, so start an indoor bike workout on your watch too. No watch? Log workouts by hand."],
@@ -20707,7 +20707,7 @@ const FAQ = [
   ["How do I delete my account?", "Settings → Account and profile → Delete account. Everything is removed, and linked apps are disconnected."]
 ];
 function faqHtml(){
-  return '<section class="card faq">' + FAQ.map(([q, a, pro]) => '<details><summary>' + esc(q) + (pro ? proTag() : '') + '</summary><p>' + esc(a) + '</p></details>').join("") + '</section>' +
+  return '<section class="card faq">' + FAQ.map(([q, a, pro, ez]) => [q, ez && easyP() ? ez : a, pro]).map(([q, a, pro]) => '<details><summary>' + esc(q) + (pro ? proTag() : '') + '</summary><p>' + esc(a) + '</p></details>').join("") + '</section>' +
     '<p class="sub" style="text-align:center">Still stuck? <button class="linkbtn inl" type="button" data-act="go" data-scr="set-report">Report a problem</button></p>';
 }
 function setTab(t, scroll, bar){ if (bar && t === "training" && tab !== "training" && paSeg() === "recovery") t = "recovery"; if (bar) haptic("light");
