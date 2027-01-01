@@ -5765,10 +5765,45 @@ function noStravaCopy(j){
   return {...j, activities: j.activities.filter(a => !st.has(a.id)), reviews: Object.fromEntries(Object.entries(j.reviews || {}).filter(([id]) => !st.has(id)))};
 }
 function meCacheSet(j){
-  try { j = {...noStravaCopy(j), reports: undefined}; let t = JSON.stringify(j); if (t.length > 2.5e6) t = JSON.stringify({...j, activities: (j.activities || []).map((a, i) => i < 20 ? a : {...a, poly: undefined, laps: undefined})}); localStorage.setItem(MECACHE, t); }
+  try { const k = noStravaCopy(j); j = {...k, reports: undefined, part: k !== j ? 1 : undefined}; let t = JSON.stringify(j); if (t.length > 2.5e6) t = JSON.stringify({...j, activities: (j.activities || []).map((a, i) => i < 20 ? a : {...a, poly: undefined, laps: undefined})}); localStorage.setItem(MECACHE, t); }
   catch(e){ try { localStorage.removeItem(MECACHE); } catch(e2){} }
 }
 const meCacheGet = () => { try { return JSON.parse(localStorage.getItem(MECACHE) || "null"); } catch(e){ return null; } };
+/* Jan 1: what was logged since the last read goes into the saved copy as the app leaves the screen, so the next opening starts from it.
+   Anything still waiting to be sent is left to obApply, which puts it back on top. */
+function meCacheNow(){
+  try { if (mode !== "account" || !me || !plan || setup || obMine().length || wrote.planOut || wrote.doneOut || wrote.logOut) return; const c = meCacheGet(); if (!c || !c.user || c.user.id !== me.id) return;
+    c.profile = plan.profile; c.done = Object.keys(done); c.food = Object.values(food).flat(); c.weights = Object.keys(weights).map(d => ({date: d, lb: weights[d]})); c.checkins = Object.keys(checkins).map(d => ({...checkins[d], date: d}));
+    localStorage.setItem(MECACHE, JSON.stringify(c)); } catch(e){}
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") meCacheNow(); });
+/* Jan 1: opening the app waited for the server: the logo for up to 4 seconds, then a grey page. Now the plan saved on this phone shows after
+   OPEN_WAIT at the latest, and the fresh one takes its place when it comes. Not for someone whose workouts come from Strava (those are never
+   kept on the phone, so the saved copy would say "not done"), nor when the app was opened to go somewhere (a notification or a link).
+   tests/fast_open.mjs */
+const OPEN_WAIT = 1100;
+let savedOpen = false, savedSlow = false;
+function openSaved(){
+  if (!loading || !token || setup || authv || bootStuck || location.search || !/^#?(today|plan|food|training|activities)?$/.test(hash0)) return;
+  const c = meCacheGet(); if (!c || !c.user || !c.profile || c.part || (c.strava && c.strava.connected)) return;
+  try { loadAccount(c); } catch(e){ return; }
+  obApply(); savedOpen = true; loading = false; render(); hideSplash(); setTimeout(plRestore, 300);
+  setTimeout(() => { if (savedOpen && !offlineBoot){ savedSlow = true; safeRender(); } }, 3000);
+}
+document.addEventListener("hy-out", () => { savedOpen = savedSlow = false; });
+const bootBusy = () => !!((typeof PL !== "undefined" && PL) || (typeof GT !== "undefined" && GT) || setup || mv || chg || $(".back:not(.out)") || document.querySelector("#app :is(input,textarea,select):focus"));
+/* the fresh account is here while the saved one is on screen: it waits for whatever the member is in the middle of, and is read again when
+   something was logged after it was asked for, so a tap in the first second is never undone */
+async function bootLand(j, t0){
+  const asked = token;
+  for (let n = 0; ; n++){
+    const out = wrote.planOut || wrote.doneOut || wrote.logOut;
+    if (!out && Math.max(wrote.plan, wrote.done, wrote.log) < t0 && !bootBusy()) return j;
+    lastMeAt = 0; await new Promise(k => setTimeout(k, n > 5 ? 3000 : 700)); if (token !== asked) return null;
+    if (wrote.planOut || wrote.doneOut || wrote.logOut || bootBusy()) continue;
+    const t = Date.now(); try { j = await api("GET", "/api/me"); t0 = t; } catch(e){ if (token !== asked) return null; }
+  }
+}
 let offlineBoot = false, bootStuck = "", bootT = 0;
 /* the account couldn't be read when the app opened: asked again after about 8, 20 and 45 seconds, then every 90 (spread out, so a
    crowd doesn't come back in one wave). Whatever the member is in the middle of is left alone until it's closed. */
@@ -10663,7 +10698,7 @@ function ntAnswer(id, yes){
 function header(){   // Dec 19 (build 11, the Mac's review: "Large tab titles that shrink on scroll, a real menu for the ... button")
   const N = isNav(), big = N && tab !== "today";   // N: the page's name is the big title here; Today shows only the logo
   return '<header class="ibar ibar-tab' + (N ? ' tbx-' + tab : '') + '"><span class="ibar-l">' + (big ? '<span class="tb-big" aria-hidden="true">' + esc(TAB_T[tab] || "") + '</span>' : '<span class="ibar-logo" role="img" aria-label="Mileset">' + LOGO_WORD + '</span>') +
-    (offlineBoot ? '<span class="off-pill">Offline · saved plan</span>' : mode === "sample" ? '<span class="pill demo">Sample</span>' : mode === "account" || API ? '' : '<span class="pill demo">Demo</span>') +
+    (offlineBoot ? '<span class="off-pill">Offline · saved plan</span>' : savedSlow ? '<span class="off-pill" role="status">Updating</span>' : mode === "sample" ? '<span class="pill demo">Sample</span>' : mode === "account" || API ? '' : '<span class="pill demo">Demo</span>') +
     (showGetApp() ? '<button class="getapp" type="button" data-act="getapp" aria-label="Get app">' + ic("download") + '<span>Get app</span></button>' : '') + '</span>' +
     '<b class="ibar-t" aria-hidden="true">' + esc(TAB_T[tab] || "") + '</b>' +
     (plan && !setup ? '<span class="hdr-act">' + bellBtn() + pfBtn() + '</span>' : '') +   /* Dec 21 (simulator): Today too, so the button sits where it does on every tab and stays when you scroll */   // Profile option C: the initials button replaces the ••• (Today: on the large-title row)
@@ -21954,8 +21989,10 @@ if (!token) gsiCfg();   // ask about Google before the log-in screen opens, so i
 /* More is gone (Dec 21): opened from an old #more link, the app shows Today with the Profile sheet up */
 function oldMoreLink(){ if (hash0 !== "#more") return false; try { history.replaceState(null, "", location.pathname + location.search + "#" + tab); } catch(e){} profileSheet(); return true; }
 if (isNativeIOS) iosLocalOff();
-if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; render(); if (upd && upd.y) window.scrollTo(0, upd.y); hideSplash(); stravaReturn(); garminReturn(); deviceReturn(); plRestore(); onbAuto(); if (location.hash === "#members"){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} if (isOwner) go("members"); } { const rc0 = recapHash(hash0); if (rc0) recapOpen(rc0); else if (!oldMoreLink()) notifLink(hash0); } autoSync(true); setTimeout(actPop, 700); setTimeout(whatsNew, 900); caLater(2600); if (pushOK()) checkPush().then(() => { safeRender(); setTimeout(askNotif, 1800); }); else if (isNativeIOS){ iosPushResume(); setTimeout(pushFirstOpen, 1500); } if (isNativeIOS) iosLocalListen(); })
-  .catch(e => { loading = false; const c = token && meCacheGet();   // Dec 30: a server error too, not only no signal: a member with a plan never lands on the page for new people. tests/simulator_round2.mjs
+const openAt = Date.now(); if (token) setTimeout(openSaved, Math.max(0, OPEN_WAIT - (performance.now() - (window.__splashAt || 0))));
+if (token) api("GET", "/api/me").then(async j => { const was = savedOpen; if (was && !(j = await bootLand(j, openAt))) return; savedOpen = savedSlow = false; const sy = scrollY; loadAccount(j); loading = false; render(); if (was) window.scrollTo(0, sy); else if (upd && upd.y) window.scrollTo(0, upd.y); hideSplash(); stravaReturn(); garminReturn(); deviceReturn(); plRestore(); onbAuto(); if (location.hash === "#members"){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} if (isOwner) go("members"); } { const rc0 = recapHash(hash0); if (rc0) recapOpen(rc0); else if (!oldMoreLink()) notifLink(hash0); } autoSync(true); setTimeout(actPop, 700); setTimeout(whatsNew, 900); caLater(2600); if (pushOK()) checkPush().then(() => { safeRender(); setTimeout(askNotif, 1800); }); else if (isNativeIOS){ iosPushResume(); setTimeout(pushFirstOpen, 1500); } if (isNativeIOS) iosLocalListen(); })
+  .catch(e => { loading = false; if (savedOpen && token){ savedOpen = savedSlow = false; offlineBoot = true; safeRender(); toast(e && e.net ? "No signal. Showing what's on your phone; it updates when you're back online." : "Mileset is busy right now. Showing what's on your phone; it updates in a moment."); bootAgain(0); return; }
+    savedOpen = savedSlow = false; const c = token && meCacheGet();   // Dec 30: a server error too, not only no signal: a member with a plan never lands on the page for new people. tests/simulator_round2.mjs
     if (c){ loadAccount(c); obApply(); offlineBoot = true; render(); hideSplash(); oldMoreLink(); setTimeout(plRestore, 300); toast(e && e.net ? "No signal. Showing what's on your phone; it updates when you're back online." : "Mileset is busy right now. Showing what's on your phone; it updates in a moment."); bootAgain(0); return; }
     if (token){ bootWait(e); return; } render(); hideSplash(); toast(e.message); });
 if (isNativeIOS){
