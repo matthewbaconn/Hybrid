@@ -18,10 +18,12 @@ for x, y in (('function whatsNew(force){', why + 'function whatsNew(force){ npWh
              ('!used && !npopClear(); n++)', '!used && !npopClear(); n++, npWhy([!!plan, loading, !!setup, !!authv, needsConsent(), !!daysAsk, !!obPost, !!onb, !!PL, !!GT, !!iosUp, !!actSel, !!tg, document.visibilityState, [...document.querySelectorAll(".back:not(.out)")].map(e => e.className)]))'),
              ('if (P && await npopNative(P, B, S)) return;', 'npWhy("show " + !!P); if (P && await npopNative(P, B, S)) return; npWhy("native said no");')):
     assert b.count(x) == 1, x; b = b.replace(x, y)
-open(p, "w").write(m + b)
+calls = '(() => { const C = window.Capacitor; if (!C || !C.toNative) return; const t0 = Date.now(), L = window.__calls = {}, a = C.toNative, f = C.fromNative, put = () => { let e = document.getElementById("np-calls"); if (!e && document.body){ e = document.createElement("div"); e.id = "np-calls"; e.setAttribute("role", "img"); e.style.cssText = "position:fixed;left:40%;top:2px;width:4px;height:4px;z-index:9999;pointer-events:none"; document.body.append(e); } if (e) e.setAttribute("aria-label", "calls " + Object.values(L).join(" ; ")); }; C.toNative = function(p, m){ const id = a.apply(this, arguments); L[id] = p + "." + m + " " + (Date.now() - t0) + " asked"; put(); return id; }; C.fromNative = function(r){ if (r && L[r.callbackId]) L[r.callbackId] = L[r.callbackId].replace("asked", "answered " + (Date.now() - t0)); put(); return f.apply(this, arguments); }; setInterval(put, 2000); })();\n'
+open(p, "w").write(m + calls + b)
 P
   xcrun simctl install $D "$A"; xcrun simctl io $D recordVideo --codec h264 --force "out/$1.mov" > /dev/null 2>&1 & V=$!
+  ( for n in 1 2 3; do sleep 35; P=$(pgrep -x App | tail -1); [ -z "$P" ] || sample $P 2 -file "out/$1-sample$n.txt" > /dev/null 2>&1; done ) & W=$!
   TEST_RUNNER_OUT="$O/$1" xcodebuild test-without-building -project PopTest.xcodeproj -scheme PopTest -destination "id=$D" -derivedDataPath ddt -parallel-testing-enabled NO > "out/$1.log" 2>&1 || X=1
-  kill -INT $V; wait $V; xcrun simctl spawn $D log show --last 6m --style compact --predicate 'process == "App"' 2>/dev/null | grep -E "MilesetUpdate|JS Eval|\[error\]|rror:" | cut -c1-400 | tail -60 > "out/$1-app.txt"; echo "== $1"; grep -E "^RESULT|error:" "out/$1.log" | cut -c1-200 | tee -a out/results.txt; xcrun simctl delete $D; }
+  kill $W 2> /dev/null; kill -INT $V; wait $V; xcrun simctl spawn $D log show --last 6m --style compact --predicate 'process == "App"' 2>/dev/null | grep -E "MilesetUpdate|JS Eval|\[error\]|rror:" | cut -c1-400 | tail -60 > "out/$1-app.txt"; echo "== $1"; grep -E "^RESULT|error:" "out/$1.log" | cut -c1-200 | tee -a out/results.txt; xcrun simctl delete $D; }
 go light "iPhone 17" light large; [ $X = 0 ] || exit 1; go dark "iPhone 17" dark large; go text "iPhone 17" light accessibility-large; go small "iPhone SE (3rd generation)" dark large
 rm -f page.html; ls out; exit $X

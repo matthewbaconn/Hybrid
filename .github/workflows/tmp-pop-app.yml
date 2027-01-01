@@ -1,4 +1,4 @@
-name: tmp update pop-up in the real iPhone app   # third run
+name: tmp update pop-up in the real iPhone app   # fourth run
 on: {push: {branches: [claude/project-thread-l2iza7], paths: [.github/workflows/tmp-pop-app.yml]}}
 permissions: {contents: write}
 concurrency: {group: tmp-pop-app, cancel-in-progress: true}
