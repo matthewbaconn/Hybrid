@@ -3924,6 +3924,9 @@ html[data-theme="light"] .fa-r + .fa-r::before{background:var(--line)}
 .ed-d.lift[aria-pressed="true"]{background:var(--ink);color:var(--on-ink)}
 .cls-h{margin:18px 0 9px;font:600 var(--fs-15)/1.3 var(--f-body);color:var(--muted);letter-spacing:0;text-transform:none}.cls-h:first-child{margin-top:10px}
 .cls-c{margin-top:0}.cls-c button{min-height:44px;padding:0 16px;font-size:var(--fs-17)}.cls-c button[aria-pressed="true"]{background:var(--ink);color:var(--on-ink)}.cls-n{margin-top:10px}
+.ed-d.oth[aria-pressed="true"]{background:var(--muted);color:var(--bg)}.ed-d.rest[aria-pressed="true"]{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--muted)}
+.ed-cw .ed-wk:nth-child(2){padding-bottom:0}.ed-cw .ed-wk{padding-top:12px}.ed-cw .ed-wk:has(+ .g-r){padding-bottom:14px}
+.ed-wb{width:calc(100% - 8px);padding:0;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer}.ed-wb em{display:flex;align-items:center;gap:6px}.ed-wb svg{width:14px;height:14px}
 .ed-d:active{transform:scale(.94)}.ed-d:disabled{opacity:.35}
 .ed-d:focus-visible{outline:2px solid var(--accent-2);outline-offset:2px}
 .ed .wt-toggle input:checked{background:var(--ink)}.ed .wt-toggle input:checked:before{background:var(--on-ink)}
@@ -3967,6 +3970,7 @@ html[data-theme="light"] .g-r:is(button):active,html[data-theme="light"] .g-chk 
 .pv6-top>.pv6-tt>.pv6-sub{grid-area:1/1;align-self:center}
 .pv6-adj{grid-area:1/2;justify-self:end;min-height:44px;margin:-6px 0 -2px;padding:0 4px 0 12px;border:0;background:none;color:var(--accent-2);font:600 var(--fs-15)/1.2 var(--f-body);white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pv6-adj:active{opacity:.4}
+html.nv .pv6-adj.cp,.pv6-adj.cp{min-height:36px;margin:8px 0 0;padding:0 16px;border-radius:var(--r-pill);background:var(--ink);color:var(--on-ink);font-size:var(--fs-15)}
 .pv6-sub{font:500 var(--fs-13)/1.25 var(--f-body);color:var(--muted);overflow-wrap:normal;text-wrap:balance}
 .pv6-head .pv6-h{margin:0;font:700 var(--fs-34)/1.15 var(--f-body);letter-spacing:-.03em;color:var(--ink)}
 /* Dec 21 (simulator: "Plan is indented further than the other tabs ... Settings uses a different title font"): every large title starts
@@ -10649,7 +10653,7 @@ function dayOf(date){ const wi = weekOf(date); return wi < 0 ? null : plan.weeks
    tests/calm_start.mjs */
 const GUIDE = {
   today: [[".t6rings", "Start here each day: how rested you are, your week so far and what's left to eat."], [".t6hero:not(.t6dn) .t6go2:has(.t6go)", "This is today's workout. Start it here when you're ready."]],
-  plan: [[".pv6-day", "Your whole plan is here, one week at a time. Tap a day to see what's in it.", ".pv6-day.today"], [".pv6-adj", "Plans change. Move your days, miles or goal here."]],
+  plan: [[".pv6-day", "Your whole plan is here, one week at a time. Tap a day to see what's in it.", ".pv6-day.today"], [".pv6-adj", () => easyP() ? "Change your days, add a sport, pick a rest day or switch your goal here." : "Plans change. Move your days, miles or goal here."]],
   food: [[".fz-big", "This is what's left to eat today. Bigger training days give you more."], [".fz-ways", "Add food with a photo, a barcode or by typing it in."]],
   training: [[".pa-seg", "Recovery is how rested you are. Progress is how your training adds up."]],
   activities: [[".a6-add", "Workouts from a connected watch or app show up here. Tap + to log one yourself."]]};
@@ -10678,7 +10682,7 @@ function tgOpen(k){
 }
 function tgStep(){
   const {st, i, el} = tg, last = i === st.length - 1;
-  el.innerHTML = '<div class="tg-hole"></div><div class="tg-c"><p tabindex="-1">' + st[i][1] + '</p><div class="tg-f"><button type="button" data-tg="skip">Skip</button><span>' + (st.length > 1 ? (i + 1) + ' of ' + st.length : '') + '</span><button type="button" data-tg="next">' + (last ? 'Got it' : 'Next') + '</button></div></div>';
+  el.innerHTML = '<div class="tg-hole"></div><div class="tg-c"><p tabindex="-1">' + (typeof st[i][1] === "function" ? st[i][1]() : st[i][1]) + '</p><div class="tg-f"><button type="button" data-tg="skip">Skip</button><span>' + (st.length > 1 ? (i + 1) + ' of ' + st.length : '') + '</span><button type="button" data-tg="next">' + (last ? 'Got it' : 'Next') + '</button></div></div>';
   const t = tgEl(st[i]); if (t && !st[i][3]){ const q = t.getBoundingClientRect(), lo = tgLow(), hi = 64; if (q.bottom > lo - 8 || q.top < hi) window.scrollBy(0, q.top - Math.max(hi, Math.min(q.top, lo - q.height - 16)));
     const z = t.getBoundingClientRect(), need = el.querySelector(".tg-c").offsetHeight + 36; if (z.top < need && innerHeight - z.bottom < need) window.scrollBy(0, z.top - hi); }   // small screen, large text: make room under it
   tgPlace(); const p = el.querySelector("p"); p.focus({preventScroll: true});
@@ -12427,9 +12431,9 @@ function qxPlanRows(w){
   const hn = hurtNow(), ez = hn || HP.pauseOn(plan, TODAY) ? null : easyNow(), pg = plan.profile, hy = /hyrox/i.test(String(pg.goal)), n = awLive() ? awS.n : garmin.connected ? garmin.workouts : null;
   return qxList([pv6HasBlock() ? qxRow({i: "bars", t: "Your block", w: esc(phT(w.phase)).replace(" · ", ", "), a: 'data-act="go" data-scr="pblock"'}) : '',
     hasWatch() ? qxRow({i: "watch", t: n > 0 ? "On your watch" : "Send to watch", w: n > 0 ? n + (n === 1 ? ' workout' : ' workouts') : '', a: 'data-act="swopen"'}) : '',
-    qxRow({i: "cal", t: "Change goal or start a new plan", a: 'data-act="edit"'}),
-    hn && hn.kind === "easy" ? qxRow({i: "heart", t: "Your easy week is on", w: "until " + fmtD(hn.to), a: 'data-act="feelopen"'}) : ez && ez.ok ? qxRow({i: "heart", t: "Make this week easy", a: 'data-act="hurtpick" data-v="easy"'}) : '',
-    qxRow({i: "flag", t: "Find a race" + proTag(), a: 'data-act="racefind"'}),
+    easyP() ? '' : qxRow({i: "cal", t: "Change goal or start a new plan", a: 'data-act="edit"'}),
+    easyP() ? '' : hn && hn.kind === "easy" ? qxRow({i: "heart", t: "Your easy week is on", w: "until " + fmtD(hn.to), a: 'data-act="feelopen"'}) : ez && ez.ok ? qxRow({i: "heart", t: "Make this week easy", a: 'data-act="hurtpick" data-v="easy"'}) : '',
+    easyP() ? '' : qxRow({i: "flag", t: "Find a race" + proTag(), a: 'data-act="racefind"'}),
     hy ? '<a class="qx-r" href="https://milesetapp.com/hyrox-pace-calculator" target="_blank" rel="noopener"><i class="qx-i">' + ic("bolt") + '</i><span class="qx-t">HYROX calculator</span>' + D_NEXT + '</a>' : '',
     qxRow({i: "menu", t: "More tools", a: 'data-act="go" data-scr="tools"'})]);
 }
@@ -12528,7 +12532,7 @@ function pcToggle(){ if (pcBusy) return; if (reduceMotion && !planCal) mcal = nu
 function renderPlan(){
   const wi = wkSel != null ? wkSel : Math.max(0, weekOf(TODAY)), w = plan.weeks[wi], mo = planCal ? pv6Month(wi) : '', bd = calBounds(), cl = isClean(), nn = nxPlan(wi);
   const off = dir => planCal ? mcal.pick || (dir < 0 ? mcal.ix <= bd.lo : mcal.ix >= bd.hi) : wi === (dir < 0 ? 0 : plan.weeks.length - 1);   // one pair of arrows: weeks, or months while the month is open
-  let h = '<section class="card weekhead-card ptitle pv6-head"><div class="pv6-top"><div class="pv6-tt"><span class="pv6-sub">Week ' + w.n + '&nbsp;· ' + (cl ? '' : esc(phT(w.phase)) + '&nbsp;· ') + pv6Range(w.start) + '</span><h2 class="sec-t pv6-h">Plan</h2></div><button class="pv6-adj" type="button" data-act="adjust">Adjust plan</button>' +
+  let h = '<section class="card weekhead-card ptitle pv6-head"><div class="pv6-top"><div class="pv6-tt"><span class="pv6-sub">Week ' + w.n + '&nbsp;· ' + (cl ? '' : esc(phT(w.phase)) + '&nbsp;· ') + pv6Range(w.start) + '</span><h2 class="sec-t pv6-h">Plan</h2></div><button class="pv6-adj' + (easyP() ? ' cp' : '') + '" type="button" data-act="adjust">' + (easyP() ? 'Change my plan' : 'Adjust plan') + '</button>' +
     '<div class="pv6-btns"><button class="calbtn" type="button" data-act="pcal" aria-label="Month calendar" aria-expanded="' + planCal + '">' + ic("cal") + '</button>' +
     '<button class="arrow" type="button" data-act="' + (planCal ? 'calmon' : 'wk') + '" data-dir="-1" aria-label="Previous ' + (planCal ? 'month' : 'week') + '"' + (off(-1) ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
     '<button class="arrow" type="button" data-act="' + (planCal ? 'calmon' : 'wk') + '" data-dir="1" aria-label="Next ' + (planCal ? 'month' : 'week') + '"' + (off(1) ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div></div>' +
@@ -15504,11 +15508,11 @@ function setupBuild(){
     setup = null; authv = {view: "signup", save: true, name: prof.name || ""}; render(); window.scrollTo(0, 0); return;
   }
   render();
-  const wait = new Promise(r => setTimeout(r, 900));
+  const wait = new Promise(r => setTimeout(r, 900)), setup0 = setup, prev0 = plan;
   const saving = mode === "account" ? api("PUT", "/api/profile", {profile: prof, resetFrom: TODAY}) : Promise.resolve();
   Promise.all([wait, saving]).then(() => {
     if (mode === "account") Object.keys(done).forEach(k => { if (k >= TODAY) delete done[k]; });
-    plan = buildPlan(prof); setup = null; setupDraft.clear(); save(); setTab("today", true);
+    plan = buildPlan(prof); setup = null; const cp = easyP() && !firstPlan && setup0.ed; setupDraft.clear(); save(); setTab(cp ? "plan" : "today", true); if (cp){ haptic("success"); toast("Your plan is updated.", () => undoPlan(prev0, "Changed back."), 0, true); }
     if (firstPlan && mode === "account") firstRemind();
   }).catch(e => { setup.err = e.message; if (setup.ed){ setup.step = 0; render(); return; } setup.step = 3; if (HP.isRun3(setup.p)) setup.rs = RUN_FLOW.length - 1; render(); });
 }
@@ -15599,6 +15603,11 @@ const CLS_SP = [["swim", "Swim"], ["bike", "Ride"], ["run", "Run"], ["lift", "St
 const clsOn = p => !!(feat && feat.classes) || HP.cleanClasses(p.classes).length > 0;
 const clsNm = c => c.sport === "other" ? c.name || "Class" : (CLS_SP.find(x => x[0] === c.sport) || [, "Class"])[1];
 const clsMin = m => m < 60 ? m + " min" : Math.floor(m / 60) + " h" + (m % 60 ? " " + m % 60 + " min" : "");
+/* Change my plan (Jan 1, 2027; Boss's girlfriend's family joined and couldn't tell where anything was or how to change it). One button on Plan, one short
+   page: the week as rows of day circles (run, strength, any other sport, rest), the goal, an easy week, time off, and everything else behind More
+   settings. Nothing is gone: the rest of the old Training plan page is More settings, and Goals opens from the Goal row. Held as `easyplan`
+   (api/build13.mjs). tests/change_plan.mjs */
+const easyP = () => mode === "account" && !!(feat && feat.easyplan);
 const clsLine = p => { const a = HP.cleanClasses(p.classes); return a.length > 2 ? a.length + " classes" : a.length === 1 ? clsNm(a[0]) + ", " + edDays(a[0].days) : edAnd(a.map(clsNm)); };
 function edClsOpen(){
   const l = HP.cleanClasses(setup.p.classes); if (l.length < 2) return edClsSheet(l.length ? 0 : -1);
@@ -15609,14 +15618,14 @@ function edClsSheet(i){
   const base = edBuild({...st, p: {...p, classes: rest}}), nW = base ? base.weeks.length : 0, name = () => ($("#eds-t") || {value: ""}).value.replace(/\s+/g, " ").trim();
   const own = () => !!base && base.weeks.filter(w => w.days.some(x => x.sessions.some(s => HP.classFits(p, d, s)))).length * 2 > nW;   // does the plan have this sport itself
   const h = t => '<h3 class="cls-h">' + t + '</h3>';
-  edSheet({t: "Classes", cls: d, html: h("Sport") + '<div class="eds-chips cls-c" role="group" aria-label="Sport">' + CLS_SP.map(([k, l]) => '<button type="button" data-act="gp-csport" data-v="' + k + '" aria-pressed="' + (d.sport === k) + '">' + l + '</button>').join("") + '</div>' +
+  edSheet({t: !easyP() ? "Classes" : old ? clsNm(old) + " every week" : "Add a sport", cls: d, html: h("Sport") + '<div class="eds-chips cls-c" role="group" aria-label="Sport">' + CLS_SP.map(([k, l]) => '<button type="button" data-act="gp-csport" data-v="' + k + '" aria-pressed="' + (d.sport === k) + '">' + l + '</button>').join("") + '</div>' +
       '<input class="eds-in cls-n" id="eds-t" maxlength="30" aria-label="What class is it?" autocomplete="off" placeholder="CrossFit, yoga, soccer" value="' + esc(old && old.name || "") + '"' + (d.sport === "other" ? '' : ' hidden') + '>' +
       h("Every week on") + '<div class="ed-ds" role="group" aria-label="Class days">' + DAYS.map((x, n) => '<button type="button" class="ed-d run" data-act="gp-cday" data-v="' + n + '" aria-pressed="' + d.days.includes(n) + '" aria-label="' + DAYF[n] + '">' + x.slice(0, 1) + '</button>').join("") + '</div>' + h("About how long"),
     cols: [edCol(["Length", clsMin], [30, 45, 60, 75, 90, 105, 120, 150, 180].map(n => [n, clsMin(n)]), old ? old.min : 60)],
-    note: () => !d.sport ? "Go to a class or practice every week? Tap the sport, then your days." : !d.days.length ? "Tap the days you have class." : own() ? "Your plan counts " + (d.days.length === 1 ? "this class" : "these " + d.days.length + " classes") + " and builds the rest of your week around " + (d.days.length === 1 ? "it." : "them.")
+    note: () => !d.sport ? easyP() ? "Tap the sport, then your days. It can be a class or on your own." : "Go to a class or practice every week? Tap the sport, then your days." : !d.days.length ? easyP() ? "Tap the days you do it." : "Tap the days you have class." : own() ? "Your plan counts " + (easyP() ? d.days.length === 1 ? "it" : d.days.length === 2 ? "both" : "all " + d.days.length : d.days.length === 1 ? "this class" : "these " + d.days.length + " classes") + " and builds the rest of your week around " + (d.days.length === 1 ? "it." : "them.")
       : "Your plan has no " + ({swim: "swims", bike: "rides", run: "easy runs", lift: "lifting", hyrox: "HYROX sessions"}[d.sport] || "sessions like this") + " of its own, so " + (d.days.length === 1 ? "this is an extra workout" : "these are extra workouts") + ". Your week is built around " + (d.days.length === 1 ? "it." : "them."),
-    rm: old ? ["Remove this class", () => { if (rest.length) p.classes = rest; else delete p.classes; }] : null, more: old && all.length === 1 ? ["Add another class", () => edClsSheet(-1)] : null,
-    done: min => { const n = name(); if (!d.sport) return "Tap the sport of your class."; if (d.sport === "other" && !n) return "Type what your class is, like yoga or CrossFit."; if (!d.days.length) return "Tap at least one day.";
+    rm: old ? [easyP() ? "Remove from my plan" : "Remove this class", () => { if (rest.length) p.classes = rest; else delete p.classes; }] : null, more: old && all.length === 1 && !easyP() ? ["Add another class", () => edClsSheet(-1)] : null,
+    done: min => { const n = name(); if (!d.sport) return easyP() ? "Tap a sport." : "Tap the sport of your class."; if (d.sport === "other" && !n) return easyP() ? "Type what it is, like yoga or CrossFit." : "Type what your class is, like yoga or CrossFit."; if (!d.days.length) return "Tap at least one day.";
       const c = {sport: d.sport, days: d.days.slice().sort((a, b) => a - b), min, ...(d.sport === "other" ? {name: n} : {}), from: old && old.sport === d.sport && old.from ? old.from : TODAY};
       p.classes = HP.cleanClasses(old ? all.map(x => x === old ? c : x) : all.concat(c)); } });
 }
@@ -15709,10 +15718,10 @@ const edRow = (act, label, val, o) => { o = o || {}; const unset = val == null |
 const edPlus = (act, label) => '<button class="g-r ed-r ed-plus" type="button" data-act="' + act + '" aria-haspopup="dialog"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v14M2 9h14"/></svg><span>' + label + '</span></button>';
 const edH = t => '<h2 class="ed-h">' + t + '</h2>', edF = t => t ? '<p class="ed-f">' + t + '</p>' : '', edG = h => '<div class="g-grp">' + h + '</div>';
 function renderEd(st){
-  const goals = st.ed === "goals", title = goals ? "Goals" : "Training plan", up = goals || st.direct ? (st.from ? "Back" : TAB_T[tab] || "Back") : "Goals";
+  const goals = st.ed === "goals", ez = easyP(), sub = ez && (st.more || (goals && st.via)), title = goals ? "Goals" : !ez ? "Training plan" : st.more ? "More settings" : "Change my plan", up = sub ? "Change my plan" : goals || st.direct ? (st.from ? "Back" : TAB_T[tab] || "Back") : "Goals";
   return '<section class="setup view ed" data-ed="' + st.ed + '"><header class="scrbar ibar"><button class="iconbtn ibar-back" type="button" data-act="gp-back" aria-label="Back to ' + esc(up) + '"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>' + esc(up) + '</span></button><p class="ibar-t" aria-hidden="true">' + title + '</p></header><h1 class="ibar-lt">' + title + '</h1>' +
     (goals ? edGoals(st) : edPlanPage(st)) +
-    '<div class="ed-foot"><p class="err" id="s-err" role="alert">' + esc(st.err || "") + '</p><button class="btn primary block" type="button" data-act="' + (goals ? 'gp-next">Next: training plan' : 'gp-save">Update my plan') + '</button>' + (goals ? '' : '<p>Rebuilds from this week. Your past workouts stay.</p>') + '</div></section>';
+    '<div class="ed-foot"><p class="err" id="s-err" role="alert">' + esc(st.err || "") + '</p><button class="btn primary block" type="button" data-act="' + (sub ? 'gp-back">Done' : goals ? 'gp-next">' + (ez ? 'Next: your week' : 'Next: training plan') : 'gp-save">Update my plan') + '</button>' + (goals || sub ? '' : '<p>Rebuilds from this week. Your past workouts stay.</p>') + '</div></section>';
 }
 function edGoals(st){
   const p = st.p, w = edWeek(st), race = !edNoRace(p), wg = edWeightGoal(p), evs = edEvents(p), pl = !race && evs.length ? edBuild(st) : null;
@@ -15723,7 +15732,7 @@ function edGoals(st){
       : p.goal === "everyday" && p.bodyGoal !== "maintain" && p.bodyGoal ? edRow("gp-weight", "Goal weight", p.goalWeight != null ? edWeightLine(p) : "", {k: p.bodyGoal}) : ''));
   const also = (w.lifts.length ? edRow("gp-strength", "Strength", edDays(w.lifts)) : '') +
     (wg ? edRow("gp-weight", wg === "gain" ? "Build muscle" : "Lose weight", edWeightLine(p), {k: wg}) : '') + edPlus("gp-addgoal", "Add a goal");
-  const late = evs.map(x => evAfter(x.date, p, pl)), others = evs.map((x, i) => edRow("gp-ev", esc(x.name), daysBetween(TODAY, x.date) > 330 ? edDate(x.date) : fmtD(x.date), {k: x.date, sub: late[i] ? "Not in this plan" : ""})).join("") + edPlus("gp-ev", "Add a race");
+  const late = evs.map(x => evAfter(x.date, p, pl)), others = evs.map((x, i) => edRow("gp-ev", esc(x.name), daysBetween(TODAY, x.date) > 330 ? edDate(x.date) : fmtD(x.date), {k: x.date, sub: late[i] ? "Not in this plan" : ""})).join("") + edPlus("gp-ev", "Add a race") + (easyP() && !race ? edRow("racefind", "Find a race", "", {quiet: 1}) : '');
   const foot = late.some(Boolean) ? late.find(Boolean).replace(/^It's/, esc(evs[late.findIndex(Boolean)].name) + " is") : evs.length ? "The days around it stay easy." + (race ? " Your " + edNoun(p) + " stays the main goal." : "") : "";
   return hero + edH("Also working on") + edG(also) + edH("Other races") + edG(others) + edF(foot) + edG(edRow("gp-words", "Describe it in your own words", "", {quiet: 1}));
 }
@@ -15734,16 +15743,29 @@ const ED_OPT = {liftGear: ["Where you lift", [["gym", "Full gym"], ["db", "Dumbb
 const ED_FOOT = {swimLevel: () => "Learning means you can't swim " + (uM() ? "350 m" : "400 yd") + " without stopping yet.", sex: () => "Used in the resting-calorie formula. Female athletes can also turn on cycle-aware training (it stays on your phone).", daily: () => "Used for your daily calories, on top of your workouts."};
 const edOptRow = (p, k) => { const [t, its, def] = ED_OPT[k], v = p[k] != null && p[k] !== "" ? String(p[k]) : def; return edRow("gp-opt", t, (its.find(x => x[0] === v) || [, ""])[1], {k}); };
 const edNum = (k, label, val) => edRow("gp-num", label, val, {k});
-function edCircles(row, label, on){
-  return '<div class="ed-wk"><div class="ed-wh"><b>' + label + '</b><em>' + on.length + (on.length === 1 ? ' day' : ' days') + '</em></div><div class="ed-ds" role="group" aria-label="' + label + ' days">' +
-    DAYS.map((d, i) => '<button type="button" class="ed-d ' + row + '" data-act="gp-day" data-k="' + row + '" data-v="' + i + '" aria-pressed="' + on.includes(i) + '" aria-label="' + label + ' on ' + DAYF[i] + '">' + d.slice(0, 1) + '</button>').join("") + '</div></div>';
+function edCircles(row, label, on, o){   // o: {k, more} for a sport of their own (more opens its length), {none} for rest
+  o = o || {}; const n = on.length + (on.length === 1 ? ' day' : ' days');
+  return '<div class="ed-wk">' + (o.more ? '<button class="ed-wh ed-wb" type="button" data-act="gp-cls1" data-k="' + o.k + '" aria-haspopup="dialog" aria-label="' + label + ', ' + o.more + ', change the length or remove it"><b>' + label + '</b><em>' + o.more + D_NEXT + '</em></button>' : '<div class="ed-wh"><b>' + label + '</b><em>' + n + '</em></div>') + '<div class="ed-ds" role="group" aria-label="' + label + ' days">' +
+    DAYS.map((d, i) => '<button type="button" class="ed-d ' + row + '" data-act="' + (o.act || 'gp-day') + '" data-k="' + (o.k != null ? o.k : row) + '" data-v="' + i + '" aria-pressed="' + on.includes(i) + '" aria-label="' + label + ' on ' + DAYF[i] + '">' + d.slice(0, 1) + '</button>').join("") + '</div></div>';
 }
 const edFar = (p, v) => v.farAsk || v.farAuto;   // "Build long runs to" (Boss, Dec 22): their own longest run (p.longPeak, for p.longGoal), else the plan's
 const edPeak = (p, st) => p.peak != null ? p.peak : runPeakDefault(p, st);
 const edShortLine = p => { const s = p.shortDays || []; if (!s.length) return "None"; const c = shortCap(p); return edDays(s.map(x => +x.d)) + ", " + (c.u === "min" ? c.v + " min" : uD(c.v)); };
+const edRest = (p, w) => { const c = HP.cleanClasses(p.classes); return DAYS.map((_, d) => d).filter(d => !w.runs.includes(d) && !w.lifts.includes(d) && !c.some(x => x.days.includes(d))); };
+function edEasyPage(st, p, from, w, pl, k){
+  const cl = HP.cleanClasses(p.classes), rest = edRest(p, w), hn = hurtNow(), ez = hn || HP.pauseOn(plan, TODAY) ? null : easyNow(), race = !edNoRace(p) && p.raceDate;
+  const long = !from.length ? '' : (mixOn(p) ? edRow("gp-mix", "Each week", mixLine(mixNow(st, pl))) : '') + (ldOn(p) ? edRow("gp-lds", "Long days", "Ride " + DAYS[p.longDay] + ", run " + DAYS[HP.longRunDayOf(p, from)]) : !(k === "fit" && !w.runs.length) ? edRow("gp-long", k === "run" ? "Long run day" : "Longer session day", DAYF[p.longDay]) : '');
+  return '<div class="g-grp ed-cw">' + edCircles("run", k === "run" || (k === "fit" && p.cardio === "run") ? "Run" : k === "fit" ? "Cardio" : "Train", w.runs) + edCircles("lift", "Strength", w.lifts) +
+      cl.map((c, i) => edCircles("oth", esc(clsNm(c)), c.days, {act: "gp-oday", k: i, more: clsMin(c.min)})).join("") + edCircles("rest", "Rest", rest, {act: "gp-rest"}) +
+      (clsOn(p) && cl.length < HP.CLASSES_MAX ? edPlus("gp-clsadd", "Add a sport") : '') + long + '</div>' + edF(edTips(st, w, pl).map(esc).join(" ")) +
+    edG(edRow("gp-goal", "Goal", edMainName(p) + (race ? ", " + fmtD(p.raceDate) : ""), {nodlg: 1}) +
+      (hn && hn.kind === "easy" ? edRow("gp-out", "Your easy week is on", "until " + fmtD(hn.to), {k: "feelopen"}) : ez && ez.ok ? edRow("gp-out", "Make this week easy", "", {k: "easy", quiet: 1, nodlg: 1}) : '') +
+      edRow("gp-out", "Time off and busy days", "", {k: "cal", quiet: 1, nodlg: 1}) + edRow("gp-full", "More settings", "Miles, pace, lifting", {nodlg: 1}));
+}
 function edPlanPage(st){
   const p = st.p, from = edLongFrom(st), w = edWeek(st), pl = edBuild(st), k = w.k, kind = (RACES[p.goal] || {}).kind, runs = k === "run" || kind === "hyrox" || kind === "tri";
-  const wk = edG(edCircles("run", k === "run" || (k === "fit" && p.cardio === "run") ? "Run" : k === "fit" ? "Cardio" : "Train", w.runs) + edCircles("lift", "Lift", w.lifts) +
+  const ez = easyP(); if (ez && !st.more) return edEasyPage(st, p, from, w, pl, k);
+  const wk = ez ? (k === "run" ? edH("Your week") + edG(edRow("gp-short", "Short days", edShortLine(p))) : '') : edG(edCircles("run", k === "run" || (k === "fit" && p.cardio === "run") ? "Run" : k === "fit" ? "Cardio" : "Train", w.runs) + edCircles("lift", "Lift", w.lifts) +
     (from.length && mixOn(p) ? edRow("gp-mix", "Each week", mixLine(mixNow(st, pl))) : '') + (from.length && ldOn(p) ? edRow("gp-lds", "Long days", "Ride " + DAYS[p.longDay] + ", run " + DAYS[HP.longRunDayOf(p, from)]) : from.length && !(k === "fit" && !w.runs.length) ? edRow("gp-long", k === "run" ? "Long run day" : "Longer session day", DAYF[p.longDay]) : '') + (k === "run" ? edRow("gp-short", "Short days", edShortLine(p)) : '') + (clsOn(p) ? edRow("gp-cls", "Classes", clsLine(p)) : ''));
   let now = "";
   if (k === "fit") now = edH("Where you are now") + edG(edOptRow(p, "fitLevel") + edOptRow(p, "cardio") + (p.cardio === "own" ? edRow("gp-text", "Your sport", p.otherSport || "", {k: "otherSport"}) : '') + (p.cardio === "run" ? edNum("keepMi", "Keep my running " + uDW(), p.keepMi ? uD(keepMiDefault(p), 0) + " a week" : "Off") : '')) +
@@ -15754,7 +15776,7 @@ function edPlanPage(st){
       edH("Your pace") + edG(edRow("gp-pr", "Recent race", p.prDist && p.prDist !== "none" && p.prSec ? ({half: "Half"}[p.prDist] || (RACES[p.prDist] || {}).name) + ", " + fmtTime(p.prSec) : "None yet") + (p.prDist && p.prDist !== "none" && p.prSec ? '' : edRow("gp-easy", "Typical easy pace", p.easyPace ? uP(p.easyPace) : "Not sure")));
   }
   const race = !edNoRace(p) && p.raceDate, sc = startChoices(p).find(c => c[0] === startPickOf(st)), v = pl && pl.weeks.length;
-  return wk + edF(edTips(st, w, pl).map(esc).join(" ")) + now + (w.lifts.length ? edH("Lifting") + edG(edOptRow(p, "liftGear") + edOptRow(p, "liftMin") + edOptRow(p, "liftExp")) : '') +
+  return wk + (ez ? '' : edF(edTips(st, w, pl).map(esc).join(" "))) + now + (w.lifts.length ? edH("Lifting") + edG(edOptRow(p, "liftGear") + edOptRow(p, "liftMin") + edOptRow(p, "liftExp")) : '') +
     edH("Your plan") + edG(edRow("gp-start", "Start", sc ? sc[1].replace(" · ", ", ") : "Today") + (k === "run" && v ? edRow("gp-preview", "See the plan first", v + (v === 1 ? " week" : " weeks")) : '') + (wkSwapOn(st) ? edRow("gp-weeks", "Swap two weeks", "", {quiet: 1}) : '')) + (pl && pl.note ? edF(esc(uX(pl.note))) : '') +
     edH("About you") + edG(edRow("gp-text", "First name", p.name || "", {k: "name"}) + edNum("weight", "Weight", p.weight != null ? uW(p.weight) : "") + edNum("height", "Height", p.heightIn ? hText(p.heightIn) : "") + edNum("age", "Age", p.age != null ? String(p.age) : "") + edOptRow(p, "sex") + edOptRow(p, "daily") +
       '<label class="g-r ed-r wt-toggle"><span>Track my weight</span><input type="checkbox" role="switch" data-act="gp-track"' + (tracksWeight(p) ? ' checked' : '') + '></label>' + edRow("gp-units", "Units", uM() ? "Kilometers, kg" : "Miles, lb") + edRow("gp-city", "Where you train", st.city != null ? st.city : (wxLoc() || {}).place || "")) +
@@ -15948,6 +15970,7 @@ function edWordsSheet(){
       setTimeout(() => edSheet({t: "Here's what I understood", html: '<ul class="eds-ul">' + r.map(x => '<li>' + escU(x) + '</li>').join("") + '</ul>', foot: "It's filled in on both pages. Change anything that's off.", done: () => "" }), 0); } });
 }
 /* ----- checks before the plan is rebuilt: [message, page, sheet to open] ----- */
+const edKept = (p, f) => easyP() && !!plan && plan.profile.goal === p.goal && plan.profile[f] == null;   // their plan was made without it, so a change of days never stops to ask
 function edCheck(st){
   const p = st.p, w = edWeek(st), k = w.k, kind = (RACES[p.goal] || {}).kind, late = readStart(st);
   if (!edNoRace(p) && !(p.raceDate > TODAY)) return ["Pick a race day from tomorrow on.", "goals", edDateSheet];
@@ -15957,20 +15980,21 @@ function edCheck(st){
     if (HP.keepMiOf(p) && !w.runs.length) return [uX("Pick at least one run day to keep your miles, or turn off Keep my running miles."), "plan"];
     for (const [f, t] of [["weight", "weight"], ["heightIn", "height"], ["age", "age"]]) if (p[f] == null) return ["Add your " + t + " so Mileset can set your food targets.", "plan", () => edNumSheet(t)]; }
   if (k === "run" && w.runs.length < 3) return ["Pick at least 3 run days.", "plan"];
-  if (k === "multi"){ if (w.runs.length < 3 || w.runs.length > 6) return ["Pick between 3 and 6 training days.", "plan"]; if (p.hours == null) return ["Add how many hours a week you train now. 0 is fine.", "plan", () => edNumSheet("hours")]; }
-  if ((k === "run" || kind === "hyrox" || kind === "tri") && p.weekly == null) return ["Add your " + uDW() + " a week now. 0 is fine.", "plan", () => edNumSheet("weekly")];
+  if (k === "multi"){ if (w.runs.length < 3 || w.runs.length > 6) return ["Pick between 3 and 6 training days.", "plan"]; if (p.hours == null && !edKept(p, "hours")) return ["Add how many hours a week you train now. 0 is fine.", "plan", () => edNumSheet("hours")]; }
+  if ((k === "run" || kind === "hyrox" || kind === "tri") && p.weekly == null && !edKept(p, "weekly")) return ["Add your " + uDW() + " a week now. 0 is fine.", "plan", () => edNumSheet("weekly")];
   return null;
 }
 function edSave(){
   const st = setup, e = edCheck(st);
-  if (e){ st.err = e[0]; const move = st.ed !== e[1]; st.ed = e[1]; if (e[1] === "goals") st.direct = false; edRender(); if (move || !e[2]) window.scrollTo(0, 0); if (e[2]) e[2](); return; }
+  if (e){ st.err = e[0]; const move = st.ed !== e[1]; st.ed = e[1]; if (e[1] === "goals"){ if (easyP()) st.via = true; else st.direct = false; } edRender(); if (move || !e[2]) window.scrollTo(0, 0); if (e[2]) e[2](); return; }
   const p = edFinal(st); if (p.goal === "everyday" && p.cardio === "run" && p.fitLevel === "regular"){ p.weekly = p.weekly || 8; p.longest = p.longest || 3; }
   if (p.weekly != null && p.longest == null) p.longest = Math.max(2, Math.round(p.weekly * .3));
   if (HP.isRun3(p) && !(p.prDist && p.prDist !== "none" && p.prSec)) p.paceUnknown = !p.easyPace;
   st.p = p; st.seeded = st.pre = st.seed = st.seedVals = null; st.err = ""; st.step = 4; setupBuild();
 }
 function edBack(){
-  const st = setup; if (st.ed === "plan" && !st.direct){ nav("back", () => { st.ed = "goals"; st.err = ""; render(); restoreScroll("ed:goals"); }); return; }
+  const st = setup; if (easyP() && (st.more || (st.ed === "goals" && st.via))){ nav("back", () => { st.ed = "plan"; st.more = st.via = false; st.err = ""; render(); restoreScroll("ed:plan"); }); return; }
+  if (st.ed === "plan" && !st.direct){ nav("back", () => { st.ed = "goals"; st.err = ""; render(); restoreScroll("ed:goals"); }); return; }
   nav("back", () => { setup = null; scr = st.from; render(); restoreScroll(viewKey()); });
   if (st.dirty) toast("Your changes weren't saved.", () => { scr = null; setup = st; render(); });
 }
@@ -15992,7 +16016,14 @@ function edAct(act, a){   // every tap on the two pages and their sheets; true w
   else if (act === "gp-long") edChoose(edKind(p) === "run" ? "Long run day" : "Longer session day", [["", longOpts(edLongFrom(st), st.longWas).map(d => [d, DAYF[d]])]], p.longDay, x => { edUnseed(st); const off = longPick(p, +x); st.longKeep = true; edTouch(); if (off != null){ st.longWas = (st.longWas || []).concat(off); toast(longSaid(off, +x, p.days.length)); } });
   else if (act === "gp-lds") ldSheet(); else if (act === "gp-mix") mixSheet();
   else if (act === "gp-short") edShortSheet();
-  else if (act === "gp-cls") edClsOpen();
+  else if (act === "gp-cls") edClsOpen(); else if (act === "gp-clsadd") edClsSheet(-1); else if (act === "gp-cls1") edClsSheet(+k);
+  else if (act === "gp-oday"){ const l = HP.cleanClasses(p.classes), c = l[+k], d = +v; if (!c) return true;   // a tap moves a day of that sport; its last day goes through the sheet, so it isn't removed by accident
+    if (c.days.length === 1 && c.days[0] === d){ edClsSheet(+k); return true; } c.days = c.days.includes(d) ? c.days.filter(x => x !== d) : c.days.concat(d).sort((x, y) => x - y); p.classes = l; edTouch(); haptic("light"); edRender(); }
+  else if (act === "gp-rest"){ const d = +v, w = edWeek(st), un = x => x.filter(y => y !== d); if (edRest(p, w).includes(d)){ toast("Tap a sport above to train on " + DAYF[d] + "."); return true; }
+    const l = HP.cleanClasses(p.classes).map(c => ({...c, days: un(c.days)})).filter(c => c.days.length); if (l.length) p.classes = l; else delete p.classes;
+    if (w.runs.includes(d) || w.lifts.includes(d)) edSetWeek(st, un(w.runs), un(w.lifts)); edTouch(); haptic("light"); edRender(); }
+  else if (act === "gp-goal" || act === "gp-full"){ scrollMem["ed:plan"] = window.scrollY; nav("fwd", () => { if (act === "gp-goal"){ st.ed = "goals"; st.via = true; } else st.more = true; st.err = ""; render(); window.scrollTo(0, 0); }); }
+  else if (act === "gp-out"){ if (st.dirty){ toast("Tap Update my plan first."); return true; } const go1 = k; setup = null; scr = st.from; render(); if (go1 === "easy") setFeel("easy"); else if (go1 === "cal") calOpen(); else openFeel(); }
   else if (act === "gp-csport"){ const d = edS.cls, t = $("#eds-t"); d.sport = v; a.parentNode.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === a)); t.hidden = v !== "other"; if (v === "other" && !t.value) t.focus(); haptic("light"); edNote(); }
   else if (act === "gp-cday"){ const d = edS.cls; d.days = d.days.includes(+v) ? d.days.filter(x => x !== +v) : d.days.concat(+v); a.setAttribute("aria-pressed", d.days.includes(+v)); haptic("light"); edNote(); }
   else if (act === "gp-more"){ const m = edS && edS.more; edDone(); if (m && !$(".back:not(.out) .eds")) m[1](); }
@@ -19542,8 +19573,8 @@ function stillPage(c){
 }
 const stillAt = (u, y) => { const pg = u && u.querySelector(".still-pg"); if (!pg) return; pg.scrollTop = y;
   if (pg.scrollTop < y - 1){ pg.firstChild.style.minHeight = y + innerHeight + "px"; pg.scrollTop = y; } };   // the bottom of a page keeps its place even where the coach bar's room is gone
-const snapKey = () => setup && setup.ed ? "ed:" + setup.ed : viewKey();
-const edUnder = st => st.ed === "plan" && !st.direct ? "ed:goals" : st.from ? "scr:" + st.from : viewKey();   // the screen Back from Goals or Training plan lands on
+const snapKey = () => setup && setup.ed ? "ed:" + (setup.more ? "more" : setup.ed) : viewKey();
+const edUnder = st => easyP() && (st.more || (st.ed === "goals" && st.via)) ? "ed:plan" : st.ed === "plan" && !st.direct ? "ed:goals" : st.from ? "scr:" + st.from : viewKey();   // the screen Back from Goals or Training plan lands on
 function snapKeep(dir){
   if (dir === "fwd"){ const a = document.getElementById("app"); if (!a || !a.firstChild) return;
     const el = document.createElement("div"); el.className = a.className.replace(/\b(swiping|swipe-settle|pulling)\b/g, "").trim() || "wrap";
