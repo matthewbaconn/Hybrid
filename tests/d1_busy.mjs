@@ -121,7 +121,7 @@ async function checkWorker(){
         return {sql, bind(...args){ this.args = args; return this; },
           async first(){
             check();
-            if (sql.includes("FROM sessions")){ reads++; return {id:path, expires:"2027-01-01", terms_at:"2026-01-01"}; }
+            if (sql.includes("FROM sessions")){ reads++; return {id:path, expires:"2099-01-01", terms_at:"2026-01-01"}; }
             return sql.includes("COUNT(") ? {n:0} : null;
           },
           async all(){ check(); return {results:[]}; },
