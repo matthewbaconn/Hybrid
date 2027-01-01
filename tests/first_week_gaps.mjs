@@ -18,7 +18,7 @@ async function open({start = "2027-01-04", so, done = [], dark = true, at = NOW,
   await ctx.addInitScript(th => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-tips", "all"); localStorage.setItem("hy-theme", th); } catch(e){} }, dark ? "dark" : "light");
   const go = async () => { await p.goto("http://localhost:" + PORT + "/"); await p.waitForSelector("#tabbar", {timeout: 20000}); await p.clock.runFor(2500); }; await go();
   const text = s => p.evaluate(s => (document.querySelector(s) || {}).innerText || "", s), tap = async s => { const ok = await p.evaluate(s => { const e = document.querySelector(s); if (e) e.click(); return !!e; }, s); await p.clock.runFor(1500); return ok; };
-  const snap = async n => { if (process.env.SHOTS){ await p.evaluate(() => window.scrollTo(0, 0)); await p.screenshot({path: process.env.SHOTS + "/" + n + (dark ? "-dark" : "-light") + ".png"}); } };
+  const snap = async n => { if (process.env.SHOTS){ await p.evaluate(() => [...document.querySelectorAll("body > :not(#app) button")].filter(e => e.textContent.trim() === "Skip").forEach(e => e.click())); await p.clock.runFor(1500); await p.waitForTimeout(900); await p.evaluate(() => window.scrollTo(0, 0)); await p.screenshot({path: process.env.SHOTS + "/" + n + (dark ? "-dark" : "-light") + ".png"}); } };
   return {ctx, p, puts, text, tap, snap, go, tab: n => tap('#tabbar [data-tab="' + n + '"]')};
 }
 for (const dark of [true, false]){
