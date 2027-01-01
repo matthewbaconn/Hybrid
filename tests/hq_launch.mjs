@@ -11,7 +11,9 @@ import {fileURLToPath} from "node:url";
 import http from "node:http";
 import crypto from "node:crypto";
 import {createRequire} from "node:module";
-import {dayStart, healthBlock, refusedDetail, fromApp, launchState} from "../api/hq_launch.mjs";
+import {dayStart, healthBlock, refusedDetail, refusedWhy, noteDoor, fromApp, launchState} from "../api/hq_launch.mjs";
+import {checkNewPassword} from "../api/totp.mjs";
+import {safeDetail} from "../api/events_safe.mjs";
 const leaks = t => /@|hl\.test|[a-f0-9]{32}/i.test(t);
 const {chromium} = createRequire(import.meta.url)("playwright");
 let failed = 0; const ok = (c, m) => { console.log((c ? "ok " : "::error::") + m); if (!c) failed++; };
@@ -25,12 +27,17 @@ for (const [t, want, why] of [["2027-01-01T04:59:59.000Z", "2026-12-31T05:00:00.
   ["2027-01-02T03:00:00.250Z", "2027-01-01T05:00:00.000Z", "10 PM Eastern on Jan 1 is still Jan 1"], ["2027-03-14T18:00:00.000Z", "2027-03-14T05:00:00.000Z", "the day the clocks go forward"], ["2027-11-07T18:00:00.000Z", "2027-11-07T04:00:00.000Z", "the day the clocks go back"], ["2027-07-01T12:00:00.000Z", "2027-07-01T04:00:00.000Z", "summer time"]])
   ok(iso(dayStart(Date.parse(t))) === want, why + " (" + iso(dayStart(Date.parse(t))) + ")");
 { const h = healthBlock([{kind: "server_error", detail: "POST /api/login TypeError", failed: 2, failed_hour: 1}, {kind: "server_error", detail: "GET /api/me Error", failed: 5}, {kind: "slow_answer", detail: "POST /api/signup 9, db 0", failed: 1},
-    {kind: "auth_refused", detail: "POST /api/login HTTP 401", ok: 4}, {kind: "auth_refused", detail: "POST /api/signup HTTP 409", ok: 2}, {kind: "garmin_connect", detail: "cancelled", failed: 9}, {kind: "device_connect", detail: "oura token", failed: 1},
+    {kind: "auth_refused", detail: "POST /api/login HTTP 401", ok: 4}, {kind: "auth_refused", detail: "POST /api/signup HTTP 409 used", ok: 2}, {kind: "garmin_connect", detail: "cancelled", failed: 9}, {kind: "device_connect", detail: "oura token", failed: 1},
     {kind: "garmin_connect", detail: "token HTTP 400", failed: 2}, {kind: "welcome_mail", detail: "", ok: 7, failed: 1}, {kind: "referral", detail: "mail", failed: 1}, {kind: "app_error", detail: "web TypeError", failed: 3}, {kind: "push_ios", detail: "", failed: 2}]);
   ok(h.server_errors === 7 && h.server_errors_hour === 1 && h.door_errors === 2 && h.door_slow === 1 && h.routes[0][0] === "/api/me" && h.refused.login[401] === 4 && h.refused.signup[409] === 2 && h.links.garmin === 2 && h.links.oura === 1 && h.mail_failed === 2 && h.welcome_ok === 7 && h.app_errors_web === 3 && h.push_failed === 2, "events sort into the right rows; pressing Cancel on a watch's page is no failure"); }
 { const T = 1e12, r = (p, s, t = T, m = "POST") => refusedDetail(m, p, s, p, t);
-  ok(r("/api/login", 401) === "POST /api/login HTTP 401" && !r("/api/login", 500) && !r("/api/me", 401) && !r("/api/login", 401, T, "GET"), "only refused sign-ups and log-ins are noted");
+  ok(r("/api/login", 401) === "POST /api/login HTTP 401 unclear" && !r("/api/login", 500) && !r("/api/me", 401) && !r("/api/login", 401, T, "GET"), "only refused sign-ups and log-ins are noted");
   let n = 0; for (let i = 0; i < 500; i++) if (r("/api/login", 401)) n++; ok(n === 59 && r("/api/login", 401, T + 6e4), "at most 60 a minute, then it starts again"); }
+{ const w = (m, st = 400) => refusedWhy(st, m); ok(w("Enter a valid email.") === "bad_email" && w(checkNewPassword("Aa1!")) === "pw_short" && w(checkNewPassword("lowercase-only-1")) === "pw_simple" && w(checkNewPassword("NoSymbolHere12")) === "pw_simple" && w(checkNewPassword("aaaaaaaaaaaa")) === "pw_common" && w(checkNewPassword("Jordansmith-1!", "jordansmith@hl.test") || "too common") === "pw_common"
+    && w("Please confirm you're 18 or older and agree to the terms.") === "terms" && w("That email already has a Mileset account.", 409) === "used" && w("Email or password is wrong.", 401) === "wrong" && w("Your sign-in code expired. Log in again.", 401) === "bad_code" && w("Google sign-in didn't go through. Try again, or use your email and password.", 401) === "provider" && w("Too many tries.", 429) === "often" && w("No such thing") === "unclear", "every reason has its own word");
+  ok(["bad_email", "pw_short", "pw_simple", "pw_common", "terms", "used", "wrong", "bad_code", "provider", "often", "unclear"].every(k => safeDetail("POST /api/signup HTTP 400 " + k) !== "[removed]"), "the event log keeps each reason word");
+  const q = {}, q2 = {}; noteDoor(q, "/api/signup", {email: "no-agree-1@example.com"}); noteDoor(q2, "/api/signup", {email: "a@example.com.hl.test"}); const T = 2e12;
+  ok(refusedDetail("POST", "/api/signup", 400, "/api/signup", T, "x", q) === null && refusedDetail("POST", "/api/signup", 400, "/api/signup", T, "x", q2) && refusedDetail("POST", "/api/auth/google", 409, "/api/auth/:id", T, "No Mileset account uses a@b.c yet. Tick the 18+ and terms box, then continue") === null, "our own tests, and the step that asks a new Google member for the terms box, aren't counted"); }
 { const R = o => ({headers: new Headers(o ? {Origin: o} : {})}); ok(fromApp(R("capacitor://localhost"), {}) && fromApp(R("https://app.milesetapp.com"), {ios: true}) && !fromApp(R("https://app.milesetapp.com"), {}) && !fromApp(R(), {}), "the iPhone app is told apart from the website"); }
 
 // ---------- the real API ----------
@@ -59,7 +66,8 @@ try {
   sql(`INSERT INTO hq_box (box, d, iv, ct, created) VALUES ('${BOX}', 'tel', 'AAAAAAAAAAAAAAAA', 'Q2lwaGVy', '${iso(Date.now())}');`);
 
   ok(await up("owner@hl.test", "Owner") < 300 && await up("ann@hl.test", "Annabel Quist", "capacitor://localhost") < 300 && await up("bo@hl.test", "Bo") < 300 && await up("cy@hl.test", "Cy") < 300 && await up("old@hl.test", "Old") < 300 && await up("prev@hl.test", "Prev") < 300 && await up("robot@example.com", "Robot") < 300, "made-up people signed up through the real sign-up");
-  const twice = (await post("/api/signup", {email: "ann@hl.test", password: "Another-one-456!", name: "Ann", agree: true})).status, wrong = (await post("/api/login", {email: "bo@hl.test", password: "not-it-123"})).status; await sleep(800);
+  const twice = (await post("/api/signup", {email: "ann@hl.test", password: "Another-one-456!", name: "Ann", agree: true})).status, wrong = (await post("/api/login", {email: "bo@hl.test", password: "not-it-123"})).status;
+  await post("/api/signup", {email: "robot@example.com", password: "x"}); await post("/api/login", {email: "robot@example.com", password: "not-it-123"}); await post("/api/signup", {email: "new@hl.test", password: "short"}); await sleep(800);   // two of ours, one real mistake
   const now = Date.now(), S0 = dayStart(now), at = m => iso(Math.max(S0 + 1000, now - m * 6e4)), id = Object.fromEntries(sql("SELECT id, email FROM users").map(r => [r.email.split("@")[0], r.id]));
   const hrs = m => Math.max(S0 + 1000, now - m * 6e4) >= Date.now() - 36e5 ? 1 : 0, utc = iso(now).slice(0, 10), FE = Date.parse("2027-01-01T05:00:00.000Z"), after = now >= FE + 6e4;
   sql(`INSERT OR IGNORE INTO not_members (user_id, why, created) VALUES ('${id.owner}', 'owner', '${iso(now)}');
@@ -79,7 +87,7 @@ try {
   ok(p.iphone === 1 && p.sources.ig === 1 && p.sources.direct === 2, "one of them came through the iPhone app; sources add up " + JSON.stringify([p.iphone, p.web, p.sources]));
   ok(m.trials.n === (after ? 1 : 0) && m.paid.n === 1 && m.paid.cents === 1299 && m.paid.refunds === 1 && m.no_pro === 1, "money: test purchases and members who are free for life don't count " + JSON.stringify(m));
   ok(h.server_errors === 2 && h.server_errors_hour === 1 + hrs(180) && h.door_errors === 1 && h.links.garmin === 1 && h.push_failed === 1, "health: today's errors only " + JSON.stringify(h));
-  ok(twice === 409 && h.refused.signup[409] === 1 && wrong === 401 && h.refused.login[401] === 1, "a used address and a wrong password are counted as turned away " + twice + " " + wrong);
+  ok(twice === 409 && h.refused.signup[409] === 1 && wrong === 401 && h.refused.login[401] === 1 && JSON.stringify(h.refused_why) === JSON.stringify({signup: {pw_short: 1, used: 1}, login: {wrong: 1}}), "a used address and a wrong password are counted as turned away, each with its reason; our own test accounts are not " + JSON.stringify(h.refused_why));
   ok(j.ai.today_usd === 4.2 && j.ai.cap_usd > 0 && j.ai.stopped.cap === 1 && j.ai.stopped.person === 1 && j.cron_last_ok, "the AI allowance and what it refused");
   const ev = sql("SELECT kind, ok, detail FROM events WHERE kind IN ('auth_refused', 'signup_from')"); ok(ev.every(r => r.ok === 1) && !leaks(JSON.stringify(ev)) && !/removed/.test(JSON.stringify(ev)), "the new event lines are never failures and say nothing about who");
   ok(!leaks(A.t) && !Object.values(id).some(x => A.t.includes(x)) && !/Annabel|Quist/.test(A.t), "no name, address or id in the answer"); ok(snap() === was, "reading it changes nothing");
@@ -90,12 +98,13 @@ try {
   // Made-up numbers for the pictures: a busy but healthy launch day, then one with things to look at
   const good = {v: 1, now: iso(now), day_start: iso(S0), db_ms: 21, people: {signups: 42, hour: 6, plan: 31, workout: 9, yesterday: {by_now: 5, whole: 7}, sources: {ig: 14, "app-store": 11, direct: 9, google: 5, ref: 3}, iphone: 27, web: 15},
     money: {charging: true, trials: {n: 8, iphone: 6, web: 2}, paid: {n: 0, iphone: 0, web: 0, cents: 0, refunds: 0}, no_pro: 0, checked: iso(now - 6 * 6e4)},
-    health: {server_errors: 0, server_errors_hour: 0, routes: [], door_errors: 0, door_slow: 0, slow: 0, db_busy: 0, refused: {signup: {409: 2}, login: {401: 5}}, app_errors_web: 0, app_errors_iphone: 0, links: {}, links_ok: 12, mail_failed: 0, welcome_ok: 42, welcome_failed: 0, reset_failed: 0, push_failed: 0, iphone_errors_on: false},
+    health: {server_errors: 0, server_errors_hour: 0, routes: [], door_errors: 0, door_slow: 0, slow: 0, db_busy: 0, refused: {signup: {409: 2, 400: 1}, login: {401: 5}}, refused_why: {signup: {used: 2, pw_short: 1}, login: {wrong: 5}}, app_errors_web: 0, app_errors_iphone: 0, links: {}, links_ok: 12, mail_failed: 0, welcome_ok: 42, welcome_failed: 0, reset_failed: 0, push_failed: 0, iphone_errors_on: false},
     cron_last_ok: iso(now - 4 * 6e4), ai: {today_usd: 2.35, cap_usd: 10, stopped: {cap: 0, person: 0, busy: 0}}};
   const busy = structuredClone(good); Object.assign(busy.money, {no_pro: 1}); Object.assign(busy.health, {server_errors: 4, server_errors_hour: 2, routes: [["/api/me", 3], ["/api/login", 1]], door_errors: 1, links: {garmin: 2}, mail_failed: 1}); busy.ai.today_usd = 8.4; busy.ai.stopped.busy = 3;
   const PHONE = {viewport: {width: 393, height: 852}, deviceScaleFactor: 2, isMobile: true, hasTouch: true}, DESK = {viewport: {width: 1440, height: 900}, deviceScaleFactor: 2};
-  const open = async (opt, answer) => { const ctx = await browser.newContext(opt), pg = await ctx.newPage(), bad = [], reads = []; pg.setDefaultTimeout(15000); pg.on("pageerror", e => bad.push(String(e))); pg.on("console", c => { if (/Content Security/i.test(c.text())) bad.push(c.text()); });
-    await ctx.route(/^https:\/\//, async r => { const u = new URL(r.request().url()), H = {"access-control-allow-origin": "*"}; if (u.pathname !== "/api/hq/launch") return r.fulfill({status: 404, headers: H, body: ""}); reads.push(r.request().method()); if (answer) await sleep(140);   // a phone's usual wait
+  const open = async (opt, answer, state) => { const ctx = await browser.newContext(opt), pg = await ctx.newPage(), bad = [], reads = []; pg.setDefaultTimeout(15000); pg.on("pageerror", e => bad.push(String(e))); pg.on("console", c => { if (/Content Security/i.test(c.text())) bad.push(c.text()); });
+    await ctx.route(/^https:\/\//, async r => { const u = new URL(r.request().url()), H = {"access-control-allow-origin": "*"}; if (u.pathname === "/api/hq-state" && state) return r.fulfill({contentType: "application/json", headers: H, body: JSON.stringify(state)});
+      if (u.pathname !== "/api/hq/launch") return r.fulfill({status: 404, headers: H, body: ""}); reads.push(r.request().method()); if (answer) await sleep(140);   // a phone's usual wait
       if (answer) return r.fulfill(typeof answer === "number" ? {status: answer, headers: H, body: ""} : {contentType: "application/json", headers: H, body: JSON.stringify(answer)});
       const a = await call(API + u.pathname + u.search); return r.fulfill({status: a.status, contentType: "application/json", headers: H, body: await a.text()}); });
     await pg.goto(HQURL + "#k=" + KEY); await pg.click('#tabs [data-tab="overview"]'); await pg.click('[data-subtab="launch"]'); await pg.waitForSelector(typeof answer === "number" ? "#launch" : "#ld-missing"); await sleep(400);
@@ -109,6 +118,11 @@ try {
       if (k === "real") ok(/Signed up 3/.test(t) && /AI reached today's limit/.test(t), n + ": the real server's numbers show");
       if (SHOTS && k !== "real"){ await pg.screenshot({path: join(SHOTS, `launch-${n}-${k}.png`)}); const hgt = await pg.evaluate(() => document.documentElement.scrollHeight); await pg.setViewportSize({width: opt.viewport.width, height: hgt + 90}); await sleep(200); await pg.screenshot({path: join(SHOTS, `launch-${n}-${k}-all.png`)}); }
       await ctx.close(); } }
+  const STATE = {now: iso(now), activation: {signed_up: 164, first_workout: 71}, signups: {d7: 48}, training: {trained_7d: 52, workouts_7d: 140}, founding: {max: 100, claimed: 100}, history: [], sources: {}, active_today: {day: utc, hm: "07:30", active: 38, trained: 14, food: 11, members: 164, yesterday: {hm: "07:30", active: 12, trained: 5, food: 4}, days: []}};
+  // Overview: one line and two numbers, and it opens the page
+  for (const [n, opt] of [["phone", PHONE], ["desktop", DESK]]) for (const [k, x, want] of [["good", good, /See today Vesper Relay hasn't sent a heartbeat to HQ yet, so its live status is unknown\. Sign/], ["look", busy, /doesn't have Pro\. And 5 more\./]]){ const {ctx, pg, bad} = await open(opt, x, STATE); await pg.click('[data-subtab="overview"]'); await pg.waitForSelector("#hlook"); await pg.waitForSelector("#htoday"); if (SHOTS) await pg.screenshot({path: join(SHOTS, `overview-${n}-${k}.png`)});
+    const t = (await pg.innerText("#hlook")).replace(/\s+/g, " "), f = await fits(pg); ok(want.test(t) && /Sign-ups today 42/i.test(t) && /First workouts 9/i.test(t) && !f && !bad.length, n + ", " + k + ": Overview has the line and two numbers " + f + " [" + t + "] " + bad.join(" ; "));
+    await pg.click("#hlook button"); await pg.waitForSelector("#ld-missing"); ok(await pg.locator('[data-subtab="launch"]').innerText() === "Today", n + ": a tap opens Today"); await ctx.close(); }
   { const {ctx, text} = await open(PHONE, globalThis.DOWN), t = await text(); ok(/couldn't be read this time/.test(t) && /Signed up Unknown/.test(t) && !/Signed up 0/.test(t), "numbers that can't be read say Unknown"); await ctx.close(); }
   { const {ctx, text} = await open(PHONE, 404), t = await text(); ok(/doesn't send these numbers yet/.test(t), "before the server has it, the page says so"); await ctx.close(); }
 } catch(e){ ok(false, "crashed: " + (e && e.stack || e)); }

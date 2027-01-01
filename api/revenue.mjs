@@ -1,4 +1,5 @@
 import { paidCheckState } from "./paid_check.mjs";
+import { failedCharges } from "./hq_money.mjs";
 
 /* HQ Revenue (Dec 21, 2026, Boss: "can you add a section for revenue"). Our own payment records, no outside service.
    subscription_payments has one row per charge (Apple and Stripe; a renewal is a new row, a refund is a negative row).
@@ -69,6 +70,7 @@ export function revenueBlock({payments = [], status = [], users = new Map(), now
     cancelled_month: [...gone.values()].filter(t => t !== Infinity && inMonth(new Date(t).toISOString())).length,
     leaving: leaving.size, trials,
     this_month: money(rows.filter(p => inMonth(p.paid_at))), all_time: money(rows),
+    week: [0, 7].map(b => money(rows.filter(p => ms(p.paid_at) <= nowMs - b * 864e5 && ms(p.paid_at) > nowMs - (b + 7) * 864e5)).net_cents),   // after fees: the last 7 days, and the 7 before (HQ Home, Dec 31)
     apple_fee_pct: Math.round(100 * (1 - appleRate)),
     other_currency: other.size, founding_charged: foundingCharged.size, test_left_out: test};
 }
@@ -88,5 +90,5 @@ export async function revenueState(env, d, nowMs = Date.now()){
   }
   const r = Number(env.APPLE_NET_RATE), appleRate = r > 0 && r <= 1 ? r : 0.85;
   const block = revenueBlock({payments, status, users, nowMs, appleRate, charging: d.charging, from: d.from});
-  return {...block, pro_check: await paidCheckState(env).catch(() => null)};   // Dec 24: paid without Pro, and Pro left on (counts only)
+  return {...block, failed_charges: await failedCharges(env, d, nowMs).catch(() => null), pro_check: await paidCheckState(env).catch(() => null)};   // Dec 24: paid without Pro, and Pro left on (counts only)
 }

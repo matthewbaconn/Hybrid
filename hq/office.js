@@ -1069,7 +1069,6 @@ document.addEventListener("visibilitychange", () => { if (!SND.ctx) return; if (
 
 // ---------- the full-screen display ----------
 async function open(fromUser){ if (amb || !E.amb) return; amb = true; visible = true; wake();
-  if (C && C.setTab && document.querySelector("#tabs [data-tab=office]") && document.querySelector("#tabs [data-tab=office]").getAttribute("aria-selected") !== "true") C.setTab("office");
   E.amb.hidden = false; $(".aa-stage", E.amb).appendChild(E.stage); document.documentElement.classList.add("ao-lock");
   try { sessionStorage.setItem("ao-amb", "1"); } catch(e){}
   const de = document.documentElement; if (fromUser && de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen({navigationUI: "hide"}).catch(() => {});

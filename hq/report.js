@@ -153,13 +153,14 @@ function build(inp){
     trained_ever: M(tr ? num(tr.trained_ever) : num(act.first_workout), "verified", DB, "all time"),
     activation_rate_pct: M(act.rate != null ? +act.rate : pct(act.first_workout, act.signed_up), "verified", DB, "all time"),
     activation_within_72h: M(act.within_72h ? {eligible: num(act.within_72h.eligible), trained: num(act.within_72h.trained), pct: pct(act.within_72h.trained, act.within_72h.eligible)} : null, "verified", DB, "members past their first 72 hours"),
-    weekly_active_trained_7d: M(tr ? num(tr.trained_7d) : num(f.trained_7d), "verified", DB, "last 7 days", "Members who trained. Members who only logged food or opened the app aren't counted here."),
+    weekly_active_trained_7d: M(tr ? num(tr.trained_7d) : num(f.trained_7d), "verified", DB, "last 7 days", "Members who trained. Members who only logged food or opened the app aren't counted here." + (hs && hs.week_before ? " In the 7 days before: " + hs.week_before.trained + " trained, " + hs.week_before.joined + " joined." : "")),
     workouts_7d: M(tr ? num(tr.workouts_7d) : null, "verified", DB, "last 7 days"),
     synced_workouts_7d_by_source: M(tr && tr.synced_7d && Object.keys(tr.synced_7d).length ? tr.synced_7d : null, "verified", DB, "last 7 days"),
     retention_week1_week2: M(ret ? {eligible: num(ret.eligible), week1: num(ret.week1), week2: num(ret.week2), week1_pct: pct(ret.week1, ret.eligible), week2_pct: pct(ret.week2, ret.eligible)} : null, "verified", DB, "plan holders who joined 14+ days ago"),
     stalled_72h_never_trained: M(st ? {total: num(st.total), with_plan: num(st.with_plan), emailed_by_app: num(st.app_emailed)} : null, "verified", DB),
     stuck_detail: M(f.stuck != null ? {plan_never_trained: num(f.stuck), came_back_later: num(f.stuck_back), push_on: num(f.stuck_push), device_linked: num(f.stuck_linked), nudged: num(f.stuck_nudged)} : null, "verified", DB),
-    daily_active_members: missing("not instrumented", "HQ has no daily-active count (any app open per day). Only weekly 'trained' is measured."),
+    // Dec 30: api/active_today.mjs, counts only
+    daily_active_members: hs && hs.active_today ? M((({day, active, opened, trained, food, yesterday, days}) => ({day, active, opened, trained, logged_food: food, yesterday_same_time: yesterday, past_days_active: (days || []).map(r => [r[0], r[1]])}))(hs.active_today), "verified", DB, "today so far, Eastern day", "Opened the app, trained or logged food. An iPhone woken by Apple Health also counts as opened.") : missing("not reported yet", "The app's server hasn't sent today's active count."),
     nutrition_engagement: missing("not instrumented", "Food-log usage isn't aggregated into HQ's live read (members' food logs are private and not exported)."),
     signed_out_visitors_plan_steps_7d: M(hs && hs.guest_steps_7d && Object.keys(hs.guest_steps_7d).length ? hs.guest_steps_7d : null, "verified", DB, "last 7 days", "Signed-out visitors reaching each plan-first step (door, q1-q4, form, made).")};
 
@@ -234,7 +235,11 @@ function build(inp){
     // Dec 22: the app's own AI calls (hq-state app_ai, api/ai_costs.mjs), apart from Vesper's spend above
     in_app_ai_cost: M(hs && hs.app_ai && hs.app_ai.since ? {today_usd: hs.app_ai.today_usd, daily_cap_usd: hs.app_ai.cap_usd, month_usd: hs.app_ai.month_usd, total_usd: hs.app_ai.total_usd, calls: hs.app_ai.calls, since: hs.app_ai.since,
       by_feature_30d_usd: Object.fromEntries(hs.app_ai.features.map(f => [f[0], f[1]]))} : null, "estimate", "Mileset API (AI spend guard)", "today (UTC day), month (Eastern) and total", "The app's own estimate from token counts and its price list, not Anthropic's bill. Not included in ai_spend_workers."),
-    operating_expenses_and_subscriptions: missing("not tracked", "Claude plan, Codex, Vesper's server, Cloudflare, Resend, Apple developer membership, web address and GitHub aren't recorded in any system HQ reads, so no profit figure can be given. HQ, Settings > Budgets, Money in and out lists them as Missing. Needs a simple expenses ledger."),
+    // Dec 31: the regular bills he typed in HQ > Money (hq-state bills, api/hq_money.mjs), a yearly one as a twelfth. Only the untyped ones are named.
+    operating_expenses_and_subscriptions: hs && Array.isArray(hs.bills) && hs.bills.length ? M({monthly_usd: +(hs.bills.reduce((a, b) => a + (b.every === "year" ? b.cents / 12 : b.cents), 0) / 100).toFixed(2), bills: hs.bills.map(b => ({bill: b.key, usd: b.cents / 100, every: b.every}))}, "reported", "Typed by the owner in HQ, Money", "monthly", "Only the bills typed in so far, so this isn't the full cost and no profit figure should be drawn from it. Mileset's AI and Vesper's AI are counted on their own lines.")
+      : missing("not typed in yet", "Claude plan, Codex, Vesper's server, Cloudflare, Resend, Apple developer membership, web address and GitHub aren't recorded in any system HQ reads, so no profit figure can be given. The owner can type them in HQ, Money, Your bills."),
+    failed_charges_30d: M(rev && rev.failed_charges != null ? rev.failed_charges : null, "verified", "Mileset API (payment records)", "last 30 days", "Members whose last charge failed and hasn't gone through since. A count only."),
+    after_fees_by_week_usd: M(rev && Array.isArray(rev.week) ? {last_7d: rev.week[0] / 100, the_7d_before: rev.week[1] / 100} : null, "verified", "Mileset API (payment records)", "last 7 days and the 7 before"),
     meta_ads_spend: M(ads && ads.card && ads.card.spend != null ? num(ads.card.spend) : null, "verified", "Meta Ads read via Vesper", null, ads && ads.ready ? null : "Meta Ads isn't connected to Vesper's server yet."),
     budget: M(ts || mo.today_cap != null ? {daily_cap_usd: num(ts ? ts.cap : mo.today_cap), monthly_cap_usd: num(ts ? ts.month_cap : mo.month_cap), month_used_pct: pct(ts ? ts.month : mo.month, ts ? ts.month_cap : mo.month_cap)} : null, "verified", "Vesper spend caps")};
 
@@ -255,7 +260,10 @@ function build(inp){
     open_bug_fixes: M(openL.filter(p => /^fix\b/i.test(p.t)).length, "verified", GH, null, "Open pull requests titled 'Fix'. There is no separate bug tracker."),
     quiet_failures: M(h2.quiet ? {today: num(h2.quiet.today), recent: (h2.quiet.items || []).slice(-10).map(i => ({at: isoOf(i.at), what: scrubP(i.text, 160)}))} : null, "verified", "Vesper's quiet-failure log"),
     customer_feedback: missing("not in HQ", "Member replies and in-app feedback live in Vesper's member-voice file and the inbox; HQ doesn't aggregate them yet."),
-    app_store_readiness: missing("not tracked", "There is no native iOS/Android app; Mileset is an installable web app. App Store work isn't tracked in any system HQ reads.")};
+    app_store: hs && hs.store && hs.store.live ? M({version: hs.store.version, rating: hs.store.ratings ? hs.store.rating : null, ratings: hs.store.ratings, new_reviews_7d: hs.store.reviews ? hs.store.reviews.week : null, read_at: hs.store.at}, "verified", "The App Store's public page (US)", null, "iPhone crashes aren't sent to HQ.")
+      : missing("not in the App Store yet, or not read yet", "HQ reads the App Store's public page every 3 hours. iPhone crashes aren't sent to HQ."),
+    app_store_downloads: hs && hs.downloads && hs.downloads.on && hs.downloads.days.length ? M({first_downloads_total: hs.downloads.total, since: hs.downloads.since, by_day: hs.downloads.days, days_missing: hs.downloads.missing, read_at: hs.downloads.at}, "verified", "Apple's daily sales report", null, "First downloads only: no updates, no re-downloads. One day behind.")
+      : missing(hs && hs.downloads && hs.downloads.on ? "Apple hasn't sent a day yet" : "not connected", "HQ reads Apple's daily sales report once its key is on the server.")};
 
   // ---- operations ----
   const runs = inp.runs || [], seen = {}, latest = [];
@@ -447,8 +455,7 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&am
 let sheet = null;
 function ensure(){
   if (!document.getElementById("rp-css")){ const st = document.createElement("style"); st.id = "rp-css";
-    st.textContent = "#rp-btn{margin-left:auto;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line2);background:#1d1d26;color:var(--ink2);font-size:13.5px;font-weight:650;white-space:nowrap}" +
-      "#rp-btn:hover{color:var(--ink);border-color:var(--brand)} #bar .top{gap:10px}" +
+    st.textContent = "#rp-btn{display:none}" +
       "#rp{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.6)} #rp[hidden]{display:none}" +
       "@media(min-width:700px){#rp{align-items:center}}" +
       "#rp .rp-s{box-sizing:border-box;width:min(600px,100%);max-height:88vh;overflow:auto;overscroll-behavior:contain;background:var(--card);border:1px solid var(--line2);border-radius:20px 20px 0 0;padding:18px calc(18px + var(--sr,0px)) calc(22px + var(--sb,0px)) calc(18px + var(--sl,0px));display:grid;gap:14px}" +
@@ -463,7 +470,8 @@ function ensure(){
     document.head.appendChild(st); }
   const top = document.querySelector("#bar .top");
   if (top && !document.getElementById("rp-btn")){ const b = document.createElement("button"); b.id = "rp-btn"; b.type = "button"; b.textContent = "AI report";
-    b.title = "Export an AI business report"; b.setAttribute("aria-haspopup", "dialog"); b.addEventListener("click", open); top.appendChild(b); }
+    b.title = "Export an AI business report"; b.hidden = true;   /* opened from Behind the scenes > AI report (Dec 31) */
+    b.setAttribute("aria-haspopup", "dialog"); b.addEventListener("click", open); top.appendChild(b); }
   if (!sheet){ sheet = document.createElement("div"); sheet.id = "rp"; sheet.hidden = true;
     sheet.innerHTML = '<div class="rp-s" role="dialog" aria-modal="true" aria-labelledby="rp-t"><div class="rp-h"><div><h2 id="rp-t">AI business report</h2><p>The whole state of Mileset as one file for ChatGPT, Claude, Gemini or any AI. Counts only: no member names, health or food data, no keys.</p></div><button class="rp-x" type="button" aria-label="Close">×</button></div><div id="rp-body"></div></div>';
     sheet.addEventListener("click", e => { if (e.target === sheet || e.target.closest(".rp-x")) close();

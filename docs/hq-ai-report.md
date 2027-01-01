@@ -19,7 +19,7 @@ HQ (app.milesetapp.com/hq/), the **AI report** button at the top right of the he
 
 | Source | What it gives |
 |---|---|
-| `/api/hq-state` (api/hq_state.mjs) | members, Founding 100, sign-ups, activation, training, retention, stalled members, visitors, sources, 30 days of `funnel_daily`, server events |
+| `/api/hq-state` (api/hq_state.mjs) | the bills typed in HQ > Money, failed charges, the App Store's public rating, members, Founding 100, sign-ups, activation, training, retention, stalled members, visitors, sources, 30 days of `funnel_daily`, server events |
 | Vesper's sealed office and heartbeat (opened on the device with the HQ key) | workers (runs, results, failures, objectives, summaries), spend vs caps, approvals waiting, incidents, directive, experiments, backlog |
 | GitHub (public repo) | open and recently merged pull requests, latest workflow runs, merged counts for 7 / 14 / 30 days |
 | `docs/feature-audit.md` on main | the current feature list, condensed |
@@ -43,8 +43,8 @@ on purpose). His agenda, exams, races, devices and member lists are never read.
 ## Not instrumented yet (what the report lists as missing)
 
 Daily active members, nutrition/food-log engagement, Instagram reach and clicks, TikTok, Meta Ads spend (until Meta is
-connected to Vesper), operating expenses and subscriptions (no ledger), customer feedback
-(lives in Vesper's member-voice file), App Store readiness (no native app).
+connected to Vesper), any regular bill not typed into HQ > Money yet, customer feedback
+(lives in Vesper's member-voice file), App Store downloads and iPhone crashes.
 
 ## Tests
 
