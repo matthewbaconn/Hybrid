@@ -136,7 +136,7 @@ const pages = [];
 {
   const src = "seo-hybrid-plan", app = appLink(src);
   const w = build(plan({goal: "half", raceDate: "2027-04-11", weekly: 22, longest: 8, days: [1, 2, 4, 6], longDay: 6, lifts: 3}));
-  pages.push({slug: "hybrid-training-plan", src, app, published: "2026-12-18", updated: "2026-12-23", crumb: "Hybrid training plan", og: "og-plan.jpg",
+  pages.push({slug: "hybrid-training-plan", src, app, published: "2026-12-18", updated: "2027-01-02", crumb: "Hybrid training plan", og: "og-plan.jpg",
     title: "Hybrid Training Plan: Running and Lifting in One Week",
     desc: "A free hybrid training plan week: 4 runs and 3 strength sessions placed so they don't clash, with what each session is for. Built by the Mileset plan builder.",
     ogTitle: "Hybrid training plan: run and lift in one week", ogDesc: "4 runs, 3 lifts, no clashes. See the whole week.",
@@ -163,6 +163,9 @@ ${weekTable(w).html}
 
 <h2>Does lifting slow your running down?</h2>
 <p class="note">Not when it's placed well. A meta-analysis of concurrent training found the "interference" with strength and muscle gains was linked mostly to how often and how long people did endurance work, and was larger for running than for cycling (Wilson et al., 2012). In the other direction, strength training improved running economy in highly trained runners (Balsalobre-Fernández et al., 2016). That's why the plan keeps lifts short, on the days that are already hard, and away from the long run.</p>
+
+<h2>What should a hybrid athlete look for in a training app?</h2>
+<p>Look for one app that puts your runs and lifts in the same week, so heavy legs don't land the day before a hard run. Your food targets should go up on the days you train more. And it should read recovery from the watch or ring you wear, so you know when to take an easier day. Mileset covers all three.</p>
 
 <h2>Choose your own mix</h2>
 <p class="note">3 to 5 runs and 1 to 4 lifts, any race from 5K to marathon: the <a href="/running-and-strength-training-plan">running and strength training plan builder</a> shows a week for each mix. Training for a full marathon? See the <a href="/marathon-plan-with-lifting">marathon plan with lifting</a>. For HYROX, which is a hybrid race on its own, see the <a href="/hyrox-training-plan">HYROX training plan</a>.</p>`,
