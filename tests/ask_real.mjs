@@ -14,7 +14,7 @@
 //   where      "delete my account", "change my race", "connect my Garmin": sends them to the right screen
 //   on topic   answers what was asked; no readiness or sleep lecture tacked onto an unrelated question
 //   form       every reply arrives first time, parses, is short, plain text, quick
-// In a pull request only the SHORT list below is asked (about a cent: what the coach got wrong before, and its neighbours), because every push
+// In a pull request only the SHORT list below is asked (under a cent: what the coach got wrong on January 1), because every push
 // there starts this test again. Started by hand, on GitHub or here, it asks everything: do that after a change to the coach's rules.
 // HARD checks must all pass to release; SOFT ones are printed for a person to read.
 //   cd api && node ../tests/ask_real.mjs
@@ -31,7 +31,7 @@ globalThis.self = globalThis; createRequire(import.meta.url)("../plan.js"); cons
 
 const PORT = 8796, API = "http://127.0.0.1:" + PORT, OWNER = "owner-real@mileset-test.dev";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const SHORT = process.env.GITHUB_EVENT_NAME === "pull_request" ? new Set(["weekly rides", "log food", "new goal, no date", "new goal with a date", "sick", "busy day", "sharp pain", "same meal again", "meal prep", "three at once"].map(x => "by asking: " + x)) : null;
+const SHORT = process.env.GITHUB_EVENT_NAME === "pull_request" ? new Set(["new goal with a date", "sick", "meal prep"].map(x => "by asking: " + x)) : null;
 const dir = mkdtempSync(join(tmpdir(), "askreal-")), WR = existsSync("node_modules/wrangler/bin/wrangler.js") ? [process.execPath, ["node_modules/wrangler/bin/wrangler.js"]] : ["npx", ["wrangler"]], wEnv = {...process.env, CI: "1", XDG_CONFIG_HOME: process.env.XDG_CONFIG_HOME || tmpdir()};
 const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 execFileSync(WR[0], [...WR[1], "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: wEnv});
