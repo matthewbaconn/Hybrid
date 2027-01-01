@@ -5341,6 +5341,21 @@ html.native-ios #app .card-h:has(>.lbl){padding-left:0!important;margin-left:0!i
 html.native-ios #app :is(.card:has(>.tgl),.card:has(>.card-h:first-child):not(.invc))>.card-h:has(>.lbl){margin-left:-16px!important}   /* the heading sits above the box here, in line with "Your plan" */
 html.native-ios .sheet:is(.fadd,.fed) .fa-gh{margin:6px 0 -6px;font:600 var(--fs-17)/1.3 var(--f-body);color:var(--ink);text-transform:none;letter-spacing:-.2px}   /* Add food and Edit food: the same headings as every other iPhone screen */
 html.native-ios[data-theme="light"] .sheet:is(.fadd,.fed){background:var(--bg)!important} html.native-ios[data-theme="light"] .sheet:is(.fadd,.fed) .fa-grp{background:var(--surface)}
+/* Pop-ups: a round X at the top right closes them, as in Apple's own; the web app keeps its button at the bottom */
+html.native-ios .sheet:has(.btn.sx){position:relative}
+html.native-ios .sheet .btn.sx.sx.sx{position:absolute;top:27px;right:16px;z-index:5;width:30px;min-width:0;height:30px;min-height:0;margin:0!important;padding:0;border:0;border-radius:50%;background:var(--sunk);color:var(--muted);font-size:0;line-height:0;overflow:visible}
+html.native-ios .sheet .btn.sx.sx.sx::before{content:"";position:absolute;inset:-7px}
+html.native-ios .sheet .btn.sx.sx.sx::after{content:"";position:absolute;inset:0;background:linear-gradient(currentColor,currentColor) center/13px 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 13px no-repeat;transform:rotate(45deg);border-radius:0}
+html.native-ios .sheet:is(.legal,.pzs,.calw,.rsearch)>.btn.sx.sx.sx{position:sticky;top:12px;order:-1;justify-self:end;margin:0 0 -30px auto!important;box-shadow:0 1px 6px var(--shade),0 0 0 1px var(--line)}   /* the long ones: it stays as they scroll */
+html.native-ios .sheet:has(.btn.sx)>:is(h2,header,.rghd):first-child{padding-right:44px}
+/* Change workout: one list with lines between, like every other list */
+html.native-ios .chg .chgtabs{padding:2px;border-radius:var(--r-pill)} html.native-ios .chg .chgtabs button{min-height:32px;border-radius:var(--r-pill);font:600 var(--fs-13)/1 var(--f-body);color:var(--ink);position:relative} html.native-ios .chg .chgtabs button::after{content:"";position:absolute;inset:-6px 0}
+html.native-ios .chg .chgtabs button[aria-pressed="true"]{background:var(--mark);color:var(--ink)} html.native-ios[data-theme="light"] .chg .chgtabs button[aria-pressed="true"]{background:var(--surface)}
+html.native-ios .chg .chgl{margin:18px 0 8px;font:600 var(--fs-17)/1.3 var(--f-body);letter-spacing:-.2px;text-transform:none;color:var(--ink)}
+html.native-ios .chg .mvl{gap:0;border-radius:var(--r-card);background:var(--sunk);overflow:hidden}
+html.native-ios .chg .mvl .mvo.mvo{position:relative;border:0!important;border-radius:0;background:none!important;box-shadow:none!important;padding:12px 14px} html.native-ios .chg .mvl .mvo::before{display:none}
+html.native-ios .chg .mvl .mvo+.mvo::after{content:"";position:absolute;left:14px;right:0;top:0;height:.5px;background:var(--line)}
+html.native-ios .chg .mvo .cw-ic{background:none;color:var(--muted);width:26px;height:26px} html.native-ios .chg .mvo .ty{font:400 var(--fs-13)/1.3 var(--f-body);letter-spacing:0;text-transform:none;color:var(--muted)}
 html.native-ios #app .card-h>.lbl{margin:0!important;padding:0!important;font:600 var(--fs-20)/1.25 var(--f-body)!important;color:var(--ink)!important;text-transform:none}
 /* Meal prep and Change my plan, calmer on iPhone */
 html.native-ios #app .mp-seg{margin:4px 0 0}
@@ -9680,7 +9695,7 @@ function rsRender(){
   if (planLimits && planLimits.race_search === false){
     el.innerHTML = '<h2 class="sec-t" style="font-size:var(--fs-22)">Find your race</h2><p class="sub">Race search is part of Mileset Pro. You can still type your race date directly, and your plan tapers for it either way.</p>' +
       milesetLock("race_search", "Race search", "Search marathons, halves, triathlons and HYROX races by name or city.") +
-      '<button class="btn block" type="button" data-act="close" style="margin-top:10px">Close</button>';
+      '<button class="btn block sx" type="button" data-act="close" style="margin-top:10px">Close</button>';
     return;
   }
   el.innerHTML = '<h2 class="sec-t" style="font-size:var(--fs-22)">Find your race</h2><p class="sub">Search by name, city or sport. Picking one sets your race day. Check the date on the race\'s own website.</p>' +
@@ -9689,7 +9704,7 @@ function rsRender(){
     (v.busy ? '<p class="sub">Looking through race websites. This takes about 10–20 seconds.</p>' : '') +
     (v.res ? (v.res.length ? '<div class="rs-list">' + v.res.map((r, i) => '<button class="rs-item" type="button" data-act="rspick" data-i="' + i + '"><div><b>' + esc(r.name) + '</b><span>' + esc(r.city || '') + (r.city ? ' · ' : '') + DAYF[dow(r.date)] + ', ' + fmtD(r.date) + ' ' + r.date.slice(0, 4) + '</span></div><em class="chip2">' + esc(SPORT_NAME[r.sport] || "Race") + '</em></button>').join("") + '</div>' +
       '<p class="fine">Double-check the date on the race\'s own site.</p>' : '<p class="sub">No upcoming races found for that. Try the race name plus the city, or type the date yourself.</p>') : '') +
-    '<button class="btn block" type="button" data-act="close">Cancel</button>';
+    '<button class="btn block sx" type="button" data-act="close">Cancel</button>';
 }
 async function rsSearch(){
   const v = rsv; v.q = ($("#rs-q") || {}).value.trim(); if (v.q.length < 3){ v.err = "Type at least 3 letters."; rsRender(); return; }
@@ -10501,7 +10516,7 @@ const cmH = (t, sub) => '<h2 id="cms-h">' + t + '</h2>' + (sub ? '<p class="cm-s
 const cmIn = (l, f, v, attr) => '<label class="cm-l"><span>' + l + '</span><input data-f="' + f + '" value="' + esc(v == null ? "" : v) + '" autocomplete="off" ' + (attr || '') + '></label>';
 const cmErr = s => s.err ? '<p class="err" role="alert">' + esc(s.err) + '</p>' : '';
 const cmBtn = (s, l, act, attr) => cmErr(s) + '<button type="button" class="btn primary block" data-act="' + act + '"' + (attr || '') + (s.busy ? ' disabled aria-busy="true"' : '') + '>' + (s.busy ? 'One moment…' : l) + '</button>';
-const cmClose = l => '<button type="button" class="btn block" data-act="close">' + (l || 'Close') + '</button>';
+const cmClose = l => '<button type="button" class="btn block sx" data-act="close">' + (l || 'Close') + '</button>';
 const cmOpt = (k, l, sub, on, act) => cmRow('', l, sub, '<i class="cm-ck' + (on ? ' on' : '') + '"></i>', 'data-act="' + (act || "cmpick") + '" data-k="' + k + '" role="radio" aria-checked="' + !!on + '"');
 const cmGoalFocus = () => { const p = (plan && plan.profile) || {}, g = String(p.goal || ""); return g === "hyrox" ? "hyrox" : /^tri/.test(g) ? "tri" : p.lifts > 0 ? (planRuns() ? "both" : "lift") : planRuns() ? "run" : "both"; };
 const CM_WHY = [["name", "Name or username"], ["nudity", "Nudity or sexual content"], ["hate", "Hate or harassment"], ["violence", "Violence"], ["fake", "Pretending to be someone else"], ["spam", "Spam"], ["other", "Something else"]];
@@ -12187,7 +12202,7 @@ function openFeel(){
   b.innerHTML = '<div class="sheet fls" role="dialog" aria-modal="true" aria-labelledby="fl-h"><h2 id="fl-h">How are you feeling?</h2><div class="fll">' +
     row("sore", "A little sore", pn("The next 3 days go easier"), pz) + (h && h.kind === "easy" ? '' : row("easy", "Make this week easy", pn(ez.ok ? easyRunsTxt(ez.runs, ez.mi) + " over the next 7 days" : EASY_NO[ez.why]), pz || !ez.ok)) + row("run", "It hurts when I run", pn("Runs and leg days pause for 7 days"), pz) + row("lift", "It hurts when I lift", pn("Lifting pauses for 7 days, runs stay"), pz) +
     row("off", "I can\'t train", "Time off until you\'re back, then easier days first") + row("away", "I\'m sick or away", "Pick your days off") + '</div><p class="fine">' + FEEL_NOTE + '</p>' + srcBtn("pain", "Sources") +
-    (pz ? '<button class="btn primary block" type="button" data-act="pauseend">I\'m back: start today</button>' : h ? '<button class="btn block" type="button" data-act="hurtend">I\'m back to normal</button>' : '') + '<button class="btn block" type="button" data-act="close">Close</button></div>';
+    (pz ? '<button class="btn primary block" type="button" data-act="pauseend">I\'m back: start today</button>' : h ? '<button class="btn block" type="button" data-act="hurtend">I\'m back to normal</button>' : '') + '<button class="btn block sx" type="button" data-act="close">Close</button></div>';
   document.body.appendChild(b);
 }
 /* the hurt entries kept when a new choice starts on `from`: a running one ends the day before, one not started yet goes */
@@ -12234,7 +12249,7 @@ function wuOpen(key){
   closeMenu(); const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet fls" role="dialog" aria-modal="true" aria-labelledby="wu-h"><h2 id="wu-h">Warm up for your ' + (k === "lift" ? 'lift' : 'run') + '</h2><ul class="fll">' +
     WU[k].map(x => '<li>' + x[0] + '<small>' + (x[1] % 60 ? x[1] + ' sec' : x[1] / 60 + ' min') + '</small></li>').join("") + '</ul><p class="fine">Skip any move that hurts.</p>' +
-    '<button class="btn primary block" type="button" data-act="wustart" data-key="' + key + '">Start warm-up</button><button class="btn block" type="button" data-act="close">Close</button></div>';
+    '<button class="btn primary block" type="button" data-act="wustart" data-key="' + key + '">Start warm-up</button><button class="btn block sx" type="button" data-act="close">Close</button></div>';
   document.body.appendChild(b);
 }
 function wuStart(key){
@@ -12504,7 +12519,7 @@ function logRows(d1o){
 function openTd(k){
   closeMenu(); const day = plan && dayOf(TODAY); if (!day) return; const d1o = !trainedYet(), R = k === "log" ? logRows(d1o) : changeRows(day, d1o);
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
-  b.innerHTML = '<div class="sheet fls tds" role="dialog" aria-modal="true" aria-labelledby="tds-h"><h2 id="tds-h">' + (k === "log" ? "Log something" : "Change today") + '</h2><div class="fll">' + R.map(r => '<button type="button" ' + r[0] + ' data-hap="light"><span><b>' + r[1] + '</b><small>' + r[2] + '</small></span>' + D_CHEV + '</button>').join("") + '</div><button class="btn block" type="button" data-act="close">Close</button></div>';
+  b.innerHTML = '<div class="sheet fls tds" role="dialog" aria-modal="true" aria-labelledby="tds-h"><h2 id="tds-h">' + (k === "log" ? "Log something" : "Change today") + '</h2><div class="fll">' + R.map(r => '<button type="button" ' + r[0] + ' data-hap="light"><span><b>' + r[1] + '</b><small>' + r[2] + '</small></span>' + D_CHEV + '</button>').join("") + '</div><button class="btn block sx" type="button" data-act="close">Close</button></div>';
   document.body.appendChild(b); const f = b.querySelector(".fll button"); if (f) f.focus({preventScroll: true});
 }
 /* The week in review (Dec 23, Build 13, features.weekreview; HP.weekReview): one card in Today's single card spot from Sunday evening (once
@@ -12763,7 +12778,7 @@ function calMenu(){
     row("calbz", "cal", "Mark busy days", "Days you can't train. Workouts move around.") +
     row("calmv", "swap", "Move a workout", "Give a coming session a new day.") +
     row("calkey", "help", keyOn() ? "Hide color key" : "Show color key", "What the marks under each date mean.") +
-    row("calwk", "bars", "Weekly totals", "Planned and done, week by week.") + '</div><button class="btn block" type="button" data-act="close">Close</button>');
+    row("calwk", "bars", "Weekly totals", "Planned and done, week by week.") + '</div><button class="btn block sx" type="button" data-act="close">Close</button>');
 }
 function calApply(prof, msg, undoMsg){   // the save pattern of savePause: rebuild, save, toast with undo, then the server
   const prev = plan; plan = buildPlan(prof); fbCache = null; closeMenu(); save(); render();
@@ -12880,7 +12895,7 @@ function calMoveOpen(){
   let rows = '';
   for (let k = 0; k < 14; k++){ const date = addDays(TODAY, k), d = dayOf(date);
     if (d && d.sessions.length && canMoveFrom(date) && moveTargets(date).length) rows += '<button class="srow" type="button" data-act="mvopen" data-date="' + date + '"><div><b>' + dayName(date) + '</b><span>' + esc(dayLabel(d)) + '</span></div>' + CS_CHEV + '</button>'; }
-  calSheet("calv", '<h2 id="cs-h">Move a workout</h2>' + (rows ? '<p class="sub">Pick the day to move. You choose where it goes next.</p><div class="slist">' + rows + '</div>' : '<p class="sub">Nothing to move in the next two weeks.</p>') + '<button class="btn block" type="button" data-act="close">Close</button>');
+  calSheet("calv", '<h2 id="cs-h">Move a workout</h2>' + (rows ? '<p class="sub">Pick the day to move. You choose where it goes next.</p><div class="slist">' + rows + '</div>' : '<p class="sub">Nothing to move in the next two weeks.</p>') + '<button class="btn block sx" type="button" data-act="close">Close</button>');
 }
 /* weekly totals: planned against done, this week highlighted */
 function calTotalsOpen(){
@@ -12892,7 +12907,7 @@ function calTotalsOpen(){
     const now = plan.weeks.indexOf(w) === cw;
     return '<div class="cw-r' + (now ? ' now' : '') + '"><div><b>Week ' + w.n + (now ? '<em>This week</em>' : '') + '</b><span>' + DAYS[0] + ' ' + fmtD(w.start) + ' – ' + DAYS[6] + ' ' + fmtD(addDays(w.start, 6)) + '</span></div>' +
       '<div class="cw-n">' + (dist ? '<b>' + uDn(cm) + ' of ' + uDn(pm) + ' ' + uDU() + '</b>' : '') + '<span>' + cs + ' of ' + ps + (ps === 1 ? ' session' : ' sessions') + '</span></div></div>'; }).join("");
-  const sh = calSheet("calw", '<h2 id="cs-h">Weekly totals</h2><div class="cw-l">' + rows + '</div><button class="btn block" type="button" data-act="close">Close</button>');
+  const sh = calSheet("calw", '<h2 id="cs-h">Weekly totals</h2><div class="cw-l">' + rows + '</div><button class="btn block sx" type="button" data-act="close">Close</button>');
   const el = sh.querySelector(".cw-r.now"); if (el) sh.scrollTop += el.getBoundingClientRect().top - sh.getBoundingClientRect().top - (sh.clientHeight - el.offsetHeight) / 2;
 }
 /* Send to watch (Dec 10): one button on the Plan tab, one sheet. Garmin goes through the server (gwsync, same call as Settings >
@@ -13275,8 +13290,8 @@ function chgRender(){
   el.innerHTML = '<h2 id="chg-h">Change workout</h2><p class="sub">' + DAYF[dow(chg.key.slice(0, 10))] + ', ' + fmtD(chg.key.slice(0, 10)) + ': <b style="color:var(--ink)">' + escU(s.title) + '</b>' + (s.was ? ' (planned: ' + escU(s.was) + ')' : '') + '</p>' +
     '<div class="chgtabs" role="group" aria-label="How to change it">' + tabs.map(([k, l]) => '<button type="button" data-act="chgtab" data-k="' + k + '" aria-pressed="' + (chg.tab === k) + '">' + l + '</button>').join("") + '</div>' +
     (chg.err ? '<p class="err" role="alert">' + esc(chg.err) + '</p>' : '') + body +
-    '<div class="cw-foot">' + (chg.tab === "own" ? '<button class="btn primary block" type="button" data-act="chgown">Use my workout</button>' : '') +
-    (s.custom ? '<button class="btn block" type="button" data-act="chgreset">Back to the planned workout</button>' : '') + '<button class="btn block" type="button" data-act="close">Cancel</button></div>';
+    (isNativeIOS && chg.tab !== "own" && !s.custom ? '' : '<div class="cw-foot">') + (chg.tab === "own" ? '<button class="btn primary block" type="button" data-act="chgown">Use my workout</button>' : '') +
+    (s.custom ? '<button class="btn block" type="button" data-act="chgreset">Back to the planned workout</button>' : '') + (isNativeIOS ? (chg.tab !== "own" && !s.custom ? '' : '</div>') + '<button class="btn block sx" type="button" data-act="close">Cancel</button>' : '<button class="btn block" type="button" data-act="close">Cancel</button></div>');
   if ((chg.tab === "similar" || chg.tab === "search") && chg.q){ const q = $("#chg-q"); if (q) q.focus(); }
 }
 function setCustom(sess, msg){
@@ -14614,7 +14629,7 @@ function pzRender(){
     '<p class="sub">' + (s.why === "surgery" ? 'Follow your surgeon\'s timeline before you train again.' : s.why === "travel" ? 'A walk or a short easy run while you\'re away is a bonus, never required.' : 'Pain that doesn\'t ease, or a fever? Check with a doctor before you train again.') + '</p>' +
     '<button class="btn primary block pzgo" type="button" data-act="pzsave"' + (ok ? '' : ' disabled') + '>' + (s.edit ? 'Save changes' : 'Start time off') + '</button>' +
     (on ? '<button class="btn block" type="button" data-act="pauseend">I\'m back: start today</button>' : s.edit ? '<button class="btn block" type="button" data-act="pzdrop">Cancel this time off</button>' : '') +
-    '<button class="btn block" type="button" data-act="close">Close</button>';
+    '<button class="btn block sx" type="button" data-act="close">Close</button>';
 }
 function savePause(list, msg){
   const prof = {...plan.profile}, keep = HP.cleanPauses(list).filter(x => x.to >= addDays(TODAY, -60)).map(x => { const o = {from: x.from}; if (x.open) o.open = 1; else o.to = x.to; if (x.why) o.why = x.why; return o; });
@@ -14788,7 +14803,7 @@ function openDayHold(date){
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet dhs" role="dialog" aria-modal="true" aria-labelledby="dh-h"><h2 id="dh-h">' + (date === TODAY ? 'Today' : DAYF[k]) + ', ' + fmtD(date) + '</h2>' +
     '<p class="sub">' + (pz ? 'Time off' + (pz.why ? ': ' + PZ_WHY[pz.why].toLowerCase() : '') + '. ' + (pz.open ? 'Until you\'re back.' : 'Back ' + fmtD(addDays(pz.to, 1)) + '.') : d.sessions.length ? escU(d.sessions.map(x => x.title).join(" + ")) : 'Rest day') + '</p>' +
-    '<div class="dhs-acts">' + acts + '<button class="btn block" type="button" data-act="close">Close</button></div></div>';
+    '<div class="dhs-acts">' + acts + '<button class="btn block sx" type="button" data-act="close">Close</button></div></div>';
   document.body.appendChild(b); const f = b.querySelector(".dhs-acts button"); if (f) f.focus({preventScroll: true});
 }
 { let hold = null, hx = 0, hy = 0, heldAt = 0;
@@ -19242,13 +19257,13 @@ const cmAfterDoc = b => { const s = b.cmBack, at = scr; b.cmBack = null; setTime
 function openDoc(k, first){
   if (k === "sources"){   // on top of an open sheet (the coach, today's recovery): closing it goes back there
     const s = document.createElement("div"); s.className = "back srcs"; s.dataset.close = "1";
-    s.innerHTML = '<div class="sheet legal" role="dialog" aria-modal="true" aria-labelledby="src-h"><h2 class="sec-t" id="src-h" tabindex="-1" style="font-size:var(--fs-22)">Sources</h2>' + srcHtml(first) + '<button class="btn block" type="button" data-act="close">Close</button></div>';
+    s.innerHTML = '<div class="sheet legal" role="dialog" aria-modal="true" aria-labelledby="src-h"><h2 class="sec-t" id="src-h" tabindex="-1" style="font-size:var(--fs-22)">Sources</h2>' + srcHtml(first) + '<button class="btn block sx" type="button" data-act="close">Close</button></div>';
     document.body.appendChild(s); s.querySelector("h2").focus({preventScroll: true}); return;
   }
   const from = cms && cms.el.isConnected && !cms.el.classList.contains("out") ? cms : null; if (from) cmsKeep();   // read from a Friends sheet: closing it brings that sheet back, with what was typed
   closeMenu();
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
-  b.innerHTML = '<div class="sheet legal" role="dialog" aria-modal="true" aria-label="' + DOC_T[k] + '"><h2 class="sec-t" style="font-size:var(--fs-22)">' + DOC_T[k] + '</h2>' + legalHtml(k) + '<button class="btn block" type="button" data-act="close">Close</button></div>';
+  b.innerHTML = '<div class="sheet legal" role="dialog" aria-modal="true" aria-label="' + DOC_T[k] + '"><h2 class="sec-t" style="font-size:var(--fs-22)">' + DOC_T[k] + '</h2>' + legalHtml(k) + '<button class="btn block sx" type="button" data-act="close">Close</button></div>';
   b.cmBack = from; document.body.appendChild(b); b.querySelector("button").focus();
 }
 let consentv = null;
@@ -21179,7 +21194,7 @@ function paChartRender(){
     (got.length ? paSpark(v, k === "sleep" ? {bars: (x, i) => i === v.length - 1 ? "c-latest" : "", zero: true, h: 140} : {cls: "c-ink", h: 140}) +
       '<div class="pa-stats"><div><span>Low</span><b>' + f(Math.min(...got)) + '</b></div><div><span>High</span><b>' + f(Math.max(...got)) + '</b></div><div><span>Average</span><b>' + f(got.reduce((s, x) => s + x, 0) / got.length) + '</b></div></div>' +
       '<p class="pa-hint">' + got.length + (got.length === 1 ? ' day' : ' days') + ' with a reading' + (n > 21 ? '. Mileset keeps the last 3 weeks of watch data here.' : '.') + '</p>'
-    : '<p class="pa-say">No readings in this range yet.</p>') + '<button class="btn block" type="button" data-act="close">Close</button>';
+    : '<p class="pa-say">No readings in this range yet.</p>') + '<button class="btn block sx" type="button" data-act="close">Close</button>';
 }
 /* ----- The simpler screens' shared pieces (Build 13, held as `clean` and `depth`; see isClean) -----
    qxRow: one line of a list. o: {i icon, t name, by a quiet credit beside it, m mini chart, v number, w small word, k its colour, a what a tap does}.
