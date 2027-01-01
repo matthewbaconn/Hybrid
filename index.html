@@ -13066,6 +13066,7 @@ function askLabel(a){   // what a proposed change would do, in the app's own wor
   if (a.type === "open") return typeof a.screen === "string" && ASK_SCREENS.includes(a.screen) && SCR_T[a.screen] ? 'Open ' + SCR_T[a.screen] : null;
   if (a.type === "day") return (askDay(a) || {}).label || null;
   if (a.type === "log") return askLog(a).label || null;
+  if (a.type === "off") return askOff(a).label || null;
   if (a.type === "setup"){ const w = askWeekMemo(a); return w.err ? null : 'Change my plan: ' + w.say.join(', '); }
   if (a.type === "plan"){ const w = askWeekMemo(a); return w.err ? null : 'Change my week: ' + w.say.join(', '); }
   return null;
@@ -13073,7 +13074,7 @@ function askLabel(a){   // what a proposed change would do, in the app's own wor
 /* One-day changes through the coach (Jan 1, 2027, Boss: "whatever a member can change by hand, they can ask the coach for"): skip a workout or
    put it back, take off one they added, move only one workout of a day, put a named one in its place, tick it or take the tick off. Each runs
    the app's own code for that tap, with its own checks, and the coach stays open. tests/coach_one_day.mjs */
-let askStay = false;
+let askStay = false, askTip = null;   // askTip: the message and Undo of the change just made, shown in the chat (a toast would cover the next button)
 function askDay(a){   // {label, run} or null when the plan as it is now can't do it
   if (!plan || plan.profile.sample || !isDay(a.date)) return null; const d = dayOf(a.date); if (!d || d.paused || d.pre) return null;
   const run = t => ["easy", "long", "workout"].includes(t) ? "run" : t, all = d.sessions.map((x, i) => i), same = all.filter(i => (d.sessions[i].wasType || d.sessions[i].type) === a.kind || d.sessions[i].type === a.kind), of = same.length ? same : all.filter(i => run(d.sessions[i].type) === run(a.kind)), i = of.find(i => d.sessions[i].title === a.title) ?? (of.length === 1 ? of[0] : -1), x = d.sessions[i]; if (!x || x.type === "race") return null;
@@ -13093,10 +13094,34 @@ function askDay(a){   // {label, run} or null when the plan as it is now can't d
 function askSwapFor(w){   // the plan's own version of a workout when it has one by that name, steps and all; else a plain one of that kind
   const s = w && HP.makeAddSession(w); if (!s) return null; const nm = t => String(t || "").split(" · ")[0].toLowerCase(), own = !w.mi && !w.min && HP.library(plan).find(x => x.type === s.type && nm(x.title) === nm(w.title)), c = {...HP.cleanSession(own || s)}; delete c.added; return c;
 }
+/* Time off, sore or hurt, an easy week, busy days and extra races through the coach (Jan 1, 2027): each runs the same save as the Time off
+   sheet, "How are you feeling?" and the calendar's menu, with the same limits and Undo. tests/coach_time_off.mjs */
+const offD = d => d === TODAY ? "today" : DAYS[dow(d)] + " " + fmtD(d), offDs = l => l.map(offD).join(", ").replace(/, ([^,]*)$/, " and $1");
+function askOff(a){   // {label, warn, run} or {no: why not}
+  if (!plan || plan.profile.sample) return {no: "Set up your plan first."}; const p = plan.profile, pz = HP.pauseOn(plan, TODAY), h = hurtNow(), w = a.what, doc = "Sharp pain, or still there in a few days? See a doctor or physical therapist.";
+  if (w === "timeoff"){
+    const cur = pz && a.from >= pz.from && a.from <= TODAY ? pz : null, why = a.why || (cur && cur.why), e = {from: cur ? cur.from : a.from === TODAY && (a.open || a.to > TODAY) ? pauseStart() : a.from, ...(a.open ? {open: 1} : {to: a.to}), ...(why ? {why} : {})}, bad = HP.pauseCheck([], {...e, was: cur && cur.from}, TODAY); if (bad) return {no: bad};
+    if (cur && !!cur.open === !!e.open && (e.open || cur.to === e.to) && cur.why === e.why) return {no: "Your time off is already set that way."};
+    return {label: (cur ? "Change your time off: " : "Take time off ") + (cur ? "" : offD(e.from) + " ") + (e.open ? "until you're back" : e.to === e.from && !cur ? "only" : "to " + offD(e.to)), warn: why === "travel" || why === "other" || !why ? "" : why === "surgery" ? "Follow your surgeon's timeline before you train again." : "Pain that doesn't ease, or a fever? Check with a doctor before you train again.",
+      run: () => { pzs = {edit: cur, from: e.from, why: why || null, until: e.open ? "open" : "date", to: e.to || e.from}; setPause(); pzs = null; }}; }
+  if (w === "back"){ if (pz) return {label: "I'm back: start today", run: endPause}; if (h) return {label: "I'm back to normal", run: endHurt};
+    const nx = HP.pauseNext(plan, TODAY); return nx ? {label: "Cancel your time off from " + offD(nx.from), run: () => { pzs = {edit: nx}; dropPause(); pzs = null; }} : {no: "You have no time off set, so there's nothing to end."}; }
+  if (["sore", "easy", "run", "lift"].includes(w)){ if (pz) return {no: FEEL_PAUSED + "."}; if (h && h.kind === w) return {no: w === "sore" || w === "easy" ? "Your plan is already easier until " + offD(h.to) + "." : HURT_T[w] + " already, until " + offD(h.to) + "."}; const ez = w === "easy" ? easyNow() : null; if (ez && !ez.ok) return {no: EASY_NO[ez.why] + "."};
+    return {label: {sore: "Make the next 3 days easier", easy: "Make the next 7 days easy", run: "Pause runs and leg days for 7 days", lift: "Pause lifting for 7 days"}[w], warn: ez ? easyRunsTxt(ez.runs, ez.mi) + ", nothing hard." : doc, run: () => setFeel(w)}; }
+  if (w === "busy" || w === "free"){ const last = addDays(mondayOf(TODAY), 41), have = HP.cleanBusy(p.busy), ds = (a.dates || []).filter(d => isDay(d) && d >= TODAY && d <= last && have.includes(d) === (w === "free"));
+    if (!ds.length) return {no: (a.dates || []).some(d => d > last) ? "Busy days can be marked up to six weeks ahead." : w === "busy" ? "That's already marked as busy." : "That isn't marked as busy."};
+    return {label: (w === "busy" ? "Mark " + offDs(ds) + " as busy" : "Free up " + offDs(ds)), warn: w === "busy" ? "Workouts move around " + (ds.length > 1 ? "them." : "it.") : "",
+      run: () => { const l = HP.cleanBusy(w === "busy" ? have.concat(ds) : have.filter(d => !ds.includes(d))), prof = {...p}; if (l.length) prof.busy = l; else delete prof.busy; calApply(prof, w === "busy" ? "Busy days saved. Workouts move around them." : "Busy days updated.", "Busy days put back."); }}; }
+  if (w === "race" || w === "race_off"){ const evs = calEvents(), at = evs.findIndex(x => x.date === a.date), x = evs[at];
+    if (w === "race_off") return x ? {label: "Remove " + x.name + " on " + offD(x.date), run: () => calEventRemove(at)} : {no: "There's no extra race on " + offD(a.date) + "."};
+    if (!isDay(a.date) || a.date < TODAY) return {no: "Pick a date from today on."}; if (x) return {no: "You already have " + x.name + " on " + offD(a.date) + "."}; if (a.date === plan.raceDate) return {no: "That's already your goal race day."}; if (evs.length >= HP.EVENTS_MAX) return {no: "Your calendar is full of races. Remove one first."};
+    const name = a.name || "Race", prof = {...p, events: HP.cleanEvents(evs.concat({date: a.date, name}))}; return {label: "Add " + name + " on " + offD(a.date), warn: evAfter(a.date, prof, plan), run: () => calApply(prof, "Added " + name + " on " + fmtD(a.date) + ".", "Event removed.")}; }
+  return {no: "That change isn't possible on your plan right now."};
+}
 function askDayDo(a, label){
-  const k = askDay(a); if (!k) return; const before = plan, ticks = JSON.stringify(done); askStay = true; try { k.run(); } finally { askStay = false; }
+  const k = a.type === "off" ? askOff(a) : askDay(a); if (!k || !k.run) return; const before = plan, ticks = JSON.stringify(done); askStay = true; askTip = null; try { k.run(); } finally { askStay = false; } const tip = askTip; askTip = null;
   if (plan === before && JSON.stringify(done) === ticks){ askRender(); return; }   // refused: the app already said why
-  a.done = label; askRender(); if (plan === before) return;
+  a.done = label; if (tip && plan !== before){ a.undo = tip.undo; a.after = JSON.stringify(plan.profile); if (a.type === "off") a.said = tip.msg; haptic("success"); } askRender(); if (plan === before) return;
   let n = 0; const w = setInterval(() => { if (plan === before && a.done){ delete a.done; askRender(); } if (!a.done || ++n > 100) clearInterval(w); }, 200);   // Undo, or a save that failed: the button comes back
 }
 /* Logging through the coach (Jan 1, 2027, same ask from Boss): food in words, a workout, weight and the morning check-in. The button shows exactly
@@ -13124,7 +13149,7 @@ async function askLogDo(a){   // one save at a time; a save that fails leaves th
   a.done = out.say || k.label.replace(/^Log /, "Logged ").replace(/^Check in/, "Checked in"); if (out.undo) a.undo = out.undo; haptic("success"); save(); render(); askRender(); if (out.toast) toast(out.toast);
 }
 async function askLogUndo(a){   // the Undo sits next to what was logged, for as long as the chat is open
-  const u = a.undo, d = a.done; delete a.undo; delete a.done; a.saving = true; askRender();
+  const u = a.undo, d = a.done; delete a.said; delete a.undo; delete a.done; a.saving = true; askRender();
   try { await u(); } catch(e){ a.done = d; a.undo = u; toast(e.message); } delete a.saving; save(); render(); askRender();
 }
 async function askLogFood(a, text, meal){
@@ -13349,7 +13374,7 @@ async function askWeekSave(mi, i){
 function askMsgHtml(m, mi){
   if (m.role === "user") return '<p class="ask-m u">' + esc(m.text) + '</p>';
   let h = '<p class="ask-m a">' + esc(m.text) + '</p>' + gAttr(m.garmin);
-  if (m.actions && m.actions.length) h += '<div class="ask-acts">' + m.actions.map((a, i) => { if (a.done) return '<div class="ask-done"><span>✓ ' + esc(a.done) + '</span>' + (a.addId || a.undo ? '<button type="button" class="ask-undo" data-act="askundo" data-m="' + mi + '" data-i="' + i + '">Undo</button>' : '') + '</div>';
+  if (m.actions && m.actions.length) h += '<div class="ask-acts">' + m.actions.map((a, i) => { if (a.done) return '<div class="ask-done"><span>✓ ' + esc(a.done) + '</span>' + (a.addId || a.undo && (!a.after || a.after === JSON.stringify(plan.profile)) ? '<button type="button" class="ask-undo" data-act="askundo" data-m="' + mi + '" data-i="' + i + '">Undo</button>' : '') + '</div>' + (a.said ? '<small role="status">' + esc(a.said) + '</small>' : '');
     if (a.type === "add" && !a.later && askLabel(a)){ const s = HP.makeAddSession(a), d = lc1(dayName(a.date));
       return '<div class="ask-wk ask-add"><b>Add to ' + esc(d) + '</b><ul><li><span>' + ic({lift: "dumbbell", easy: "run", long: "run", workout: "run", bike: "bike", swim: "wave"}[s.type] || "plus") + '</span>' + esc(addLine(s)) + '</li></ul>' +
         '<p>' + esc(addTrimLine(a)) + (garmin.connected ? ' Your Garmin calendar updates too.' : '') + '</p><div class="ask-wk-b"><button class="btn" type="button" data-act="askaddno" data-m="' + mi + '" data-i="' + i + '">Not now</button><button class="btn primary" type="button" data-act="askdo" data-m="' + mi + '" data-i="' + i + '">Confirm</button></div></div>'; }
@@ -13357,7 +13382,7 @@ function askMsgHtml(m, mi){
       '<p>' + (a.prev.note ? esc(a.prev.note) + ' ' : '') + 'Your plan rebuilds from today. Everything you have logged stays.</p><div class="ask-wk-b"><button class="btn" type="button" data-act="askwkno" data-m="' + mi + '" data-i="' + i + '">Not now</button><button class="btn primary" type="button" data-act="askwk" data-m="' + mi + '" data-i="' + i + '"' + (a.saving ? ' disabled' : '') + '>' + (a.saving ? 'Saving…' : 'Confirm') + '</button></div></div>';
     if (a.type === "plan" || a.type === "setup"){ const w = askWeekMemo(a); if (w.err) return '<small>' + esc(w.err) + '</small>'; }
     const l = askLabel(a);
-    const lg = a.type === "log" ? askLog(a) : null, wn = lg ? [l ? lg.warn : lg.no].filter(Boolean) : l && a.type === "day" ? (askDay(a) || {}).warn || [] : [];
+    const lg = a.type === "log" ? askLog(a) : a.type === "off" ? askOff(a) : null, wn = lg ? [l ? lg.warn : lg.no].filter(Boolean) : l && a.type === "day" ? (askDay(a) || {}).warn || [] : [];
     if (lg && !l) return '<small>' + esc(wn[0]) + '</small>'; if (a.saving) return '<button class="btn" type="button" disabled>' + esc(l) + '</button><small role="status">' + (a.what === "food" ? 'Reading your food…' : 'Saving…') + '</small>';
     return l ? '<button class="btn" type="button" data-act="askdo" data-m="' + mi + '" data-i="' + i + '">' + esc(l) + '</button>' + (wn.length ? '<small>' + esc(wn[0]) + '</small>' : '') : '<small>That change isn\'t possible on your plan right now.</small>'; }).join("") + '</div>';
   h += '<div class="ask-meta"><span>Informational only · not medical advice</span>' + srcBtn("", "Sources") +
@@ -13571,7 +13596,7 @@ function sizeCoachInput(q){
 }
 /* Rough night (preview: features.rough). One chip: the coach is told it is a rough night and offers easier options as buttons. */
 const ROUGH_Q = "Rough night: adjust today";
-const ASK_CAN = ["sports", "day", "log", "setup"];   // the changes this app can show; the server's coach offers only these, so an older iPhone app never gets a button it can't do
+const ASK_CAN = ["sports", "day", "log", "setup", "off"];   // the changes this app can show; the server's coach offers only these, so an older iPhone app never gets a button it can't do
 async function askSend(q, composer){
   q = String(q || "").replace(/\s+/g, " ").trim(); if (q.length < 2 || ask.busy) return;
   const history = ask.msgs.slice(-6).map(m => ({role: m.role, text: m.text})), kind = ask.kind, about = ask.about;
@@ -13590,7 +13615,7 @@ function askDo(mi, i){
   const label = askLabel(a); if (!label){ askRender(); return; }
   if (a.type === "move"){ a.done = label; doMove(a.from, a.to); return; }            // closes the sheet and says what moved
   if (a.type === "add"){ doAdd(a); return; }
-  if (a.type === "day"){ askDayDo(a, label); return; }
+  if (a.type === "day" || a.type === "off"){ askDayDo(a, label); return; }
   if (a.type === "log"){ askLogDo(a); return; }
   if (a.type === "change"){ closeMenu(); openChange(a.date + "-0"); return; }
   if (a.type === "open"){ closeMenu(); go(a.screen); return; }
@@ -17965,7 +17990,7 @@ function cycAct(act, a){
   return false;
 }
 /* toast(msg, undo): with undo, the toast carries an Undo button for 6 seconds (Dec 5: undo instead of "Are you sure?") */
-function toast(msg, undo, ms, high){   // high: always at the top, for a screen whose numbers it would cover (Boss, Dec 23: Weeks swapped)
+function toast(msg, undo, ms, high){ if (askStay && undo){ askTip = {msg, undo}; return; }   // high: always at the top, for a screen whose numbers it would cover (Boss, Dec 23: Weeks swapped)
   /* Dec 21 (feel): a confirmation (Saved, Added, Logged...) gives iPhone's success haptic, unless the code that saved already did */
   if (/^(Saved|Added|Logged|Updated|Moved|Done|Copied|Sent|Linked|Connected)\b/.test(String(msg)) && !(performance.now() - (hapSuccessAt || -1e9) < 400)) haptic("success");
   let t = $(".toast"); if (!t){ t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
