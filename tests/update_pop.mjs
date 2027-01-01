@@ -45,7 +45,7 @@ async function open({news = [...BIG(4), ...SMALL], w = 393, h = 852, theme = "da
   x.drag = async (x0, x1, y) => { const at = v => [{x: v, y}]; await cdp.send("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: at(x0)}); for (let i = 1; i <= 8; i++){ await cdp.send("Input.dispatchTouchEvent", {type: "touchMove", touchPoints: at(x0 + (x1 - x0) * i / 8)}); await p.waitForTimeout(16); } await cdp.send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []}); await p.waitForTimeout(900); };
   x.end = async nm => { t(!x.errs.length, nm + ": no errors", x.errs); await ctx.close(); }; return x;
 }
-const HEADS = ["Ask your coach to change it", "Change my plan", "A fasting timer"];
+const HEADS = ["Your coach can change it", "Change my plan", "A fasting timer"];
 
 // 2. every page, both looks, small to large
 for (const [nm, o] of [["phone dark", {}], ["phone light", {theme: "light"}], ["SE dark", {w: 375, h: 667}], ["320 light", {w: 320, h: 568, theme: "light"}], ["large text", {px: 24}], ["computer", {w: 1280, h: 860}], ["computer light", {w: 1280, h: 860, theme: "light"}]]){
