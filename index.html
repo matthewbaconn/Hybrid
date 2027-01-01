@@ -5342,6 +5342,23 @@ html.native-ios #app :is(.card:has(>.tgl),.card:has(>.card-h:first-child):not(.i
 html.native-ios .sheet:is(.fadd,.fed) .fa-gh{margin:6px 0 -6px;font:600 var(--fs-17)/1.3 var(--f-body);color:var(--ink);text-transform:none;letter-spacing:-.2px}   /* Add food and Edit food: the same headings as every other iPhone screen */
 html.native-ios[data-theme="light"] .sheet:is(.fadd,.fed){background:var(--bg)!important} html.native-ios[data-theme="light"] .sheet:is(.fadd,.fed) .fa-grp{background:var(--surface)}
 html.native-ios #app .card-h>.lbl{margin:0!important;padding:0!important;font:600 var(--fs-20)/1.25 var(--f-body)!important;color:var(--ink)!important;text-transform:none}
+/* Meal prep and Change my plan, calmer on iPhone */
+html.native-ios #app .mp-seg{margin:4px 0 0}
+html.native-ios .mp-n{margin:16px 0 -6px;font:400 var(--fs-15)/1.3 var(--f-body);color:var(--muted);font-variant-numeric:tabular-nums}
+html.native-ios #app .ed-h{font:600 var(--fs-20)/1.25 var(--f-body);letter-spacing:-.01em;color:var(--ink);margin:24px 16px 8px} html.native-ios #app .mp-w :is(.ed-h,.ed-f){margin-left:0;margin-right:0}
+html.native-ios .mp-m{display:block;position:relative} html.native-ios .mp-m:is(div),html.native-ios .mp-m>summary{display:flex;align-items:center;gap:12px;min-height:60px;padding:9px 16px;list-style:none;cursor:pointer} html.native-ios .mp-m>summary::-webkit-details-marker{display:none}
+html.native-ios .mp-m span{flex:1;min-width:0;font:400 var(--fs-17)/1.3 var(--f-body);color:var(--ink);overflow-wrap:anywhere} html.native-ios .mp-m span small{display:block;font:400 var(--fs-13)/1.3 var(--f-body);color:var(--muted)}
+html.native-ios .mp-m em{flex:none;text-align:right;font:400 var(--fs-17)/1.3 var(--f-body);color:var(--ink);font-variant-numeric:tabular-nums} html.native-ios .mp-m em small{display:block;font:400 var(--fs-13)/1.3 var(--f-body);color:var(--muted)}
+html.native-ios .mp-m>p{margin:0;padding:0 16px 14px;font:400 var(--fs-15)/1.45 var(--f-body);color:var(--muted)}
+html.native-ios .mp-m + .mp-m::before{content:"";position:absolute;left:16px;right:0;top:0;height:.5px;background:var(--line)}
+html.native-ios .mp-m .rchev{transform:rotate(90deg);transition:transform .2s ease;margin:0 -6px 0 -4px} html.native-ios .mp-m[open] .rchev{transform:rotate(-90deg)} html.native-ios .mp-m:is(div) em{margin-right:18px} @media (prefers-reduced-motion:reduce){html.native-ios .mp-m .rchev{transition:none}}
+html.native-ios #app .card.form>.mp-h.mp-h{margin-left:-16px!important}
+html.native-ios .mp-tip{margin:0;font:400 var(--fs-15)/1.4 var(--f-body)!important;color:var(--ink)}
+html.native-ios .mp-gi{gap:12px;min-height:48px;padding:6px 16px!important;font:400 var(--fs-17)/1.3 var(--f-body)!important} html.native-ios .mp-gi span{flex:1}
+html.native-ios #app .mp-gi input{position:relative;appearance:none;-webkit-appearance:none;flex:none!important;width:24px!important;min-width:24px;height:24px!important;border-radius:50%;background:none;border:0!important;box-shadow:inset 0 0 0 1.5px var(--muted)!important} html.native-ios #app .mp-gi input:checked{background:var(--accent)!important;box-shadow:none!important} html.native-ios #app .mp-gi input:checked::after{content:"";position:absolute;left:8.5px;top:5px;width:5px;height:10px;border:solid var(--on-accent);border-width:0 2px 2px 0;transform:rotate(45deg)}
+html.native-ios .ed-cw .ed-wk.ed-wk{position:relative;padding:12px 12px 10px} html.native-ios .ed-cw .ed-wk + .ed-wk::before{content:"";position:absolute;left:16px;right:0;top:0;height:.5px;background:var(--line)}
+html.native-ios .ed-cw .ed-wh{margin-bottom:4px;font-size:var(--fs-17)} html.native-ios .ed-cw .ed-wh b{font-weight:400} html.native-ios .ed-cw .ed-wh em{font-size:var(--fs-15)}
+html.native-ios .ed-cw .ed-d[aria-pressed="false"]{background:none}
 </style>
 </head>
 <body>
@@ -10181,6 +10198,7 @@ function mealsHtml(){
       milesetLock("mealplan", "Meal prep & grocery list", "Unlock weekly meal prep plans with Mileset.") + '</section>';
   }
   if (aiSt && aiSt.available && !aiSt.on) return '<section class="card"><div class="card-h">' + ic("spark") + '<span class="lbl">AI coach is off</span></div><p class="sub">' + (aiSt.needs ? 'Approve the AI coach on Today or in Settings before generating meal prep plans with AI.' : 'You turned off AI coach features. Turn it on in Settings → Coaching and training to make meal prep plans.') + '</p><button class="btn block" type="button" data-act="go" data-scr="set-train">AI settings</button></section>';
+  if (calmIOS() && mealplan) return mealsIOS();
   const t = mealTargets(), v = mpv || (mpv = {diet: mealplan ? mealplan.diet : "any", avoid: mealplan ? mealplan.avoid : "", time: "normal", open: !mealplan});
   let h = '';
   if (mealplan){
@@ -10192,7 +10210,10 @@ function mealsHtml(){
       mealplan.grocery.map((g, gi) => '<div class="groc"><h3>' + esc(g.section) + '</h3>' + (g.items || []).map((it, ii) => { const k = gi + "-" + ii; return '<label class="gi' + (gd[k] ? ' done' : '') + '"><input type="checkbox" data-groc="' + k + '"' + (gd[k] ? ' checked' : '') + '><span>' + esc(it) + '</span></label>'; }).join("") + '</div>').join("") + '</section>';
     if (mealplan.tips && mealplan.tips.length) h += '<section class="card"><div class="card-h"><span class="lbl">Prep tips</span></div><ul class="tips">' + mealplan.tips.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul></section>';
   }
-  h += '<section class="card form"><div class="card-h mp-h" style="--tone:var(--accent-2)"><span class="lbl">' + (mealplan ? 'Make a new plan' : 'Make a meal prep plan') + '</span><span class="r">Average day: ' + comma(t.cal) + ' cal · ' + t.protein + ' g protein</span></div>' +
+  return h + mealForm(t, v);
+}
+function mealForm(t, v){
+  return '<section class="card form"><div class="card-h mp-h" style="--tone:var(--accent-2)"><span class="lbl">' + (mealplan ? 'Make a new plan' : 'Make a meal prep plan') + '</span><span class="r">Average day: ' + comma(t.cal) + ' cal · ' + t.protein + ' g protein</span></div>' +
     /* Dec 22 (fit and feel): one inset list like iPhone Settings; the choices are iOS menus (value on the right with up-down chevrons) */
     '<div class="lgA-card wform-ios ios-form"><label class="lgA-row" for="mp-diet"><span>Eating style</span><span class="selw"><select id="mp-diet">' + [["any","No preference"],["vegetarian","Vegetarian"],["vegan","Vegan"],["pescatarian","Pescatarian"],["dairy-free","Dairy-free"],["gluten-free","Gluten-free"]].map(([k, l]) => '<option value="' + k + '"' + (v.diet === k ? ' selected' : '') + '>' + l + '</option>').join("") + '</select>' + UPDOWN + '</span></label>' +
     '<label class="lgA-row" for="mp-avoid"><span>Leave out</span><input id="mp-avoid" type="text" maxlength="120" value="' + esc(v.avoid || "") + '" placeholder="e.g. shrimp" aria-describedby="mp-avoid-n"></label>' +
@@ -10201,7 +10222,19 @@ function mealsHtml(){
     (v.err ? '<p class="err" role="alert">' + esc(v.err) + '</p>' : '') +
     '<button class="btn primary block" type="button" data-act="mpgo"' + (v.busy ? ' disabled aria-busy="true"' : '') + '>' + (v.busy ? 'Making your plan… (up to a minute)' : 'Make my plan') + '</button>' +
     '<p class="fine">General meal ideas sized to your daily targets, not a medical diet. If you have a food allergy, always check labels yourself.</p></section>';
-  return h;
+}
+/* Meal prep in the iPhone app (Jan 1, 2027): the meals and the grocery list side by side, a meal opens to how it's made, and making a new plan waits at the bottom */
+let mpSeg = "meals";
+const grocAll = () => mealplan.grocery.reduce((n, g) => n + (g.items || []).length, 0), grocLine = () => { const gd = groceryDone(), n = mealplan.grocery.reduce((a, g, gi) => a + (g.items || []).filter((it, ii) => gd[gi + "-" + ii]).length, 0), all = grocAll(); return n === all && all ? "All picked up" : n + " of " + all + " picked up"; };
+function mealsIOS(){
+  const t = mealTargets(), v = mpv || (mpv = {diet: mealplan.diet, avoid: mealplan.avoid, time: "normal"}), gd = groceryDone(), seg = (k, l) => '<button type="button" role="tab" data-act="mpseg" data-k="' + k + '" aria-selected="' + (mpSeg === k) + '">' + l + '</button>';
+  let h = '<div class="mp-w"><div class="cm-seg mp-seg" role="tablist" aria-label="Meal prep">' + seg("meals", "Meals") + seg("groc", "Grocery list") + '</div>';
+  if (mpSeg === "groc") h += '<p class="mp-n" id="groc-list">' + grocLine() + '</p>' + mealplan.grocery.map((g, gi) => edH(esc(g.section)) + edG((g.items || []).map((it, ii) => { const k = gi + "-" + ii; return '<label class="g-r gi mp-gi' + (gd[k] ? ' done' : '') + '"><input type="checkbox" data-groc="' + k + '"' + (gd[k] ? ' checked' : '') + '><span>' + esc(it) + '</span></label>'; }).join(""))).join("");
+  else h += mealplan.preps.map(pr => { const tot = (pr.meals || []).reduce((a, m) => ({c: a.c + n0(m.cal), p: a.p + n0(m.protein)}), {c: 0, p: 0});
+      return edH(esc(pr.label)) + edG((pr.meals || []).map(m => { const row = '<span><small>' + esc(m.slot) + '</small>' + esc(m.name) + '</span><em>' + comma(n0(m.cal)) + ' cal<small>' + n0(m.protein) + ' g protein</small></em>';
+        return m.how ? '<details class="mp-m"><summary class="g-r">' + row + D_NEXT + '</summary><p>' + esc(m.how) + '</p></details>' : '<div class="g-r mp-m">' + row + '</div>'; }).join("")) + edF(comma(tot.c) + " cal and " + tot.p + " g protein a day"); }).join("") +
+    (mealplan.tips && mealplan.tips.length ? edH("Prep tips") + edG(mealplan.tips.map(x => '<p class="g-r mp-tip">' + esc(x) + '</p>').join("")) : '');
+  return h + '</div>' + (mpSeg === "meals" ? mealForm(t, v) : '');
 }
 
 const UPDOWN = '<svg class="updown" viewBox="0 0 12 16" aria-hidden="true"><path d="M3 6l3-3 3 3M3 10l3 3 3-3"/></svg>';   // iOS menu chevrons (Dec 22)
@@ -16735,12 +16768,12 @@ function edEasyPage(st, p, from, w, pl, k){
   const nu = !!st.nu;   // the next plan: an easy week and time off belong to the one that is running
   const cl = HP.cleanClasses(p.classes), rest = edRest(p, w), hn = hurtNow(), ez = hn || HP.pauseOn(plan, TODAY) ? null : easyNow(), race = !edNoRace(p) && p.raceDate;
   const long = !from.length ? '' : (mixOn(p) ? edRow("gp-mix", "Each week", mixLine(mixNow(st, pl))) : '') + (ldOn(p) ? edRow("gp-lds", "Long days", "Ride " + DAYS[p.longDay] + ", run " + DAYS[HP.longRunDayOf(p, from)]) : !(k === "fit" && !w.runs.length) ? edRow("gp-long", k === "run" ? "Long run day" : "Longer session day", DAYF[p.longDay]) : '');
-  return '<div class="g-grp ed-cw">' + edCircles("run", k === "run" || (k === "fit" && p.cardio === "run") ? "Run" : k === "fit" ? "Cardio" : "Train", w.runs) + edCircles("lift", "Strength", w.lifts) +
+  const ci = calmIOS(), goal = edRow("gp-goal", "Goal", edMainName(p) + (race ? ", " + fmtD(p.raceDate) : ""), {nodlg: 1}), more = edRow("gp-full", "More settings", "Miles, pace, lifting", {nodlg: 1});   // iPhone: the goal first, then the week, then this week only
+  return (ci ? edG(goal) + edH("Your week") : '') + '<div class="g-grp ed-cw">' + edCircles("run", k === "run" || (k === "fit" && p.cardio === "run") ? "Run" : k === "fit" ? "Cardio" : "Train", w.runs) + edCircles("lift", "Strength", w.lifts) +
       cl.map((c, i) => edCircles("oth", esc(clsNm(c)), c.days, {act: "gp-oday", k: i, more: clsMin(c.min)})).join("") + edCircles("rest", "Rest", rest, {act: "gp-rest"}) +
       (clsOn(p) && cl.length < HP.CLASSES_MAX ? edPlus("gp-clsadd", "Add a sport") : '') + long + '</div>' + edF(edTips(st, w, pl).map(esc).join(" ")) +
-    edG(edRow("gp-goal", "Goal", edMainName(p) + (race ? ", " + fmtD(p.raceDate) : ""), {nodlg: 1}) +
-      (nu ? '' : hn && hn.kind === "easy" ? edRow("gp-out", "Your easy week is on", "until " + fmtD(hn.to), {k: "feelopen"}) : ez && ez.ok ? edRow("gp-out", "Make this week easy", "", {k: "easy", quiet: 1, nodlg: 1}) : '') +
-      (nu ? '' : edRow("gp-out", "Time off and busy days", "", {k: "cal", quiet: 1, nodlg: 1})) + edRow("gp-full", "More settings", "Miles, pace, lifting", {nodlg: 1}));
+    (() => { const now = (nu ? '' : hn && hn.kind === "easy" ? edRow("gp-out", "Your easy week is on", "until " + fmtD(hn.to), {k: "feelopen"}) : ez && ez.ok ? edRow("gp-out", "Make this week easy", "", {k: "easy", quiet: 1, nodlg: 1}) : '') +
+      (nu ? '' : edRow("gp-out", "Time off and busy days", "", {k: "cal", quiet: 1, nodlg: 1})); return ci ? (now ? edH("This week") + edG(now) : '') + edG(more) : edG(goal + now + more); })();
 }
 function edPlanPage(st){
   const p = st.p, from = edLongFrom(st), w = edWeek(st), pl = edBuild(st), k = w.k, kind = (RACES[p.goal] || {}).kind, runs = k === "run" || kind === "hyrox" || kind === "tri";
@@ -22643,7 +22676,8 @@ document.addEventListener("click", ev => {
   if (act === "fsmore"){ captureFood(); fsh.quick = false; foodSheetRender(); return; }
   if (act === "fsv"){ captureFood(); fsh.view = a.dataset.v; fs.err = ""; fs.errKind = ""; if (a.dataset.v === "manual") fs.manual = true; if (a.dataset.v === "menu"){ fs.est = null; if (fs.photo && !hasFoodAiConsent()) fs.photo = null; } foodSheetRender(); return; }
   if (act === "frecent"){ const x = recentFoods()[+a.dataset.i]; if (!x) return; addFood(fs.meal || mealNow(), [{name: x.name, cal: x.cal, protein: x.protein, carbs: x.carbs, fat: x.fat}]).then(() => render()).catch(e => toast(e.message)); return; }
-  if (act === "gofood"){ const to = a.dataset.scr, at = a.dataset.at; go(to); if (at) scrollToPart(at, to); return; }   // read before go(): go() parks the Food tab (paneOff renames data-scr)
+  if (act === "mpseg"){ if (mpSeg !== a.dataset.k){ mpSeg = a.dataset.k; haptic("selection"); render(); } return; }
+  if (act === "gofood"){ const to = a.dataset.scr, at = a.dataset.at; if (to === "meals") mpSeg = at === "groc-list" ? "groc" : "meals"; go(to); if (at) scrollToPart(at, to); return; }   // read before go(): go() parks the Food tab (paneOff renames data-scr)
   if (act === "fday"){ captureFood(); fdate = addDays(fdate, +a.dataset.dir); if (fdate > TODAY) fdate = TODAY; fs.err = ""; fs.note = ""; render(); return; }
   if (act === "calics"){ addToCal(); return; }
   if (act === "calon" || act === "calreset"){
@@ -22921,7 +22955,7 @@ document.addEventListener("change", ev => {
   if (ev.target.id === "w-ask"){ try { localStorage.setItem("hy-wask", ev.target.checked ? "on" : "off"); } catch(e){} return; }
   if (ev.target.id === "food-barcode"){ const file = ev.target.files && ev.target.files[0]; if (file){ captureFood(); bcStop(); scanBarcode(file); } return; }
   if (["pz-from", "pz-to", "pz-days"].includes(ev.target.id)){ pzInput(ev.target); return; }
-  if (ev.target.dataset && ev.target.dataset.groc){ const g = groceryDone(); if (ev.target.checked) g[ev.target.dataset.groc] = 1; else delete g[ev.target.dataset.groc]; try { localStorage.setItem("hy-groc-" + mealplan.id, JSON.stringify(g)); } catch(e){} ev.target.closest(".gi").classList.toggle("done", ev.target.checked); return; }
+  if (ev.target.dataset && ev.target.dataset.groc){ const g = groceryDone(); if (ev.target.checked) g[ev.target.dataset.groc] = 1; else delete g[ev.target.dataset.groc]; try { localStorage.setItem("hy-groc-" + mealplan.id, JSON.stringify(g)); } catch(e){} ev.target.closest(".gi").classList.toggle("done", ev.target.checked); haptic("selection"); const n = $(".mp-n"); if (n) n.textContent = grocLine(); return; }
   if (!setup) return;
   const n = ev.target.name;
   if (n === "unitsPick"){ readStepSoft(); unitsSet(ev.target.value); render(); return; }   // read what was typed in the old unit first
