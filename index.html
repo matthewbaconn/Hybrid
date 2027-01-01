@@ -8977,11 +8977,11 @@ function addFood(meal, items){
   addFoodBusy.set(k, p); return p;
 }
 async function addFood0(meal, items){
-  const list = food[fdate] = food[fdate] || [];
-  if (mode === "account"){ const k = fdate + "|" + meal + "|" + JSON.stringify(items), cid = addFoodCid.get(k) || Date.now().toString(36) + Math.random().toString(36).slice(2, 8); addFoodCid.set(k, cid);
-    const j = await api("POST", "/api/food", {date: fdate, meal, items, cid}); addFoodCid.delete(k); (j.queued ? foodQrows({cid, date: fdate, meal, items}) : j.items).forEach(x => list.push(x)); }
+  const day = fdate, before = faPass, list = food[day] = food[day] || [];   // the day and "before the fast" as they are now: the page can move on while this saves
+  if (mode === "account"){ const k = day + "|" + meal + "|" + JSON.stringify(items), cid = addFoodCid.get(k) || Date.now().toString(36) + Math.random().toString(36).slice(2, 8); addFoodCid.set(k, cid);
+    const j = await api("POST", "/api/food", {date: day, meal, items, cid}); addFoodCid.delete(k); (j.queued ? foodQrows({cid, date: day, meal, items}) : j.items).forEach(x => list.push(x)); }
   else { items.forEach((x, i) => list.push({id: Date.now().toString(36) + i, meal, name: String(x.name).slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)})); save(); }
-  if (fdate === TODAY && faOn() && !faPass) faEnd();   // eating is what ends a fast, whichever way the food was logged
+  if (day === TODAY && faOn() && !before) faEnd();   // eating is what ends a fast, whichever way the food was logged
   haptic("success");
   if (isNativeIOS && hkState.connected && hkState.nutrition_write){
     const hk = capPlugin("MilesetHealthKit");
@@ -13399,7 +13399,7 @@ function askLog(a){   // {label, warn?, run} or {no: why not}
 const andAll = l => l.length > 1 ? l.slice(0, -1).join(", ") + " and " + l[l.length - 1] : l.join("");
 const DIET_SAY = {any: "", vegetarian: "vegetarian", vegan: "vegan", pescatarian: "pescatarian", "dairy-free": "dairy-free", "gluten-free": "gluten-free"};
 function sweatRate(pre, post, oz, min){ if (!(pre > 70 && post > 70 && Math.abs(pre - post) < 10 && min >= 20 && min <= 300 && oz >= 0)) return null; const r = Math.round(((pre - post) * 16 + oz) / (min / 60)); return r >= 5 && r <= 80 ? r : null; }
-async function askFoodAdd(date, meal, xs){ const list = food[date] = food[date] || [], had = new Set(list.map(x => x.id)), was = fdate; let p; fdate = date; try { p = addFood(meal, xs.map(x => ({name: x.name, cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)}))); } finally { fdate = was; } await p; return list.filter(x => !had.has(x.id)); }
+async function askFoodAdd(date, meal, xs){ const list = food[date] = food[date] || [], had = new Set(list.map(x => x.id)), was = fdate, wp = faPass; let p; fdate = date; faPass = false; try { p = addFood(meal, xs.map(x => ({name: x.name, cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)}))); } finally { fdate = was; faPass = wp; } await p; return list.filter(x => !had.has(x.id)); }
 async function askFoodOut(date, xs){ const list = food[date] || []; for (const x of xs){ if (mode === "account") await api("DELETE", "/api/food/" + x.id); const i = list.findIndex(y => y.id === x.id); if (i >= 0) list.splice(i, 1); } }
 function askFoodAct(a){   // {label, warn?, run} or {no: why not}
   const no = w => ({no: w}), w = a.what, sum = xs => comma(xs.reduce((n, x) => n + n0(x.cal), 0)) + " cal", on = d => d === TODAY ? "" : ", " + lc1(dayName(d)), nm = xs => xs.map(x => x.name).join(", "); if (mode === "sample") return no("Create a free account to log food.");
@@ -13489,7 +13489,7 @@ async function askLogUndo(a){   // the Undo sits next to what was logged, for as
 }
 async function askLogFood(a, text, meal){
   const r = a.read || (a.read = await askFood(text)), list = food[a.date] = food[a.date] || [], had = new Set(list.map(x => x.id)), was = fdate;   // a save that failed doesn't read (and count) the food twice
-  let p; fdate = a.date; try { p = addFood(meal, r.items); } finally { fdate = was; } await p;
+  let p; const wp = faPass; fdate = a.date; faPass = false; try { p = addFood(meal, r.items); } finally { fdate = was; faPass = wp; } await p;
   const mine = list.filter(x => !had.has(x.id)), cal = mine.reduce((n, x) => n + n0(x.cal), 0);
   return {say: meal + ": " + mine.map(x => x.name).join(", ") + " · " + cal.toLocaleString("en-US") + " cal", undo: async () => { for (const x of mine){ if (mode === "account") await api("DELETE", "/api/food/" + x.id); const i = list.findIndex(y => y.id === x.id); if (i >= 0) list.splice(i, 1); } }};
 }
