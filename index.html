@@ -1614,15 +1614,14 @@ a.scard{text-decoration:none;color:var(--ink)}
 .gt-top{display:flex;align-items:center;gap:8px;min-height:44px}.gt-top .gt-ttl{flex:1;min-width:0;font-size:var(--fs-13);font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gt-ic{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:0}
 .gt-ic .ic{width:22px;height:22px}.gt-ic[aria-pressed="false"]{color:var(--muted);background:transparent}
-.gt-prog{height:4px;border-radius:var(--r-xs);background:var(--line);margin:10px 0 0;overflow:hidden}.gt-prog i{display:block;height:100%;background:var(--pt);border-radius:var(--r-xs);transition:width .3s}
+.gt-prog{height:4px;border-radius:var(--r-xs);background:var(--line);margin:10px 0 0;overflow:hidden}.gt-prog i{display:block;height:100%;background:var(--accent-2);border-radius:var(--r-xs);transition:width .3s}
 #gtimer > *{flex-shrink:0}   /* short of room (the number keyboard, the largest text): it scrolls, nothing is squeezed into the next thing */
 .gt-now{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;text-align:center;min-height:250px;padding:12px 0}
 .gt-now small{color:var(--pt-t);font-weight:700;font-size:var(--fs-13)}.gt-now h2{font-size:var(--fs-28);margin:8px 0 2px;line-height:1.15;overflow-wrap:anywhere}
 .gt-now .pl-big{margin:14px 0 6px;font-family:var(--f-num);font-weight:600;font-size:var(--fs-clock);line-height:1}.gt-now .pl-big.gt-reps{font-size:var(--fs-clock-long)}.gt-now .pl-big.gt-cd{color:var(--pt-t)}
-.gt-sub{color:var(--muted);margin:2px 0;font-size:var(--fs-15)}.gt-sets{display:flex;justify-content:center;gap:6px;margin:10px 0 0}.gt-sets i{width:10px;height:10px;border-radius:50%;border:2px solid var(--muted)}.gt-sets i.d{background:var(--ink);border-color:var(--ink)}.gt-sets i.c{border-color:var(--pt)}
+.gt-sub{color:var(--muted);margin:2px 0;font-size:var(--fs-15)}.gt-sets{display:flex;justify-content:center;gap:6px;margin:10px 0 0}.gt-sets i{width:10px;height:10px;border-radius:50%;border:2px solid var(--muted)}.gt-sets i.d{background:var(--ink);border-color:var(--ink)}.gt-sets i.c{border-color:var(--accent-2)}
 .gt-next{text-align:center;color:var(--muted);margin:0 0 12px;font-size:var(--fs-15)}.gt-next b{color:var(--ink);font-weight:600}
-.gt-main{width:100%;min-height:64px;border-radius:var(--r-pill);border:0;background:var(--pt);color:var(--on-accent);font:700 var(--fs-20)/1 var(--f-body);margin-bottom:10px}
-html:not([data-theme="light"]) .gt-end ~ .gt-main{color:var(--on-ink)}   /* dark words on the bright green */
+.gt-main{width:100%;min-height:64px;border-radius:var(--r-pill);border:0;background:var(--accent);color:var(--on-accent);font:700 var(--fs-20)/1 var(--f-body);margin-bottom:10px}
 .gt-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}.gt-row.three{grid-template-columns:1fr 1fr 1fr}
 .gt-row button,.gt-end .gt-sec{min-height:52px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--surface);color:var(--ink);font:700 var(--fs-17)/1 var(--f-body);padding:0 8px}
 .gt-row .gt-stop{color:var(--muted)}
@@ -17948,7 +17947,7 @@ function plDraw(light){
   const st = PL.steps[PL.i], nx = PL.steps[PL.i + 1], tone = st.kind === "rest" ? "var(--easy)" : st.k && !["E", "L"].includes(st.k) ? "var(--race)" : "var(--accent)";
   const big = st.sec ? plFmt(PL.left) : plFmt(plMoving(PL, Date.now()));
   if (light){ const b = el.querySelector(".pl-big"); if (b) b.textContent = big; const g = el.querySelector(".pl-mi"); if (g) g.textContent = PL.gps != null ? uD(PL.mi, 2) : ""; return; }
-  el.style.setProperty("--pt", tone); el.style.setProperty("--pt-t", /accent/.test(tone) ? "var(--accent-2)" : /good/.test(tone) ? "var(--good-t)" : tone);   // words take the lighter red, or the darker green in Light
+  el.style.setProperty("--pt-t", /accent/.test(tone) ? "var(--accent-2)" : tone);   // Mileset colors only (Matthew, Jan 1, 2027): small words the lighter red, buttons --accent, green is for stats
   el.innerHTML = '<div class="pl-top"><span>' + escU(PL.s.title) + '</span><span>' + (PL.i + 1) + ' / ' + PL.steps.length + '</span></div>' +
     '<div class="pl-now"><small>' + (st.kind === "rest" ? "Recover" : st.kind === "warm" ? "Warm up" : st.kind === "cool" ? "Cool down" : "Now") + '</small><h2>' + esc(st.label) + '</h2>' +
     (st.k && !paceSay().known && TALK[st.k] ? '<p class="pl-pace">' + TALK[st.k].charAt(0).toUpperCase() + TALK[st.k].slice(1) + '</p>' : st.k ? '<p class="pl-pace">' + ((h0 => h0 ? 'Zone ' + h0.zone + ' · ' + h0.lo + '–' + h0.hi + ' bpm · ' : '')(HP.targetOf(plan.profile) === "hr" ? HP.hrFor(st.k, zonesNow(), plan.profile.goal) : null)) + (PL.s.venue === "treadmill" && plan.P[st.k] != null ? tmSpd(st.k === "E" || st.k === "L" ? plan.P[st.k] : st.c != null ? st.c : plan.P[st.k]) + ' ' + uSU() + ' · ' : '') + (st.k === "E" || st.k === "L" ? (st.off ? uPn(plan.P[st.k][0] + st.off) + "–" + uPn(plan.P[st.k][1] + st.off) : pace(plan.P, st.k)) : uPn(st.c != null ? st.c : plan.P[st.k])) + uPU() + (TALK[st.k] ? ' · ' + TALK[st.k] : '') + '</p>' : '') +
@@ -18240,7 +18239,7 @@ function gtDraw(light){
     if (b.textContent !== v){ b.textContent = v; if (GT.left <= 3.05 && b.dataset.live !== "up"){ el.classList.remove("gt-on"); void el.offsetWidth; el.classList.add("gt-on"); } }
     const p = el.querySelector(".gt-prog i"); if (p) p.style.width = gtPct() + "%"; return; }
   el.classList.toggle("gt-sh", !!GT.sheet);
-  if (GT.sheet){ el.innerHTML = gtSheet(); el.style.setProperty("--pt", "var(--accent)"); el.style.setProperty("--pt-t", "var(--accent-2)"); return; }
+  if (GT.sheet){ el.innerHTML = gtSheet(); el.style.setProperty("--pt-t", "var(--accent-2)"); return; }
   const s = GT.s, v = voiceOn(), bp = beepOn();
   const top = '<div class="gt-top"><span class="gt-ttl">' + escU(s.title) + '</span>' +
     '<button type="button" class="gt-ic" data-gt="voice" aria-pressed="' + v + '" aria-label="Voice coach ' + (v ? 'on' : 'off') + '">' + ic(v ? "vol" : "mute") + '</button>' +
@@ -18249,7 +18248,6 @@ function gtDraw(light){
   let body = "", tone = "var(--accent)";
   if (GT.phase === "end"){
     const min = Math.max(1, Math.round((GT.endAt - GT.start) / 60000)), setsDone = GT.lift ? GT.sets.reduce((a, b) => a + b, 0) : 0, setsAll = GT.lift ? GT.ex.reduce((a, x) => a + x.sets, 0) : 0;
-    tone = "var(--good)";
     if (GT.warm) body = '<div class="gt-now gt-end"><h2>' + (GT.all ? 'You\'re warm' : 'Warm-up ended') + '</h2></div><button type="button" class="gt-main" data-gt="warmgo">' + (GT.warm === "lift" ? 'See your lift' : 'Start your run') + '</button><button type="button" class="gt-sec" data-gt="warmx">Back to Today</button>';
     else body = '<div class="gt-now gt-end"><small>' + (GT.all ? 'Workout done' : 'Ended early') + '</small><h2>' + (GT.all ? 'Nice work' : 'Good effort') + '</h2>' +
       '<p class="gt-sum">' + min + ' min' + (GT.lift ? ' · ' + setsDone + ' of ' + setsAll + ' sets' : ' · ' + GT.seg + ' of ' + GT.tl.filter(x => x.kind !== "rest" && x.kind !== "ready").length + ' parts') + '</p>' +
@@ -18282,7 +18280,7 @@ function gtDraw(light){
   }
   const ctl = GT.phase === "end" ? '' : GT.log ? '<div class="gt-row three"><button type="button" data-gt="pause">' + (GT.paused ? 'Resume' : 'Pause') + '</button><button type="button" data-gt="sheet">Sets</button><button type="button" class="gt-stop" data-gt="end">End</button></div>' + (GT.paused ? '<p class="gt-note">Paused. The clock stops until you tap Resume.</p>' : '') : '<div class="gt-row">' + (GT.lift || !GT.tl[GT.i].sec ? '<button type="button" data-gt="pause">' + (GT.paused ? 'Resume' : 'Pause') + '</button>' : '') + '<button type="button" class="gt-stop" data-gt="end"' + (GT.lift || !GT.tl[GT.i].sec ? '' : ' style="grid-column:1/-1"') + '>' + (GT.warm ? 'End warm-up' : 'End workout') + '</button></div>' +
     (GT.paused ? '<p class="gt-note">Paused. The clock stops until you tap Resume.</p>' : !v && !bp ? '<p class="gt-note">Voice and beeps are off: watch the screen' + ("vibrate" in navigator ? ', the phone vibrates at each change' : '') + '.</p>' : '');
-  el.style.setProperty("--pt", tone); el.style.setProperty("--pt-t", /accent/.test(tone) ? "var(--accent-2)" : /good/.test(tone) ? "var(--good-t)" : tone);   // words take the lighter red, or the darker green in Light
+  el.style.setProperty("--pt-t", /accent/.test(tone) ? "var(--accent-2)" : tone);   // Mileset colors only (Matthew, Jan 1, 2027): small words the lighter red, buttons --accent, green is for stats
   el.innerHTML = top + body + ctl;
 }
 /* Settings, Coaching and training: the same two switches as the timer screen */
