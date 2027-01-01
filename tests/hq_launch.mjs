@@ -67,7 +67,7 @@ try {
 
   ok(await up("owner@hl.test", "Owner") < 300 && await up("ann@hl.test", "Annabel Quist", "capacitor://localhost") < 300 && await up("bo@hl.test", "Bo") < 300 && await up("cy@hl.test", "Cy") < 300 && await up("old@hl.test", "Old") < 300 && await up("prev@hl.test", "Prev") < 300 && await up("robot@example.com", "Robot") < 300, "made-up people signed up through the real sign-up");
   const twice = (await post("/api/signup", {email: "ann@hl.test", password: "Another-one-456!", name: "Ann", agree: true})).status, wrong = (await post("/api/login", {email: "bo@hl.test", password: "not-it-123"})).status;
-  await post("/api/signup", {email: "robot@example.com", password: "x"}); await post("/api/login", {email: "robot@example.com", password: "not-it-123"}); await post("/api/signup", {email: "new@hl.test", password: "short"});   // two of ours, one real mistake await sleep(800);
+  await post("/api/signup", {email: "robot@example.com", password: "x"}); await post("/api/login", {email: "robot@example.com", password: "not-it-123"}); await post("/api/signup", {email: "new@hl.test", password: "short"}); await sleep(800);   // two of ours, one real mistake
   const now = Date.now(), S0 = dayStart(now), at = m => iso(Math.max(S0 + 1000, now - m * 6e4)), id = Object.fromEntries(sql("SELECT id, email FROM users").map(r => [r.email.split("@")[0], r.id]));
   const hrs = m => Math.max(S0 + 1000, now - m * 6e4) >= Date.now() - 36e5 ? 1 : 0, utc = iso(now).slice(0, 10), FE = Date.parse("2027-01-01T05:00:00.000Z"), after = now >= FE + 6e4;
   sql(`INSERT OR IGNORE INTO not_members (user_id, why, created) VALUES ('${id.owner}', 'owner', '${iso(now)}');

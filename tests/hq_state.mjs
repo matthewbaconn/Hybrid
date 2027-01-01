@@ -75,7 +75,8 @@ try {
 
   const {status, j} = await get("?box=" + BOX);
   ok(status === 200 && j && j.v === 2, "Vesper's mailbox: 200 with the v2 state");
-  ok(j.founding.max === 100 && j.founding.claimed === 5 && j.founding.left === 95, "Founding 100: 5 real members claimed, 95 left (owner and robot not counted): " + JSON.stringify(j.founding));
+  const shut = Date.now() >= Date.parse("2027-01-01T05:00:00Z");   // the offer ended at midnight Eastern, January 1: no spots left from then on
+  ok(j.founding.max === 100 && j.founding.claimed === (shut ? 100 : 5) && j.founding.left === (shut ? 0 : 95), shut ? "Founding 100: closed since January 1, no spots left: " + JSON.stringify(j.founding) : "Founding 100: 5 real members claimed, 95 left (owner and robot not counted): " + JSON.stringify(j.founding));
   ok(j.members.total === 5, "members: 5 real members");
   ok(j.activation.signed_up === 5 && j.activation.first_workout === 3 && j.activation.rate === 60, "activation: 3 of 5 trained (check-off, lift log or synced workout) (60%): " + JSON.stringify(j.activation));
   // Dec 7 (one true workout count): HQ's tiles and the live counts come from the one definition in api/trained.mjs

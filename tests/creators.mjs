@@ -114,6 +114,7 @@ try {
   ok([none1, unk, offc, inv, junk1].every(u => u.status === 200 && u.user && q1("SELECT referral_code, referral_free_until FROM users WHERE id = '" + u.user.id + "'").referral_code === null && q1("SELECT referral_free_until AS f FROM users WHERE id = '" + u.user.id + "'").f === null), "no code, an unknown code, a switched-off code, an invite-shaped code and junk: sign-up works, nothing stored");
   const ev = sql("SELECT detail, ok FROM events WHERE kind = 'referral_signup'");
   ok(ev.length === 2 && ev.every(e => e.ok === 1 && e.detail === "creator-gift-demo"), "referral_signup logged once per referred sign-up, with the code only (" + JSON.stringify(ev) + ")");
+  sql("UPDATE users SET created = strftime('%Y-%m-%dT%H:%M:%fZ', julianday('2026-12-20') + (julianday(created) - julianday('now'))) WHERE created >= '2027-01-01T05:00:00.000Z'");   // founding numbers ended January 1: these people joined before it, in the same order
   const meA = await (await call(rcA.token, "GET", "/api/me")).json(), meN = await (await call(none1.token, "GET", "/api/me")).json();
   ok(meA.user.referral_code === "gift-demo" && meA.user.referral_free_until === aRow.referral_free_until && meN.user.referral_code === null && meN.user.referral_free_until === null, "/api/me carries referral_code and referral_free_until (what iOS build 2 reads)");
   ok(meA.founding != null && meN.founding != null && meN.founding < meA.founding, "Founding 100 numbers still follow sign-up order, code or not (#" + meN.founding + " without, #" + meA.founding + " with)");
