@@ -29,7 +29,7 @@ async function run(name, w, theme, big){
   try {
     await p.evaluate(() => __t.setTab("today")); await p.waitForTimeout(500); const cards = await p.$$eval(".tdy.sx .dcol > .ds", e => e.filter(x => x.offsetHeight).length), txt = await p.evaluate(() => (document.querySelector(".wrc") || {}).innerText || "");
     let got = txt;
-    if (W.more){ t(!txt && /Not checked off/.test(await p.evaluate(() => document.querySelector(".tdy").innerText)), tag + ": the missed workout asks first", txt); await snap("today"); await p.click('[data-act="go"][data-scr="foryou"]'); await p.waitForTimeout(700); got = await p.evaluate(() => (document.querySelector(".wrc") || {}).innerText || ""); }
+    if (W.more){ t(!txt && /Not checked off|Pick up from here/i.test(await p.evaluate(() => document.querySelector(".tdy").innerText)), tag + ": the missed workout asks first", txt); await snap("today"); await p.click('[data-act="go"][data-scr="foryou"]'); await p.waitForTimeout(700); got = await p.evaluate(() => (document.querySelector(".wrc") || {}).innerText || ""); }
     if (W.none){ t(!txt, tag + ": no review", txt); await snap("today"); return; }
     t(W.has.test(got), tag + ": the card says how the week went", got || await p.evaluate(() => document.querySelector(".tdy").innerText.slice(0, 900))); t(cards <= 4, tag + ": still one card on Today", cards); if (!got) return;
     await fits("Today"); await p.$eval(".wrc", e => e.scrollIntoView({block: "center"})); await p.waitForTimeout(300); await snap(W.more ? "more" : "today"); await p.click('.wrc [data-act="wropen"]'); await p.waitForTimeout(700);

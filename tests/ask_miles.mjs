@@ -1,0 +1,46 @@
+// "Do you run about 15 miles a week?" (Jan 1, 2027): asked once, only of members whose 15 and 6 were filled in for them, and their plan
+// changes only when they say so. Mocks the API. Run: node tests/ask_miles.mjs
+import {chromium} from "playwright"; import fs from "node:fs"; import "../plan.js"; import {serve} from "./guided_walk.mjs";
+const HP = globalThis.HP, PORT = +process.env.PORT || 8164, srv = serve(PORT); let bad = 0;
+const t = (ok, n, x) => { console.log((ok ? "ok   " : "FAIL ") + n + (ok || !x ? "" : " :: " + String(x).replace(/\n+/g, " | ").slice(0, 300))); if (!ok) bad++; };
+const F = Object.fromEntries((/^BUILD13_OPEN *= *"([^"]*)"/m.exec(fs.readFileSync(new URL("../api/wrangler.toml", import.meta.url), "utf8")) || ["", ""])[1].split(",").map(x => [x.trim(), true]));
+const NOW = "2027-01-13", START = "2027-01-04", DONE = ["2027-01-11-0"];
+const RUN = {name: "Casey", goal: "half", raceDate: "2027-04-04", weekly: 15, longest: 6, prDist: "none", days: [0, 2, 4, 6], longDay: 6, lifts: 2, liftExp: "Some", weight: 170, height: 69, heightIn: 69, age: 30, sex: "f", start: START, built: START, pv: HP.PLAN_V, rwFit: 1, myWorkouts: [{id: "w1", name: "Mine"}]};
+const HYROX = {...RUN, goal: "hyrox", hours: 4}, TRI = {...RUN, goal: "tri_sprint", hours: 4, days: [0, 1, 2, 4, 6]};
+const b = await chromium.launch();
+async function open({prof = {}, base = RUN, done = DONE, dark = true, w = 393, fail = false, units, simple = true} = {}){
+  const ctx = await b.newContext({viewport: {width: w, height: 852}, deviceScaleFactor: 2, colorScheme: dark ? "dark" : "light", timezoneId: "America/New_York", isMobile: true, hasTouch: true, serviceWorkers: "block"}), p = await ctx.newPage(), puts = [], o = {fail};
+  await p.clock.install({time: new Date(NOW + "T09:00:00-05:00")}); p.on("pageerror", e => t(false, "page error", e.message));
+  const me = {user: {id: "u1", name: "Casey", email: "c@t.test", created: START + "T12:00:00Z", terms_at: START + "T10:00:00Z"}, profile: {...base, ...prof}, activities: [], done: done.slice(), features: {...F, simple}, settings: {tips: ["moved", "today", "plan", "food", "training", "activities"], tz: "America/New_York", ...(units ? {units_pref: units} : {})}, strava: {available: true, connected: false}, garmin: {available: true, connected: false}, entitlement: {tier: "free"}, subscription: {tier: "free"}, limits: {}};
+  await p.route(/fonts\.g|openstreetmap|open-meteo|maps/, r => r.abort());
+  await p.route(/hybrid-api\.hybridapp\.workers\.dev|\/api\//, r => { const u = new URL(r.request().url()); if (u.pathname === "/api/me") return r.fulfill({json: me});
+    if (u.pathname === "/api/profile"){ const x = r.request().postDataJSON(); if (o.fail) return r.fulfill({status: 500, json: {error: "Could not save."}}); puts.push(x); me.profile = x.profile; if (x.resetFrom) me.done = me.done.filter(k => k < x.resetFrom); } return r.fulfill({json: {ok: true}}); });
+  await ctx.addInitScript(th => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-tips", "all"); localStorage.setItem("hy-theme", th); } catch(e){} }, dark ? "dark" : "light");
+  const go = async () => { await p.goto("http://localhost:" + PORT + "/"); await p.waitForSelector("#tabbar", {timeout: 20000}); await p.clock.runFor(2500); }; await go();
+  const text = s => p.evaluate(s => (document.querySelector(s) || {}).innerText || "", s), has = async () => !!(await p.$(".miask"));
+  const tap = async s => { const ok = await p.evaluate(s => { const e = document.querySelector(s); if (e) e.click(); return !!e; }, s); await p.clock.runFor(1500); await p.waitForTimeout(150); await p.clock.runFor(1500); return ok; };
+  const wheel = async n => { const at = await p.evaluate(n => { const w = document.querySelector(".eds .wh"), i = [...w.children].findIndex(e => parseInt(e.textContent) === n && /^\d+ /.test(e.textContent)); w.scrollTop = i * w.children[0].offsetHeight; return i; }, n); await p.waitForTimeout(250); await p.clock.runFor(400); return at; };
+  const snap = async n => { if (process.env.SHOTS){ await p.waitForTimeout(700); await p.screenshot({path: process.env.SHOTS + "/" + n + "-" + (dark ? "dark" : "light") + (w === 393 ? "" : "-" + w) + ".png"}); } };
+  return {ctx, p, puts, o, text, has, tap, wheel, snap, go};
+}
+const week = (x, n) => HP.buildPlan(x, NOW).weeks[n].miles;
+for (const dark of [true, false]){ const A = await open({dark}), c = await A.text(".miask"), w = dark ? "dark" : "light"; await A.p.evaluate(() => { const e = document.querySelector(".miask"); if (e) e.scrollIntoView({block: "center"}); }); await A.snap("card");
+  t(/Do you run about 15 miles a week\?/i.test(c) && /Your plan assumes you do/.test(c), w + ": a filled-in 15 and 6 is asked", c);
+  t(A.puts.length === 0, w + ": showing it saves nothing");
+  await A.tap('[data-act="michange"]'); const s = await A.text(".eds"); await A.snap("wheel"); t(/Miles a week now/.test(s) && /Update/.test(s) && /rebuilds your plan from today/.test(s), w + ": Change it opens the miles wheel and says what Update does", s);
+  await A.tap('.eds [data-act="close"]'); t(A.puts.length === 0 && (await A.has()), w + ": Cancel changes nothing and the card stays"); await A.ctx.close(); }
+for (const [n, base] of [["runner", RUN], ["HYROX", HYROX], ["triathlon", TRI]]){ const A = await open({base}); t(await A.has(), n + ": asked"); await A.tap('[data-act="michange"]'); await A.wheel(3); await A.tap('.eds [data-act="gp-done"]'); const said = await A.text("body"); await A.snap("after-" + n); await A.p.waitForTimeout(300); await A.p.clock.runFor(2500);
+  const x = (A.puts[0] || {}).profile || {}; t(A.puts.length === 1 && x.weekly === 3 && x.longest === 2 && x.miAsked === NOW && A.puts[0].resetFrom === NOW, n + ": 3 miles is saved once, with a long run to match", JSON.stringify(A.puts).slice(0, 280));
+  t(x.goal === base.goal && x.raceDate === base.raceDate && String(x.days) === String(base.days) && x.longDay === base.longDay && x.lifts === 2 && !!x.myWorkouts, n + ": goal, race day, training days and own workouts stay", JSON.stringify(x));
+  t(!!x.walkRun === (base === RUN), n + ": run and walk minutes only on a running plan"); if (base === RUN) t(week(x, 1) < week(base, 1) * .6, "the weeks ahead are much lighter", week(x, 1) + " vs " + week(base, 1));
+  t(/starts from 3 mi a week/.test(said), n + ": a line says so", said); t(!(await A.has()) && /Today/.test(await A.text("#app")), n + ": back on Today, card gone"); await A.go(); t(!(await A.has()), n + ": not asked again"); t(A.puts.length === 1, n + ": nothing else saved"); await A.ctx.close(); }
+{ const A = await open(); await A.tap('[data-act="miyes"]'); const x = (A.puts[0] || {}).profile || {}, {miAsked, ...rest} = x; t(miAsked === NOW && !("resetFrom" in A.puts[0]) && JSON.stringify(rest) === JSON.stringify(RUN), "That's right saves the answer and leaves the plan as it was", JSON.stringify(x)); t(!(await A.has()), "the card goes"); await A.go(); t(!(await A.has()), "and stays gone"); await A.ctx.close(); }
+{ const A = await open(); await A.tap('[data-act="michange"]'); await A.tap('.eds [data-act="gp-done"]'); t(A.puts.length === 1 && A.puts[0].profile.weekly === 15 && A.puts[0].profile.longest === 6 && !A.puts[0].resetFrom, "Update without moving the wheel is the same as That's right", JSON.stringify(A.puts).slice(0, 250)); await A.ctx.close(); }
+{ const A = await open(); await A.tap('[data-act="michange"]'); await A.wheel(25); await A.tap('.eds [data-act="gp-done"]'); await A.p.waitForTimeout(300); await A.p.clock.runFor(2500); const x = (A.puts[0] || {}).profile || {}; t(x.weekly === 25 && x.longest === 8 && !x.walkRun, "running more works too", JSON.stringify(x)); await A.ctx.close(); }
+{ const A = await open({fail: true}); await A.tap('[data-act="miyes"]'); t(await A.has(), "an answer that couldn't be saved is asked again"); await A.ctx.close(); }
+{ const A = await open({units: "metric"}), c = await A.text(".miask"); t(/24 kilometers a week/i.test(c), "kilometers for a metric member", c); await A.ctx.close(); }
+{ const A = await open({simple: false}); t(await A.has(), "the older Today asks too"); await A.ctx.close(); }
+for (const [n, o] of [["15 they picked (long run 5)", {prof: {longest: 5}}], ["any other miles", {prof: {weekly: 20}}], ["already answered", {prof: {miAsked: "2027-01-10"}}], ["a get-fitter plan", {prof: {goal: "everyday", bodyGoal: "maintain", cardio: "run"}}],
+  ["two weeks before the race", {prof: {raceDate: "2027-01-27"}}], ["today's workout already checked off", {done: [NOW + "-0"]}]]){ const A = await open(o); t(!(await A.has()), "not asked: " + n); await A.ctx.close(); }
+{ const A = await open({w: 320}); await A.p.evaluate(() => { document.documentElement.style.fontSize = "130%"; }); await A.p.clock.runFor(500); const n = await A.p.evaluate(() => [...document.querySelectorAll(".miask *")].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).length); await A.snap("card"); t(n === 0, "fits the smallest iPhone with large text", n); await A.ctx.close(); }
+await b.close(); srv.close(); console.log(bad ? bad + " FAILED" : "ALL PASSED"); process.exit(bad ? 1 : 0);

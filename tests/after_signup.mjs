@@ -69,12 +69,13 @@ async function toEnd(p){
   await tap(p, '[data-act="gsheet"][data-v="height"]'); await wait(p, ".ob-psheet");
   await p.evaluate(() => { const [ft, inch] = document.querySelectorAll(".ob-psheet .wh"); ft.scrollTop = 36; inch.scrollTop = 360; }); await p.waitForTimeout(200); await tap(p, ".ob-psheet-ok");
   await p.waitForTimeout(200); await next(p);
+  if (!await wait(p, ".obg-ready", 15000)) return "stuck before the plan"; await next(p);   // Jan 1, 2027: their real first week, before the account
   await Promise.race([wait(p, ".obg-offer"), wait(p, ".ob-sheet")]);
   return (await has(p, ".obg-offer")) ? "offer" : (await has(p, ".ob-sheet")) ? "sheet" : "stuck:" + (await p.evaluate(() => (document.querySelector("#obg-h") || {}).textContent));
 }
 const sideways = p => p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
 const snap = async (p, f) => { await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(450); await p.screenshot({path: path.join(SHOTS, f)}); };
-// Apple sign-up from the sheet, then the steps after the account until the trial step or Building your plan
+// Apple sign-up from the sheet, then the steps after the account until the trial step or Today
 async function afterAccount(p){
   if (await has(p, ".obg-offer")){ await tap(p, ".ofr-cta"); }
   await wait(p, '.ob-sheet [data-act="appleauth"]');
@@ -84,8 +85,8 @@ async function afterAccount(p){
   await next(p);
   if (await wait(p, '[data-act="gahallow"]', 3000)) await tap(p, '[data-act="gahallow"]');
   if (await wait(p, '[data-act="gnotifallow"]', 3000)) await tap(p, '[data-act="gnotifallow"]');
-  await Promise.race([wait(p, ".obg-pro .pw-inline .pw-plans", 8000), wait(p, ".ob-ring", 8000)]);
-  return (await has(p, ".obg-pro")) ? "pro" : (await has(p, ".ob-ring")) ? "build" : "stuck:" + (await p.evaluate(() => (document.querySelector("#obg-h,#pw-h") || {}).textContent));
+  await Promise.race([wait(p, ".obg-pro .pw-inline .pw-plans", 8000), wait(p, "#tabbar:not([hidden])", 8000)]);
+  return (await has(p, ".obg-pro")) ? "pro" : (await has(p, "#tabbar:not([hidden])")) ? "today" : "stuck:" + (await p.evaluate(() => (document.querySelector("#obg-h,#pw-h") || {}).textContent));
 }
 
 // 1 and 2: the offer, dark then light; Claim opens the sheet
@@ -104,7 +105,7 @@ for (const light of [false, true]){
     await snap(p, "offer-" + k + ".png");
     await tap(p, ".ofr-cta");
     t(await wait(p, ".ob-sheet"), k + ": Claim opens Save your plan");
-    t(await has(p, ".ob-dimmed .ob-about"), k + ": the sheet dims the last question, not the offer");
+    t(await has(p, ".ob-dimmed .ob-week"), k + ": the sheet dims their own first week, not the offer");
   }
   t(o.st.errors.length === 0, k + ": no page errors", o.st.errors[0]); await o.ctx.close();
 }
@@ -142,14 +143,14 @@ for (const light of [false, true]){
     const off = await p.evaluate(() => [...document.querySelectorAll(".pw-inline .pwx, .pw-inline .px-v, .pw-inline .pw-plan, .pw-inline [data-act=skbuy]")].filter(e => { const r = e.getBoundingClientRect(); return r.left < -0.5 || r.right > innerWidth + 0.5; }).map(e => e.className + ":" + Math.round(e.getBoundingClientRect().left) + "-" + Math.round(e.getBoundingClientRect().right)));
     t(off.length === 0, k + ": the card, plans and button sit inside the screen", off.join());
     await tap(p, '.pw-inline [data-act="gnext"]');
-    t(await wait(p, ".ob-ring", 5000), k + ": Keep Free goes on to Building your plan");
+    t(await wait(p, "#tabbar:not([hidden])", 8000), k + ": Keep Free goes straight into the app");
   }
   t(o.st.errors.length === 0, k + " trial: no page errors", o.st.errors[0]); await o.ctx.close();
 }
 for (const [name, ent] of [["Founding", {tier: "founding", active: true, paid: true, founding_no: 41, paywall: true}], ["the paywall off", {tier: "free", paywall: false}]]){
   const o = await open({ios: true, now: "2027-01-02T15:00:00Z", ent}); await toEnd(o.p);
   const step = await afterAccount(o.p);
-  t(step === "build", "no trial step for " + name, step);
+  t(step === "today", "no trial step for " + name, step);
   t(o.st.errors.length === 0, name + ": no page errors", o.st.errors[0]); await o.ctx.close();
 }
 { const o = await open({ent: {tier: "free", paywall: true}}); await toEnd(o.p); await tap(o.p, ".ofr-cta").catch(() => {});

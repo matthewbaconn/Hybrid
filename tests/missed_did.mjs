@@ -32,7 +32,7 @@ const base = (profile, extra) => ({user: {id: "u1", name: "Casey Runner", email:
 const open = async j => { me = j; await p.goto("http://localhost:8097/"); await p.waitForSelector("#tabbar", {timeout: 15000}); await p.waitForTimeout(700); };
 const shot = async f => { await p.evaluate(() => { const c = document.querySelector(".mcard"); if (c) window.scrollTo(0, c.getBoundingClientRect().top + window.scrollY - 250); document.querySelectorAll("*").forEach(e => { if (e.scrollHeight > e.clientHeight + 50 && /auto|scroll/.test(getComputedStyle(e).overflowY) && c && e.contains(c)) e.scrollTop = c.offsetTop - 250; }); }); await p.waitForTimeout(300); await p.screenshot({path: process.env.SHOTS + "/" + f}); };
 try {
-  await open(base(runProf));
+  await open(base({...runProf, startOn: add(today, -2)}));   // a whole quiet week has its own card: tests/first_week_gaps.mjs
   const lbl = await p.$eval(".mcard .lbl", e => e.textContent).catch(() => "");
   t(/^Not checked off: yesterday$/i.test(lbl), "past planned day not checked off: card asks about it (" + lbl + ")");
   const txt = await p.$eval(".mcard", e => e.innerText).catch(() => "");
