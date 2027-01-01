@@ -193,7 +193,8 @@ await check("Build a plan (4 steps)", async () => {
   return t;
 });
 await check("First workout: one tap on Today checks it off (then undone)", async () => {
-  await tab("today"); const btn = page.locator(".dhero :is(.hcheck, .t6dn2)").first();
+  await tab("today"); if (await page.waitForSelector(".tg .tg-c", {timeout: 4000}).then(() => true, () => false)) await noTip(page);   // the guide for Today opens over the card after a moment
+  const btn = page.locator(".dhero :is(.hcheck, .t6dn2)").first();
   if (!(await btn.count())){ if (await page.locator(".t6first").count()) throw new Error("first-workout tip shown without a check-off button"); return "rest day today: no button (correct)"; }
   if (!(await page.locator(".dhero .t6first").count())) throw new Error("new member: first-workout tip missing");
   await shot("02c-first-workout"); await btn.click();
