@@ -3827,7 +3827,7 @@ html body .ibar.ibar{position:sticky!important;top:0!important;z-index:24;displa
 .view > .ibar-lt{min-width:0;overflow-wrap:anywhere;margin:-14px 16px 0!important;padding:0!important;font:700 var(--fs-34)/2.5625rem var(--f-body);letter-spacing:-.9px;color:var(--ink)}
 .ibar-tab{width:auto}
 .ibar-tab .ibar-l{display:flex;align-items:center;gap:8px;min-width:0;padding-left:8px}
-.ibar-tab.on .ibar-l .getapp{visibility:hidden}   /* phone browsers: scrolled down, the page's name takes this place */
+.ibar-tab.on .ibar-l :is(.getapp,.off-pill){visibility:hidden}.ibar-l .off-pill{flex:none;white-space:nowrap}   /* phone browsers: scrolled down, the page's name takes this place */
 .ibar-tab .ibar-l .getapp{height:32px!important;min-height:0!important;padding:0 12px!important;gap:6px!important;font-size:var(--fs-15)!important;border-radius:var(--r-pill)!important}.ibar-tab .ibar-l .getapp svg{width:16px!important;height:16px!important}
 .ibar-tab .hdr-act{display:flex;margin-left:auto;margin-right:11px}   /* Dec 21: the profile circle sits 16px in, on the page margin, on every tab */
 .ibar-more{width:44px!important;height:44px!important;display:grid!important;place-items:center;padding:0!important;border:0!important;background:none!important;color:var(--accent-2)!important}
@@ -5765,16 +5765,17 @@ function noStravaCopy(j){
   return {...j, activities: j.activities.filter(a => !st.has(a.id)), reviews: Object.fromEntries(Object.entries(j.reviews || {}).filter(([id]) => !st.has(id)))};
 }
 function meCacheSet(j){
-  try { const k = noStravaCopy(j); j = {...k, reports: undefined, part: k !== j ? 1 : undefined}; let t = JSON.stringify(j); if (t.length > 2.5e6) t = JSON.stringify({...j, activities: (j.activities || []).map((a, i) => i < 20 ? a : {...a, poly: undefined, laps: undefined})}); localStorage.setItem(MECACHE, t); }
+  try { const k = noStravaCopy(j); j = {...k, reports: undefined, part: k !== j || j.part ? 1 : undefined}; let t = JSON.stringify(j); if (t.length > 2.5e6) t = JSON.stringify({...j, activities: (j.activities || []).map((a, i) => i < 20 ? a : {...a, poly: undefined, laps: undefined})}); localStorage.setItem(MECACHE, t); }
   catch(e){ try { localStorage.removeItem(MECACHE); } catch(e2){} }
 }
 const meCacheGet = () => { try { return JSON.parse(localStorage.getItem(MECACHE) || "null"); } catch(e){ return null; } };
-/* Jan 1: what was logged since the last read goes into the saved copy as the app leaves the screen, so the next opening starts from it.
+/* Jan 1: what was logged since the last read goes into the saved copy as the app leaves the screen, so the next opening starts from it. What still waits for
+   signal is left out where it would show twice (obApply puts it back on opening).
    Anything still waiting to be sent is left to obApply, which puts it back on top. */
 function meCacheNow(){
-  try { if (mode !== "account" || !me || !plan || setup || obMine().length || wrote.planOut || wrote.doneOut || wrote.logOut) return; const c = meCacheGet(); if (!c || !c.user || c.user.id !== me.id) return;
-    c.profile = plan.profile; c.done = Object.keys(done); c.food = Object.values(food).flat(); c.weights = Object.keys(weights).map(d => ({date: d, lb: weights[d]})); c.checkins = Object.keys(checkins).map(d => ({...checkins[d], date: d}));
-    localStorage.setItem(MECACHE, JSON.stringify(c)); } catch(e){}
+  try { if (mode !== "account" || !me || !plan || setup || wrote.planOut || wrote.doneOut || wrote.logOut) return; const c = meCacheGet(); if (!c || !c.user || c.user.id !== me.id) return;
+    c.profile = plan.profile; c.done = Object.keys(done); c.food = Object.values(food).flat().filter(x => !x.queued); c.activities = acts.filter(a => !a.queued && !/^q/.test(a.id)); c.reviews = reviews; c.lifts = liftLog; c.settings = uset; c.weights = Object.keys(weights).map(d => ({date: d, lb: weights[d]})); c.checkins = Object.keys(checkins).map(d => ({...checkins[d], date: d}));
+    meCacheSet(c); } catch(e){}
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") meCacheNow(); });
 /* Jan 1: opening the app waited for the server: the logo for up to 4 seconds, then a grey page. Now the plan saved on this phone shows after
@@ -10698,7 +10699,7 @@ function ntAnswer(id, yes){
 function header(){   // Dec 19 (build 11, the Mac's review: "Large tab titles that shrink on scroll, a real menu for the ... button")
   const N = isNav(), big = N && tab !== "today";   // N: the page's name is the big title here; Today shows only the logo
   return '<header class="ibar ibar-tab' + (N ? ' tbx-' + tab : '') + '"><span class="ibar-l">' + (big ? '<span class="tb-big" aria-hidden="true">' + esc(TAB_T[tab] || "") + '</span>' : '<span class="ibar-logo" role="img" aria-label="Mileset">' + LOGO_WORD + '</span>') +
-    (offlineBoot ? '<span class="off-pill">Offline · saved plan</span>' : savedSlow ? '<span class="off-pill" role="status">Updating</span>' : mode === "sample" ? '<span class="pill demo">Sample</span>' : mode === "account" || API ? '' : '<span class="pill demo">Demo</span>') +
+    (offlineBoot ? '<span class="off-pill" role="status">Offline' + (big ? "" : " · saved plan") + '</span>' : savedSlow ? '<span class="off-pill" role="status">Updating</span>' : mode === "sample" ? '<span class="pill demo">Sample</span>' : mode === "account" || API ? '' : '<span class="pill demo">Demo</span>') +
     (showGetApp() ? '<button class="getapp" type="button" data-act="getapp" aria-label="Get app">' + ic("download") + '<span>Get app</span></button>' : '') + '</span>' +
     '<b class="ibar-t" aria-hidden="true">' + esc(TAB_T[tab] || "") + '</b>' +
     (plan && !setup ? '<span class="hdr-act">' + bellBtn() + pfBtn() + '</span>' : '') +   /* Dec 21 (simulator): Today too, so the button sits where it does on every tab and stays when you scroll */   // Profile option C: the initials button replaces the ••• (Today: on the large-title row)
