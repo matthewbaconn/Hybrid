@@ -647,7 +647,8 @@ await check("Ask bar stress: hostile replies, bad buttons, a burst of taps, 14 r
     reply = {answer: "Junk.", actions: [null, 7, "move", {type: "move", from: {a: 1}, to: ["x"]}]}; await say("bad buttons 3");
     reply = {answer: "Not a list.", actions: {type: "open", screen: "fuel"}}; await say("bad buttons 4");
     const offered = await page.locator(".ask-acts .btn").allInnerTexts();
-    if (offered.length) throw new Error("a button was offered for something that is not allowed: " + offered.join(" | "));
+    // "bad buttons 2" holds one good button behind three bad ones: it is the only one that may show (up to 4 buttons an answer since Jan 1, 2027)
+    if (offered.join(" | ") !== "Open Food targets") throw new Error("only Open Food targets is allowed here, offered: " + (offered.join(" | ") || "nothing"));
     step = "part 3";
     // 3. five taps on Send in a row: one question goes out
     reply = {answer: "Once.", actions: []}; const c0 = calls;
