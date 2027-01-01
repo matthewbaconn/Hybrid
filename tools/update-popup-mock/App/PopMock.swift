@@ -13,10 +13,11 @@ let big = [Item(icon: "bubble.left.and.text.bubble.right", title: "Ask your coac
            Item(icon: "calendar", title: "Change your plan in one place", line: "Pick your run, strength and rest days.", pic: "b-plan"),
            Item(icon: "timer", title: "A fasting timer", line: "Pick 12, 14 or 16 hours.", pic: "b-fast")]
 let little = [Item(icon: "figure.outdoor.cycle", title: "Rides, swims and classes every week", line: "Tell your coach the days.", pic: ""),
-              Item(icon: "flag.checkered", title: "What’s next after your plan", line: "Keep going, ease off or pick a new goal.", pic: ""),
+              Item(icon: "flag.checkered", title: "What’s next after your plan", line: "Keep going, ease off or switch goal.", pic: ""),
               Item(icon: "figure.pool.swim", title: "Add a triathlon before your race", line: "The days around it stay easy.", pic: "")]
 
-@main struct PopMock: App { var body: some Scene { WindowGroup { Home() } } }
+@main struct PopMock: App { init() { UIPageControl.appearance().currentPageIndicatorTintColor = .label; UIPageControl.appearance().pageIndicatorTintColor = .tertiaryLabel }
+  var body: some Scene { WindowGroup { Home() } } }
 
 struct Home: View {
   @Environment(\.colorScheme) var cs
@@ -59,8 +60,9 @@ struct Sheet: View {
         .navigationDestination(for: String.self) { _ in Small() }
     }
     .tint(link)
-    .presentationDetents(mode == "C" ? [.height(668), .large] : [.large])
+    .presentationDetents(mode == "C" ? [.height(650), .large] : [.large])
     .presentationDragIndicator(.visible)
+    .presentationBackground(mode == "C" ? Color(uiColor: .systemBackground.resolvedColor(with: UITraitCollection(traitsFrom: [UITraitCollection(userInterfaceStyle: cs == .dark ? .dark : .light), UITraitCollection(userInterfaceLevel: .elevated)]))) : Color(uiColor: .systemBackground))
   }
   func go(_ t: String, _ f: @escaping () -> Void) -> some View {
     Button(action: f) { Text(t).font(.headline).foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 6) }.modifier(Big())
@@ -71,11 +73,11 @@ struct Sheet: View {
   var a: some View {   // Apple's What's New page
     ScrollView {
       VStack(spacing: 44) {
-        Text("What’s New\nin Mileset").font(.largeTitle.bold()).multilineTextAlignment(.center).padding(.top, 64)
-        VStack(alignment: .leading, spacing: 30) {
+        Text("What’s New\nin Mileset").font(.largeTitle.bold()).multilineTextAlignment(.center).padding(.top, 76)
+        VStack(alignment: .leading, spacing: 36) {
           ForEach(big) { x in
             HStack(spacing: 18) {
-              Image(systemName: x.icon).font(.system(size: 30)).foregroundStyle(link).frame(width: 44)
+              Image(systemName: x.icon).font(.system(size: 34)).foregroundStyle(link).frame(width: 44)
               VStack(alignment: .leading, spacing: 2) { Text(x.title).font(.headline); Text(x.line).font(.subheadline).foregroundStyle(.secondary) }
               Spacer(minLength: 0)
             }
@@ -106,7 +108,7 @@ struct Sheet: View {
       art("c-coach", cs).resizable().scaledToFit().clipShape(.rect(cornerRadius: 22, style: .continuous)).padding(.horizontal, 16).padding(.top, 26)
       VStack(alignment: .leading, spacing: 4) { Text(big[0].title).font(.title2.bold()); Text(big[0].line).font(.subheadline).foregroundStyle(.secondary) }.padding(.horizontal, 24).padding(.top, 18).padding(.bottom, 12)
       VStack(spacing: 0) {
-        ForEach(big.dropFirst()) { x in row(x.icon, x.title, .primary); Divider().padding(.leading, 62) }
+        ForEach(big.dropFirst()) { x in row(x.icon, x.icon == "calendar" ? "Change my plan" : x.title, .primary); Divider().padding(.leading, 62) }
         NavigationLink(value: "small") { rowIn("ellipsis", "3 smaller updates", .secondary) }.buttonStyle(.plain)
       }
       Spacer(minLength: 8)
