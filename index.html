@@ -13066,6 +13066,7 @@ function askLabel(a){   // what a proposed change would do, in the app's own wor
   if (a.type === "open") return typeof a.screen === "string" && ASK_SCREENS.includes(a.screen) && SCR_T[a.screen] ? 'Open ' + SCR_T[a.screen] : null;
   if (a.type === "day") return (askDay(a) || {}).label || null;
   if (a.type === "log") return askLog(a).label || null;
+  if (a.type === "setup"){ const w = askWeekMemo(a); return w.err ? null : 'Change my plan: ' + w.say.join(', '); }
   if (a.type === "plan"){ const w = askWeekMemo(a); return w.err ? null : 'Change my week: ' + w.say.join(', '); }
   return null;
 }
@@ -13165,7 +13166,7 @@ function askLiftWeek(pl){   // lifting days in the first full week after this on
   for (let i = 0; i < 7; i++){ const d = HP.dayOf(pl, addDays(mon, i)); if (d && d.sessions.some(x => x.type === "lift" && !x.added)) out.push(i); }
   return out;
 }
-const askWeekMemo = a => { if (a._wp !== plan){ a._w = askWeekOf(a); a._wp = plan; } return a._w; };   // built once per plan, not on every render
+const askWeekMemo = a => { if (a._wp !== plan){ a._w = a.type === "setup" ? askSetupOf(a) : askWeekOf(a); a._wp = plan; } return a._w; };   // built once per plan, not on every render
 function askSpread(keep, n, from, avoid){   // n days: keep what they lift on now, add days furthest from the others, steer clear of avoid
   const out = keep.filter(d => from.includes(d)).slice(0, n), gap = d => out.length ? Math.min(...out.map(x => Math.min(Math.abs(x - d), 7 - Math.abs(x - d)))) : 7;
   while (out.length < n){
@@ -13173,6 +13174,55 @@ function askSpread(keep, n, from, avoid){   // n days: keep what they lift on no
     c.sort((a, b) => (avoid.includes(a) - avoid.includes(b)) || (gap(b) - gap(a)) || a - b); out.push(c[0]);
   }
   return out.sort((a, b) => a - b);
+}
+function askJump(o, weekly){   // no big jump over what they have run
+  const from = addDays(TODAY, -14), ran = planActs().filter(x => x.type === "run" && x.date >= from && x.date < TODAY).reduce((t, x) => t + (x.mi || 0), 0) / 2;
+  const base = Math.max(+o.weekly || 0, ran), cap = HP.half(base * 1.5 + 3);
+  return weekly > cap ? "That's a big jump from what you've been running (about " + uD(HP.half(base)) + " a week). Ask for up to " + uD(cap) + " a week for now." : "";
+}
+/* Goals and plan settings through the coach (Jan 1, 2027, same ask from Boss). It fills in the same draft as Change my plan, with the same setters
+   and the same checks, and shows the new week first; Confirm saves it. tests/coach_goals.mjs */
+function askSetupOf(a){   // -> {p, say, np, note} or {err}; never touches the plan
+  if (!plan || plan.profile.sample) return {err: "Build your plan first."};
+  const o = plan.profile, was = setup, p = JSON.parse(JSON.stringify(o)), st = {step: 0, ed: "plan", direct: true, p}; if (!Array.isArray(p.days)) p.days = [];
+  setup = st; try { return askSetupIn(a, o, st); } catch(e){ return {err: "That doesn't work with your plan."}; } finally { setup = was; }   // the setters read the open draft
+}
+function askSetupIn(a, o, st){
+  const p = st.p, bad = m => ({err: m}), say = [], has = k => a[k] != null, T0 = (d, sec) => HP.raceTime(sec, RACES[d].mi), one = (k, v) => (ED_OPT[k][1].find(x => x[0] === String(v)) || [, ""])[1];
+  if (has("goal")) edSetGoal(st, a.goal); const k = edKind(p), kind = (RACES[p.goal] || {}).kind;
+  if (has("race_date")){ if (p.goal === "fitness" || p.goal === "everyday") return bad("Tell me which race it is: a 5K, 10K, half marathon, marathon, HYROX or triathlon."); if (!(a.race_date > TODAY)) return bad("Pick a race day from tomorrow on."); p.raceDate = a.race_date; delete p.noRace; if (a.race_date !== o.raceDate) Object.assign(p, {raceName: null, raceCity: null, raceUrl: null}); }
+  if (has("goal_time")){ if (!edTimed(p)) return bad("A goal time works for running races."); const t = T0(p.goal, a.goal_time); if (t !== a.goal_time) return bad("That time doesn't fit a " + edNoun(p) + "."); p.goalSec = t; }
+  if (has("pr_time")){ const t = T0(a.pr_dist, a.pr_time); if (t !== a.pr_time) return bad("That time doesn't fit a " + edNoun({goal: a.pr_dist}) + "."); edUnseed(st); Object.assign(p, {prDist: a.pr_dist, prSec: t, easyPace: null, paceUnknown: false}); }
+  else if (has("easy_pace")){ if (a.easy_pace < 300 || a.easy_pace > 1200) return bad("Pick a pace between " + uP(300) + " and " + uP(1200) + "."); edUnseed(st); Object.assign(p, {easyPace: a.easy_pace, paceUnknown: false, prSec: null, prDist: "none"}); }
+  if (["weekly", "peak", "longest", "long_peak"].some(has) && !(k === "run" || kind === "hyrox" || kind === "tri")) return bad("Running " + uDW() + " don't apply to this plan.");
+  if (has("weekly")){ const jump = askJump(o, a.weekly); if (jump) return bad(jump); edUnseed(st); edWeekly(st, a.weekly); }
+  if (has("longest")){ edUnseed(st); p.longest = a.longest; }
+  if (has("peak")){ if (k !== "run") return bad("Build up to works for running plans."); if (a.peak < (p.weekly || 0) || a.peak > HP.PEAK_MAX) return bad("Pick between " + uD(Math.max(1, p.weekly || 0)) + " and " + uD(HP.PEAK_MAX) + " a week to build up to."); edUnseed(st); p.peak = a.peak; st.peakTouched = true; }
+  if (has("hours")){ if (k !== "multi") return bad("Hours a week apply to HYROX, triathlon, cycling and swimming plans."); edUnseed(st); p.hours = a.hours; }
+  if (has("days") || has("lift_days")){ const w = edWeek(st), runs = has("days") ? a.days.slice() : w.runs, lifts = has("lift_days") ? a.lift_days.slice() : k === "multi" ? w.lifts.filter(d => runs.includes(d)) : w.lifts, cap = edLiftCap(p);
+    if (lifts.length > cap) return bad("This plan fits up to " + cap + " lifting days."); if (k === "multi" && lifts.some(d => !runs.includes(d))) return bad("Lifting days have to be on your training days."); edSetWeek(st, runs, lifts); }
+  if (has("short_days")){ if (k !== "run") return bad("Short days work for running plans."); const l = a.short_days; if (l.some(x => !p.days.includes(x.day))) return bad("Short days have to be on your run days."); if (l.length && l.length >= p.days.length) return bad("Leave at least one run day without a limit, for your long run.");
+    edUnseed(st); if (l.length) p.shortDays = l.map(x => x.min ? {d: x.day, min: x.min} : {d: x.day, mi: x.mi}); else delete p.shortDays; }
+  const from = edLongFrom(st); if (has("long_day")){ if (!from.includes(a.long_day)) return bad("Your " + (k === "run" ? "long run" : "longer session") + " has to be on one of your training days without a limit."); edUnseed(st); longPick(p, a.long_day); st.longKeep = true; }
+  for (const [x, f] of [["gear", "liftGear"], ["lift_min", "liftMin"], ["lift_exp", "liftExp"]]) if (has(x)){ edUnseed(st); p[f] = a[x]; }
+  if (has("weight_goal")){ if (a.weight_goal === "none"){ if (p.goal === "everyday") return bad("Your plan is built around your weight goal. Pick a different main goal instead."); p.goalWeight = null; delete p.bodyGoal; }
+    else { const g = has("goal_weight") ? a.goal_weight : null; if (p.weight == null) return bad("Tell me what you weigh now first."); if (g == null && a.weight_goal === "lose") return bad("Tell me the weight you want to reach."); const e = edWeightBad(p, a.weight_goal, p.weight, g); if (e) return bad(e);
+      if (p.goal === "everyday" && a.weight_goal !== p.bodyGoal) edSetGoal(st, "fit-" + a.weight_goal); p.goalWeight = g; p.bodyGoal = a.weight_goal; p.trackWeight = true; } }
+  if (has("long_peak")){ const v = (edBuild(st) || {}).v3; if (k !== "run" || !v) return bad("How far long runs build works for running plans."); const top = Math.max(HP.LONG_TOP[p.goal], Math.ceil(v.farMin) + 1); if (a.long_peak < v.farMin || a.long_peak > top) return bad("Pick between " + uD(Math.ceil(v.farMin)) + " and " + uD(top) + " for your long runs."); p.longPeak = a.long_peak; p.longGoal = p.goal; }
+  const e = edCheck(st); if (e) return bad(e[0]);
+  const q = edClean(st), diff = f => JSON.stringify(q[f] == null ? null : q[f]) !== JSON.stringify(o[f] == null ? null : o[f]), moved = diff("goal") || diff("bodyGoal") && q.goal === "everyday" || q.goal === "swim" && diff("swimEvent") || q.goal === "bike" && diff("bikeEvent");
+  let np; try { np = buildPlan(askWeekProf(q)); } catch(x){ return bad("That doesn't work with your plan."); }
+  if (moved) say.push(edMainName(q) + (!edNoRace(q) ? " on " + fmtD(q.raceDate) + ", " + q.raceDate.slice(0, 4) : "")); else if (diff("raceDate") && q.raceDate) say.push("race day " + fmtD(q.raceDate) + ", " + q.raceDate.slice(0, 4));
+  if (diff("goalSec") && q.goalSec) say.push("goal time " + fmtTime(q.goalSec));
+  if (has("pr_time") && (diff("prSec") || diff("prDist"))) say.push("paces from a " + RACES[q.prDist].name.replace(/^[HM](?=[a-z])/, c => c.toLowerCase()) + " in " + fmtTime(q.prSec)); if (has("easy_pace") && diff("easyPace")) say.push("easy pace " + uP(q.easyPace));
+  if (has("weekly") && diff("weekly")) say.push("start from " + uD(q.weekly) + " a week"); if (has("peak") && diff("peak")) say.push("build up to " + uD(q.peak) + " a week"); if (has("longest") && diff("longest")) say.push("longest run lately " + uD(q.longest)); if (has("long_peak") && diff("longPeak")) say.push("long runs up to " + uD(q.longPeak)); if (has("hours") && diff("hours")) say.push(q.hours + " hours a week now");
+  if (has("days")) say.push((k === "run" ? "run on " : k === "fit" ? "cardio on " : "train on ") + askDl((k === "fit" ? q.cardioDays : q.days) || [])); if (has("lift_days")) say.push((q.liftDays || []).length ? "lift on " + askDl(q.liftDays) : "no lifting"); if (has("long_day") && diff("longDay")) say.push((k === "run" ? "long run on " : "longer session on ") + DAYF[q.longDay]);
+  if (has("short_days") && diff("shortDays")) say.push((q.shortDays || []).length ? "short days " + q.shortDays.map(x => DAYS[x.d] + " " + (x.min ? x.min + " min" : uD(x.mi))).join(", ") : "no short days");
+  for (const f of ["liftGear", "liftMin", "liftExp"]) if (diff(f)) say.push(f === "liftGear" ? "lift with: " + one(f, q[f]) : f === "liftMin" ? "lift for " + one(f, q[f]) : "lifting experience: " + one(f, q[f]));
+  if (has("weight_goal") && (diff("goalWeight") || diff("bodyGoal"))) say.push(a.weight_goal === "none" ? "no weight goal" : (a.weight_goal === "lose" ? "lose weight" : "build muscle") + (q.goalWeight != null ? ", goal " + uW(q.goalWeight) : ""));
+  if (!say.length) return bad("Your plan already looks like that.");
+  const n = np.weeks.length, note = [moved || diff("raceDate") ? (n > 51 ? "A year of training" : n + " weeks") + (np.raceDate ? ", to " + fmtD(np.raceDate) : "") + "." : "", askAddsNote(o, q), o.next ? "You picked your next plan already, and it was made from your old one, so pick your next plan again after this." : ""].filter(Boolean).join(" ");
+  return {p: q, say, np, note};
 }
 function askWeekOf(a){   // -> {p, say: [what changes]} or {err}; never touches the plan
   if (!plan || plan.profile.sample) return {err: "Build your plan first."};
@@ -13223,9 +13273,7 @@ function askWeekOf(a){   // -> {p, say: [what changes]} or {err}; never touches 
   // Dec 21: the miles a week they run now (running plans): the plan starts there and climbs. No big jump over what they have run.
   if (a.weekly != null){
     if (fam !== "run") return bad("Weekly miles only apply to running plans.");
-    const from = addDays(TODAY, -14), ran = planActs().filter(x => x.type === "run" && x.date >= from && x.date < TODAY).reduce((t, x) => t + (x.mi || 0), 0) / 2;
-    const base = Math.max(+o.weekly || 0, ran), cap = HP.half(base * 1.5 + 3);
-    if (a.weekly > cap) return bad("That's a big jump from what you've been running (about " + uD(HP.half(base)) + " a week). Ask for up to " + uD(cap) + " a week for now.");
+    const jump = askJump(o, a.weekly); if (jump) return bad(jump);
     p.weekly = a.weekly;
   }
   let sp = null; if (a.sports){ sp = askSports(p, a.sports); if (sp.err) return bad(sp.err); }
@@ -13279,8 +13327,8 @@ function askAddsNote(o, p){   // what happens to workouts of those sports added 
 }
 function askWeekProf(p){   // the same new-plan fields the setup flow sets, so a coach change and a Settings change build the same plan
   const o = plan.profile, so = p.startOn && p.startOn > TODAY ? p.startOn : null, prof = {...p, start: mondayOf(so || TODAY), built: TODAY, pv: HP.PLAN_V, rwFit: 1};
-  delete prof.startOn; if (so) prof.startOn = so; delete prof.upAt; delete prof.keepPv; delete prof.next; prof.fitAt = o.fitAt || o.built || o.start || TODAY;
-  askAdds(prof, o);
+  delete prof.startOn; if (so) prof.startOn = so; delete prof.upAt; delete prof.keepPv; delete prof.next; prof.fitAt = ["prDist", "prSec", "easyPace"].every(k => (o[k] == null ? null : o[k]) === (prof[k] == null ? null : prof[k])) ? o.fitAt || o.built || o.start || TODAY : TODAY;
+  ride3Stamp(prof); askAdds(prof, o);
   return HP.withMoves(prof, HP.keepMoves(plan, prof, TODAY));   // a workout moved to another day stays there when it still fits (Dec 22)
 }
 function askWeekRows(pl){   // the new week, Monday to Sunday, from the first full week the change applies to
@@ -13294,9 +13342,9 @@ async function askWeekSave(mi, i){
   const prof = askWeekProf(a.prev.p), prev = plan; a.saving = true; askRender();
   if (mode === "account"){ try { await api("PUT", "/api/profile", {profile: prof, resetFrom: TODAY}); } catch(e){ a.saving = false; askRender(); toast(e.message); return; }
     Object.keys(done).forEach(k => { if (k >= TODAY) delete done[k]; }); }
-  a.done = "Your week is updated"; delete a.prev; a.saving = false;
+  const pw = a.type === "setup" ? "plan" : "week"; a.done = "Your " + pw + " is updated"; delete a.prev; a.saving = false;
   plan = buildPlan(prof); fbCache = null; save(); closeMenu(); render();
-  toast("Your week is updated. Your plan rebuilt from today." + (garmin.connected ? " Your Garmin calendar updates too." : ""), () => undoPlan(prev, "Your week is back the way it was."));
+  toast("Your " + pw + " is updated. " + (pw === "plan" ? "It" : "Your plan") + " rebuilt from today." + (garmin.connected ? " Your Garmin calendar updates too." : ""), () => undoPlan(prev, "Your " + pw + " is back the way it was."));
 }
 function askMsgHtml(m, mi){
   if (m.role === "user") return '<p class="ask-m u">' + esc(m.text) + '</p>';
@@ -13305,9 +13353,9 @@ function askMsgHtml(m, mi){
     if (a.type === "add" && !a.later && askLabel(a)){ const s = HP.makeAddSession(a), d = lc1(dayName(a.date));
       return '<div class="ask-wk ask-add"><b>Add to ' + esc(d) + '</b><ul><li><span>' + ic({lift: "dumbbell", easy: "run", long: "run", workout: "run", bike: "bike", swim: "wave"}[s.type] || "plus") + '</span>' + esc(addLine(s)) + '</li></ul>' +
         '<p>' + esc(addTrimLine(a)) + (garmin.connected ? ' Your Garmin calendar updates too.' : '') + '</p><div class="ask-wk-b"><button class="btn" type="button" data-act="askaddno" data-m="' + mi + '" data-i="' + i + '">Not now</button><button class="btn primary" type="button" data-act="askdo" data-m="' + mi + '" data-i="' + i + '">Confirm</button></div></div>'; }
-    if (a.type === "plan" && a.prev) return '<div class="ask-wk"><b>Your new week</b>' + (a.prev.rows ? '<ul>' + a.prev.rows.map(r => '<li><span>' + r[0] + '</span>' + esc(r[1]) + '</li>').join("") + '</ul>' : '') +
+    if (/^(plan|setup)$/.test(a.type) && a.prev) return '<div class="ask-wk"><b>Your new week</b>' + (a.prev.rows ? '<ul>' + a.prev.rows.map(r => '<li><span>' + r[0] + '</span>' + esc(r[1]) + '</li>').join("") + '</ul>' : '') +
       '<p>' + (a.prev.note ? esc(a.prev.note) + ' ' : '') + 'Your plan rebuilds from today. Everything you have logged stays.</p><div class="ask-wk-b"><button class="btn" type="button" data-act="askwkno" data-m="' + mi + '" data-i="' + i + '">Not now</button><button class="btn primary" type="button" data-act="askwk" data-m="' + mi + '" data-i="' + i + '"' + (a.saving ? ' disabled' : '') + '>' + (a.saving ? 'Saving…' : 'Confirm') + '</button></div></div>';
-    if (a.type === "plan"){ const w = askWeekMemo(a); if (w.err) return '<small>' + esc(w.err) + '</small>'; }
+    if (a.type === "plan" || a.type === "setup"){ const w = askWeekMemo(a); if (w.err) return '<small>' + esc(w.err) + '</small>'; }
     const l = askLabel(a);
     const lg = a.type === "log" ? askLog(a) : null, wn = lg ? [l ? lg.warn : lg.no].filter(Boolean) : l && a.type === "day" ? (askDay(a) || {}).warn || [] : [];
     if (lg && !l) return '<small>' + esc(wn[0]) + '</small>'; if (a.saving) return '<button class="btn" type="button" disabled>' + esc(l) + '</button><small role="status">' + (a.what === "food" ? 'Reading your food…' : 'Saving…') + '</small>';
@@ -13523,7 +13571,7 @@ function sizeCoachInput(q){
 }
 /* Rough night (preview: features.rough). One chip: the coach is told it is a rough night and offers easier options as buttons. */
 const ROUGH_Q = "Rough night: adjust today";
-const ASK_CAN = ["sports", "day", "log"];   // the changes this app can show; the server's coach offers only these, so an older iPhone app never gets a button it can't do
+const ASK_CAN = ["sports", "day", "log", "setup"];   // the changes this app can show; the server's coach offers only these, so an older iPhone app never gets a button it can't do
 async function askSend(q, composer){
   q = String(q || "").replace(/\s+/g, " ").trim(); if (q.length < 2 || ask.busy) return;
   const history = ask.msgs.slice(-6).map(m => ({role: m.role, text: m.text})), kind = ask.kind, about = ask.about;
@@ -13546,7 +13594,7 @@ function askDo(mi, i){
   if (a.type === "log"){ askLogDo(a); return; }
   if (a.type === "change"){ closeMenu(); openChange(a.date + "-0"); return; }
   if (a.type === "open"){ closeMenu(); go(a.screen); return; }
-  if (a.type === "plan"){ const w = askWeekMemo(a); if (w.err){ askRender(); return; } a.prev = {p: w.p, say: w.say, rows: askWeekRows(w.np), note: w.note}; askRender(); }
+  if (a.type === "plan" || a.type === "setup"){ const w = askWeekMemo(a); if (w.err){ askRender(); return; } a.prev = {p: w.p, say: w.say, rows: askWeekRows(w.np), note: w.note}; askRender(); }
 }
 /* add an extra workout to one day (the coach's "add" card), saved on profile.adds in a short form with an id, so Undo takes
    out exactly that workout and nothing the member changed after it (a move, another add, a check-off) */
@@ -16067,14 +16115,19 @@ function edTimeSheet(t, dist, cur, set, rm){
     done: (h, m, x) => { const v = fit(h, m, x); if (!v) return "Pick a time that fits a " + (ED_NOUN[dist] || "race") + "."; set(v); } });
 }
 const edW20 = w => w * .8;
+function edWeightBad(p, kind, w, g){   // the goal weight sheet and the coach share these limits
+  const minW = p.heightIn ? Math.ceil(18.5 * p.heightIn * p.heightIn / 703) : 0;
+  if (g == null) return "";
+  if (kind === "gain") return g <= w ? "Pick a goal above your current weight." : "";
+  if (g >= w) return "Pick a goal below your current weight."; if (g < edW20(w)) return "For a goal more than 20% below your current weight, please work with a doctor or registered dietitian. Pick a goal closer to your current weight.";
+  return g < minW ? "That goal is under a healthy weight for your height. Mileset won't set targets below " + uW(minW, 0) + "." : "";
+}
+function edWeekly(st, x){ const p = st.p, y = Math.round(x * 10) / 10; if (y !== p.weekly && (!st.peakTouched || p.peak < y)){ delete p.peak; st.peakTouched = false; } const own = p.longest != null && p.longest !== Math.max(2, Math.round((p.weekly || 0) * .3)) && !(p.weekly === 15 && p.longest === 6);   // a longest run they typed stays; one the app filled in follows the new miles, or 15 to 35 a week still started near 17
+  p.weekly = y; if (!own) p.longest = Math.max(2, Math.round(y * .3)); }
 function edWeightSheet(kind){
   const p = setup.p, fit = p.goal === "everyday", w0 = p.weight != null ? p.weight : 180, ok = p.goalWeight != null && (kind === "lose") === (p.goalWeight < w0), g0 = ok ? p.goalWeight : Math.round(kind === "lose" ? w0 * .95 : w0 * 1.04);
   const goal = edPounds("Goal weight", kind === "gain" && !ok ? null : g0); if (kind === "gain"){ goal.v.unshift([null, "No goal"]); goal.at = ok ? goal.at + 1 : 0; }
-  const bad = (w, g) => { const minW = p.heightIn ? Math.ceil(18.5 * p.heightIn * p.heightIn / 703) : 0;
-    if (g == null) return "";
-    if (kind === "gain") return g <= w ? "Pick a goal above your current weight." : "";
-    if (g >= w) return "Pick a goal below your current weight."; if (g < edW20(w)) return "For a goal more than 20% below your current weight, please work with a doctor or registered dietitian. Pick a goal closer to your current weight.";
-    return g < minW ? "That goal is under a healthy weight for your height. Mileset won't set targets below " + uW(minW, 0) + "." : ""; };
+  const bad = (w, g) => edWeightBad(p, kind, w, g);
   edSheet({t: kind === "gain" ? "Build muscle" : "Lose weight", html: '<div class="eds-cap" aria-hidden="true"><span>Now</span><span>Goal</span></div>', cols: [edPounds("Weight now", w0), goal],
     note: (w, g) => bad(w, g) || (kind === "gain" ? "Your food targets go a little above what you burn." : "Your food targets change. Your workouts stay the same."),
     rm: fit ? null : ["Remove this goal", () => { p.goalWeight = null; delete p.bodyGoal; }],
@@ -16082,8 +16135,7 @@ function edWeightSheet(kind){
 }
 function edNumSheet(k){
   const st = setup, p = st.p, set = f => x => { edUnseed(st); f(x); }, lbl = {weekly: uDC() + " a week now", peak: "Build up to", longPeak: "Build long runs to", longest: "Longest run lately", longRide: "Longest ride lately", hours: "Hours a week", age: "Age", weight: "Weight", height: "Height", keepMi: "Running " + uDW()}[k];
-  if (k === "weekly") return edSheet({t: lbl, cols: [edMiles(lbl, 0, 150, p.weekly != null ? p.weekly : 15)], foot: "Your last month or so. 0 is fine: you'll start gently.", done: set(x => { const y = Math.round(x * 10) / 10; if (y !== p.weekly && (!st.peakTouched || p.peak < y)){ delete p.peak; st.peakTouched = false; } const own = p.longest != null && p.longest !== Math.max(2, Math.round((p.weekly || 0) * .3)) && !(p.weekly === 15 && p.longest === 6);   // a longest run they typed stays; one the app filled in follows the new miles, or 15 to 35 a week still started near 17
-    p.weekly = y; if (!own) p.longest = Math.max(2, Math.round(y * .3)); })});
+  if (k === "weekly") return edSheet({t: lbl, cols: [edMiles(lbl, 0, 150, p.weekly != null ? p.weekly : 15)], foot: "Your last month or so. 0 is fine: you'll start gently.", done: set(x => edWeekly(st, x))});
   if (k === "peak"){ const def = runPeakDefault(p, st); return edSheet({t: lbl, cols: [edMiles(lbl, Math.max(1, p.weekly || 0), HP.PEAK_MAX, edPeak(p, st))], foot: "Suggested for you: " + uD(def), done: set(x => { if (Math.abs(x - def) > .05){ p.peak = Math.round(x * 10) / 10; st.peakTouched = true; } else { delete p.peak; st.peakTouched = false; } })}); }
   if (k === "longPeak"){ const v = (edBuild(st) || {}).v3; if (!v) return; const lo = Math.ceil(v.farMin);
     return edSheet({t: lbl, cols: [edMiles(lbl, lo, Math.max(HP.LONG_TOP[p.goal], lo + 1), edFar(p, v))], foot: "Suggested for you: " + uD(v.farAuto) + ". Your plan builds as far as is safe.", done: set(x => {
