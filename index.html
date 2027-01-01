@@ -19229,7 +19229,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "502";
+const APP_VERSION = "503";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -19655,7 +19655,7 @@ async function pushOn(set){
 }
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
-// each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
+// each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id, "ios" for something only the iPhone app has]. NEW_ID = newest release id.
 const NEW_ID = "2027-01-01.5";
 const NEWS_PRO = ["Low recovery days adjust themselves", "Strength that builds", "Your week adjusts when you miss a day"];   // the Pro ones get the Pro label
 const NEWS = [
@@ -19667,6 +19667,8 @@ const NEWS = [
   ["flag", "What's next after your plan", "In the last week of your plan, Today asks what's next. Keep the same week, take it easier or pick a new goal, and see the new week before you say yes.", "today", null, "2027-01-01.3"],
   ["flag", "Add a triathlon to your plan", "Racing a sprint or Olympic triathlon before your main race? On Plan, tap Change my plan, then Goal, then Add a race. The day before and the day after are kept easy.", "plan", null, "2027-01-01.3"],
   ["timer", "A fasting timer", "On Food, tap Start a fast and pick 12, 14 or 16 hours. Food logging pauses until it's over, you can end it any time, and we tell you when it's done.", "food", null, "2027-01-01.3"],
+  ["run", "Runs keep going when locked", "Start a run with GPS, lock your phone and put it away: Mileset keeps counting your distance and telling you each step.", "today", null, "2027-01-01.5", "ios"],
+  ["check", "Cleaner iPhone screens", "Plan, Food, Activities, your workouts and settings have more room and fewer buttons. Everything is still there.", "plan", null, "2027-01-01.5", "ios"],
   ["check", "What's next, and credit for what you did", "On a rest day, Today shows your next workout. After a quiet week you get one easy way back in. Progress now counts the workouts you check off by hand.", "today", null, "2027-01-01.4"],
   ["plus", "A new bottom bar", "Today is on the left and your coach is right above it. Tap + from any tab to add food, a workout or your weight. The tabs fold as you scroll; tap the round button to open them.", "today", null, "2027-01-01.2"],
   ["check", "Cleaner screens", "Each screen shows the main thing on top, then short rows with a number each. Tap a row for the details.", "training", null, "2027-01-01.2"],
@@ -19759,6 +19761,8 @@ const NEWS_UP = {
   "Tell your coach the days you ride": ["Weekly rides and classes", "Tell your coach the days.", "", "figure.outdoor.cycle"],
   "What's next after your plan": ["What's next after your plan", "Keep going or pick a new goal.", "", "flag.checkered"],
   "What's next, and credit for what you did": ["Credit for what you did", "Progress counts checked workouts.", "", "checkmark.circle"],
+  "Runs keep going when locked": ["Runs keep going when locked", "Distance and voice carry on.", "", "lock.iphone"],
+  "Cleaner iPhone screens": ["Cleaner screens", "Plan, Food, Activities and more.", "", "iphone"],
   "Change a food you logged": ["Change a logged food", "Its amount, meal or day.", "", "pencil"],
   "Add a triathlon to your plan": ["Add a triathlon", "Fit one in before your race.", "", "figure.open.water.swim"],
 };
@@ -19835,7 +19839,7 @@ function whatsNew(force){
   if (!force && !seen){ try { localStorage.setItem("hy-new", NEW_ID); } catch(e){} return; }
   if (!force && !trainedYet()) return;   // day one (Dec 7): no What's new pop-up before the first workout; it waits, unseen
   wnPill(false);
-  const list = NEWS.filter(x => (x[1] !== "A fasting timer" || faCan()) && !(Date.now() >= Date.parse("2027-01-01T05:00:00Z") && /Founding 100|free for life/i.test(x[1] + x[2])) && (!x[4] || plan.profile.sex === x[4]) && (force || !seen || (x[5] || "2026-11-14") > seen));
+  const list = NEWS.filter(x => (x[6] !== "ios" || isNativeIOS) && (x[1] !== "A fasting timer" || faCan()) && !(Date.now() >= Date.parse("2027-01-01T05:00:00Z") && /Founding 100|free for life/i.test(x[1] + x[2])) && (!x[4] || plan.profile.sex === x[4]) && (force || !seen || (x[5] || "2026-11-14") > seen));
   if (!list.length) return;
   if (!force){ updatePop(list); return; }   // by itself after an update: the short pop-up. The full list below is Profile > What's new
   try { localStorage.setItem("hy-new", NEW_ID); } catch(e){}
