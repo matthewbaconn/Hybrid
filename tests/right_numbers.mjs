@@ -47,7 +47,8 @@ try {
   if (!up) throw new Error("the local API didn't start");
   await import("../units.js"); await import("../plan.js"); const HP = globalThis.HP, add = HP.addDays, mon = HP.mondayOf(T);
   const call = async (tk, method, p, data) => { const r = await fetch(API + p, {method, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(tk ? {Authorization: "Bearer " + tk} : {})}, body: data ? JSON.stringify(data) : undefined}); return r.json().catch(() => ({})); };
-  const RUNNER = {name: "Test", goal: "half", raceDate: add(mon, 10 * 7 + 6), weekly: 24, longest: 9, prDist: "10k", prSec: 3000, days: [0, 1, 2, 3, 4, 5, 6], longDay: 6, lifts: 0, liftExp: "Some", weight: 170, age: 30, sex: "m", start: add(mon, -14), built: add(mon, -14), pv: HP.PLAN_V, rwFit: 1};
+  // Available days can become rest days. Make today the long day so both runners and the swimmer have a session to check off.
+  const RUNNER = {name: "Test", goal: "half", raceDate: add(mon, 10 * 7 + 6), weekly: 24, longest: 9, prDist: "10k", prSec: 3000, days: [0, 1, 2, 3, 4, 5, 6], longDay: HP.dow(T), lifts: 0, liftExp: "Some", weight: 170, age: 30, sex: "m", start: add(mon, -14), built: add(mon, -14), pv: HP.PLAN_V, rwFit: 1};
   const who = {}, person = async (k, prof = {}, set = {}) => { const s = await call(null, "POST", "/api/signup", {email: k.toLowerCase() + "@right-numbers.test", password: "Right-numbers-123!", name: k, agree: true, adult: true});
     if (!s.token) throw new Error("couldn't sign up " + k + ": " + JSON.stringify(s)); who[k] = {tk: s.token};
     await call(s.token, "PUT", "/api/settings", {tz: TZ, ...set}); await call(s.token, "PUT", "/api/profile", {profile: {...RUNNER, ...prof}}); };
