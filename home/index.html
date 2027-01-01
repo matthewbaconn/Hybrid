@@ -25,9 +25,7 @@
 <link rel="preload" href="/hero-poster.webp" as="image" fetchpriority="high">
 <link rel="icon" href="/favicon.ico?v=4" sizes="48x48"><link rel="icon" href="/favicon.svg?v=4" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
 <style>
-/* Dec 6, 2026: the app's new look. Dark #0A0B0F, or light (html[data-theme], set in <head>; switch: theme.js). Instrument Sans
-text, Archivo numbers, both self-hosted subsets. Cards on #1A1A1C with a faint inner edge, the app's muted workout colours,
-red only for actions. No green, no orange. Layout from Dec 3: edge to edge, a two-panel first screen, a goal-led sample week. */
+/* the app's look, dark or light (theme.js) */
 @font-face{font-family:"Instrument Sans";src:url(/fonts/instrument-sans.woff2) format("woff2");font-weight:400 700;font-display:swap}
 @font-face{font-family:"Archivo";src:url(/fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
 :root{color-scheme:dark;--bg:#0A0B0F;--panel:#101116;--raise:#1A1A1C;--raise2:#242427;--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.2);--ink:#F5F6FA;--muted:#8E8E93;
@@ -213,7 +211,7 @@ h1,h2,h3{font-weight:600}
 .nav-cta:hover,.nav-cta:focus-visible{color:var(--ink)}
 @media (max-width:860px){.nav-cta{margin-left:auto}}
 .hero{min-height:calc(82svh - var(--navh));padding:clamp(72px,14vh,160px) var(--g) clamp(64px,11vh,120px)}
-/* the launch video, right under the first screen (Boss, Dec 31, 2026). Only the picture loads with the page; the video loads when it's tapped */
+/* the launch video loads when it's tapped */
 .lv{padding:clamp(28px,5vh,64px) var(--g) 0}.lv[hidden]{display:none}.lv .in{max-width:1040px;margin:0 auto}
 .lv h2{font-size:clamp(26px,3vw,42px);letter-spacing:-.04em;text-align:center;margin-bottom:clamp(18px,3vh,30px)}
 .lv-f{position:relative;aspect-ratio:16/9;border-radius:clamp(16px,2vw,26px);overflow:hidden;background:#0A0B0F;box-shadow:0 0 0 1px var(--line)}
