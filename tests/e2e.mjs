@@ -685,7 +685,8 @@ await check("Ask bar stress: hostile replies, bad buttons, a burst of taps, 14 r
     await page.unroute("**/api/me", me); await page.unroute("**/api/ask", coach); await page.keyboard.press("Escape").catch(() => {}); await page.reload({waitUntil: "networkidle"}); await page.waitForSelector("#tabbar");
   }
 }, {needs: "Build a plan (4 steps)"});
-await check("Weigh-in", async () => { await tab("today"); await page.waitForSelector('#w-lb, [data-scr="weight"]');
+let runDay;   // Jan 1 fix: the day the Weigh-in is saved for, read right before it (the nightly run can cross midnight; reading it minutes later missed the crossing)
+await check("Weigh-in", async () => { runDay = new Date().toDateString(); await tab("today"); await page.waitForSelector('#w-lb, [data-scr="weight"]');
   if (await page.$(".tdy #w-lb")){ await page.fill(".tdy #w-lb", "182.4"); await page.click('.tdy [data-act="wsave"]'); await page.waitForSelector('.tdy [data-scr="weight"]'); await open("weight"); }   // Today asks each morning
   else { await open("weight"); await page.fill("#w-lb", "182.4"); await page.click('[data-act="wsave"]'); }
   await page.waitForSelector(".wrow"); const t = (await page.innerText(".wrow")).replace(/\n/g, " "); await back(); return t; });
@@ -1055,7 +1056,6 @@ await check("Mobile sweep: every button on every tab does something", async () =
     return [...dead]; });
   await tab("today"); if (r.length) throw new Error("buttons with no handler: " + r.join(", ")); return "6 tabs: every button has a handler, every link a real target";
 });
-const runDay = new Date().toDateString();   // Dec 30: the nightly run can cross midnight; Weigh-in was saved for the day it started on
 await check("Log out and back in (data kept)", async () => {
   await open("fuel"); const before = await page.locator(".card:has(.fdate) .fl li").count(); await back();
   // Dec 15: Log out asks first; Cancel keeps you logged in, Log out in the sheet logs out
