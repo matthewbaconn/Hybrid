@@ -122,7 +122,7 @@ function build(inp){
     fr("docs/feature-audit.md (main)", !!(inp.docs && inp.docs.audit), at.audit, 1440, "The feature list didn't load from GitHub.")];
 
   const f = (hs && hs.members) || {}, act = (hs && hs.activation) || {}, tr = (hs && hs.training) || null, ret = (hs && hs.retention) || null, st = (hs && hs.stalled_72h) || null;
-  const fo = (hs && hs.founding) || (inp.live ? {max: inp.live.max, left: inp.live.left, claimed: num(inp.live.max) != null && num(inp.live.left) != null ? inp.live.max - inp.live.left : null} : {});
+  const fo = (hs && hs.founding) || (inp.live ? {max: inp.live.max, left: inp.live.left, claimed: now < Date.parse("2027-01-01T05:00:00Z") && num(inp.live.max) != null && num(inp.live.left) != null ? inp.live.max - inp.live.left : null} : {});
   const hist = ((hs && hs.history) || []).map(r => ({day: r[0], signed_up: num(r[1]), plan: num(r[2]), trained: num(r[3]), stuck: num(r[4])}));
   const series = k => hist.map(r => [r.day, r[k]]);
 

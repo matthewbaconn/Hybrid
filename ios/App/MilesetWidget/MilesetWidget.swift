@@ -148,7 +148,14 @@ struct Ring<Inside: View>: View {
     var body: some View {
         ZStack {
             Circle().stroke(track, lineWidth: width)
-            if share > 0 { Circle().trim(from: 0, to: share).stroke(fill, style: StrokeStyle(lineWidth: width, lineCap: .round)).rotationEffect(.degrees(-90)).widgetAccentable() }
+            // the round ends count as part of the share (ringArc in index.html draws the app's rings the same way)
+            if share > 0 {
+                GeometryReader { g in
+                    let cap = width / max(1, .pi * min(g.size.width, g.size.height)), full = share >= 0.995, part = CGFloat(share)
+                    Circle().trim(from: full ? 0 : cap / 2, to: full ? 1 : cap / 2 + max(0.0001, min(part, 1 - 1.1 * cap) - cap))
+                        .stroke(fill, style: StrokeStyle(lineWidth: width, lineCap: .round)).rotationEffect(.degrees(-90)).widgetAccentable()
+                }
+            }
             inside.padding(.horizontal, width + 1)
         }
         .padding(width / 2)

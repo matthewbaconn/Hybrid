@@ -1,18 +1,18 @@
 // The web app's iPhone buttons (Dec 31, 2026; Boss: "Yes, hold it to midnight"): the TestFlight beta until January 1, 2027, 00:00 New York
 // time, then the App Store, by the clock alone: on a fresh open, and on a page left open or asleep through
-// midnight. Nothing on screen says App Store before. The website (home/launch.js) holds the same address and the same moment.
+// midnight. Nothing on screen says App Store before. The website's pages hold the same address.
 // Mocks the API; no member data.   node tests/app_store_link.mjs   (SHOTS=<dir> also saves pictures)
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), ".."), SRC = fs.readFileSync(path.join(root, "index.html"), "utf8"), SITE = fs.readFileSync(path.join(root, "home", "launch.js"), "utf8");
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), ".."), SRC = fs.readFileSync(path.join(root, "index.html"), "utf8"), SITE = fs.readFileSync(path.join(root, "home", "get-the-app.html"), "utf8");
 const T = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2"};
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const TF = "https://testflight.apple.com/join/yDUYpv7V", CARD = "https://testflight.apple.com/join/AbC123xY";
-const appUrl = (/^const APP_STORE_URL = "([^"]*)"/m.exec(SRC) || [])[1], siteUrl = (/var APP_STORE = "([^"]*)";/.exec(SITE) || [])[1], siteOn = /var ON = true;/.test(SITE);
+const appUrl = (/^const APP_STORE_URL = "([^"]*)"/m.exec(SRC) || [])[1], siteUrl = (/class="path main" href="([^"]*)"/.exec(SITE) || [])[1], siteOn = !/testflight/i.test(SITE);
 t(appUrl !== undefined && appUrl === siteUrl, "the app and the website hold the same App Store address (" + (appUrl || "none yet") + ")");
 t(siteOn === !!siteUrl, "the website's switch is on exactly when it has the address");
 t(!appUrl || /^https:\/\/apps\.apple\.com\/[a-z]{2}\/app\/[^\/]+\/id\d{6,}$/.test(appUrl), "an address, when set, is a real App Store page address");
-t(/APP_STORE_FROM = Date\.parse\("2027-01-01T05:00:00Z"\)/.test(SRC) && /START = Date\.parse\("2027-01-01T05:00:00Z"\)/.test(SITE), "both switch at the same moment, midnight New York time");
+t(/APP_STORE_FROM = Date\.parse\("2027-01-01T05:00:00Z"\)/.test(SRC), "the web app switches at midnight New York time");
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
   if (p === "/index.html"){ r.writeHead(200, {"content-type": "text/html"}); r.end(SRC); return; }
   fs.readFile(path.join(root, p), (e, b) => { r.writeHead(e ? 404 : 200, {"content-type": T[path.extname(p)] || "application/octet-stream"}); r.end(e ? "" : b); }); }).listen(8196);
@@ -45,7 +45,7 @@ try {
     const live = at === AFTER, says = " (" + name + ")";
     { const p = await open({at}); const a = await btn(p); t(a[0] === to && a[1] === label, "start page button" + says + ": " + a.join(" ")); if (!live) t(!/app store/i.test(await p.evaluate(() => document.title + document.body.innerText + [...document.querySelectorAll("meta[content]")].map(m => m.content).join(" "))), "  nothing on the start page or in its search text says App Store");
       await shot(p, "start-" + (live ? "after" : "before")); await leave(p, "a.betabtn"); t(p.left[0] === to, "  tapping it opens " + to); t(!p.errs.length, "  no page errors " + p.errs); await p.context().close(); }
-    { const p = await open({at, query: "?src=x-test-1&go=plan"}); await p.click("a.betabtn"); await p.waitForTimeout(500); await leave(p, '[data-act="getappskip"]'); t(p.left[0] === to, "ad visitor, sign-up first, then Skip opens the right place" + says); await p.context().close(); }
+    { const p = await open({at, query: "?src=x-test-1&go=plan"}); if (live) await leave(p, "a.betabtn"); else { await p.click("a.betabtn"); await p.waitForTimeout(500); await leave(p, '[data-act="getappskip"]'); } t(p.left[0] === to, "ad visitor: " + (live ? "one tap opens the App Store" : "sign-up first, then Skip opens the right place") + says); await p.context().close(); }
     { const p = await open({at, member: true, card: true}); const c = await card(p); t(live ? /Mileset is on the App Store Download the iPhone app/.test(c) && !/beta|TestFlight/i.test(c) : /\(beta\) Get it in TestFlight/.test(c), "Today card" + says + ": " + c); if (!live) t(!/app store/i.test(await p.evaluate(() => document.body.innerText)), "  nothing on Today says App Store");
       const [pop] = await Promise.all([p.context().waitForEvent("page"), p.click('[data-act="iosbetago"]')]); await pop.waitForLoadState(); t(pop.url() === (live ? STORE : CARD), "  it opens " + (live ? STORE : "the saved beta link"));
       await p.evaluate(() => { const x = document.createElement("button"); x.dataset.act = "wnopen"; document.querySelector(".view").appendChild(x); x.click(); }); await p.waitForTimeout(500); const n = await p.locator(".wnew").innerText(); t(/Mileset is on the App Store/.test(n), "  What's new tells members");   /* the January 1 release goes live after midnight, so its line has no clock of its own */ await p.click('[data-act="wndone"]'); await p.waitForTimeout(500);
