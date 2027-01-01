@@ -16011,7 +16011,7 @@ function edShortSheet(){
 function edEventSheet(date){
   const st = setup, p = st.p, all = HP.cleanEvents(p.events), old = date ? all.find(x => x.date === date) : null, race = !edNoRace(p), rest = all.filter(x => x !== old), pl = race ? null : edBuild(st);
   const d0 = old ? old.date : addDays(TODAY, race && p.raceDate && daysBetween(TODAY, p.raceDate) < 42 ? 7 : 28), put = l => { if (l.length) p.events = l; else delete p.events; };
-  edSheet({t: old ? "Edit race" : "Add a race", html: '<input class="eds-in" id="eds-t" maxlength="40" aria-label="Race name" autocomplete="off" placeholder="Race name" value="' + esc(old ? old.name : "") + '"><div class="eds-chips" role="group" aria-label="Common races">' + ["5K", "10K", "Half marathon", "Marathon", "HYROX"].map(x => '<button type="button" data-act="gp-evn" data-v="' + x + '">' + x + '</button>').join("") + '</div>',
+  edSheet({t: old ? "Edit race" : "Add a race", html: '<input class="eds-in" id="eds-t" maxlength="40" aria-label="Race name" autocomplete="off" placeholder="Race name" value="' + esc(old ? old.name : "") + '"><div class="eds-chips" role="group" aria-label="Common races">' + ["5K", "10K", "Half marathon", "Marathon", "HYROX", "Sprint triathlon", "Olympic triathlon"].map(x => '<button type="button" data-act="gp-evn" data-v="' + x + '">' + x + '</button>').join("") + '</div>',
     cols: edDateCols(d0), rm: old ? ["Remove this race", () => put(rest)] : null,
     note: (m, d, y) => { const x = edYmd(m, d, y); return x < TODAY ? "Pick a day from today on." : evAfter(x, p, pl) || (x === TODAY ? "Today" : edDateNote(x)); },
     done: (m, d, y) => { const x = edYmd(m, d, y), n = $("#eds-t").value.trim().slice(0, 40), dup = rest.find(e => e.date === x);
@@ -18720,9 +18720,10 @@ async function pushOn(set){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2027-01-01.2";
+const NEW_ID = "2027-01-01.3";
 const NEWS_PRO = ["Low recovery days adjust themselves", "Strength that builds", "Your week adjusts when you miss a day"];   // the Pro ones get the Pro label
 const NEWS = [
+  ["flag", "Add a triathlon to your plan", "Racing a sprint or Olympic triathlon before your main race? On Plan, tap Change goal or start a new plan, then Add a race. The day before and the day after are kept easy.", "plan", null, "2027-01-01.3"],
   ["plus", "A new bottom bar", "Today is on the left and your coach is right above it. Tap + from any tab to add food, a workout or your weight. The tabs fold as you scroll; tap the round button to open them.", "today", null, "2027-01-01.2"],
   ["check", "Cleaner screens", "Each screen shows the main thing on top, then short rows with a number each. Tap a row for the details.", "training", null, "2027-01-01.2"],
   ["heart", "Sleep, HRV and resting heart rate", "Each has its own page now, with your week, month and 3 months. Open Progress, then Recovery, and tap one.", "training", null, "2027-01-01.2"],
