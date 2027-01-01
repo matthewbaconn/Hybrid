@@ -18,7 +18,6 @@ import { isD1Busy, withExportRetry, answersBusy, BUSY_RETRY_AFTER } from "./d1_b
 import {withDb, withoutDb, hold, release, takeMissed, Moving, PAUSE_RETRY} from "./db_move.mjs";   // Dec 24: which database is in use while it moves
 import { pageHeaders, isEmbedPath, accountKey } from "./security.mjs";
 import { aiGuard } from "./ai_guard.mjs";
-import { oldLook } from "./store_look.mjs";   // the homepage: does the App Store still have the old look?
 import { weeklySummary, weeklyPush } from "./weekly_push.mjs";
 import { MAX_PER_DAY } from "./member_push.mjs";   // on its own line: the claim in memberPush uses the same limit as budgetCheck
 import { weekCard, weeklyMail, WEEKLY_FROM } from "./weekly_mail.mjs";
@@ -2217,6 +2216,10 @@ const ASK_KIND_OF = Object.fromEntries(Object.entries(ASK_KINDS).flatMap(([type,
 const askShape = a => a && typeof a === "object" && typeof a.type === "string" && Object.hasOwn(ASK_KIND_OF, a.type) ? {...a, type: ASK_KIND_OF[a.type], what: a.type} : a;
 const askCode = a => !a || typeof a !== "object" ? "bad" : a.sports ? "sports" : a.type === "day" ? "day_" + a.do : ["log", "off", "lift", "food", "set"].includes(a.type) ? a.type + "_" + a.what : a.type;   // for the event log, which keeps code words only
 const ASK_BUTTON = /\bbuttons? below\b|\btap the buttons?\b/i;   // an answer that promises a button
+/* Nothing has happened until they tap, but the coach still wrote "I've set up a marathon" above its button once in a real run (Jan 1, 2027),
+   rule or no rule. With a button under the answer those words become "I can set up a marathon". tests/ask.mjs 19 */
+const ASK_DONE = {logged: "log", added: "add", moved: "move", skipped: "skip", swapped: "swap", changed: "change", set: "set", saved: "save", updated: "update", turned: "turn", paused: "pause", cancelled: "cancel", canceled: "cancel", deleted: "delete", switched: "switch"};
+const askNotYet = s => s.replace(/\bI(?:['\u2019]ve| have)?(?: (?:already|just|now|gone ahead and))? (logged|added|moved|skipped|swapped|changed|set|saved|updated|turned|paused|cancell?ed|deleted|switched)\b/gi, (m, v) => "I can " + ASK_DONE[v.toLowerCase()]);
 /* One-day changes (Jan 1, 2027): the workout has to be on that day of their plan. The app checks the rest (done, logged, a free day) when it
    draws the button. */
 const ASK_DAY = ["skip", "unskip", "remove", "move", "replace", "done", "undone"];
@@ -2421,7 +2424,7 @@ async function askAnything(env, user, b){
     if (again && again.answer && /^\s*(```[a-z]*\s*)?\{/.test(again.raw)) got = again;
     if (!got.actions.length) got.answer = got.answer.split(/(?<=[.!?])\s+/).filter(x => !/\bbuttons?\b/i.test(x)).join(" ") || "I couldn't set that up from your message. Ask me again with the details, like the day or the date.";
   }
-  const {answer, actions} = got;
+  const {actions} = got, answer = actions.some(a => a.type !== "open") ? askNotYet(got.answer) : got.answer;
   await logEvent(env, "ai_ask", true, actions.length ? actions.map(a => a.sports ? "sports" : a.type === "day" ? a.do : a.type === "log" ? "log_" + a.what : ["off", "lift", "food", "set"].includes(a.type) ? a.type + "_" + a.what : a.type).join(",") : "");
   // Garmin attribution: the app shows Garmin's line under an answer when Garmin device data was part of what the coach was given
   const d10 = HP.addDays(L.date, -10), garmin = U0.acts.some(a => a.source === "garmin" && a.date >= d10 && a.date <= L.date) || Object.values(U0.dev || {}).some(x => x && x.source === "garmin" && x.date >= HP.addDays(L.date, -21));
@@ -4436,8 +4439,7 @@ async function route(req, env, path, ctx){
   { const mcr = M === "GET" && path.match(/^\/api\/creator\/([^/]+)$/);   // the creator gift page's name, photo and clip (Dec 9); active creators only
     if (mcr){ const c = await creatorGet(env, mcr[1]); if (!c) throw new HttpError(404, "Not found."); return creatorOut(c); } }
   if (M === "GET" && path === "/api/founding") return {left: await foundingLeft(env), max: FOUNDING_MAX, ends: "2027-01-01", paywall: paywallOn(env), simple: B13.open(env, "simple"), eatplan: B13.open(env, "eatplan"), longdays: B13.open(env, "longdays"), ride3: B13.open(env, "ride3"),   // simple: "I'm not running yet" at sign-up, before there is an account to ask B13 about. paywall: charging on or off: sign-up puts a "Pro" label on what only Pro has
-    members: (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL()).first()).n,   // a count only, real members
-    ...(new URL(req.url).searchParams.get("store") === "1" ? {oldlook: await oldLook(env, env.APPLE_BUNDLE_ID || APPLE_BUNDLE_ID)} : {})};   // the website's homepage: is the App Store still on 1.0?
+    members: (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL()).first()).n};   // a count only, real members
   // HQ mailbox (Matthew, Nov 20): opaque AES-256-GCM envelopes between the owner's HQ page and Vesper's server, so HQ can
   // send commands (approve, hold, focus mode, quick capture) and get confirmations without leaving the page. The Worker
   // never has the key and cannot read an envelope. A mailbox is named by a SHA-256 derived from that key, so only the
