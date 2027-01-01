@@ -9432,6 +9432,12 @@ function strengthHtml(){
 const MYW_MAX = 30, MYW_EX_MAX = 15;
 let mywSel = null, mywEd = null, mywOpen = {};
 const mywList = () => (plan && Array.isArray(plan.profile.myWorkouts) ? plan.profile.myWorkouts : []);
+/* the exercises as they are saved (no blanks, no doubles), and the list with this workout in it: the sheet and the coach both end here */
+const mywEx = l => { const seen = {}; return l.map(e => ({n: String(e.n || "").replace(/\s+/g, " ").trim().slice(0, 60), s: e.s >= 1 && e.s <= 20 ? e.s : null, r: e.r >= 1 && e.r <= 100 ? e.r : null})).filter(e => e.n && !seen[e.n.toLowerCase()] && (seen[e.n.toLowerCase()] = 1)); };
+function mywPut(id0, name, ex){
+  const L = mywList().slice(), id = id0 || ("w" + Date.now().toString(36)), w = {id, name, ex}, k = L.findIndex(x => x.id === id), had = k < 0 ? [...new Set(liftLog.filter(x => x.date === TODAY).map(x => x.ex.toLowerCase()))].slice(0, 40) : L[k].had; if (had && had.length) w.had = had;
+  if (k >= 0) L[k] = w; else L.unshift(w); return {list: L, id, isNew: k < 0};
+}
 const mywGet = id => mywList().find(w => w.id === id) || null;
 const mywHist = ex => liftLog.filter(x => x.ex.toLowerCase() === String(ex).toLowerCase()).sort((a, b) => a.date.localeCompare(b.date));
 const mywE1 = x => x.weight ? x.weight * (1 + Math.min(12, x.reps || 0) / 30) : (x.reps || 0);
@@ -9567,15 +9573,12 @@ function mywAct(act, a){
   if (act === "mywmonth"){ const k = String(a.dataset.k || ""); mywOpen[k] = !mywOpen[k]; render(); return true; }
   if (act === "mywsave"){
     mywEdRead(); const name = mywEd.name.replace(/\s+/g, " ").trim().slice(0, 40);
-    const seen = {}, ex = mywEd.ex.map(e => ({n: String(e.n || "").replace(/\s+/g, " ").trim().slice(0, 60), s: e.s >= 1 && e.s <= 20 ? e.s : null, r: e.r >= 1 && e.r <= 100 ? e.r : null}))
-      .filter(e => e.n && !seen[e.n.toLowerCase()] && (seen[e.n.toLowerCase()] = 1));
+    const ex = mywEx(mywEd.ex);
     if (!name){ mywEd.err = "Give the workout a name, like Shoulder day."; mywEdRender(); return true; }
     if (!ex.length){ mywEd.err = "Add at least one exercise."; mywEdRender(); return true; }
     const odd = mywEd.ex.find(e => (e.n || "").trim() && ((e.s != null && !(e.s >= 1 && e.s <= 20)) || (e.r != null && !(e.r >= 1 && e.r <= 100))));   // it used to be saved as blank without a word
     if (odd){ mywEd.err = "Check " + odd.n.trim().slice(0, 40) + ": 1 to 20 sets and 1 to 100 reps."; mywEdRender(); return true; }
-    const L = mywList().slice(), id = mywEd.id || ("w" + Date.now().toString(36)), w = {id, name, ex}, k = L.findIndex(x => x.id === id), had = k < 0 ? [...new Set(liftLog.filter(x => x.date === TODAY).map(x => x.ex.toLowerCase()))].slice(0, 40) : L[k].had; if (had && had.length) w.had = had;
-    if (k >= 0) L[k] = w; else L.unshift(w);
-    const isNew = k < 0; mywEd = null; mywDraftDrop(); closeMenu();
+    const {list: L, id, isNew} = mywPut(mywEd.id, name, ex); mywEd = null; mywDraftDrop(); closeMenu();
     if (isNew){ mywSel = id; scr = "mywdo"; }
     mywSave(L, isNew ? "Saved. Log it whenever you do it." : "Workout updated.");
     return true;
@@ -13067,6 +13070,7 @@ function askLabel(a){   // what a proposed change would do, in the app's own wor
   if (a.type === "day") return (askDay(a) || {}).label || null;
   if (a.type === "log") return askLog(a).label || null;
   if (a.type === "off") return askOff(a).label || null;
+  if (a.type === "lift") return askLift(a).label || null;
   if (a.type === "setup"){ const w = askWeekMemo(a); return w.err ? null : 'Change my plan: ' + w.say.join(', '); }
   if (a.type === "plan"){ const w = askWeekMemo(a); return w.err ? null : 'Change my week: ' + w.say.join(', '); }
   return null;
@@ -13118,8 +13122,30 @@ function askOff(a){   // {label, warn, run} or {no: why not}
     const name = a.name || "Race", prof = {...p, events: HP.cleanEvents(evs.concat({date: a.date, name}))}; return {label: "Add " + name + " on " + offD(a.date), warn: evAfter(a.date, prof, plan), run: () => calApply(prof, "Added " + name + " on " + fmtD(a.date) + ".", "Event removed.")}; }
   return {no: "That change isn't possible on your plan right now."};
 }
+/* Strength through the coach (Jan 1, 2027): one exercise for another, a day's whole exercise list, the set order, and My workouts. Sets and
+   reps they did are logged by askLog ("lifts", "lifts_planned"). Each uses the app's own save and checks. tests/coach_strength.mjs */
+const exKey = n => String(n).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().replace(/s$/, "");
+function exFind(name, list){ const k = exKey(name); if (!k) return ""; const hit = list.find(x => exKey(x) === k); if (hit) return hit; const some = list.filter(x => exKey(x).includes(k) || k.includes(exKey(x))); return some.length === 1 ? some[0] : ""; }   // their words for it → the name already in use; two that fit = none
+const exKnown = name => { const k = exKey(name), all = HP.exAll().map(x => x.name).concat(mywList().flatMap(w => w.ex.map(e => e.n)), liftLog.map(x => x.ex)); return all.find(x => exKey(x) === k) || String(name).replace(/\s+/g, " ").trim().slice(0, 60); };
+function liftOn(date){ const d = plan && dayOf(date); if (!d || d.paused || d.pre) return null; const i = d.sessions.findIndex(x => isLiftS(x) && !x.skipped); return i < 0 ? null : {s: d.sessions[i], i, key: date + "-" + i}; }
+function askLift(a){   // {label, warn, run} or {no: why not}
+  if (!plan || plan.profile.sample) return {no: "Set up your plan first."}; const w = a.what, p = plan.profile;
+  if (w === "swap" || w === "steps"){
+    if (!isDay(a.date) || a.date < TODAY) return {no: "Workouts can be changed from today on."}; const l = liftOn(a.date), on = offD(a.date); if (!l || !l.s.o) return {no: "There's no strength workout planned " + (a.date === TODAY ? "today" : "on " + on) + "."}; if (sessDone(a.date, l.i)) return {no: "That workout is already done."};
+    if (w === "swap"){ const have = l.s.steps.map(x => exName(x[0])), from = exFind(a.from, have), to = exKnown(a.to || ""), i = have.indexOf(from); if (i < 0) return {no: "I can't tell which exercise to swap. That workout has " + have.join(", ") + "."}; if (!to || exKey(to) === exKey(from)) return {no: "Tell me which exercise you want instead."}; if (have.some(x => exKey(x) === exKey(to))) return {no: to + " is already in that workout."};
+      return {label: "Swap " + from + " for " + to + ", " + on, run: () => swapExercise(l.key, i, to)}; }
+    const steps = (a.steps || []).map(x => String(x).slice(0, 140)).filter(Boolean); if (!steps.length || steps.length > 12) return {no: "A workout can have 1 to 12 exercises."}; if (steps.join("|") === l.s.steps.map(x => x[0]).join("|")) return {no: "That workout already has those exercises."};
+    return {label: "Change " + on + "'s strength to " + (steps.length === 1 ? "1 exercise" : steps.length + " exercises"), warn: steps.join(" · "), run: () => { chg = {key: l.key}; setCustom({...l.s, ...(a.title ? {title: a.title} : {}), steps: steps.map(x => [x, null, null])}, "Strength changed for " + on + "."); chg = null; }}; }
+  if (w === "order"){ if (!(feat && feat.setorder)) return {no: "That change isn't possible on your plan right now."}; const turn = a.order === "turn"; if (turn === (p.liftOrder === "turn")) return {no: "Your strength workouts are already set that way."};
+    return {label: turn ? "Do one set of each exercise, in turn" : "Do all sets of one exercise, then the next", warn: "For all your strength workouts.", run: () => { const prof = {...p}; if (turn) prof.liftOrder = "turn"; else delete prof.liftOrder; calApply(prof, "Saved for all your strength workouts.", "Set order put back."); }}; }
+  const L = mywList(), nm = String(a.name || "").replace(/\s+/g, " ").trim().slice(0, 40), k = L.findIndex(x => exKey(x.name) === exKey(nm)), old = L[k];
+  if (w === "workout_off") return old ? {label: "Delete " + old.name + " from My workouts", warn: "Your logged lifts stay.", run: () => mywSave(L.filter(x => x !== old), "Workout deleted. Your logged lifts stay.", true)} : {no: L.length ? "I can't find that one. My workouts has " + L.map(x => x.name).join(", ") + "." : "My workouts is empty."};
+  if (w === "workout"){ const ex = mywEx((a.ex || []).map(e => ({...e, n: exKnown(e.n || "")}))).slice(0, MYW_EX_MAX); if (!nm) return {no: "Tell me what to call it."}; if (!ex.length) return {no: "Tell me which exercises go in it."}; if (!old && L.length >= MYW_MAX) return {no: "My workouts is full (" + MYW_MAX + "). Delete one first."}; if (old && JSON.stringify(old.ex) === JSON.stringify(ex)) return {no: old.name + " already has those exercises."};
+    return {label: (old ? "Change " + old.name + " in" : "Save " + nm + " to") + " My workouts", warn: ex.map(e => e.n + (e.s || e.r ? " " + (e.s || 3) + " × " + (e.r || "max") : "")).join(" · "), run: () => mywSave(mywPut(old && old.id, old ? old.name : nm, ex).list, old ? "Workout updated." : "Saved in My workouts.", true)}; }
+  return {no: "That change isn't possible on your plan right now."};
+}
 function askDayDo(a, label){
-  const k = a.type === "off" ? askOff(a) : askDay(a); if (!k || !k.run) return; const before = plan, ticks = JSON.stringify(done); askStay = true; askTip = null; try { k.run(); } finally { askStay = false; } const tip = askTip; askTip = null;
+  const k = a.type === "off" ? askOff(a) : a.type === "lift" ? askLift(a) : askDay(a); if (!k || !k.run) return; const before = plan, ticks = JSON.stringify(done); askStay = true; askTip = null; try { k.run(); } finally { askStay = false; } const tip = askTip; askTip = null;
   if (plan === before && JSON.stringify(done) === ticks){ askRender(); return; }   // refused: the app already said why
   a.done = label; if (tip && plan !== before){ a.undo = tip.undo; a.after = JSON.stringify(plan.profile); if (a.type === "off") a.said = tip.msg; haptic("success"); } askRender(); if (plan === before) return;
   let n = 0; const w = setInterval(() => { if (plan === before && a.done){ delete a.done; askRender(); } if (!a.done || ++n > 100) clearInterval(w); }, 200);   // Undo, or a save that failed: the button comes back
@@ -13140,6 +13166,12 @@ function askLog(a){   // {label, warn?, run} or {no: why not}
       warn: had ? "You already have a " + LOG_WORD[type] + " that day (" + had.name + "). Logging this adds a second one." : "", run: () => askLogWorkout({type, name: a.name || "", mi, minutes, rpe: a.rpe || 0, cal: 0, avg_hr: 0, date: d})}; }
   if (a.what === "checkin"){ if (d !== TODAY) return no("The check-in is for today only."); if (watchFeeding()) return no("Your watch fills in your readiness, so there's no check-in to do.");
     const say = CIQ.map(([k, l, o]) => { const x = o.find(x => x[0] === a[k]); return x ? l + " " + x[1] : ""; }); return say.every(Boolean) ? {label: "Check in: " + say.join(", "), run: () => askLogCheckin(Object.fromEntries([["date", d], ...CIQ.map(([k]) => [k, a[k]])]))} : no("Tell me your sleep, its quality, and how your legs, energy and stress are."); }
+  if (a.what === "lifts" || a.what === "lifts_planned"){ const l = liftOn(d), steps = l ? l.s.steps.map(x => x[0]) : [];
+    if (a.what === "lifts_planned"){ if (!l) return no("There's no strength workout planned " + (d === TODAY ? "today" : lc1(dayName(d))) + "."); if (liftLogged(l.s, d) || done[l.key]) return no("That workout is already logged."); const sets = liftPlanSets(l.s);
+      return {label: "Log " + uX(l.s.title.split(" ·")[0]) + " as planned" + on, warn: sets.map(x => x.ex + (x.weight != null ? " " + uW(x.weight) : "") + (x.sets ? " " + x.sets + " × " + (x.reps || "max") : "")).join(" · "), run: () => askLogLifts(d, sets, l.key)}; }
+    const sets = (a.sets || []).slice(0, 20).map(x => { const ex = exFind(x.ex, steps.map(exName)) || exKnown(x.ex), st = steps.find(z => exName(z) === ex), tg = st ? exTarget(st) : {}, n = x.sets || (x.each ? 0 : tg.sets) || 1, rows = x.each && x.each.length ? x.each : Array.from({length: n}, () => [x.lb == null ? null : x.lb, x.reps == null ? null : x.reps]), out = liftSum(ex, rows, tg); if (!setsOn()) delete out.each; return out; }).filter(x => x.ex && (x.weight != null || x.reps));
+    if (!sets.length) return no("Tell me the weight or the reps."); const inIt = l && !done[l.key] && sets.some(x => steps.some(z => exName(z).toLowerCase() === x.ex.toLowerCase()));
+    return {label: "Log " + sets.map(x => x.ex + " " + (x.each ? liftEachSay(x) : [x.weight ? uW(x.weight) : "", x.reps ? x.sets + " × " + x.reps + (repU(x.ex) === " s" ? " s" : "") : x.sets > 1 ? x.sets + " sets" : ""].filter(Boolean).join(" "))).join(", ") + on, warn: [inIt ? "Checks off " + uX(l.s.title.split(" ·")[0]) + "." : "", sets.some(x => liftLog.some(y => y.date === d && y.ex.toLowerCase() === x.ex.toLowerCase())) ? "Replaces what you logged for it that day." : ""].filter(Boolean).join(" "), run: () => askLogLifts(d, sets, inIt ? l.key : "")}; }
   return no("I can't log that yet.");
 }
 async function askLogDo(a){   // one save at a time; a save that fails leaves the button
@@ -13167,6 +13199,12 @@ async function askLogWorkout(x){
   const saved = j && j.activity || {...x, id: (j ? "q" : "") + cid, cid, source: "manual", name: x.name || ({run: "Run", lift: "Strength", bike: "Ride", swim: "Swim", other: "Workout"})[x.type], ...(j ? {queued: true} : {})}; acts.push(saved);
   if (!saved.queued && mode === "account" && coachOn) waitForReview(saved.id);
   return saved.queued ? {toast: "Saved on this phone. It's sent when you're back online."} : {undo: async () => { if (mode === "account") await api("DELETE", "/api/activity/" + saved.id); acts = acts.filter(y => y.id !== saved.id); }};
+}
+async function askLogLifts(date, sets, key){   // what Save in the strength log does: the sets, then the check mark
+  if (sets.length) await saveRemote("PUT", "/api/lifts", {date, sets});
+  sets.forEach(x => { liftLog = liftLog.filter(y => !(y.date === date && y.ex.toLowerCase() === x.ex.toLowerCase())); liftLog.push(liftRow(date, x)); });
+  if (key){ liftDrDrop(key); if (!done[key]){ done[key] = 1; if (mode === "account") api("PUT", "/api/done", {key, done: true, variant: frGet() || undefined}).catch(e => { delete done[key]; render(); toast(e.message); }); } }
+  return {};
 }
 async function askLogCheckin(c){ const was = checkins[TODAY], j = await saveRemote("PUT", "/api/checkin", c); ciSaved(c, j); return was ? {undo: async () => ciSaved(was, await saveRemote("PUT", "/api/checkin", was))} : {toast: readiness(c, sigOn(TODAY)).word + "."}; }
 function ciSaved(c, j){   // the check-in form and the coach both end here
@@ -13382,7 +13420,7 @@ function askMsgHtml(m, mi){
       '<p>' + (a.prev.note ? esc(a.prev.note) + ' ' : '') + 'Your plan rebuilds from today. Everything you have logged stays.</p><div class="ask-wk-b"><button class="btn" type="button" data-act="askwkno" data-m="' + mi + '" data-i="' + i + '">Not now</button><button class="btn primary" type="button" data-act="askwk" data-m="' + mi + '" data-i="' + i + '"' + (a.saving ? ' disabled' : '') + '>' + (a.saving ? 'Saving…' : 'Confirm') + '</button></div></div>';
     if (a.type === "plan" || a.type === "setup"){ const w = askWeekMemo(a); if (w.err) return '<small>' + esc(w.err) + '</small>'; }
     const l = askLabel(a);
-    const lg = a.type === "log" ? askLog(a) : a.type === "off" ? askOff(a) : null, wn = lg ? [l ? lg.warn : lg.no].filter(Boolean) : l && a.type === "day" ? (askDay(a) || {}).warn || [] : [];
+    const lg = a.type === "log" ? askLog(a) : a.type === "off" ? askOff(a) : a.type === "lift" ? askLift(a) : null, wn = lg ? [l ? lg.warn : lg.no].filter(Boolean) : l && a.type === "day" ? (askDay(a) || {}).warn || [] : [];
     if (lg && !l) return '<small>' + esc(wn[0]) + '</small>'; if (a.saving) return '<button class="btn" type="button" disabled>' + esc(l) + '</button><small role="status">' + (a.what === "food" ? 'Reading your food…' : 'Saving…') + '</small>';
     return l ? '<button class="btn" type="button" data-act="askdo" data-m="' + mi + '" data-i="' + i + '">' + esc(l) + '</button>' + (wn.length ? '<small>' + esc(wn[0]) + '</small>' : '') : '<small>That change isn\'t possible on your plan right now.</small>'; }).join("") + '</div>';
   h += '<div class="ask-meta"><span>Informational only · not medical advice</span>' + srcBtn("", "Sources") +
@@ -13596,7 +13634,7 @@ function sizeCoachInput(q){
 }
 /* Rough night (preview: features.rough). One chip: the coach is told it is a rough night and offers easier options as buttons. */
 const ROUGH_Q = "Rough night: adjust today";
-const ASK_CAN = ["sports", "day", "log", "setup", "off"];   // the changes this app can show; the server's coach offers only these, so an older iPhone app never gets a button it can't do
+const ASK_CAN = ["sports", "day", "log", "setup", "off", "lift"];   // the changes this app can show; the server's coach offers only these, so an older iPhone app never gets a button it can't do
 async function askSend(q, composer){
   q = String(q || "").replace(/\s+/g, " ").trim(); if (q.length < 2 || ask.busy) return;
   const history = ask.msgs.slice(-6).map(m => ({role: m.role, text: m.text})), kind = ask.kind, about = ask.about;
@@ -13615,7 +13653,7 @@ function askDo(mi, i){
   const label = askLabel(a); if (!label){ askRender(); return; }
   if (a.type === "move"){ a.done = label; doMove(a.from, a.to); return; }            // closes the sheet and says what moved
   if (a.type === "add"){ doAdd(a); return; }
-  if (a.type === "day" || a.type === "off"){ askDayDo(a, label); return; }
+  if (a.type === "day" || a.type === "off" || a.type === "lift"){ askDayDo(a, label); return; }
   if (a.type === "log"){ askLogDo(a); return; }
   if (a.type === "change"){ closeMenu(); openChange(a.date + "-0"); return; }
   if (a.type === "open"){ closeMenu(); go(a.screen); return; }
