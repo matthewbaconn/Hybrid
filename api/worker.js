@@ -2724,7 +2724,7 @@ async function pushTo(env, userId, msg){
         {endpoint: s.endpoint, expirationTime: null, keys: {p256dh: s.p256dh, auth: s.auth}}, vapid,
         () => logEvent(env, "push", true, "413 retried without padding"));   // the retry's own answer is logged below; only a refused retry is a failure
       if (pushOutcome(r.status, r.ok).remove){ await env.DB.prepare("DELETE FROM push_subs WHERE endpoint = ?").bind(s.endpoint).run(); await logEvent(env, "push", true, pushOutcome(r.status, r.ok).detail); }   // Dec 26: an expired subscription is housekeeping, not a failed push
-      else if (r.ok){ sent++; await logEvent(env, "push", true, msg.tag || ""); }
+      else if (r.ok){ sent++; await logEvent(env, "push", true, String(msg.tag || "").replace(/^fast-.*/, "fast")); }
       else { const t = (await r.text()).slice(0, 200); console.log("push failed", r.status, t); await logEvent(env, "push", false, "HTTP " + r.status); }
     } catch(e){ console.log("push error", e && e.message); await logEvent(env, "push", false, "error " + errName(e)); }
   }
