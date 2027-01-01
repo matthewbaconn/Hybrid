@@ -172,7 +172,7 @@ async function heightChecks(p, x){
 { const o = await open({ios: true}), p = o.p;
   await tap(p, '.welcome [data-act="d1"]'); await wait(p, "#obg-h");
   await tap(p, '.ob-list [data-act="gpick"][data-v="run"]'); await p.waitForTimeout(100);
-  t(o.st.haptics.some(h => /impact:LIGHT|impact:light/i.test(h)), "iPhone app: a light tap when a goal is picked", o.st.haptics.join());
+  t(o.st.haptics.some(h => h === "selection"), "iPhone app: a selection tick when a goal is picked", o.st.haptics.join());
   t(await toAbout(p, ["strength"]), "iPhone app: reach A bit about you");
   await tap(p, '[data-act="gsheet"][data-v="bday"]'); await wait(p, ".ob-psheet"); await p.fill("#g-bday", "1999-04-02");
   const n0 = o.st.haptics.length; await tap(p, ".ob-psheet-ok"); await p.waitForTimeout(100);

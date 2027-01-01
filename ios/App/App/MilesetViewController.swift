@@ -2,6 +2,7 @@ import UIKit
 import StoreKit
 import WebKit
 import Capacitor
+import CoreHaptics
 
 class MilesetViewController: CAPBridgeViewController {
     // The app's two page colours (index.html: dark #07080B, Light Bone #F6F2EB). A dynamic colour follows the interface style
@@ -24,6 +25,7 @@ class MilesetViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(MilesetReviewPlugin())
         bridge?.registerPluginInstance(MilesetWidgetPlugin())
         bridge?.registerPluginInstance(MilesetUpdatePlugin())
+        bridge?.registerPluginInstance(MilesetHapticsPlugin())
 
         // Dark until the page says otherwise (Settings > Appearance can pick Light or System; see MilesetAppearancePlugin).
         overrideUserInterfaceStyle = .dark
@@ -245,6 +247,51 @@ public class MilesetReviewPlugin: CAPPlugin, CAPBridgedPlugin {
                   scene.activationState == .foregroundActive else { call.resolve(["asked": false]); return }
             if #available(iOS 16.0, *) { AppStore.requestReview(in: scene) } else { SKStoreReviewController.requestReview(in: scene) }
             call.resolve(["asked": true])
+        }
+    }
+}
+
+// A finished workout or a new record has its own feel (Jan 1, 2027): three taps that climb, then a swell that fades. Nothing else uses
+// it. Every other tap in the app is one of Apple's own (haptic() in index.html). A phone that can't play it answers with an error, and
+// the page plays Apple's success instead.
+@objc(MilesetHapticsPlugin)
+public class MilesetHapticsPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "MilesetHapticsPlugin"
+    public let jsName = "MilesetHaptics"
+    public let pluginMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "finish", returnType: CAPPluginReturnPromise)]
+
+    private var engine: CHHapticEngine?
+
+    private static func events() -> [CHHapticEvent] {
+        func p(_ intensity: Float, _ sharpness: Float) -> [CHHapticEventParameter] {
+            [CHHapticEventParameter(parameterID: .hapticIntensity, value: intensity),
+             CHHapticEventParameter(parameterID: .hapticSharpness, value: sharpness)]
+        }
+        return [CHHapticEvent(eventType: .hapticTransient, parameters: p(0.5, 0.4), relativeTime: 0),
+                CHHapticEvent(eventType: .hapticTransient, parameters: p(0.75, 0.5), relativeTime: 0.13),
+                CHHapticEvent(eventType: .hapticTransient, parameters: p(1.0, 0.7), relativeTime: 0.26),
+                CHHapticEvent(eventType: .hapticContinuous, parameters: p(0.6, 0.2), relativeTime: 0.28, duration: 0.45)]
+    }
+
+    @objc func finish(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else { call.reject("no haptics"); return }
+            do {
+                let engine = try self.engine ?? CHHapticEngine()
+                self.engine = engine
+                engine.playsHapticsOnly = true          // never touches the member's music or the voice coach
+                engine.isAutoShutdownEnabled = true
+                let fade = CHHapticParameterCurve(parameterID: .hapticIntensityControl,
+                                                  controlPoints: [.init(relativeTime: 0.28, value: 1), .init(relativeTime: 0.73, value: 0)],
+                                                  relativeTime: 0)
+                let pattern = try CHHapticPattern(events: MilesetHapticsPlugin.events(), parameterCurves: [fade])
+                try engine.start()
+                try engine.makePlayer(with: pattern).start(atTime: CHHapticTimeImmediate)
+                call.resolve()
+            } catch {
+                self.engine = nil
+                call.reject("couldn't play")
+            }
         }
     }
 }

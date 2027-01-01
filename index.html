@@ -6049,7 +6049,7 @@ function pwLive(sh){
   const sp = (x, k, c) => ({x, t: x, v: 0, k, c}), start = reduceMotion ? low : 82, lvl = x => x >= 69.5 ? 0 : x >= 49.5 ? 1 : 2;
   const rec = sp(start, 420, 38), num = sp(V.v[lvl(start)], 220, 26);
   let lv = -1, used = false, t = 0, last = 0, raf = 0, press = false;
-  const set = n => { if (n === lv) return; if (lv >= 0 && used) haptic("light"); lv = n; num.t = V.v[n];
+  const set = n => { if (n === lv) return; if (lv >= 0 && used) haptic("selection"); lv = n; num.t = V.v[n];
     q(".px-k").innerHTML = V.k[n]; if (V.sub[n]) q(".px-d").innerHTML = V.sub[n]; q(".px-say").textContent = V.say[n]; zones.forEach((z, i) => z.classList.toggle("on", i === 2 - n)); q(".px-rec").dataset.lv = n; };
   const draw = () => { set(lvl(rec.x)); const v = Math.round(rec.x), m = Math.round(num.x * 10) / 10; q(".px-rec").textContent = v; if (!used) q(".px-rl").textContent = D.real && v === low ? "Your recovery" : "Recovery"; q(".px-n").textContent = V.u === "min" ? Math.round(num.x) : m;
     kn.style.left = rec.x + "%"; sl.setAttribute("aria-valuenow", v); sl.setAttribute("aria-valuetext", v + ". " + V.say[lv]); };
@@ -7170,7 +7170,7 @@ function rcAfter(){   // after each render: read the open workout's points, pain
   rcLoad(a); const el = $(".rc-map", app); if (el) rcPaint(el);
 }
 function rcPick(id, k){
-  const a = feedActs().find(x => x.id === id); if (!a) return; rcSel[id] = k; haptic("light");
+  const a = feedActs().find(x => x.id === id); if (!a) return; rcSel[id] = k; haptic("selection");
   if ($(".rcf")) rcFullDraw(a);
   const box = $('.rc[data-rc]', app); if (!box || actSel !== id) return;
   if (!$(".rc-map", box)){ box.outerHTML = rcLaps(a); if (!$(".rcf")){ const b = $('.rc [data-k="' + k + '"]', app); if (b) b.focus({preventScroll: true}); } return; }
@@ -7843,7 +7843,7 @@ function aplDraw(a){
     '<div class="svb-foot"><button class="btn svb-share" type="button" data-act="aplshare" aria-label="Share workout">' + ic("share") + '<span>Share</span></button>' +
       '<button class="btn primary svb-save" type="button" data-act="aplsave"' + (apl.busy ? ' disabled aria-busy="true"' : '') + '>' + (apl.busy ? 'Saving…' : 'Save') + '</button></div></div>';
   { const d = b.querySelector(".apl-more"); if (d) d.addEventListener("toggle", () => { if (apl) apl.more = d.open; }); }
-  if (fresh && !apl.played){ apl.played = true; const bd = b.querySelector(".apl-badge"); if (bd && !reduceMotion) bd.classList.add("play"); if (D.rec) haptic("success"); }
+  if (fresh && !apl.played){ apl.played = true; const bd = b.querySelector(".apl-badge"); if (bd && !reduceMotion) bd.classList.add("play"); if (D.rec) haptic("finish"); }
   const nm = b.querySelector(".apl-map[data-map]");
   if (nm && keep){ nm.replaceWith(keep); try { keep._map.invalidateSize(false); } catch(e){} } else if (nm) mountMaps();   // street map behind the route, same as the workout cards
   const shx = b.querySelector(".apls"); if (shx && st) shx.scrollTop = st;
@@ -7950,6 +7950,7 @@ function aplFlush(){
     const s = sh; if (!on) return; on = false; paint();
     const b = s.parentElement, q1 = pts[pts.length - 1] || [0, dy], q0 = pts.find(q => q1[0] - q[0] <= 100) || q1, v = performance.now() - q1[0] < 60 && q1[0] - q0[0] > 8 ? (q1[1] - q0[1]) / (q1[0] - q0[0]) : 0;   // px/ms over the last ~0.1 s of the finger
     if ((dy > Math.min(140, s.offsetHeight * .25) && v > -.2) || (v > .4 && dy > 24)){
+      if (isNativeIOS) haptic("soft");
       const a = document.activeElement; if (a && s.contains(a) && a.blur) a.blur();   // the keyboard goes down with the sheet, not after it
       if (reduceMotion){ closeMenu(); return; }
       // a hard flick goes faster than the finger would otherwise see it slow down (the curve starts at 2.25x its average speed)
@@ -8075,7 +8076,7 @@ function mapMenu(btn){
   m.tabIndex = -1; m.focus({preventScroll: true});
 }
 function mapPick(k){
-  mapKindNow = k; try { localStorage.setItem("hy-map", k); } catch(e){} haptic("light");
+  mapKindNow = k; try { localStorage.setItem("hy-map", k); } catch(e){} haptic("selection");
   [...qa(".rc-map").map(e => e._map), rcF && rcF.b.isConnected && rcF.m].forEach(m => { if (m && m._pickKind) m._pickKind(k); });
 }
 // what a map shows: one of your own workouts (one line), or a friend's (the pieces they share: cm.lines, see cmRoute)
@@ -8343,7 +8344,7 @@ for (const e of ["touchend", "touchcancel"]) addEventListener(e, () => { const u
    background shows underneath instead. */
 (function(){
   const appEl = document.getElementById("app"), EDGE = 32;
-  let x0 = null, y0 = 0, dx = 0, on = false, t0 = 0, btn = null, under = null, under0 = null, edge = null, raf = 0, lastX = 0, lastT = 0, v = 0, busy = false, pts = [], hit = null;
+  let x0 = null, y0 = 0, dx = 0, on = false, t0 = 0, btn = null, under = null, under0 = null, edge = null, raf = 0, lastX = 0, lastT = 0, v = 0, busy = false, pts = [], hit = null, past = false;
   /* Dec 21 (simulator): onboarding, sign-up and log-in swipe back too, on their own Back buttons */
   const backBtn = () => [...document.querySelectorAll('.scrbar [data-act="back"], [data-act="actback"], .setup .nav [data-act="prev"], #app button.obg-back[data-act="gback"], #app .auth-top-back, .ed [data-act="gp-back"]')]
     .find(b => !b.disabled && b.getClientRects().length && getComputedStyle(b).visibility !== "hidden") || null;
@@ -8393,7 +8394,7 @@ for (const e of ["touchend", "touchcancel"]) addEventListener(e, () => { const u
     x0 = null; if (busy) return; drop(); if (e.touches.length !== 1 || $(".back:not(.out)") || (authv && authv.sheet)) return;   // a sheet is up ("Save your plan" too): the page behind it stays put
     const t = e.touches[0]; if (t.clientX > EDGE) return;
     btn = backBtn(); if (!btn) return;
-    x0 = lastX = t.clientX; y0 = t.clientY; dx = 0; v = 0; on = false; t0 = lastT = spot(e); hit = e.target;
+    x0 = lastX = t.clientX; y0 = t.clientY; dx = 0; v = 0; on = false; past = false; t0 = lastT = spot(e); hit = e.target;
     prepare();   // laid out in the next frame while the finger rests; a tap drops it before its click runs
   }, {passive: true});
   addEventListener("touchmove", e => {
@@ -8404,6 +8405,7 @@ for (const e of ["touchend", "touchcancel"]) addEventListener(e, () => { const u
     if (now > lastT) v = .7 * ((t.clientX - lastX) / (now - lastT)) + .3 * v;   // px per ms, smoothed
     lastX = t.clientX; lastT = now;
     pts.push([now, Math.max(0, t.clientX - x0)]); if (pts.length > 12) pts.shift();
+    if (!past && t.clientX - x0 > innerWidth * .33){ past = true; if (isNativeIOS) haptic("soft"); }   // far enough: letting go now goes back
     if (e.cancelable) e.preventDefault();
   }, {passive: false});
   // one curve for all the layers, set on them alone: a variable on the whole page restyled everything as the finger lifted (Dec 23)
@@ -8415,7 +8417,7 @@ for (const e of ["touchend", "touchcancel"]) addEventListener(e, () => { const u
     if (x0 == null) return; x0 = null; if (!on){ drop(); return; } on = false; dx = pts[pts.length - 1][1];
     const w = innerWidth, fast = dx > 40 && v > .45;
     if (!cancelled && (dx > w * .33 || fast) && v > -.2){
-      busy = true; const left = w - dx, ms = Math.round(Math.max(140, Math.min(300, 1.5 * left / Math.max(v, .9))));   // 1.5: the curve starts faster than it averages, so this leaves at the finger's own speed
+      busy = true; if (!past && isNativeIOS) haptic("soft"); const left = w - dx, ms = Math.round(Math.max(140, Math.min(300, 1.5 * left / Math.max(v, .9))));   // 1.5: the curve starts faster than it averages, so this leaves at the finger's own speed
       settle(w, ms);
       setTimeout(() => {
         noVT = true; try { if (btn && btn.isConnected && performance.now() - sysBackAt > 800){ swipeBackAt = performance.now(); btn.click(); } } finally { noVT = false; }
@@ -8456,7 +8458,7 @@ for (const e of ["touchend", "touchcancel"]) addEventListener(e, () => { const u
     if (y0 == null) return;
     const dy = e.touches[0].clientY - y0;
     if (dy <= 0 || window.scrollY > 0){ if (d) show(0); d = 0; return; }
-    const was = d; d = dy * .55; show(d); if (was < GO && d >= GO) haptic("medium");
+    const was = d; d = dy * .55; show(d); if (was < GO && d >= GO) haptic("soft");
     if (e.cancelable) e.preventDefault();
   }, {passive: false});
   addEventListener("touchcancel", () => { if (y0 == null) return; y0 = null; d = 0; appEl.classList.remove("pulling"); if (!busy) reset(); });
@@ -9315,7 +9317,7 @@ document.addEventListener("click", ev => {
   if (!a || a.slice(0, 2) !== "fa") return;
   if (a === "faopen"){ stop(); haptic("light"); faOpen(); }
   else if (a === "fahrs"){ stop(); haptic("selection"); faS.h = +t.dataset.h; faDraw(); }
-  else if (a === "fago"){ stop(); haptic("medium"); faGo(); }
+  else if (a === "fago"){ stop(); haptic("heavy"); faGo(); }
   else if (a === "faate"){ stop(); haptic("light"); faAsk(); }
   else if (a === "faend"){ stop(); haptic("medium"); faEnd(); toast("Fast ended. Food logging is open."); }
   else if (a === "fanow"){ stop(); haptic("medium"); closeMenu(); faEnd(); fdate = TODAY; if (tab !== "food" || scr) setTab("food", true); else render(); openFoodAdd(true); }
@@ -9389,7 +9391,7 @@ document.addEventListener("change", ev => {
     openFoodAdd(false); if (fsh && fsh.view === "describe") foodAnalyzeForReview(); }).catch(e => { fs.err = e.message; openFoodAdd(false); render(); });
 }, true);
 document.addEventListener("click", ev => {
-  if (ev.target.closest && ev.target.closest('.fz [data-act="fpick"]')) haptic("light");
+  if (ev.target.closest && ev.target.closest('.fz [data-act="fpick"]')) haptic("selection");
   const cp = ev.target.closest && ev.target.closest('[data-act="fzcopy"]'); if (cp){ ev.stopPropagation(); haptic("light"); fzCopy(cp.dataset.m); return; }
   const a = ev.target.closest && ev.target.closest('[data-act="fzlog"]'); if (!a) return;
   ev.stopPropagation(); haptic("light"); fs.meal = a.dataset.meal || "Snack"; openFoodAdd(true);
@@ -10184,7 +10186,7 @@ function cmAutoRow(){
 }
 function cmAutoSet(on, el){
   if (on){ el.checked = false; cmSheet("auto"); return; }   // the switch moves once they've said yes in the sheet
-  haptic("light"); cmApi("/auto", {on: false}).then(j => { cm.me = j; cmPaint(); toast("Off. What you already shared stays shared."); }).catch(e => { el.checked = true; toast(e.message); });
+  haptic("selection"); cmApi("/auto", {on: false}).then(j => { cm.me = j; cmPaint(); toast("Off. What you already shared stays shared."); }).catch(e => { el.checked = true; toast(e.message); });
 }
 const cmLbl = (l, mi) => esc(l || "Workout") + (mi > 0 ? ', ' + uD(mi) : '');
 const CM_KIND = {easy: "Easy run", long: "Long run", workout: "Hard run", run: "Run", lift: "Strength", bike: "Ride", swim: "Swim", other: "Workout"};
@@ -10385,7 +10387,7 @@ function cmTalk(sid){
 function cmTalkSend(){
   const s = cms, q = $("#cm-cq"); if (!s || s.kind !== "talk" || !q || s.busy) return; const text = q.value.trim(); if (!text) return;
   const b = s.el.querySelector("#cm-cf .btn"), er = s.el.querySelector(".cm-cwe"); s.busy = true; b.disabled = true; er.innerHTML = "";
-  cmApi("/comment", {sid: s.sid, text}).then(j => { haptic("medium"); s.busy = false; cmTalkSync(j); if (!cmsLive(s)) return; s.j = j; if (q.value.trim() === text){ q.value = ""; sizeCoachInput(q); } b.disabled = !q.value.trim(); s.el.querySelector(".cm-talk").innerHTML = cmTalkList(s); cmTalkEnd(s); })
+  cmApi("/comment", {sid: s.sid, text}).then(j => { haptic("soft"); s.busy = false; cmTalkSync(j); if (!cmsLive(s)) return; s.j = j; if (q.value.trim() === text){ q.value = ""; sizeCoachInput(q); } b.disabled = !q.value.trim(); s.el.querySelector(".cm-talk").innerHTML = cmTalkList(s); cmTalkEnd(s); })
     .catch(e => { s.busy = false; if (!cmsLive(s)) return toast(e.message); b.disabled = false; er.innerHTML = '<p class="err" role="alert">' + esc(e.message) + '</p>'; });
 }
 const cmReport = (t, x) => cmSheet("report", {t, title: "Report " + esc(x.title), sub: x.sub, photo: x.photo});
@@ -10396,7 +10398,7 @@ const cmCrews = j => { crews = (j && j.crews) || crews; };
 const cmReload = () => api("GET", "/api/crews").then(cmCrews);
 function cmAct(act, a){
   const d = a.dataset, s = cms;
-  if (act === "cmseg"){ if (cmSeg !== d.k){ haptic("light"); cmSeg = d.k; if (cmSeg === "friends") cmFeed(); nav("fade", () => { render(); window.scrollTo(0, 0); }); } return true; }
+  if (act === "cmseg"){ if (cmSeg !== d.k){ haptic("selection"); cmSeg = d.k; if (cmSeg === "friends") cmFeed(); nav("fade", () => { render(); window.scrollTo(0, 0); }); } return true; }
   if (act === "cmretry"){ cm.feedErr = ""; if (cmOn()) cmFeed(true); else cmLoad(true); render(); return true; }
   if (act === "cmgo"){ cmGo(d.scr); return true; }
   if (act === "cmperson"){ if (!cmOn()) return true; cmWho = d.h; if (scr === "person") render(); else cmGo("person"); return true; }
@@ -10419,7 +10421,7 @@ function cmAct(act, a){
   if (act === "cmmember"){ const m = (cm.club[crewSel].members || []).find(x => x.ref === d.k); if (m) cmSheet("member", {m}); return true; }
   if (act === "cmkudos"){
     const xs = cmPosts().filter(x => x.sid === d.sid), p = xs[0]; if (!p) return true; const on = !p.you, set = (y, n) => { xs.forEach(x => { x.you = y; x.kudos = n; }); render(); };
-    haptic(on ? "medium" : "light"); set(on, Math.max(0, p.kudos + (on ? 1 : -1))); cmApi("/kudos", {sid: d.sid, on}).then(j => set(j.you, j.kudos)).catch(e => { set(!on, Math.max(0, p.kudos + (on ? -1 : 1))); toast(e.message); }); return true; }
+    haptic(on ? "soft" : "selection"); set(on, Math.max(0, p.kudos + (on ? 1 : -1))); cmApi("/kudos", {sid: d.sid, on}).then(j => set(j.you, j.kudos)).catch(e => { set(!on, Math.max(0, p.kudos + (on ? -1 : 1))); toast(e.message); }); return true; }
   if (act === "cmtalk"){ cmTalk(d.sid); return true; }
   if (act === "cmtalkmenu"){ const c = s && s.j && s.j.items.find(x => x.id === d.id); if (c) cmSheet("cmt", {c, sid: s.sid, mine: s.j.mine}); return true; }
   if (act === "cmtalkdel"){ if (!s || s.busy) return true; s.busy = true; a.disabled = true; cmApi("/comment-delete", {id: s.c.id}).then(() => { haptic("light"); if (cmsLive(s)) cmTalk(s.sid); }).catch(e => { s.busy = false; s.err = e.message; if (cmsLive(s)) cmsDraw(); }); return true; }
@@ -10430,7 +10432,7 @@ function cmAct(act, a){
     const t = cm.trains.find(x => x.id === d.id), yes = !!d.yes; if (!t) return true; const ses = cmMineOn(t.date, t.kind); a.closest(".cm-two").querySelectorAll("button").forEach(b => { b.disabled = true; });
     cmApi("/train-answer", {id: t.id, yes, ...(yes && ses ? {kind: cmKindOf(ses), mi: ses.mi || 0} : {})}).then(j => { haptic(yes ? "success" : "light"); cm.trains = j.trains || []; cmPaint(); toast(yes ? "You're in. It's on that day in your plan." : "OK, " + cmFirst(t.who.name) + " knows."); }).catch(e => { cmPaint(); toast(e.message); }); return true; }
   if (act === "cmcheer"){ const h = d.h; a.disabled = true; cmApi("/cheer", {handle: h}).then(() => { haptic("success"); a.textContent = "Cheered"; if (cm.race) cm.race.friends.forEach(f => { if (f.handle === h) f.cheered = true; }); if (cm.person[h] && cm.person[h].race) cm.person[h].race.cheered = true; }).catch(e => { a.disabled = false; toast(e.message); }); return true; }
-  if (act === "cmgoing"){ const c = crewSel, k = cm.club[c]; if (!k || !k.meet) return true; const on = !!d.on; a.disabled = true; cmApi("/going", {club: c, date: k.meet.date, on}).then(j => { haptic(on ? "success" : "light"); k.meet = j.meet; cmPaint(); }).catch(e => { a.disabled = false; toast(e.message); }); return true; }
+  if (act === "cmgoing"){ const c = crewSel, k = cm.club[c]; if (!k || !k.meet) return true; const on = !!d.on; a.disabled = true; cmApi("/going", {club: c, date: k.meet.date, on}).then(j => { haptic(on ? "success" : "selection"); k.meet = j.meet; cmPaint(); }).catch(e => { a.disabled = false; toast(e.message); }); return true; }
   if (act === "cmblocked"){ cmSheet("blocked"); const x = cms; cmApi("/blocked").then(j => { if (cmsLive(x)){ x.list = j.blocked || []; cmsDraw(); } }).catch(e => { if (cmsLive(x)){ x.err = e.message; cmsDraw(); } }); return true; }
   if (act === "cminvite"){ cmNeed(() => { cmSheet("invite"); cmLink(false); }); return true; }
   if (act === "cminviteclub"){ const c = cmClub(); if (!c) return true; if (cm.av) cmSheet("invite", {club: c, code: c.code}); else cmShareClub(c); return true; }
@@ -10445,9 +10447,9 @@ function cmAct(act, a){
   if (act === "cmaskrep"){ const r = s.rep; cmDo(async v => { r.busy = true;
       try { await api("POST", "/api/report", askRepBody(r, v)); } catch(e){ r.busy = false; throw e; }
       r.sent = r.m.reported = true; haptic("success"); cmsDone(); toast("Thanks. We'll check this answer."); }); return true; }
-  if (act === "cmpick"){ cmsKeep(); haptic("light"); s.v.why = d.k; cmsDraw(); return true; }
-  if (act === "cmaud"){ cmsKeep(); haptic("light"); s.v.clubs = d.k === "clubs"; cmsDraw(); return true; }
-  if (act === "cmday"){ cmsKeep(); haptic("light"); s.v.day = +d.k; cmsDraw(); return true; }
+  if (act === "cmpick"){ cmsKeep(); haptic("selection"); s.v.why = d.k; cmsDraw(); return true; }
+  if (act === "cmaud"){ cmsKeep(); haptic("selection"); s.v.clubs = d.k === "clubs"; cmsDraw(); return true; }
+  if (act === "cmday"){ cmsKeep(); haptic("selection"); s.v.day = +d.k; cmsDraw(); return true; }
   if (act === "cmprofsave"){ const was = cmOn(), then = s.then; cmDo(async v => { let j = await cmApi("/profile", {name: v.name, handle: v.handle, focus: v.focus || (cm.me && cm.me.focus) || cmGoalFocus()}); if (was && v.medals != null && v.medals !== j.medals) j = await cmApi("/medals", {friends: v.medals});
     if (was && v.comments != null && typeof j.comments === "boolean" && v.comments !== j.comments) j.comments = (await cmApi("/comments-on", {on: v.comments})).comments;
     const old = cm.me && cm.me.handle; cm.me = j; if (scr === "person" && cmWho === old) cmWho = j.handle; haptic("success"); cmsDone(); cmFresh(); if (was) cmLoad(true); cmPaint(); if (then) setTimeout(then, 60); else toast(was ? "Saved." : "You're set. Nothing is shared until you share a workout."); }); return true; }
@@ -10492,7 +10494,7 @@ function cmShareClub(c){   // the server is older than this app: the code still 
   const msg = "Join my club \"" + c.name + "\" on Mileset. Open " + inviteUrl("invite-crew") + " and enter code " + c.code + " under Activities, Clubs. Clubs only see nicknames and weekly totals.";
   shareText(msg, "Join my club").then(r => { if (r) return; if (navigator.clipboard) navigator.clipboard.writeText(msg).then(() => toast("Invite copied."), () => toast("Code: " + c.code)); else toast("Code: " + c.code); });
 }
-function cmRaceSet(on, el){ haptic("light"); cmApi("/race", {on}).then(j => { cm.race = j; cmPaint(); }).catch(e => { el.checked = !on; toast(e.message); }); }
+function cmRaceSet(on, el){ haptic("selection"); cmApi("/race", {on}).then(j => { cm.race = j; cmPaint(); }).catch(e => { el.checked = !on; toast(e.message); }); }
 /* a profile photo: a small square cut from the middle, made on the phone. The server strips everything but the picture and has it checked */
 async function cmPhotoSave(src){
   const s = cms; if (!s || s.kind !== "photo" || s.busy) return; s.busy = true; s.err = ""; cmsDraw();
@@ -10766,7 +10768,7 @@ function logoutSheet(){
 let askFn = null;
 function askSheet(title, text, label, go){
   if ($(".back:not(.out)")) closeMenu();
-  haptic("light"); askFn = go;
+  haptic("warning"); askFn = go;
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet nask lgout asks" role="dialog" aria-modal="true" aria-labelledby="ask-h" aria-describedby="ask-p"><h2 id="ask-h">' + esc(title) + '</h2>' +
     '<p id="ask-p">' + esc(text) + '</p>' +
@@ -11827,8 +11829,8 @@ function t6Hero(day, d1o, sub, own1){
     const shape = W ? (isLiftS(s) || s.cls || easeRow(i) ? '' : t6Shape(effortBar(s))) : isLiftS(s) ? '<ul class="t6lifts">' + s.steps.slice(0, 3).map(st => '<li>' + esc(String(st[0])) + '</li>').join("") + (s.steps.length > 3 ? '<li class="t6more">+' + (s.steps.length - 3) + ' more</li>' : '') + '</ul>' : t6Shape(effortBar(s));
     const od = isDone ? null : other[i], swap = !!(od && od.enough), free = !isDone && !od && opt[i];   // od: what they did instead; swap: enough work that this one can wait
     const d1 = !i && x && x.key === key ? x : null, canStart = !isDone && s.type !== "race";
-    const start = !canStart || swap || s.cls ? '' : d1 ? '<button class="t6btn t6go" type="button" data-act="d1start" data-key="' + key + '" data-hap="medium">' + esc(d1.btn) + '</button>'
-      : '<button class="t6btn t6go" type="button" data-act="t6start" data-key="' + key + '" data-hap="medium" aria-label="Start ' + escU(s.title) + '">Start</button>';
+    const start = !canStart || swap || s.cls ? '' : d1 ? '<button class="t6btn t6go" type="button" data-act="d1start" data-key="' + key + '" data-hap="heavy">' + esc(d1.btn) + '</button>'
+      : '<button class="t6btn t6go" type="button" data-act="t6start" data-key="' + key + '" data-hap="heavy" aria-label="Start ' + escU(s.title) + '">Start</button>';
     const doneB = big => '<button class="t6btn t6done hcheck' + big + '" type="button" data-act="' + (isLiftS(s) ? 'ldone' : 'done') + '" data-key="' + key + '" data-hap="success" aria-label="Done: check off ' + escU(s.title) + '">' + ic("check") + 'Done</button>';
     const names = W && !s.cls && isLiftS(s) ? s.steps.slice(0, 3).map((st, k) => { const t = String(st[0]).replace(/\s+\d.*$/, ""); return k ? t.charAt(0).toLowerCase() + t.slice(1) : t; }).join(", ") + (s.steps.length > 3 ? ' and ' + (s.steps.length - 3) + ' more' : '') : '';
     return '<article class="t6hero t-' + esc(s.type) + (isDone ? ' t6dn' : '') + (W ? ' dwc' : '') + '">' +
@@ -11959,7 +11961,7 @@ const EASY_NO = {race: "Your race is in these 7 days, so your plan stays as it i
 const easyRunsTxt = (n, mi) => n ? n + (n === 1 ? " easy run" : " easy runs") + " of up to " + uD(mi) : "Everything lighter";
 function openFeel(){
   closeMenu(); if (!plan) return; const h = hurtNow(), ez = easyNow(), pz = !!HP.pauseOn(plan, TODAY), pn = t => pz ? FEEL_PAUSED : t;
-  const row = (v, t, s, no) => '<button type="button" data-act="hurtpick" data-v="' + v + '" data-hap="light"' + (no ? ' disabled' : '') + '><span><b>' + t + '</b><small>' + s + '</small></span>' + (no ? '' : D_CHEV) + '</button>';
+  const row = (v, t, s, no) => '<button type="button" data-act="hurtpick" data-v="' + v + '" data-hap="selection"' + (no ? ' disabled' : '') + '><span><b>' + t + '</b><small>' + s + '</small></span>' + (no ? '' : D_CHEV) + '</button>';
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet fls" role="dialog" aria-modal="true" aria-labelledby="fl-h"><h2 id="fl-h">How are you feeling?</h2><div class="fll">' +
     row("sore", "A little sore", pn("The next 3 days go easier"), pz) + (h && h.kind === "easy" ? '' : row("easy", "Make this week easy", pn(ez.ok ? easyRunsTxt(ez.runs, ez.mi) + " over the next 7 days" : EASY_NO[ez.why]), pz || !ez.ok)) + row("run", "It hurts when I run", pn("Runs and leg days pause for 7 days"), pz) + row("lift", "It hurts when I lift", pn("Lifting pauses for 7 days, runs stay"), pz) +
@@ -12493,7 +12495,7 @@ function calTop(){
     '<button class="cal-more" type="button" data-act="calmenu" aria-label="Calendar options"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button></div>';
 }
 function calCommit(dir){
-  const vp = calTrk() && calTrk().parentNode, h0 = vp ? vp.offsetHeight : 0; mcal.ix += dir; const y = window.scrollY; render(); window.scrollTo(0, y); haptic("light");
+  const vp = calTrk() && calTrk().parentNode, h0 = vp ? vp.offsetHeight : 0; mcal.ix += dir; const y = window.scrollY; render(); window.scrollTo(0, y);
   const v2 = scr !== "cal" && calTrk() && calTrk().parentNode, h1 = v2 ? v2.offsetHeight : 0;   // on Plan a month is as tall as its weeks: glide from five rows to six
   if (h0 && h1 && h0 !== h1 && !reduceMotion) v2.animate([{height: h0 + "px"}, {height: h1 + "px"}], {duration: 200, easing: WK_EASE});
 }
@@ -12501,6 +12503,7 @@ const calTrk = () => qa(".cal-track").find(t => !t.closest(".pane.off")) || null
 function calSlide(dir, dx){   // glide the three months by one, then show that month
   const t = calTrk(), at = t ? +t.dataset.at : 0, n = t ? t.children.length : 0;
   if (!t || calBusy || at + dir < 0 || at + dir >= n){ if (t && dx) calBack(dx); return; }
+  haptic("selection");   // with the finger, not after the slide
   if (reduceMotion){ calCommit(dir); return; }
   calBusy = true; const W = t.parentNode.clientWidth;
   t.animate([{transform: "translateX(" + (-at * W + dx) + "px)"}, {transform: "translateX(" + (-(at + dir) * W) + "px)"}], {duration: WK_MS, easing: WK_EASE, fill: "forwards"}).onfinish = () => { calBusy = false; calCommit(dir); };
@@ -12896,7 +12899,7 @@ function pcSettle(g, open){
     if (g){ g.an.forEach(x => x.cancel()); (open ? g.wk : g.mo).remove(); g.cw.classList.remove("mv"); [g.cw, g.wk, g.mo].forEach(x => x.removeAttribute("style")); }
     if (same) return; if (tab !== "plan" || scr) return; const y = window.scrollY, f = document.activeElement && document.activeElement.closest(".calbtn"); render(); window.scrollTo(0, y);
     if (f){ const b = $(".weekhead-card .calbtn"); if (b) b.focus({preventScroll: true}); } };
-  if (open !== planCal) haptic("light");
+  if (open !== planCal) haptic("selection");
   if (g) g.an = [];
   if (!g || reduceMotion){ done(); return; }
   const a = pcAt(g, g.p), z = pcAt(g, open ? 1 : 0), o = {duration: 280, easing: WK_EASE, fill: "forwards"}; pcBusy = true;
@@ -13111,7 +13114,7 @@ function bestOne(date, i){ let best = null;
 function saveMoves(prof, msg, there){   // there: true when the plan built from it has the workout where it should be
   if ((prof.swaps || []).length > 200){ toast("Too many moves on this plan. Rebuild it in Settings to start fresh."); return false; }
   const prev = plan, next = buildPlan(prof); if (!there(next)){ toast("That workout can't move there."); render(); return false; }
-  plan = next; fbCache = null; save(); render(); haptic("light"); toast(msg + garminSays(), () => undoPlan(prev, "Put back."));
+  plan = next; fbCache = null; save(); render(); haptic("soft"); toast(msg + garminSays(), () => undoPlan(prev, "Put back."));
   if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; save(); render(); toast(e.message); });
   return true;
 }
@@ -13337,11 +13340,11 @@ function nxHtml(){
 }
 function nxWire(m){
   let tm = 0, d = null, ate = 0; const draw = () => { m.innerHTML = nxHtml(); }, cell = () => m.querySelector(".nx-g .mv");
-  const swap = (a, b) => { const o = nxOrder(), i = o.indexOf(a), j = o.indexOf(b); if (i < 0 || j < 0 || i === j) return; o.splice(i, 1); o.splice(j, 0, a); try { localStorage.setItem("hy-nxo", JSON.stringify(o)); } catch(e){} haptic("light"); };
+  const swap = (a, b) => { const o = nxOrder(), i = o.indexOf(a), j = o.indexOf(b); if (i < 0 || j < 0 || i === j) return; o.splice(i, 1); o.splice(j, 0, a); try { localStorage.setItem("hy-nxo", JSON.stringify(o)); } catch(e){} haptic("selection"); };
   const at = (c, e) => { c.style.transform = "none"; const z = c.getBoundingClientRect(); c.style.transform = "translate(" + (e.clientX - z.left - z.width / 2) + "px," + (e.clientY - z.top - z.height / 2) + "px) scale(1.06)"; };
   m.addEventListener("click", e => { const b = e.target.closest("[data-nx]"); if (!b || Date.now() - ate < 350) return; const k = b.dataset.nx;
     if (k === "ok"){ nxPick = ""; draw(); return; } if (nxPick && NX_T[k]){ if (k !== nxPick) swap(nxPick, k); draw(); return; }
-    haptic(k === "next" || k === "start" ? "medium" : "light"); nvMenu(false); NX_DO[k](); });
+    haptic(k === "next" || k === "start" ? "heavy" : "light"); nvMenu(false); NX_DO[k](); });
   m.addEventListener("contextmenu", e => e.preventDefault());
   m.addEventListener("pointerdown", e => { const b = e.target.closest(".nx-g [data-nx]"); if (!b) return; const k = b.dataset.nx, id = e.pointerId; d = {x: e.clientX, y: e.clientY, k, on: false}; clearTimeout(tm);
     tm = setTimeout(() => { if (!d) return; d.on = true; nxPick = k; haptic("medium"); draw(); try { m.setPointerCapture(id); } catch(_){} }, nxPick === k ? 0 : 420); });
@@ -13976,7 +13979,7 @@ function ckStart(b, still){
     const up = () => { if (y0 == null || over) return; const far = y0; y0 = null; if (!on) return; on = false; const a = pts[0], z = pts[pts.length - 1], v = pts.length > 1 && performance.now() - z[0] < 70 && z[0] - a[0] > 8 ? -(z[1] - a[1]) / (z[0] - a[0]) * 1000 / dy : 0;
       if (reduceMotion){ if (z[1] - far > 90) closeMenu(); return; }
       if (pts.length < 2){ if (to) run(1, vh); else run(0, vh); return; }   // only touched while moving: it carries on
-      if (p + v * .16 < .72){ haptic("light"); if (b.classList.contains("out")) run(0, v); else { flick = v; closeMenu(); } } else if (b.classList.contains("out")) back(v); else run(1, v); };
+      if (p + v * .16 < .72){ haptic("soft"); if (b.classList.contains("out")) run(0, v); else { flick = v; closeMenu(); } } else if (b.classList.contains("out")) back(v); else run(1, v); };
     sh.addEventListener("touchstart", e => { e.stopPropagation(); if (e.touches.length === 1) down(e.target, e.touches[0].clientX, e.touches[0].clientY); else up(); }, {passive: true}); sh.addEventListener("touchmove", e => { e.stopPropagation(); move(e.touches[0].clientX, e.touches[0].clientY, e); }, {passive: false}); for (const k of ["touchend", "touchcancel"]) sh.addEventListener(k, e => { e.stopPropagation(); up(); });
     sh.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" || e.button) return; down(e.target, e.clientX, e.clientY); const mm = x => move(x.clientX, x.clientY, x), mu = () => { removeEventListener("pointermove", mm); removeEventListener("pointerup", mu); removeEventListener("pointercancel", mu); up(); }; addEventListener("pointermove", mm); addEventListener("pointerup", mu); addEventListener("pointercancel", mu); });
     sh.addEventListener("click", e => { if (Date.now() - ate < 120){ e.preventDefault(); e.stopPropagation(); } }, true); }
@@ -14164,7 +14167,7 @@ function doAdd(a){
   const id = addId();
   prof.adds = adds.concat([{id, date: a.date, kind: s.type, title: s.title, ...(s.mi ? {mi: s.mi} : {}), ...(s.min ? {min: s.min} : {})}]);
   plan = buildPlan(prof); fbCache = null; save(); render();
-  haptic("light");
+  haptic("success");
   a.done = "Added " + addLine(s) + " to " + lc1(dayName(a.date)) + (garmin.connected ? " · Garmin updates too" : ""); a.addId = id; delete a.later;
   askRender();
   if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => undoAdd(a, e.message));
@@ -14205,7 +14208,7 @@ function doMove(A, B, msg){
   if (sw.length > 200){ toast("Too many moves on this plan. Rebuild it in Settings to start fresh."); return; }
   if (sw.length) prof.swaps = sw; else delete prof.swaps;
   const prev = plan; plan = buildPlan(prof); fbCache = null; save(); render();
-  haptic("light"); toast((msg && !undoing ? msg : A < TODAY && !undoing ? dayName(A) + "'s workout moved to " + dayName(B).replace(/^[A-Z]/, c => c.toLowerCase()) + "." : undoing ? "Put back." : dayName(A) + " and " + dayName(B) + " swapped.") + garminSays(), undoing ? null : () => undoPlan(prev, "Put back."));
+  haptic("soft"); toast((msg && !undoing ? msg : A < TODAY && !undoing ? dayName(A) + "'s workout moved to " + dayName(B).replace(/^[A-Z]/, c => c.toLowerCase()) + "." : undoing ? "Put back." : dayName(A) + " and " + dayName(B) + " swapped.") + garminSays(), undoing ? null : () => undoPlan(prev, "Put back."));
   if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); });
 }
 /* Self-adjusting week (Dec 21, Build 11): a planned day from the last two days that wasn't checked off moves on its own to the
@@ -14495,7 +14498,7 @@ function dgStart(){
   const g = dg, r = g.el.getBoundingClientRect(); lpClose(true); g.on = true; g.off = g.y - r.top;
   const c = g.c = g.el.cloneNode(true); c.querySelectorAll("[id]").forEach(n => n.removeAttribute("id")); ["id", "data-act", "role", "tabindex", "aria-label"].forEach(k => c.removeAttribute(k));
   c.setAttribute("aria-hidden", "true"); c.classList.add("dg-g"); c.style.cssText = "left:" + r.left + "px;top:0;width:" + r.width + "px;height:" + r.height + "px"; document.body.appendChild(c);
-  g.el.parentElement.classList.add("dg-on"); g.el.classList.add("dg-src"); g.rows.forEach(x => x.classList.add("dg-ok")); haptic("light");
+  g.el.parentElement.classList.add("dg-on"); g.el.classList.add("dg-src"); g.rows.forEach(x => x.classList.add("dg-ok")); haptic("medium");
   const step = () => { if (dg !== g || !g.on) return; const v = g.ty < 130 ? -1 : g.ty > innerHeight - 170 ? 1 : 0;   // near the top or bottom bars the page follows
     if (v){ const y0 = window.scrollY; window.scrollBy({top: v * 7, behavior: "instant"}); if (window.scrollY !== y0) dgPose(); } requestAnimationFrame(step); };
   requestAnimationFrame(step);
@@ -14547,7 +14550,7 @@ const fdSwiping = () => !!(fdSw && fdSw.on);
   const end = () => { if (!fdSw) return; const {row, on, dx} = fdSw; fdSw = null; if (!on) return; row.classList.remove("swg");
     if (-dx > row.offsetWidth * .6){ row.classList.add("swd"); row.style.setProperty("--sx", -row.offsetWidth + "px"); const id = row.dataset.fid;
       setTimeout(() => { const b = document.createElement("button"); b.dataset.act = "fdel"; b.dataset.id = id; b.hidden = true; document.body.append(b); b.click(); b.remove(); }, 180); return; }
-    if (-dx > W / 2){ row.classList.add("swo"); row.style.setProperty("--sx", -W + "px"); haptic("light"); } else close(row, true); };
+    if (-dx > W / 2){ row.classList.add("swo"); row.style.setProperty("--sx", -W + "px"); haptic("soft"); } else close(row, true); };
   document.addEventListener("touchend", end, {passive: true}); document.addEventListener("touchcancel", end, {passive: true}); }
 function openDayHold(date){
   closeMenu(); if (!plan || !dayOf(date)) return;
@@ -16287,7 +16290,7 @@ function nuOpen(v){
 const nuKey = p => [p.goal, p.raceDate, p.raceName, p.bodyGoal, p.goalSec].join("|");
 function nuPick(k){
   const st = setup; if (k === "goal"){ st.was = nuKey(st.p); scrollMem["ed:nu"] = window.scrollY; nav("fwd", () => { st.ed = "goals"; st.via = false; st.err = ""; render(); window.scrollTo(0, 0); }); return; }
-  if (st.nu === "goal"){ st.p = nuDraft(); st.seeded = st.pre = st.seed = st.seedVals = null; } st.nu = k; st.err = ""; haptic("light"); edRender();
+  if (st.nu === "goal"){ st.p = nuDraft(); st.seeded = st.pre = st.seed = st.seedVals = null; } st.nu = k; st.err = ""; haptic("selection"); edRender();
 }
 function nuGoalBack(st){ if (st.ed === "goals" && st.was != null && nuKey(st.p) !== st.was) st.nu = "goal"; st.was = null; }
 function nuProf(st){
@@ -16352,7 +16355,7 @@ function edTog(row, d){
       if (lifts.length >= cap) return toast((w.k === "run" ? "Running plans fit" : p.goal === "hyrox" ? "HYROX plans fit" : "This plan fits") + " up to " + cap + " lifting days. Untick one first.");
       if (w.k === "multi" && !runs.includes(d)){ if (runs.length >= 6) return toast("Pick one of your training days."); runs = runs.concat(d); } }
     lifts = flip(lifts); }
-  const mx = HP.weekMixOf(p); edSetWeek(st, runs, lifts); st.longWas = null; edTouch(); haptic("light"); edRender();
+  const mx = HP.weekMixOf(p); edSetWeek(st, runs, lifts); st.longWas = null; edTouch(); haptic("selection"); edRender();
   const mn = HP.weekMixOf(p); if (mx && mn && HP.mixSum(mn) < HP.mixSum(mx)){ const r = HP.mixRoom(p); toast(r.days + " days fit up to " + r.all + " workouts, so each week is now " + mixLine(mn) + "."); }   // their numbers come back with the day
 }
 /* What a normal week in this plan really holds, so a lift that doesn't fit is said out loud. */
@@ -16591,7 +16594,7 @@ function wkSwapDo(a, b){
   if ((prof.swaps || []).length > 200){ toast("Too many moves on this plan. Rebuild it in Settings to start fresh."); return; }
   const prev = plan; edS = null; closeMenu(); plan = buildPlan(prof); fbCache = null; save();
   nav("back", () => { setup = null; scr = null; tab = "plan"; wkSel = weekOf(a); planCal = false; render(); window.scrollTo(0, 0); });
-  haptic("light"); toast("Weeks swapped." + garminSays(), () => undoPlan(prev, "Put back.", true), 0, true);
+  haptic("success"); toast("Weeks swapped." + garminSays(), () => undoPlan(prev, "Put back.", true), 0, true);
   if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; save(); render(); toast(e.message); });
 }
 function edRender(){ const y = window.scrollY; render(); window.scrollTo(0, y); ibarSync(); }
@@ -16622,7 +16625,7 @@ function edDone(){ const s = edS; if (!s) return; const err = s.done(...edVals()
 /* a short list: tapping a row picks it */
 const edList = (items, cur) => edG(items.map(x => '<button class="g-r ed-r" type="button" data-act="gp-pick" data-v="' + esc(x[0]) + '"' + (x[3] ? ' disabled' : '') + (String(cur) === String(x[0]) ? ' aria-current="true"' : '') + '><span>' + esc(x[1]) + (x[2] ? '<small>' + esc(x[2]) + '</small>' : '') + '</span>' + (x[3] ? '<b>' + x[3] + '</b>' : x[4] ? D_NEXT : '') + '</button>').join(""));
 function edChoose(t, groups, cur, pick, foot){ edSheet({t, pick, foot, html: groups.map(([h, its]) => (h ? edH(h) : '') + edList(its, cur)).join("")}); const c = $(".eds [aria-current]"); if (c && c.scrollIntoView) c.scrollIntoView({block: "nearest"}); }
-function edPick(v){ const s = edS; if (!s || !s.pick) return; haptic("light"); closeMenu(); s.pick(v); if (setup && setup.ed) edRender(); }
+function edPick(v){ const s = edS; if (!s || !s.pick) return; haptic("selection"); closeMenu(); s.pick(v); if (setup && setup.ed) edRender(); }
 /* wheel columns. The value a member already has stays on the wheel, even between two steps. */
 function edCol(l, vals, cur){ const v = vals.slice(); let at = -1;
   if (cur != null){ at = v.findIndex(x => typeof x[0] === "number" && Math.abs(x[0] - cur) < .051 || x[0] === cur); if (at >= 0) v[at] = [cur, v[at][1]]; else if (typeof cur === "number"){ at = v.findIndex(x => typeof x[0] === "number" && x[0] > cur); if (at < 0) at = v.length; v.splice(at, 0, [cur, l[1](cur)]); } }
@@ -16805,23 +16808,23 @@ function edAct(act, a){   // every tap on the two pages and their sheets; true w
   else if (act === "gp-addgoal") edAddGoalSheet();
   else if (act === "gp-strength") edChoose("Strength", [["", [["days", "Change lifting days", "On the training plan page"], ["off", "Remove strength", "Your plan stops planning lifts"]]]], "", x => { if (x === "days") st.ed = "plan"; else { edSetWeek(st, edWeek(st).runs, []); edTouch(); } window.scrollTo(0, 0); });
   else if (act === "gp-weight") edWeightSheet(k); else if (act === "gp-ev") edEventSheet(k);
-  else if (act === "gp-evn"){ $("#eds-t").value = v; edNote(); haptic("light"); }
+  else if (act === "gp-evn"){ $("#eds-t").value = v; edNote(); haptic("selection"); }
   else if (act === "gp-words") edWordsSheet(); else if (act === "gp-day") edTog(k, +v);
   else if (act === "gp-long") edChoose(edKind(p) === "run" ? "Long run day" : "Longer session day", [["", longOpts(edLongFrom(st), st.longWas).map(d => [d, DAYF[d]])]], p.longDay, x => { edUnseed(st); const off = longPick(p, +x); st.longKeep = true; edTouch(); if (off != null){ st.longWas = (st.longWas || []).concat(off); toast(longSaid(off, +x, p.days.length)); } });
   else if (act === "gp-lds") ldSheet(); else if (act === "gp-mix") mixSheet();
   else if (act === "gp-short") edShortSheet();
   else if (act === "gp-cls") edClsOpen(); else if (act === "gp-clsadd") edClsSheet(-1); else if (act === "gp-cls1") edClsSheet(+k);
   else if (act === "gp-oday"){ const l = HP.cleanClasses(p.classes), c = l[+k], d = +v; if (!c) return true;   // a tap moves a day of that sport; its last day goes through the sheet, so it isn't removed by accident
-    if (c.days.length === 1 && c.days[0] === d){ edClsSheet(+k); return true; } c.days = c.days.includes(d) ? c.days.filter(x => x !== d) : c.days.concat(d).sort((x, y) => x - y); p.classes = l; edTouch(); haptic("light"); edRender(); }
+    if (c.days.length === 1 && c.days[0] === d){ edClsSheet(+k); return true; } c.days = c.days.includes(d) ? c.days.filter(x => x !== d) : c.days.concat(d).sort((x, y) => x - y); p.classes = l; edTouch(); haptic("selection"); edRender(); }
   else if (act === "gp-rest"){ const d = +v, w = edWeek(st), un = x => x.filter(y => y !== d); if (edRest(p, w).includes(d)){ toast("Tap a sport above to train on " + DAYF[d] + "."); return true; }
     const l = HP.cleanClasses(p.classes).map(c => ({...c, days: un(c.days)})).filter(c => c.days.length); if (l.length) p.classes = l; else delete p.classes;
-    if (w.runs.includes(d) || w.lifts.includes(d)) edSetWeek(st, un(w.runs), un(w.lifts)); edTouch(); haptic("light"); edRender(); }
+    if (w.runs.includes(d) || w.lifts.includes(d)) edSetWeek(st, un(w.runs), un(w.lifts)); edTouch(); haptic("selection"); edRender(); }
   else if (act === "gp-goal" || act === "gp-full"){ scrollMem["ed:plan"] = window.scrollY; nav("fwd", () => { if (act === "gp-goal"){ st.ed = "goals"; st.via = true; } else st.more = true; st.err = ""; render(); window.scrollTo(0, 0); }); }
   else if (act === "gp-out"){ if (st.dirty){ toast("Tap Update my plan first."); return true; } const go1 = k; setup = null; scr = st.from; render(); if (go1 === "easy") setFeel("easy"); else if (go1 === "cal") calOpen(); else openFeel(); }
-  else if (act === "gp-csport"){ const d = edS.cls, t = $("#eds-t"); d.sport = v; a.parentNode.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === a)); t.hidden = v !== "other"; if (v === "other" && !t.value) t.focus(); haptic("light"); edNote(); }
-  else if (act === "gp-cday"){ const d = edS.cls; d.days = d.days.includes(+v) ? d.days.filter(x => x !== +v) : d.days.concat(+v); a.setAttribute("aria-pressed", d.days.includes(+v)); haptic("light"); edNote(); }
+  else if (act === "gp-csport"){ const d = edS.cls, t = $("#eds-t"); d.sport = v; a.parentNode.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === a)); t.hidden = v !== "other"; if (v === "other" && !t.value) t.focus(); haptic("selection"); edNote(); }
+  else if (act === "gp-cday"){ const d = edS.cls; d.days = d.days.includes(+v) ? d.days.filter(x => x !== +v) : d.days.concat(+v); a.setAttribute("aria-pressed", d.days.includes(+v)); haptic("selection"); edNote(); }
   else if (act === "gp-more"){ const m = edS && edS.more; edDone(); if (m && !$(".back:not(.out) .eds")) m[1](); }
-  else if (act === "gp-sday"){ const d = edS.short.d; edS.short.d.v = edVals()[0]; d.days = d.days.includes(+v) ? d.days.filter(x => x !== +v) : d.days.concat(+v); haptic("light"); edS.short.open(); }
+  else if (act === "gp-sday"){ const d = edS.short.d; edS.short.d.v = edVals()[0]; d.days = d.days.includes(+v) ? d.days.filter(x => x !== +v) : d.days.concat(+v); haptic("selection"); edS.short.open(); }
   else if (act === "gp-sunit"){ const d = edS.short.d; if (d.u !== v){ d.u = v; d.v = null; edS.short.open(); } }
   else if (act === "gp-num") edNumSheet(k); else if (act === "gp-opt") edOptSheet(k); else if (act === "gp-text") edTextSheet(k);
   else if (act === "gp-pr") edChoose("Recent race", [["", [["5k", "5K"], ["10k", "10K"], ["half", "Half marathon"], ["marathon", "Marathon"], ["none", "None yet"]]]], p.prDist && p.prSec ? p.prDist : "none", x => {
@@ -16832,7 +16835,7 @@ function edAct(act, a){   // every tap on the two pages and their sheets; true w
   else if (act === "gp-weeks") wkSwapSheet();
   else if (act === "gp-start") edChoose("Start", [["", startChoices(p).map(c => [c[0], c[1].replace(" · ", ", ")])]], startPickOf(st), x => { st.startPick = x; edTouch(); }, "Days before your start stay empty.");
   else if (act === "gp-preview") edSheet({t: "Your plan", html: '<div class="eds-pv rsetup">' + renderRunPreview({...st, p: edFinal(st)}).split('<details class="pvw rpv-edit"')[0].replace(/^<h2[^>]*>[^<]*<\/h2>/, "") + '</div>'});
-  else if (act === "gp-track"){ p.trackWeight = !!a.checked; edTouch(); haptic("light"); }
+  else if (act === "gp-track"){ p.trackWeight = !!a.checked; edTouch(); haptic("selection"); }
   else if (act === "gp-units") edChoose("Units", [["", [["imperial", "Miles", "lb, feet and °F"], ["metric", "Kilometers", "kg, cm and °C"]]]], units(), x => { unitsSet(x); });
   else if (act === "gp-city") edCitySheet(); else if (act === "gp-geo") edGeo(a);
   else return false;
@@ -17934,7 +17937,7 @@ function beep(long){ if (!beepOn() || !actx) return; try { const o = actx.create
   o.type = "sine"; o.frequency.value = long ? 880 : 660; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.4, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
   o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + d + .02); } catch(e){} }
 function buzz(p){   // Dec 18 (build 11): iPhones ignore vibrate(), so they get a native tap (a double for a pattern)
-  if (isNativeIOS || isIOS){ haptic(Array.isArray(p) && p.length > 1 ? "success" : "medium"); return; }
+  if (isNativeIOS || isIOS){ haptic("heavy"); return; }
   try { navigator.vibrate && navigator.vibrate(p); } catch(e){} }
 // an hour or more reads h:mm:ss (Dec 15, build 9 audit: a long run's clock read "75:23" and a 70-minute step "70:00")
 function plFmt(sec){ sec = Math.max(0, Math.round(sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60); return (h ? h + ":" + pad(m) : m) + ":" + pad(sec % 60); }
@@ -18337,7 +18340,7 @@ function gtDone(){                    // a lift set is done: count it, then rest
 function gtFinish(all){
   if (!GT) return; clearInterval(GT.tick); GT.over = true; try { GT.wake && GT.wake.release(); } catch(e){}
   GT.endAt = GT.paused && GT.pausedAt || Date.now(); GT.phase0 = GT.phase; GT.phase = "end"; GT.all = all; GT.sheet = false; GT.wantW = GT.lift && (!GT.log || gtSets().miss > 0);
-  say(GT.warm ? "Warm-up done." : all ? "Done. Nice work." : "Ended. Save it if you did some."); buzz([300]); gtDraw();
+  say(GT.warm ? "Warm-up done." : all ? "Done. Nice work." : "Ended. Save it if you did some."); if (isNativeIOS) haptic(all && !GT.warm ? "finish" : "success"); else buzz([300]); gtDraw();
 }
 function gtClose(){ if (GT && !GT.warm) gtForget(); const el = document.getElementById("gtimer"); if (el) el.remove(); if (GT){ clearInterval(GT.tick); GT.over = true; try { GT.wake && GT.wake.release(); } catch(e){} } GT = null; }
 function gtSave(){
@@ -20020,18 +20023,36 @@ const ONB_RET = (() => { try { const q = new URLSearchParams(location.search);  
 let onb = null;   // {i: 0-3 the screens (ONB_SCR), 4 Day 1 done; meal: the food sheet is open from the meal screen ("saved" once a food is added); via; sent: events already sent; base: connected at open; just: id that just connected}
 const onbWant = () => mode === "account" && !!API && (!navigator.webdriver || (() => { try { return !!localStorage.getItem("hy-onb-test"); } catch(e){ return false; } })());
 const onbIsMeta = () => { try { return localStorage.getItem("hp-src") === "meta_day1" || new URLSearchParams(location.search).get("src") === "meta_day1"; } catch(e){ return false; } };
-/* haptics: Android has vibrate(); iPhone Safari doesn't, but toggling a native switch control gives one light tap (iOS 17.4+) */
-let hapEl = null; var hapAt = 0, hapSuccessAt = 0, hapErrAt = -1e9, hapSel = 0, saveTapAt = 0, tapAt = -1e9;   // var: toast() reads it, and can run before this line
+/* haptics. What each kind means in the iPhone app (Boss's pick, Jan 1, 2027), so the same thing always feels the same:
+   selection: picked a tab, day, filter, switch or number · soft: a swipe went far enough, a sheet snapped shut, a card landed
+   medium: pressed and held, picked a workout up · heavy: a workout starts, the next step starts
+   success: logged, saved, checked off · finish: a workout finished or a record set, nothing else · warning: about to delete or turn off
+   error: it didn't work · light: a plain button that only opens something. Quiet in the iPhone app, like Apple's own.
+   The web app has one tick for all of them: Android has vibrate(); iPhone Safari doesn't, but toggling a native switch control gives one (iOS 17.4+) */
+const HAP_RANK = {light: 0, selection: 1, soft: 2, medium: 3, heavy: 4, success: 5, warning: 6, error: 7, finish: 8};
+/* buttons that gave nothing, or only after their screen had redrawn: the tick comes with the tap */
+const HAP_ACT = {};
+for (const [k, l] of [["selection", "wk calmon fday goday calday pv6calday pcal calyr caltoday fmeal feel rpe aplrpe rckind rspick wtpick wtperiod wrange recm recn progm memf theme units gunit ciset cycsym daskday d1pick gpick mvsel bzd q7pick heardpick hauto srcpick sleepset pzstep pzpick chgtab mapkind venue afilt intent skpick gp-sunit autopace aiset cmpick cmaud cmday"],
+  ["heavy", "play gtstart wustart"], ["warning", "adel mywdel delacct"]]) l.split(" ").forEach(a => { HAP_ACT[a] = k; });
+let hapEl = null; var hapAt = 0, hapSuccessAt = 0, hapErrAt = -1e9, hapSel = 0, saveTapAt = 0, tapAt = -1e9, hapLast = -1, hapTapAt = -1e9;   // var: toast() reads it, and can run before this line
 async function haptic(kind){
-  hapAt = performance.now(); if (kind === "error"){ if (hapAt - hapErrAt < 600) return; hapErrAt = hapAt; } if (kind === "success") hapSuccessAt = hapAt;
+  const now = performance.now();
+  if (isNativeIOS){
+    if (!kind || kind === "light") return;
+    const r = HAP_RANK[kind] || 0; if (kind !== "error" && r <= hapLast && (hapAt >= hapTapAt && now - hapTapAt < 400 || now - hapAt < 25)) return;   // one tap, one feel: only something stronger may follow it
+    if (hapLast === 8 && now - hapAt < 2500 && (r === 5 || r === 8)) return;   // the finish says it all: the save behind it stays quiet
+    hapLast = r;
+  }
+  hapAt = now; if (kind === "error"){ if (hapAt - hapErrAt < 600) return; hapErrAt = hapAt; } if (kind === "success" || kind === "finish") hapSuccessAt = hapAt;
   try {
     if (isNativeIOS){
       const Haptics = capPlugin("Haptics");
+      if (kind === "finish"){ const own = capPlugin("MilesetHaptics"); if (own && typeof own.finish === "function") try { await own.finish(); return; } catch(e){} kind = "success"; }   // our own pattern (MilesetViewController.swift); Apple's success where the phone can't play it
       if (Haptics){
-        if (kind === "success" && typeof Haptics.notification === "function"){ await Haptics.notification({type: "SUCCESS"}); return; }
-        if (kind === "error" && typeof Haptics.notification === "function"){ await Haptics.notification({type: "ERROR"}); return; }
-        if (kind === "selection" && typeof Haptics.selectionChanged === "function"){ if (!hapSel){ hapSel = 1; await Haptics.selectionStart(); } await Haptics.selectionChanged(); return; }   // iPhone's own tick for pickers and segments
-        if (typeof Haptics.impact === "function"){ await Haptics.impact({style: kind === "medium" ? "MEDIUM" : "LIGHT"}); return; }
+        const n = {success: "SUCCESS", warning: "WARNING", error: "ERROR"}[kind];
+        if (n && typeof Haptics.notification === "function"){ await Haptics.notification({type: n}); return; }
+        if (kind === "selection" && typeof Haptics.selectionChanged === "function"){ if (!hapSel){ hapSel = 1; if (typeof Haptics.selectionStart === "function") await Haptics.selectionStart(); } await Haptics.selectionChanged(); return; }   // iPhone's own tick for pickers and segments
+        if (typeof Haptics.impact === "function"){ await Haptics.impact({style: kind === "heavy" ? "HEAVY" : kind === "medium" ? "MEDIUM" : "LIGHT"}); return; }
       }
     }
     if (navigator.vibrate){ navigator.vibrate(8); return; }
@@ -20051,9 +20072,10 @@ document.addEventListener("click", e => {
   if (sv && /save$/.test(sv.dataset.act) && !sv.disabled) saveTapAt = performance.now();
   /* Dec 22: something you tapped that didn't work gives iPhone's error haptic: a message under a form right after the tap, or (api) the call it made failing */
   if (e.isTrusted && e.target.closest && e.target.closest("button, [data-act], input")){ tapAt = performance.now(); const er = () => qa('.err[role="alert"]').map(x => x.textContent).join(""), was = er(); setTimeout(() => { const n = er(); if (n && n !== was) haptic("error"); }, 60); }
+  if (isNativeIOS && e.target.closest){ hapTapAt = performance.now(); const el = e.target.closest("[data-act]"), k = el && !el.disabled && !(el.getAttribute("role") === "radio" && el.getAttribute("aria-checked") === "true") && HAP_ACT[el.dataset.act]; if (k) haptic(k); }
   const t = e.target && e.target.closest ? e.target.closest('.btn.primary, .hbtn.pri, .tgl input, .np-sw input, input[role="switch"], .seg button, .mseg button, .pseg button, .zseg button, .fa-seg button, .segsw button, [role="tab"]') : null;
   if (!t || t.disabled || !(isNativeIOS || isIOS || navigator.vibrate)) return;
-  const at = performance.now(); setTimeout(() => { if (hapAt < at) haptic(t.matches('.btn, .hbtn, input') ? "light" : "selection"); }, 0);
+  const at = performance.now(); setTimeout(() => { if (hapAt < at) haptic(t.matches('.btn, .hbtn') ? "light" : "selection"); }, 0);
 }, true);
 function onbLog(step, act, dev){
   if (mode !== "account" || !API) return Promise.resolve();
@@ -20256,7 +20278,7 @@ function onbOpen(i, via, resumed){
   onbPaint(null);
   if (i === ONB_GEAR && ONB_RET && ONB_RET.ok) onbRefresh();
 }
-function onbGo(i, dir){ if (!onb) return; haptic(); onb.i = i; onb.just = null; onbPaint(dir || "fwd"); }
+function onbGo(i, dir){ if (!onb) return; haptic("light"); onb.i = i; onb.just = null; onbPaint(dir || "fwd"); }
 function onbClose(quiet){
   const el = $("#onb"), pill = $("#onbpill"); onb = null; if (pill) pill.remove();
   if (el){ if (reduceMotion) el.remove(); else { el.className = "onb-out"; setTimeout(() => el.remove(), 240); } }
@@ -20291,7 +20313,7 @@ function onbAct(act, a){
   if (act === "onbback"){ if (onb.i > 0 && onb.i < ONB_D1) onbGo(onb.i - 1, "back"); return true; }
   if (act === "onbmealskip" || act === "onbmealnext"){ onbLog("meal", act === "onbmealnext" ? "next" : "skip"); onbGo(ONB_GEAR); return true; }
   if (act === "onbmeal"){   // the Food tab's own add sheet, straight to its photo picker (snap or choose); the flow waits behind it
-    haptic(); onbLog("meal", "log"); onb.meal = 1;
+    haptic("light"); onbLog("meal", "log"); onb.meal = 1;
     const el = $("#onb"); if (el) el.hidden = true;
     fdate = TODAY; scr = null; tab = "food"; render(); openFoodAdd();
     const inp = document.getElementById("food-photo"); if (inp) inp.click();
@@ -20300,7 +20322,7 @@ function onbAct(act, a){
   if (act === "onbnext" || act === "onbskip"){ onbLog("gear", act === "onbnext" ? "next" : "skip"); onbGo(ONB_GEAR + 1); return true; }
   if (act === "onbshow"){ const el = $("#onb"); if (el) el.hidden = false; a.remove(); onbRefresh(); return true; }
   if (act === "onbcon"){
-    const id = a.dataset.dev, art = !!a.querySelector("img"), x0 = a.textContent; haptic(); a.disabled = true; if (!art) a.textContent = "Opening";   // Strava's button is a picture: never swapped for words
+    const id = a.dataset.dev, art = !!a.querySelector("img"), x0 = a.textContent; haptic("light"); a.disabled = true; if (!art) a.textContent = "Opening";   // Strava's button is a picture: never swapped for words
     const go_ = () => {
       if (id === "apple"){
         if (isNativeIOS){ hkConnect().then(() => { if (hkState.connected) onbLog("gear", "connected", "apple"); onbRefresh(); a.disabled = false; a.textContent = "Connect"; }).catch(() => { a.disabled = false; a.textContent = "Connect"; }); return; }
@@ -20314,7 +20336,7 @@ function onbAct(act, a){
     return true;
   }
   if (act === "onbstart"){
-    const v = a.dataset.v; haptic();
+    const v = a.dataset.v; haptic("selection");
     if (v !== "keep"){ const c = onbChoices().find(x => x[0] === v); if (!c) return true;
       qa("#onb .onb-opt").forEach(b => b.setAttribute("aria-pressed", String(b === a)));
       if (c[2] !== onbStartOf() && !trainedYet()){ const prof = onbProfFrom(c[2]), prev = plan; plan = buildPlan(prof); fbCache = null; save(); render();
@@ -20323,15 +20345,15 @@ function onbAct(act, a){
     }
     onbLog("start", v); if (onb.one){ onbOne(); return true; } setTimeout(() => onbGo(ONB_FIRST), v === "keep" ? 0 : 220); return true;
   }
-  if (act === "onbtime"){ haptic(); onb.time = a.dataset.v; onbTimePaint(); const b = $('#onb-time [data-v="' + a.dataset.v + '"]'); if (b) b.focus({preventScroll: true}); return true; }
-  if (act === "onbstartgo"){ haptic(); const cur = onbStartOf(), c = onbChoices().find(x => x[2] === cur); onbLog("start", onb.pick || (c ? c[0] : "keep")); onbTimeSave(); if (onb.one) onbOne(); else onbGo(ONB_FIRST); return true; }
-  if (act === "onbaddcal"){ haptic(); onbLog("first", "cal"); const f = onbFirst(); if (f) onbCal(f.date); return true; }
+  if (act === "onbtime"){ haptic("selection"); onb.time = a.dataset.v; onbTimePaint(); const b = $('#onb-time [data-v="' + a.dataset.v + '"]'); if (b) b.focus({preventScroll: true}); return true; }
+  if (act === "onbstartgo"){ haptic("light"); const cur = onbStartOf(), c = onbChoices().find(x => x[2] === cur); onbLog("start", onb.pick || (c ? c[0] : "keep")); onbTimeSave(); if (onb.one) onbOne(); else onbGo(ONB_FIRST); return true; }
+  if (act === "onbaddcal"){ haptic("light"); onbLog("first", "cal"); const f = onbFirst(); if (f) onbCal(f.date); return true; }
   if (act === "onbsee"){ onbLog("first", "skip"); onbClose(); go("session"); return true; }
   if (act === "onbnot"){ onbLog("first", "skip"); onbClose(); return true; }
   if (act === "onbd1"){ onbLog("day1", "next"); onbClose(); return true; }
   if (act === "onbgo"){
     const f = onbFirst(); if (!f){ onbClose(); return true; }
-    a.classList.add("tap"); haptic();
+    a.classList.add("tap"); haptic("light");
     /* Dec 23 (a member's iPhone): closing setup asks about notifications, and that question landed on top of the calendar pop-up. In
        the iPhone app setup now waits for the share sheet to close; a Home Screen page can't tell, so there the next open asks */
     if (!f.now){ if (a.disabled) return true; a.disabled = true; onbLog("first", "cal"); Promise.resolve(onbCal(f.date)).finally(() => { if (onb) onbClose(isIOS && !isNativeIOS); }); return true; }
@@ -21151,7 +21173,7 @@ function paRecords(all){
   let seen = []; try { seen = JSON.parse(localStorage.getItem("hy-paprs") || "[]"); } catch(e){}
   const ids = P.map(x => x[0] + ":" + x[1].id), fresh = seen.length && ids.some(i => !seen.includes(i));
   try { localStorage.setItem("hy-paprs", JSON.stringify(ids)); } catch(e){}
-  if (fresh) setTimeout(() => haptic("success"), 300);
+  if (fresh) setTimeout(() => haptic("finish"), 300);
   return '<section class="pa-card"><div class="pa-ch-h"><h3>' + (simple() ? 'Your bests' : 'Personal records') + gQ(P.some(x => HP.fromGarmin(x[1]))) + '</h3></div>' + P.map(([n, a, f], i) => '<button class="pa-pr" type="button" data-act="actgo" data-id="' + esc(a.id) + '"><i class="pa-star" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></i><div><b>' + n + '</b><span>' + esc(a.name || '') + ' · ' + shortD(a.date) + '</span></div><em>' + f(a) + '</em>' + (fresh && !seen.includes(ids[i]) ? paChip("good", "▲ New") : '') + '</button>').join("") + '</section>';
 }
 /* Simpler Progress (Build 13): everything Progress used to stack up, one row each, whole on its own page */
@@ -21493,7 +21515,7 @@ function faqHtml(){
   return '<section class="card faq">' + FAQ.map(([q, a, pro, ez]) => [q, ez && easyP() ? ez : a, pro]).map(([q, a, pro]) => '<details><summary>' + esc(q) + (pro ? proTag() : '') + '</summary><p>' + esc(a) + '</p></details>').join("") + '</section>' +
     '<p class="sub" style="text-align:center">Still stuck? <button class="linkbtn inl" type="button" data-act="go" data-scr="set-report">Report a problem</button></p>';
 }
-function setTab(t, scroll, bar){ if (bar && t === "training" && tab !== "training" && paSeg() === "recovery") t = "recovery"; if (bar) haptic("light");
+function setTab(t, scroll, bar){ if (bar && t === "training" && tab !== "training" && paSeg() === "recovery") t = "recovery"; if (bar) haptic("selection");
   const from = tab, kept = bar && t !== from ? swipeSnaps.slice(-2) : null, mem = kept && tabMem[t]; snapKeep("tab"); pushEnd(); setTab_(t, scroll, bar);
   if (kept && tabMem[from]) tabMem[from].snaps = kept; if (mem && mem.snaps && scr && scr === mem.scr) swipeSnaps.push(...mem.snaps); }   // a screen left open under a tab keeps what sits below it, so a swipe back there never shows a blank page   // Dec 19 (build 11): instant, as on iOS (was a fade)
 /* Each tab keeps its place (Nov 20, Matthew: "preserve sub-view state and scroll across tab switches"): leave Plan on
@@ -21526,12 +21548,13 @@ addEventListener("pagehide", () => { for (const k of Object.keys(foodDelWait)) i
 function wkTrack(){ return $(".weekhead-card .strip-track"); }
 function wkCommit(dir){
   const cur = wkSel != null ? wkSel : Math.max(0, weekOf(TODAY)); wkSel = Math.max(0, Math.min(plan.weeks.length - 1, cur + dir));
-  const y = window.scrollY; render(); window.scrollTo(0, y); haptic("light");
+  const y = window.scrollY; render(); window.scrollTo(0, y);
   if (!reduceMotion) qa(".weekhead .mid > span,.weekhead-card .wkstats,.pv6-sub,.pv6-wk,.view .days").forEach(el => el.animate([{opacity: 0}, {opacity: 1}], {duration: 180, easing: "ease-out"}));
 }
 function wkSlide(dir, dx){   // glide the row from dx px to the neighbouring week, then show that week
   const t = wkTrack(), at = t ? +t.dataset.at : 0, n = t ? t.children.length : 0;
   if (!t || wkBusy || at + dir < 0 || at + dir >= n){ if (t) wkBack(dx); return; }
+  haptic("selection");   // with the finger, not after the slide
   if (reduceMotion){ wkCommit(dir); return; }
   wkBusy = true; const W = t.parentNode.clientWidth;
   const go = t.animate([{transform: "translateX(" + (-at * W + dx) + "px)"}, {transform: "translateX(" + (-(at + dir) * W) + "px)"}], {duration: WK_MS, easing: WK_EASE, fill: "forwards"});
@@ -21577,7 +21600,7 @@ document.addEventListener("click", ev => {
   if (act === "gpick" && obCtx()){
     const c = obCtx(), g = c.g, d = c.d1, k = a.dataset.k, v = a.dataset.v;
     const oe = document.getElementById("g-other"); if (oe) g.other = d.other = otherVal("g-other") || "";
-    if (k === "pick"){ g.picks = g.picks.includes(v) ? g.picks.filter(x => x !== v) : g.picks.concat(v); if (setup && !c.post){ setup.d1Touched = false; guidedSync(setup); } if (isNativeIOS) haptic("light"); }
+    if (k === "pick"){ g.picks = g.picks.includes(v) ? g.picks.filter(x => x !== v) : g.picks.concat(v); if (setup && !c.post){ setup.d1Touched = false; guidedSync(setup); } if (isNativeIOS) haptic("selection"); }
     else if (k === "sport"){ if (d.sport !== v){ d.sport = v; d.goal = v === "hyrox" ? "hyrox" : null; } }
     else if (k === "goal"){ if (d.goal !== v) d.goalSec = null; d.goal = v; }   // a goal time belongs to one race
     else if (k === "lifts"){ d.lifts = +v; d.liftChosen = true; }
@@ -21602,7 +21625,7 @@ document.addEventListener("click", ev => {
       if (g.open === "bday"){ const v = (document.getElementById("g-bday") || {}).value || "";
         if (v && !(/^\d{4}-\d\d-\d\d$/.test(v) && v <= OB_BIRTH_MAX())){ g.err = "Mileset is for people 18 and older. Check your birthday."; render(); return; }
         if (v){ d.bday = v; d.age = obAge(v); } }
-      if (isNativeIOS) haptic("light");
+      if (isNativeIOS) haptic("selection");
     } else if (g.sheetPrev){ d.longest = g.sheetPrev.longest; d.heightIn = g.sheetPrev.heightIn; d.bday = g.sheetPrev.bday; d.age = g.sheetPrev.age; }
     g.open = null; g.sheetPrev = null; if (act === "gsheetx") g.err = ""; render(); window.scrollTo(0, y);
     const r = document.querySelector('[data-act="gsheet"][data-v="' + key + '"]'); if (r) r.focus({preventScroll: true}); return; }
@@ -21783,8 +21806,8 @@ document.addEventListener("click", ev => {
   if (act === "ashare"){ const x = feedActs().find(y => y.id === a.dataset.id); if (x) shareSheet(x); return; }
   if (act === "aplsave"){ aplSave(); return; }
   if (act === "apltag" || act === "aplsaid" || act === "aplrpe" || act === "aplshoe"){ aplKeep(); const x = apl && acts.find(y => y.id === apl.id); if (!x) return;
-    if (act === "aplsaid"){ if (canRename(x) ? cleanName(apl.f.name) === aplTitle(x, apl.f.said) : true) apl.f.name = aplTitle(x, a.dataset.k); apl.f.said = a.dataset.k; apl.f.saidTap = true; apl.last = false; haptic("light"); }
-    else if (act === "apltag"){ apl.f.tag = apl.f.tag === a.dataset.k ? "" : a.dataset.k; haptic("light"); } else if (act === "aplrpe"){ const n = +a.dataset.n; apl.f.rpe = apl.f.rpe === n ? 0 : n; haptic("light"); } else apl.addShoe = {name: "", mi: ""};
+    if (act === "aplsaid"){ if (canRename(x) ? cleanName(apl.f.name) === aplTitle(x, apl.f.said) : true) apl.f.name = aplTitle(x, a.dataset.k); apl.f.said = a.dataset.k; apl.f.saidTap = true; apl.last = false; haptic("selection"); }
+    else if (act === "apltag"){ apl.f.tag = apl.f.tag === a.dataset.k ? "" : a.dataset.k; haptic("selection"); } else if (act === "aplrpe"){ const n = +a.dataset.n; apl.f.rpe = apl.f.rpe === n ? 0 : n; haptic("selection"); } else apl.addShoe = {name: "", mi: ""};
     aplDraw(x); if (act === "aplshoe"){ const q = $("#apl-sn"); if (q) q.focus(); } return; }
   if (act === "aplshoeadd"){ aplShoe(); return; }
   if (act === "aedit"){ const x = acts.find(y => y.id === a.dataset.id); if (x && canEdit(x)) aplOpen(x, false); return; }
@@ -21814,7 +21837,7 @@ document.addEventListener("click", ev => {
   if (act === "anedit"){ const x = acts.find(y => y.id === actSel); if (x && canRename(x)){ actName = {id: x.id, v: x.name, err: "", busy: false}; render(); const q = $("#an-q"); if (q){ q.focus(); q.select(); } } return; }
   if (act === "ancancel"){ actName = null; render(); return; }
   if (act === "anreset"){ if (actName) saveActName(actName.id, ""); return; }
-  if (act === "afilt"){ if (actFilter !== a.dataset.k) haptic("light"); actFilter = a.dataset.k; render(); return; }
+  if (act === "afilt"){ if (actFilter !== a.dataset.k) haptic("selection"); actFilter = a.dataset.k; render(); return; }
   if (act === "actcsv"){ exportCsv(); return; }
   if (act === "gwsync"){
     gwBusy = true; render(); swRender();
@@ -21999,12 +22022,12 @@ document.addEventListener("click", ev => {
   if (act === "theme"){ themeSet(a.dataset.v); render(); return; }
   if (act === "units"){ unitsSet(a.dataset.v); render(); return; }   // Dec 7: every screen redraws in the new units, no reload
   if (act === "tab"){ setTab(a.dataset.tab2, true); return; }
-  if (act === "paseg"){ try { localStorage.setItem("hy-progseg", a.dataset.tab2); } catch(e){} if (tab !== a.dataset.tab2) haptic("light"); setTab(a.dataset.tab2, true); return; }
+  if (act === "paseg"){ try { localStorage.setItem("hy-progseg", a.dataset.tab2); } catch(e){} if (tab !== a.dataset.tab2) haptic("selection"); setTab(a.dataset.tab2, true); return; }
   if (act === "qsopen"){ qsOpen(a.dataset.k); return; }
-  if (act === "dprange"){ if (dpR !== a.dataset.k){ dpR = a.dataset.k; haptic("light"); render(); } return; }
+  if (act === "dprange"){ if (dpR !== a.dataset.k){ dpR = a.dataset.k; haptic("selection"); render(); } return; }
   if (act === "pachart" && isDepth()){ go("t-" + a.dataset.k); return; }
   if (act === "pachart"){ paChartOpen(a.dataset.k); return; }
-  if (act === "parange"){ if (paRange && paRange.n !== +a.dataset.n){ paRange.n = +a.dataset.n; haptic("light"); paChartRender(); } return; }
+  if (act === "parange"){ if (paRange && paRange.n !== +a.dataset.n){ paRange.n = +a.dataset.n; haptic("selection"); paChartRender(); } return; }
   if (act === "gotab"){ if (a.matches(".t6ring")) nav("fade", () => setTab(a.dataset.tab, true)); else setTab(a.dataset.tab, true); return; }
   if (act === "ringsopen"){ openRings(); return; }
   if (act === "t6rec"){ t6RecSheet(); return; }
@@ -22122,7 +22145,7 @@ document.addEventListener("click", ev => {
   }
   if (act === "fdel"){   // Dec 19 (build 11, the Mac's review): 5 seconds to Undo; the server is told once they're up
     captureFood(); const L = food[fdate] || [], i = L.findIndex(x => x.id === a.dataset.id); if (i < 0) return;
-    const [gone] = L.splice(i, 1); save(); render(); haptic("medium");
+    const [gone] = L.splice(i, 1); save(); render(); haptic("soft");
     const send = bye => { delete foodDelWait[gone.id]; delete foodDelWait[gone.id + ":send"]; if (gone.queued){ if (!foodReal[gone.id]) return foodUnqueue(gone.id); gone.id = foodReal[gone.id]; delete gone.queued; } if (mode === "account" && bye === true && navigator.onLine !== false && !obMine().length) fetch(API + "/api/food/" + gone.id, {method: "DELETE", keepalive: true, headers: {Authorization: "Bearer " + token}}).catch(() => {}); else if (mode === "account") api("DELETE", "/api/food/" + gone.id).catch(e => { if (!L.some(x => x.id === gone.id)){ L.splice(Math.min(i, L.length), 0, gone); save(); render(); } toast(e.message); }); };
     foodDelWait[gone.id] = setTimeout(send, 5200); foodDelWait[gone.id + ":send"] = send;
     toast(gone.name.length > 28 ? "Food deleted" : gone.name + " deleted", () => { clearTimeout(foodDelWait[gone.id]); delete foodDelWait[gone.id]; delete foodDelWait[gone.id + ":send"];
@@ -22163,7 +22186,7 @@ document.addEventListener("click", ev => {
   if (act === "nxrace" || act === "nxfit"){ closeMenu(); scr = null; const p = {...plan.profile}; ["sample", "start", "startOn", "raceDate", "raceName", "goalSec", "swaps", "autoMv", "autoEz", "autoHd", "skips", "custom", "adds", "pauses", "busy", "events"].forEach(k => delete p[k]); if (act === "nxfit") p.goal = HP.isMulti(p.goal) ? "everyday" : "fitness"; setup = {step: 0, p, startPick: act === "nxfit" ? "monday" : null}; render(); window.scrollTo(0, 0); return; }
   if (act === "openpaywall"){ openPaywall(a.dataset.f || "upgrade"); return; }
   if (act === "webupgrade"){ openWebUpgrade(a.dataset.f || "upgrade"); return; }
-  if (act === "skpick"){ if (skSel !== a.dataset.id) haptic("light"); skSel = a.dataset.id || "mileset_yearly"; renderPaywall(); return; }
+  if (act === "skpick"){ if (skSel !== a.dataset.id) haptic("selection"); skSel = a.dataset.id || "mileset_yearly"; renderPaywall(); return; }
   if (act === "pwall"){ pwToggle(a); return; }
   if (act === "pwwebpick"){ pwWebPick(a); return; }
   if (act === "skbuy"){ gstep(obPost ? "offer_try" : "pro_try"); buySubscription(); return; }
@@ -22629,7 +22652,7 @@ app.addEventListener("scroll", ev => {
   const cancel = () => { const x = document.querySelector(".ob-psheet-x"); if (x) x.click(); };
   app.addEventListener("touchstart", ev => { const h = ev.target.closest && ev.target.closest(".ob-grab, .ob-psheet-hd"); sh = h && h.closest(".ob-psheet"); sy = sh ? ev.touches[0].clientY : null; }, {passive: true});
   app.addEventListener("touchmove", ev => { if (sy == null || !sh) return; const dy = Math.max(0, ev.touches[0].clientY - sy); sh.style.transform = dy ? "translateY(" + dy + "px)" : ""; }, {passive: true});
-  app.addEventListener("touchend", ev => { if (sy == null || !sh) return; const dy = ev.changedTouches[0].clientY - sy, s = sh; sy = null; sh = null; if (dy > 80) cancel(); else s.style.transform = ""; }, {passive: true});
+  app.addEventListener("touchend", ev => { if (sy == null || !sh) return; const dy = ev.changedTouches[0].clientY - sy, s = sh; sy = null; sh = null; if (dy > 80){ if (isNativeIOS) haptic("soft"); cancel(); } else s.style.transform = ""; }, {passive: true});
   document.addEventListener("keydown", ev => { if (ev.key === "Escape" && document.querySelector(".ob-psheet")) cancel(); });
 })();
 document.addEventListener("change", ev => {
@@ -22639,7 +22662,7 @@ document.addEventListener("change", ev => {
     return;
   }
   if (onb && ev.target.id === "onb-t"){ if (/^\d\d:\d\d$/.test(ev.target.value)) onb.time = ev.target.value; onbTimePaint(); return; }
-  if (onb && ev.target.id === "onb-rem"){ onb.remind = ev.target.checked; haptic(); return; }
+  if (onb && ev.target.id === "onb-rem"){ onb.remind = ev.target.checked; haptic("selection"); return; }
   if (ev.target.dataset && ev.target.dataset.exsw){ const v = ev.target.value; if (v) swapExercise(ev.target.dataset.exsw, +ev.target.dataset.i, v); return; }
   if (ev.target.dataset && ev.target.dataset.ai){ setAi(ev.target.checked); return; }
   if (ev.target.dataset && ev.target.dataset.hauto){ if (/^\d\d:\d\d$/.test(ev.target.value)){ hAuto.set({m: "time", t: ev.target.value}); render(); } return; }
