@@ -19,7 +19,7 @@ const mock = http.createServer((q, r) => { asked.push(q.url + " " + (q.headers.a
   r.statusCode = /\/79\//.test(q.url) ? 429 : 404; r.end("{}"); }).listen(MOCK, "127.0.0.1");
 const dir = mkdtempSync(join(tmpdir(), "trk-")); freshDb(dir);
 const sql = q => { for (let i = 1; ; i++){ try { return JSON.parse(d1exec(dir, q))[0].results; } catch(e){ if (i >= 5) throw e; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1000); } } };
-const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--inspector-port", String(PORT + 1000), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--var", "STRAVA_BASE:http://127.0.0.1:" + MOCK, "--var", "GARMIN_PUSH_SECRET:" + KEY], {stdio: "ignore", detached: true});
+const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--inspector-port", String(PORT + 1000), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--var", "PAYWALL_ENABLED:off", "--var", "STRAVA_BASE:http://127.0.0.1:" + MOCK, "--var", "GARMIN_PUSH_SECRET:" + KEY], {stdio: "ignore", detached: true});
 const call = async (tok, m, p, d) => { const r = await fetch(API + p, {method: m, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(tok ? {Authorization: "Bearer " + tok} : {})}, body: d ? JSON.stringify(d) : undefined}); return {s: r.status, j: await r.json().catch(() => ({}))}; };
 try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1000); }
@@ -54,6 +54,8 @@ try {
   ok(q.length === 3 && !q[0].track && q[1].poly && JSON.parse(q[1].track).h && JSON.parse(q[1].track).e && !q[2].track && !q[2].poly, "Apple Health: a workout with a route keeps it with heart rate and height, one without is saved plain, a junk route is dropped");
   const r2 = await hs([hkw(1, 0, {route: pts(300)}), hkw(2, 4e6, {route: pts(30)})]); const q2 = ap();
   ok(r2.s === 200 && r2.j.workouts.new === 0 && q2.length === 3 && q2[0].track && q2[0].poly && q2[1].track === q[1].track, "a workout already here gets its route once, and one that has it isn't changed or doubled");
+  { const D0 = () => sql("SELECT mi FROM activities WHERE ext_id LIKE '%000005'"), w = d => hkw(5, 12e6, d ? {distance: d} : {distance: null}); await hs([w(null)]); const was = D0(); await hs([w("5000 m")]); const filled = D0(); await hs([w("9000 m")]);
+    ok(was.length === 1 && !(was[0].mi > 0) && filled.length === 1 && filled[0].mi > 3 && filled[0].mi < 3.2 && D0()[0].mi === filled[0].mi, "Apple Health: a distance that arrives later fills an empty one, and one that's there isn't changed", [was, filled, D0()]); sql("DELETE FROM activities WHERE ext_id LIKE '%000005'"); }
   const gBefore = sql("SELECT poly, track FROM activities WHERE source = 'garmin'")[0], off = (t0 * 1000) - h0;
   const r3 = await hs([hkw(4, off, {end: iso(t0 * 1000 + 3000e3), duration: "50 min", distance: "9000 m", route: pts(400)})]), gAfter = sql("SELECT poly, track FROM activities WHERE source = 'garmin'")[0];
   ok(r3.j.workouts.already_here === 1 && ap().length === 3 && JSON.stringify(gBefore) === JSON.stringify(gAfter), "the same run from Garmin: Garmin's copy and route stay as they were");
@@ -63,6 +65,6 @@ try {
   const mt = (await call(A, "GET", "/api/activity/" + m1.id + "/track")).j.track; ok(mt.e && !mt.h && Math.abs(mt.d[mt.d.length - 1] - 2.7 * 1609.344) < 20, "its distance matches the run's own");
   for (const [w, x] of [["treadmill", {venue: "treadmill"}], ["no route", {route: undefined}], ["too many points", {route: pts(1300)}], ["not a list", {route: "abc"}]]){ const z = await call(A, "POST", "/api/activity", {...man, cid: undefined, ...x}); ok(z.s === 200 && !z.j.activity.poly && !z.j.activity.trk, w + ": saved without a map"); }
   const reads = (readFileSync(new URL("../api/worker.js", import.meta.url), "utf8").match(/SELECT[^"`]*FROM activities/g) || []).filter(q => /\btrack\b|\*/.test(q.replace(/COUNT\(\*\)/g, "")));
-  ok(reads.length === 3, "only the member's own screen reads a track, never the coach's queries (" + reads.length + ")");
+  ok(reads.length === 2, "only the member's own screen reads a track, never the coach's queries (" + reads.length + ")");
 } catch(e){ console.log("::error::" + e.message); failed++; } finally { try { process.kill(-dev.pid); } catch(e){} mock.close(); rmSync(dir, {recursive: true, force: true}); }
 console.log(failed ? failed + " failed" : "all passed"); process.exit(failed ? 1 : 0);

@@ -5001,6 +5001,7 @@ async function route(req, env, path, ctx){
         const same = have.find(a => a.source === "apple" && a.ext_id === w.uid);
         if (same){
           if (!same.origin && w.origin) org.push([w.origin, w.uid]);
+          if (w.mi > 0 && !(same.mi > 0)) fills.push(env.DB.prepare("UPDATE activities SET mi = ? WHERE user_id = ? AND source = 'apple' AND ext_id = ? AND (mi IS NULL OR mi = 0)").bind(w.mi, user.id, w.uid));   // the distance can reach the phone after the workout: it only fills an empty one (Jan 1)
           if (rt) fills.push(env.DB.prepare("UPDATE activities SET poly = ?, track = ? WHERE user_id = ? AND source = 'apple' AND ext_id = ? AND track IS NULL").bind(rt.p, JSON.stringify(rt), user.id, w.uid));
           if (w.stats) fills.push(env.DB.prepare("UPDATE activities SET stats = ?, elev_ft = CASE WHEN elev_ft > 0 THEN elev_ft ELSE ? END WHERE user_id = ? AND source = 'apple' AND ext_id = ? AND stats IS NULL").bind(JSON.stringify(w.stats), w.elev_ft, user.id, w.uid));
           continue;
