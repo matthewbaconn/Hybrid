@@ -88,6 +88,10 @@ const when = s => { const t = Date.parse(s); return isNaN(t) ? "" : new Date(t).
 function about(r){ let i = {}; try { i = JSON.parse(r.info || "{}") || {}; } catch(e){}
   const d = String(i.device || ""), dev = /iPhone|iPad/.test(d) ? "iPhone" : /Android/.test(d) ? "Android" : d ? "Computer" : "";
   return [SCREEN[i.screen] ? SCREEN[i.screen] + " screen" : "", dev, /^\d+$/.test(i.version || "") ? "App version " + i.version : ""].filter(Boolean); }
+// a reported coach answer: why it was reported comes first (Dec 29), then their own words, what they asked and what the coach said
+const FLAG = /^\[AI Coach Flag\]\s*/;
+function said(r){ if (!FLAG.test(r.text)) return `<p class="pr-t">${esc(r.text)}</p>`; let i = {}; try { i = JSON.parse(r.info || "{}") || {}; } catch(e){}
+  return `<p class="pr-k">Coach answer</p><p class="pr-y">${esc(i.why || "No reason given")}</p>${i.note ? `<p class="pr-t">${esc(i.note)}</p>` : ""}<dl class="pr-d">${i.q ? `<dt>They asked</dt><dd>${esc(i.q)}</dd>` : ""}<dt>Coach said</dt><dd>${esc(r.text.replace(FLAG, ""))}</dd></dl>`; }
 function problems(){
   if (!HQ.keyStr()) return `<section class="card" id="problems"><p class="sub">Unlock HQ to see problem reports.</p></section>`;
   if (!token()) D.need = true; else if (!R.busy) setTimeout(loadR, 0);
@@ -95,7 +99,7 @@ function problems(){
   if (!R.list) return `<section class="card" id="problems"><p class="sub">${R.err ? esc(R.err) : "Loading problem reports…"}</p>${R.err ? `<button type="button" class="row-btn" data-pr-again>Try again</button>` : ""}</section>`;
   return `<section class="card" id="problems"><div class="card-hd"><h2>${R.list.length ? esc(plural(R.list.length, "problem")) + " reported" : "Problems"}</h2><button type="button" class="row-btn" data-pr-again>Refresh</button></div>${R.err ? `<p class="mb-err" role="alert">${esc(R.err)}</p>` : ""}
     ${R.list.length ? `<ul class="pr-l">${R.list.map(r => { const who = r.name || r.email || "Someone not signed in", ask = R.ask === r.id;
-      return `<li data-k="${esc(r.id)}"><p class="pr-t">${esc(r.text)}</p><p class="pr-w"><b>${esc(who)}</b>${r.name && r.email ? ` <span>${esc(r.email)}</span>` : ""}</p><p class="pr-m">${esc([when(r.created), ...about(r)].join(" · "))}</p>${
+      return `<li data-k="${esc(r.id)}">${said(r)}<p class="pr-w"><b>${esc(who)}</b>${r.name && r.email ? ` <span>${esc(r.email)}</span>` : ""}</p><p class="pr-m">${esc([when(r.created), ...about(r)].join(" · "))}</p>${
         ask ? `<p class="pr-ask">Mark this done? It's deleted from here and from the app.</p>${R.bad ? `<p class="mb-err" role="alert">${esc(R.bad)}</p>` : ""}<div class="row-acts"><button type="button" class="row-btn primary" data-pr-yes="${esc(r.id)}"${R.saving ? " disabled" : ""}>${R.saving ? "Saving…" : "Yes, it's done"}</button><button type="button" class="row-btn" data-pr-no${R.saving ? " disabled" : ""}>Cancel</button></div>`
         : `<div class="row-acts"><button type="button" class="row-btn" data-pr-ask="${esc(r.id)}">Mark done</button></div>`}</li>`; }).join("")}</ul>`
     : `<p class="h0">No problems waiting. When a member uses Report a problem, it shows here.</p>`}</section>`; }

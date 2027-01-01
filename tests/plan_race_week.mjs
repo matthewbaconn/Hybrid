@@ -25,8 +25,8 @@ for (const goal of ["5k", "10k", "half", "marathon"]) for (const weekly of [10, 
 // a plan saved before this fix keeps its race week
 const old = mk("2026-12-23", "5k", 0, DAYS[5], 4, 1), w = old.weeks[old.weeks.length - 1];
 if (mi(w) !== 14.5) bad.push("a saved plan changed: " + mi(w) + " mi in race week, was 14.5");
-// every place the app makes a plan stamps it
-const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8"), made = (html.match(/built: TODAY, pv: HP\.PLAN_V/g) || []).length, st = (html.match(/pv: HP\.PLAN_V, rwFit: 1/g) || []).length;
+// every place the app makes a plan stamps it  (s: the next plan, built for its first day)
+const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8"), made = (html.match(/built: (?:TODAY|s), pv: HP\.PLAN_V/g) || []).length, st = (html.match(/pv: HP\.PLAN_V, rwFit: 1/g) || []).length;
 if (!made || made !== st) bad.push("index.html makes plans in " + made + " places, " + st + " stamped");
 bad.slice(0, 8).forEach(x => console.log("FAIL " + x));
 console.log(bad.length ? bad.length + " problems in " + n + " plans" : "ALL PASS (" + n + " plans)"); process.exit(bad.length ? 1 : 0);

@@ -27,14 +27,16 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
   r.writeHead(200, {"Content-Type": TYPES[path.extname(f)] || "application/octet-stream"}); fs.createReadStream(f).pipe(r); });
 const PORT = 8351; await new Promise(ok => srv.listen(PORT, ok));
 
+// every feature members have: the names open in api/wrangler.toml (Jan 1, 2027: the new bar, Today and pages)
+const FEATURES = Object.fromEntries((/^BUILD13_OPEN = "([^"]*)"/m.exec(fs.readFileSync(path.join(ROOT, "api", "wrangler.toml"), "utf8")) || ["", ""])[1].split(",").filter(Boolean).map(k => [k, true]));
 const day = n => { const d = new Date(Date.now() + n * 864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const profile = {name: "Casey", goal: "half", start: day(-20), raceDate: day(70), weekly: 20, longest: 8, prDist: "10k", prSec: 2910, weight: 178, goalWeight: 172,
   lifts: 2, liftExp: "Some", days: [0, 1, 2, 3, 4, 5, 6], longDay: 6};
-const activities = [...Array(12).keys()].map(i => ({id: "a" + i, source: "strava", date: day(-1 - i), type: i % 4 === 3 ? "Workout" : "Run", name: i % 4 === 3 ? "Lift" : "Easy run",
+const activities = [...Array(12).keys()].map(i => ({id: "a" + i, source: "strava", date: day(-1 - i), type: i % 4 === 3 ? "lift" : "run", name: i % 4 === 3 ? "Lift" : "Easy run",
   mi: i % 4 === 3 ? 0 : 3 + (i % 3), minutes: 30 + i, avg_hr: 140 + i, start_local: day(-1 - i) + "T07:00:00"}));
 const health = [...Array(14).keys()].map(i => ({date: day(-i), sleep_h: 6.5 + (i % 4) * .4, hrv: 50 + i, rhr: 52 - (i % 3), steps: 8000 + i * 100, source: "garmin"}));
 const ME = {user: {id: "u1", name: "Casey", email: "c@t.test", terms_at: "2026-11-01T00:00:00Z"}, profile, activities, done: [day(-2) + "-0", day(-3) + "-0", day(-5) + "-0"], health,
-  ai: {on: true, asked: true, needs: false, available: true}, strava: {available: true, connected: true}, garmin: {available: true, connected: true}, features: {}};
+  ai: {on: true, asked: true, needs: false, available: true}, strava: {available: true, connected: true}, garmin: {available: true, connected: true}, features: FEATURES, settings: {tips: ["today", "plan", "food", "training", "activities", "moved"]}};
 // the app's screens and their titles, read from index.html (its code isn't reachable from the page)
 const SCR = (() => { const h = fs.readFileSync(path.join(ROOT, "index.html"), "utf8"), i = h.indexOf("const SCR_T = {"); let d = 0, j = i + 14;
   for (; j < h.length; j++){ if (h[j] === "{") d++; if (h[j] === "}" && !--d) break; }
@@ -61,7 +63,7 @@ for (const theme of QUICK ? ["dark"] : ["dark", "light"]){
     if (/\/api\/(food|meals|crews|invites|reports|notes|gear|lifts|weights|checkins|myw)/.test(u.pathname) && r.request().method() === "GET") return r.fulfill({json: {items: [], list: [], ok: true}});
     return r.fulfill({json: {ok: true}}); });
   await ctx.addInitScript(th => { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now()));
-    localStorage.setItem("hy-ftour", "1"); localStorage.setItem("hy-theme", th); }, theme);
+    localStorage.setItem("hy-ftour", "1"); localStorage.setItem("hy-actpop", '["a0","a1","a2"]'); localStorage.setItem("hy-theme", th); }, theme);
   if (process.env.GT_JANK) await ctx.addInitScript(() => addEventListener("touchmove", () => { const t = performance.now(); while (performance.now() - t < 140); }, {capture: true, passive: true}));
   await p.goto(`http://localhost:${PORT}/index.html`); await p.waitForSelector("#tabbar:not([hidden])", {timeout: 20000}); await p.waitForTimeout(1200);
   const c = await ctx.newCDPSession(p);
@@ -215,7 +217,8 @@ for (const theme of QUICK ? ["dark"] : ["dark", "light"]){
       await c.send("Emulation.setCPUThrottlingRate", {rate: 4}); await frOn();
       await within(8000, tapAt(el)); await sleep(700);
       const fr = await frOff(); await c.send("Emulation.setCPUThrottlingRate", {rate: 1});
-      if (p.url().split("#")[0] !== url.split("#")[0]){ await p.goto(`http://localhost:${PORT}/index.html`); await p.waitForSelector("#tabbar:not([hidden])"); await sleep(800); continue; }
+      if (p.url().split("#")[0] !== url.split("#")[0] || await p.$("#player, #gtimer")){   // left the app, or started a run or lift timer that covers every page: start again
+        await p.evaluate(() => { for (const k of Object.keys(localStorage)) if (/run|timer|play|gt/i.test(k)) localStorage.removeItem(k); }); await p.goto(`http://localhost:${PORT}/index.html`); await p.waitForSelector("#tabbar:not([hidden])"); await sleep(800); continue; }
       if (!(await sheetOpen())){ if ((await scrNow()) !== pre) await home(); continue; }
       seen.add(act); cards++;
       const st = stats(fr.slice(1)), opn = {name: T + ": open the card behind " + act + " (" + tb + ")", kind: "tap", ...st, first: Math.round(fr[0] || 0), smooth: (fr[0] || 0) <= 250 && st.over50 <= 3};
@@ -228,6 +231,18 @@ for (const theme of QUICK ? ["dark"] : ["dark", "light"]){
         if (still){ await home(); }
         const g = await glitches(); ok(!g.length, T + ": nothing left behind after closing the card behind " + act, g); }, tryN => preparePull(tryN, sel));
     }
+  }
+  // the new bar's + (Jan 1, 2027) sits outside the page: its menu opens and closes on a tap, and the How you feel card behind it is pulled down like the others
+  if (await p.$(".nv-add")){
+    const menu = () => p.evaluate(() => document.body.classList.contains("nv-menu"));
+    await home(); await tapAt('#tabbar [data-tab="today"]'); await sleep(600);
+    await measured("open the + menu", "tap", async () => { await tapAt(".nv-add"); await sleep(600); }, async () => ok(await menu(), T + ": the + opens its menu"), async tryN => { if (tryN === 2 && await menu()){ await tapAt(".nv-add"); await sleep(500); } return true; });
+    await shot("plus-menu"); await looksOff("the + menu");
+    await tapAt(".nv-add"); await sleep(500); ok(!(await menu()), T + ": the + closes its menu"); { const g = await glitches(); ok(!g.length, T + ": nothing left behind after the + menu", g); }
+    const openFeel = async () => { await tapAt(".nv-add"); await sleep(500); await tapAt('.nv-m [data-nx="feel"]'); await sleep(900); };
+    await openFeel(); ok(await sheetOpen(), T + ": How you feel on the + menu opens its card"); cards++; seen.add("+ how you feel"); await shot("card-plus-feel"); await looksOff("the How you feel card");
+    await measured("pull down the How you feel card", "move", pullDown, async r => { ok(r && r.card != null && r.card >= r.finger * .6, T + ": the How you feel card follows the finger", r); ok(!(await sheetOpen()), T + ": the How you feel card closes on the first pull down", r);
+      const g = await glitches(); ok(!g.length, T + ": nothing left behind after closing the How you feel card", g); }, async tryN => { if (tryN === 2 && !(await sheetOpen())) await openFeel(); return preparePull(1); });
   }
   ok(cards >= 3, T + ": found and pulled down " + cards + " pop-up cards (" + [...seen].join(", ") + ")");
   ok(!errs.length, T + ": no page errors", errs.slice(0, 5));

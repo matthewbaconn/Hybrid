@@ -30,7 +30,7 @@ const yes = () => true;
     const w0 = pl.weeks[HP.weekIdx(pl, r.from)], w1 = moved.weeks[HP.weekIdx(moved, r.from)];
     if (HP.weekIdx(pl, r.to) === HP.weekIdx(pl, r.from)) t(Math.abs(w0.miles - w1.miles) < 0.01, "1 the week's miles stay the same", w0.miles + " vs " + w1.miles);
     // nearest: no open, warning-free day before it
-    for (let d = td; d < r.to; d = add(d, 1)){ const x = HP.dayOf(pl, d); if (!x.sessions.length && !HP.swapCheck(pl, r.from, d, true).length && !HP.dayOf(pl, add(d, 1)).sessions.some(s => s.type === "race")) t(false, "1 the nearest open day is picked", d + " was open before " + r.to); }
+    for (let d = td; d < r.to; d = add(d, 1)){ const x = HP.dayOf(pl, d); if (!x.sessions.length && !HP.swapCheck(pl, r.from, d, true).length && !HP.swapCheck(pl, r.from, r.to, true).length && !HP.dayOf(pl, add(d, 1)).sessions.some(s => s.type === "race")) t(false, "1 the nearest open day is picked", d + " was open before " + r.to); }
     // 2 never twice
     t(HP.autoShift(mk({...base, autoMv: [[r.from, r.to]]}), td, yes, yes) === null || HP.autoShift(mk({...base, autoMv: [[r.from, r.to]]}), td, yes, yes).from !== r.from, "2 a day in autoMv (undone) is not moved again");
     const again = HP.autoShift(moved, td, yes, yes);
@@ -52,6 +52,8 @@ const yes = () => true;
     if (r){ t(![add(r.to, -1), add(r.to, 1), r.to].some(d => (HP.dayOf(pl, d) || {sessions: []}).sessions.some(s => s.type === "race")), "4 never beside the race (" + td + ")", JSON.stringify(r)); } }
 }
 // 5 the sweep
+// Dec 30: a day that would put strength beside strength is only taken when every other open day of that week does too
+const noneClean = (pl, r, td) => { for (let j = 0; j <= 7; j++){ const d = add(td, j), x = HP.dayOf(pl, d); if (!x || HP.weekIdx(pl, d) !== HP.weekIdx(pl, r.from)) break; if (!x.sessions.length && ![-1, 1].some(k => (HP.dayOf(pl, add(d, k)) || {sessions: []}).sessions.some(s => s.type === "race")) && !HP.swapCheck(pl, r.from, d, true).length) return false; } return true; };
 // the goals and levels of the 1,008-plan safety suite (tests/plan_safe_build.mjs)
 const LV = [{weekly: 0, longest: 0, prDist: "none", lifts: 2, liftExp: "New", hours: 3, daily: "low"}, {weekly: 15, longest: 5, prDist: "none", lifts: 2, liftExp: "Some", hours: 6, daily: "some"},
   {weekly: 40, longest: 14, prDist: "half", prSec: 5700, lifts: 3, liftExp: "Regular", hours: 10, daily: "some"}];
@@ -66,7 +68,7 @@ for (const [goal, g] of GOALS) for (const days of DAYS){
     if (!r) continue; moves++;
     const f = HP.dayOf(pl, r.from), to = HP.dayOf(pl, r.to), tag = goal + " " + days.join("") + " L" + lifts + " " + td + " " + r.from + ">" + r.to;
     const ok = r.from >= add(td, -2) && r.from < td && r.to >= td && !to.sessions.length && f.sessions.length && !f.sessions.some(s => s.skipped || s.type === "race")
-      && HP.weekIdx(pl, r.to) === HP.weekIdx(pl, r.from) && !HP.swapCheck(pl, r.from, r.to, true).length
+      && HP.weekIdx(pl, r.to) === HP.weekIdx(pl, r.from) && !HP.swapCheck(pl, r.from, r.to, true, true).length && (!HP.swapCheck(pl, r.from, r.to, true).length || noneClean(pl, r, td))
       && ![add(r.to, -1), add(r.to, 1)].some(d => (HP.dayOf(pl, d) || {sessions: []}).sessions.some(s => s.type === "race"));
     if (!ok) t(false, "5 a valid move: " + tag);
     const moved = mk({...p, swaps: [[r.from, r.to]], autoMv: [[r.from, r.to]]});

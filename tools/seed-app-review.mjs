@@ -130,7 +130,7 @@ stmts.push(
   `DELETE FROM community_kudos WHERE user_id IN ${IN} OR share_id IN (SELECT id FROM community_shares WHERE user_id IN ${IN});`,
   `DELETE FROM community_comments WHERE user_id IN ${IN} OR share_id IN (SELECT id FROM community_shares WHERE user_id IN ${IN});`,
   `DELETE FROM community_share_clubs WHERE share_id IN (SELECT id FROM community_shares WHERE user_id IN ${IN});`,
-  ...["shares", "profiles", "photos", "going", "links"].map(t => `DELETE FROM community_${t} WHERE user_id IN ${IN};`),
+  ...["shares", "profiles", "photos", "going", "links", "private"].map(t => `DELETE FROM community_${t} WHERE user_id IN ${IN};`),
   `DELETE FROM community_friends WHERE from_id IN ${IN} OR to_id IN ${IN};`,
   `DELETE FROM community_trains WHERE from_id IN ${IN} OR to_id IN ${IN};`,
   `DELETE FROM community_pings WHERE user_id IN ${IN} OR from_id IN ${IN};`,

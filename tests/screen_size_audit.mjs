@@ -30,16 +30,18 @@ await new Promise(r => srv.listen(0, "127.0.0.1", r)); const ORIGIN = "http://12
 // the brand fonts from the app's own copies, so every machine measures the same type
 const FONT_CSS = fs.readFileSync(path.join(root, "ios", "fonts", "fonts.css"), "utf8").replace(/url\(fonts\//g, "url(" + ORIGIN + "/ios/fonts/");
 
+// every feature members have: the names open in api/wrangler.toml (Jan 1, 2027: the new bar, Today and pages)
+const FEATURES = Object.fromEntries((/^BUILD13_OPEN = "([^"]*)"/m.exec(fs.readFileSync(path.join(root, "api", "wrangler.toml"), "utf8")) || ["", ""])[1].split(",").filter(Boolean).map(k => [k, true]));
 // a fixed member and a fixed day (Thursday Dec 10, 2026, 9am ET), so the same screens are drawn every night
 const NOW = "2026-12-10T14:00:00Z", today = "2026-12-10";
 const add = (d, n) => { const x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 const USER = {id: "u1", name: "Alex Runner", email: "fit@example.com", terms_at: "2026-11-01T10:00:00Z", created: add(today, -20)};
 const PROFILE = {name: "Alex", goal: "half", raceDate: add(today, 84), goalSec: 6300, weekly: 28, longest: 9, prDist: "10k", prSec: 2880, days: [0, 1, 3, 5, 6], longDay: 6,
   lifts: 2, liftDays: [1, 4], liftExp: "Some", ownWeek: 1, weight: 168, heightIn: 69, age: 31, sex: "f", start: add(today, -17), built: add(today, -17), pv: 3, peak: 40};
-const ACTS = [1, 2, 4, 6].map((n, i) => ({id: "a" + n, date: add(today, -n), type: i === 2 ? "WeightTraining" : "Run", name: i === 2 ? "Upper body strength" : "Morning run",
-  distance_mi: i === 2 ? 0 : 4 + i, moving_sec: 2400 + i * 300, avg_hr: 148, source: "garmin"}));
-const ME = {user: USER, profile: PROFILE, activities: ACTS, done: [], features: {}, strava: {available: true, connected: false}, garmin: {available: true, connected: true},
-  push: {key: "x", devices: 0}, settings: {tz: "America/New_York", run_time: "07:00"}};
+const ACTS = [1, 2, 4, 6].map((n, i) => ({id: "a" + n, date: add(today, -n), type: i === 2 ? "lift" : "run", name: i === 2 ? "Upper body strength" : "Morning run",
+  mi: i === 2 ? 0 : 4 + i, minutes: 40 + i * 5, avg_hr: 148, source: "garmin"}));
+const ME = {user: USER, profile: PROFILE, activities: ACTS, done: [], features: FEATURES, strava: {available: true, connected: false}, garmin: {available: true, connected: true},
+  push: {key: "x", devices: 0}, settings: {tz: "America/New_York", run_time: "07:00", tips: ["today", "plan", "food", "training", "activities", "moved"]}};
 
 // runs in the page: the size numbers for the screen as it is drawn now
 function measure(){
@@ -68,7 +70,7 @@ for (const mode of MODES){
   const ctx = await b.newContext(VIEW);
   await ctx.clock.setFixedTime(new Date(NOW));
   await ctx.addInitScript(native => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now()));
-    localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-theme", "dark"); } catch(e){}
+    localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-actpop", '["a1","a2","a4","a6"]'); localStorage.setItem("hy-theme", "dark"); } catch(e){}
     if (native) window.Capacitor = {isNativePlatform: () => true, getPlatform: () => "ios", Plugins: {}}; }, mode === "ios");
   const p = await ctx.newPage();
   p.on("pageerror", e => errors.push(mode + ": " + e.message));
@@ -79,7 +81,7 @@ for (const mode of MODES){
   await p.goto(ORIGIN + "/"); await p.waitForTimeout(1500);
   await p.evaluate(() => document.fonts && document.fonts.ready);
   for (const [name, tab] of SCREENS){
-    const opened = await p.evaluate(tab => { const e = tab ? document.querySelector('.tabbar [data-tab="' + tab + '"]') : (document.querySelector('[data-act="profile"]')?.click(), document.querySelector('.pfs [data-act="menu"]')); if (!e) return false; e.click(); return true; }, tab);
+    const opened = await p.evaluate(tab => { const e = tab ? document.querySelector('.tabbar [data-tab="' + tab + '"]') : [...document.querySelectorAll('[data-act="profile"]')].find(x => x.getBoundingClientRect().width > 0); if (!e) return false; e.click(); return true; }, tab);
     if (!opened){ errors.push(mode + "/" + name + ": could not open the screen"); continue; }
     await p.waitForTimeout(700); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(250);
     got[mode + "/" + name] = await p.evaluate(measure);

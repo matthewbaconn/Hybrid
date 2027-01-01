@@ -57,15 +57,15 @@ try {
     t(n1 >= 40, "GPS on: the route is kept on the phone as you run (" + n1 + " points)");
     await p.reload(); await ready(p); await p.click('#plres [data-r="go"]'); await run(p, 1500); r = await stored(p);
     t(r.pts.length > n1, "after a reload it carries on (" + r.pts.length + " points)");
-    await last(p); await p.click('#player [data-pl="end"]'); await p.clock.runFor(1500); await p.waitForTimeout(400);
+    await last(p); await p.click('#player [data-pl="end"]'); await p.click('#player [data-pl="endyes"]', {timeout: 400}).catch(() => {}); await p.clock.runFor(1500); await p.waitForTimeout(400);
     const c = calls.find(x => x.u === "/api/activity" && x.m === "POST"), b = c && c.body, k = b && packTrack(pointRows(b.route, b.mi * 1609.344), () => "x");
     t(!!k && k.e && !k.h && Math.abs(k.d[k.d.length - 1] - b.mi * 1609.344) < 40, "the finished run is sent with its route, and the server's own check accepts it (" + (k && k.t.length) + " points, " + (b && b.mi) + " mi, " + JSON.stringify(b && b.route).length + " bytes)");
     t(k && k.t.every((x, i) => !i || x > k.t[i - 1]) && k.t[k.t.length - 1] > 1500, "its clock is moving time");
     t(!JSON.stringify(await p.evaluate(() => Object.values(localStorage))).includes("[[38.9"), "nothing of the route is left on the phone after it's saved");
     await ctx.close(); }
-  { const {p, ctx, calls} = await open(); km = 0; await ready(p); await start(p); await run(p, 2400); await last(p); await p.click('#player [data-pl="end"]'); await p.clock.runFor(1500); await p.waitForTimeout(300);
+  { const {p, ctx, calls} = await open(); km = 0; await ready(p); await start(p); await run(p, 4500); await last(p); await p.click('#player [data-pl="end"]'); await p.click('#player [data-pl="endyes"]', {timeout: 400}).catch(() => {}); await p.clock.runFor(1500); await p.waitForTimeout(300);
     const a = calls.find(x => x.u === "/api/activity"); t(!!a && !a.body.route, "GPS off: no location is kept or sent"); await ctx.close(); }
-  { const {p, ctx, calls} = await open(); km = 0; await ready(p); await start(p); await p.click('#player [data-pl="gps"]'); await run(p, 300); await p.click('#player [data-pl="end"]'); await p.clock.runFor(800); await p.waitForSelector(".aform");
+  { const {p, ctx, calls} = await open(); km = 0; await ready(p); await start(p); await p.click('#player [data-pl="gps"]'); await run(p, 300); await p.click('#player [data-pl="end"]'); await p.click('#player [data-pl="endyes"]', {timeout: 400}).catch(() => {}); await p.clock.runFor(800); await p.waitForSelector(".aform");
     await p.click('[data-act="asave"]'); await p.waitForTimeout(400); const a = calls.find(x => x.u === "/api/activity"); t(!!a && a.body.route && a.body.route.length >= 10, "a run finished early and saved from the form keeps its route"); await ctx.close(); }
   { const {p, ctx} = await open(); km = 0; await ready(p); await start(p); await p.click('#player [data-pl="gps"]'); await run(p, 40);
     await p.evaluate(() => { const k = "hy-run", r = JSON.parse(localStorage.getItem(k)); r.run = 25200; r.mi = 42; r.gap = 40; r.pts = Array.from({length: 600}, (_, i) => [38.12345 + i * 1e-3, -77.12345, i * 42, i * 112, 123.4]); r.at = Date.now(); const set = Storage.prototype.setItem, v = JSON.stringify(r); set.call(localStorage, k, v); Storage.prototype.setItem = function(a, b){ if (a !== k) set.call(this, a, b); }; });

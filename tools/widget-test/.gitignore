@@ -1,0 +1,5 @@
+*.xcodeproj
+build/
+out/
+ddt/
+*.log

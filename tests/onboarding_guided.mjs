@@ -138,15 +138,15 @@ try {
 
   // A01 welcome: the app icon and MILESET at the top left, the headline low, two paths only
   const wel = await p.evaluate(() => ({
-    mark: document.querySelector(".welcome .wel-brand .wel-mark")?.getAttribute("src"),
+    word: document.querySelectorAll(".welcome .wel-brand svg.word-l").length, besides: document.querySelectorAll(".welcome .wel-brand img, .welcome .wel-brand svg:not(.word-l)").length,
     h1: document.querySelector(".welcome h1")?.textContent,
     start: document.querySelector('.welcome [data-act="d1"]')?.textContent?.trim(),
     login: document.querySelector('.welcome [data-act="authlogin"]')?.textContent?.trim(),
     buttons: Array.from(document.querySelectorAll(".welcome button")).filter(b => b.getBoundingClientRect().height > 0).length,
-    header: !!document.querySelector("#app header.top .logo") || (document.querySelector("#app").innerText.match(/MILESET/g) || []).length !== 1,
+    header: !!document.querySelector("#app header.top .logo") || document.querySelectorAll("#app svg.word-l").length !== 1 || /MILESET/.test(document.querySelector("#app").innerText),
     startTop: document.querySelector('.welcome [data-act="d1"]')?.getBoundingClientRect().top
   }));
-  t(wel.mark === "brand/mileset-mark-192.png", "A01: the real Mileset app icon");
+  t(wel.word === 1 && wel.besides === 0, "A01: only the word MILESET at the top, no M beside it (Boss, Dec 28)", JSON.stringify(wel));
   t(wel.h1 === "Start anywhere. Train for anything.", "A01: the headline");
   t(wel.start === "Get started" && wel.login === "I already have an account" && wel.buttons === 2, "A01: exactly two paths", JSON.stringify(wel));
   t(!wel.header, "A01: no app header (no second MILESET, no bare mark)");

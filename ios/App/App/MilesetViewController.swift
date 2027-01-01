@@ -22,6 +22,7 @@ class MilesetViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(MilesetClipboardPlugin())
         bridge?.registerPluginInstance(MilesetMapPlugin())
         bridge?.registerPluginInstance(MilesetReviewPlugin())
+        bridge?.registerPluginInstance(MilesetWidgetPlugin())
 
         // Dark until the page says otherwise (Settings > Appearance can pick Light or System; see MilesetAppearancePlugin).
         overrideUserInterfaceStyle = .dark
@@ -30,6 +31,7 @@ class MilesetViewController: CAPBridgeViewController {
             webView.isOpaque = false
             webView.backgroundColor = MilesetViewController.pageColor
             webView.scrollView.backgroundColor = MilesetViewController.pageColor
+            holdLaunchScreen(webView)
             // The page bounces at its ends like every iOS list. Pulling down at the top is the page's own refresh (index.html, #ptr):
             // iOS's refresh control pulled the fixed coach and tab bars down with the page and turned behind the clock (Dec 22).
             webView.scrollView.bounces = true
@@ -49,11 +51,35 @@ class MilesetViewController: CAPBridgeViewController {
             webView.allowsLinkPreview = false
             if webView.pageZoom != 1.0 { webView.pageZoom = 1.0 }
             applyTextSize(force: true)
+            applySolidBars()
         }
+        NotificationCenter.default.addObserver(self, selector: #selector(applySolidBars),
+                                               name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(textSizeChanged),
                                                name: UIContentSizeCategory.didChangeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(textSizeChanged),
                                                name: UIApplication.didBecomeActiveNotification, object: nil)
+    }
+
+    // The app opens on the logo's red screen (Dec 28). The web view shows nothing until the page has drawn, so the launch picture stays
+    // under it until then: red into red, never a black or cream flash between them. The page's first MilesetAppearance.set takes it away.
+    private var launchView: UIImageView?
+    private func holdLaunchScreen(_ webView: WKWebView) {
+        let v = UIImageView(image: UIImage(named: "Splash"))
+        v.contentMode = .scaleAspectFill
+        v.clipsToBounds = true
+        v.frame = webView.bounds
+        v.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        webView.insertSubview(v, at: 0)
+        webView.scrollView.backgroundColor = .clear
+        launchView = v
+        DispatchQueue.main.asyncAfter(deadline: .now() + 12) { [weak self] in self?.dropLaunchScreen() }
+    }
+    func dropLaunchScreen() {
+        guard let v = launchView else { return }
+        launchView = nil
+        webView?.scrollView.backgroundColor = MilesetViewController.pageColor
+        v.removeFromSuperview()
     }
 
     deinit {
@@ -83,6 +109,20 @@ class MilesetViewController: CAPBridgeViewController {
     }
 
     static let maxTextScale = 1.75
+
+    // iPhone Settings > Accessibility > Display & Text Size > Reduce Transparency: the page's frosted bottom bars turn solid
+    // (html.solid-bars in index.html). Safari has no media query for it, so the app has to say so.
+    @objc private func applySolidBars() {
+        guard let webView = webView else { return }
+        let on = UIAccessibility.isReduceTransparencyEnabled ? "true" : "false"
+        let js = "/* mileset-solid-bars */ document.documentElement && document.documentElement.classList.toggle('solid-bars', \(on));"
+        let controller = webView.configuration.userContentController
+        let existing = controller.userScripts.filter { !$0.source.contains("mileset-solid-bars") }
+        controller.removeAllUserScripts()
+        for script in existing { controller.addUserScript(script) }
+        controller.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        webView.evaluateJavaScript(js, completionHandler: nil)
+    }
 
     // iPhone Settings > Display & Brightness > Text Size (and Larger Text): scale root rem font size instead of
     // webView.pageZoom so text grows/shrinks with Dynamic Type while the viewport stays exact device width and centered.
@@ -141,6 +181,8 @@ public class MilesetAppearancePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func set(_ call: CAPPluginCall) {
         let style = call.getString("style") ?? "dark"
         DispatchQueue.main.async {
+            // a moment later, so the page has surely drawn (its own opening runs for over a second)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in (self?.bridge?.viewController as? MilesetViewController)?.dropLaunchScreen() }
             let ui: UIUserInterfaceStyle = style == "light" ? .light : (style == "system" ? .unspecified : .dark)
             if self.bridge?.viewController?.overrideUserInterfaceStyle != ui {
                 self.bridge?.viewController?.overrideUserInterfaceStyle = ui
