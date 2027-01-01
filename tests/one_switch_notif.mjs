@@ -88,11 +88,13 @@ const one = l => l.boxes === 1 && l.times === 0 && !/lunch photo nudge if nothin
 const kinds = calls => calls.filter(c => c.u === "/api/settings" && c.body && Object.keys(c.body).some(k => /^n_/.test(k)));
 const flip = async p => { await p.click('.nset input[type="checkbox"]'); await p.waitForTimeout(900); };
 const shot = async (p, f) => { if (SHOTS){ await p.waitForTimeout(3500); await p.evaluate(() => window.scrollTo(0, 0)); await p.screenshot({path: SHOTS + "/" + f}); } };
+// the clean-up runs 8 seconds after opening, so nothing else the page asks the phone waits behind it
+const late = async p => { await p.waitForFunction(() => window.__pn.cancelled.length, null, {timeout: 12000}).catch(() => {}); return p.evaluate(() => window.__pn); };
 const gone = (pn, name) => t(pn.cancelled.includes(101) && pn.cancelled.includes(102) && !pn.scheduled.length, name + ": both of the phone's own reminders are cancelled, none scheduled (" + JSON.stringify({cancelled: pn.cancelled, scheduled: pn.scheduled}) + ")");
 try {
   // iPhone, notifications on, an earlier version's reminders saved on the phone
   { const {p, ctx, calls} = await open(me(IOS(true), {n_food: false}), {ios: true, init: {"pn-perm": "granted", "hp-iosn-u1": OLD}});
-    gone(await p.evaluate(() => window.__pn), "iPhone, on");
+    gone(await late(p), "iPhone, on");
     const row = await settings(p), l = await look(p); t(one(l) && l.on && /On$/.test(row), "iPhone, on: one switch, on, no kinds and no times (" + JSON.stringify(l) + ")");
     t(!kinds(calls).length, "a kind this member turned off is left alone until they use the switch");
     await flip(p); const off = calls.filter(c => c.u === "/api/push/ios/off");
@@ -100,14 +102,14 @@ try {
     t(!kinds(calls).length && !(await p.evaluate(() => window.__pn.scheduled.length)), "off: no kind is switched and nothing is scheduled on the phone");
     await p.reload(); await p.waitForTimeout(2600); const row2 = await settings(p);
     t(/Off$/.test(row2) && !(await look(p)).on && !calls.some(c => c.u === "/api/push/ios" && calls.indexOf(c) > calls.indexOf(off[0])), "off stays off on the next open");
-    gone(await p.evaluate(() => window.__pn), "iPhone, off");
+    gone(await late(p), "iPhone, off");
     await flip(p); const k = kinds(calls);
     t(k.length === 1 && KINDS.every(x => k[0].body[x] === true) && k[0].body.tz && (await look(p)).on, "on again: every kind is on, in one save (" + JSON.stringify(k.map(x => x.body)) + ")");
     t(!(await p.evaluate(() => window.__pn.scheduled.length)), "on again: nothing is scheduled on the phone");
     await ctx.close(); }
   // signed out, and a build whose server or plugin can't push
-  { const {p, ctx} = await open(me(IOS(false)), {ios: true, token: false, init: {"hp-iosn-u1": OLD}}); gone(await p.evaluate(() => window.__pn), "iPhone, signed out"); await ctx.close(); }
-  { const {p, ctx} = await open(me(IOS(false, false)), {ios: true, init: {"hp-iosn-u1": OLD}}); gone(await p.evaluate(() => window.__pn), "iPhone, push not ready");
+  { const {p, ctx} = await open(me(IOS(false)), {ios: true, token: false, init: {"hp-iosn-u1": OLD}}); gone(await late(p), "iPhone, signed out"); await ctx.close(); }
+  { const {p, ctx} = await open(me(IOS(false, false)), {ios: true, init: {"hp-iosn-u1": OLD}}); gone(await late(p), "iPhone, push not ready");
     await settings(p); const l = await look(p); t(l.boxes === 0 && l.times === 0 && /Update/.test(l.text), "iPhone, push not ready: says to update the app, offers no reminder of its own (" + JSON.stringify(l) + ")"); await ctx.close(); }
   // blocked in iPhone Settings, account switch on and off
   for (const on of [true, false]){ const {p, ctx} = await open(me(IOS(on)), {ios: true, init: {"pn-perm": "denied"}}); const row = await settings(p), l = await look(p);
