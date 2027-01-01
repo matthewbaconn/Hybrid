@@ -64,6 +64,10 @@ jobs:
         run: node tests/hq_money.mjs
       - name: "HQ downloads: Apple's daily report, first downloads only (in memory, a stand-in for Apple)"
         run: node tests/hq_downloads.mjs
+      - name: "Where people drop off: every count, and what is a real drop"
+        run: node tests/hq_path.mjs
+      - name: "Where people drop off, on a phone and a desktop"
+        run: SHOTS=/tmp/hq-shots node tests/hq_path_page.mjs
       - name: "HQ's six pages, old links and Behind the scenes on a phone and a desktop"
         run: SHOTS=/tmp/hq-shots node tests/hq_pages.mjs
       - name: HQ v2 on a phone and a desktop

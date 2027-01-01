@@ -72,7 +72,7 @@ const SECTIONS = {
   overview: {title: "Home", subs: [["overview", "Overview"], ["launch", "Today"], ["incidents", "Needs a look", 1]]},
   approvals: {title: "Approvals", subs: [["queue", "Approvals"]]},
   money: {title: "Money", subs: [["main", "Money"], ["follow", "Follow up", 1], ["bills", "Your bills", 1]]},
-  members: {title: "Members", subs: [["all", "Members"], ["people", "Everyone", 1], ["problems", "Problem reports", 1]]},
+  members: {title: "Members", subs: [["all", "Members"], ["people", "Everyone", 1], ["drop", "Where people drop off", 1], ["problems", "Problem reports", 1]]},
   app: {title: "App", subs: [["main", "App"], ["checks", "Server and tests", 1], ["ai", "App AI", 1], ["shipped", "Went live", 1]]},
   growth: {title: "Growth", subs: [["main", "Growth"], ["sources", "Where they come from", 1], ["emails", "Emails", 1], ["creators", "Creators and clubs", 1], ["social", "Social posts", 1], ["search", "Google search", 1], ["ads", "Ads", 1]]},
   system: {title: "Behind the scenes", subs: [["main", "Behind the scenes"], ["agents", "All workers", 1], ["workers", "Scores", 1], ["usage", "Worker runs", 1], ["devices", "Computers", 1], ["keys", "Passcode and keys", 1], ["budgets", "Vesper's AI budget", 1], ["missing", "What HQ can't see", 1], ["logs", "Activity log", 1]]},
@@ -81,7 +81,7 @@ const SECTIONS = {
 // Where each card lives, so a link to a card ("growth#search", a tapped heartbeat, "#socials", an old alert) opens the right page.
 const WHERE = {launch: ["overview", "launch"], incidents: ["overview", "incidents"], apv: ["approvals", "queue"], "ap-approved": ["approvals", "queue"], "app-builds": ["approvals", "queue"],
   revenue: ["money", "main"], pnl: ["money", "main"], costs: ["money", "main"], follow: ["money", "follow"], bills: ["money", "bills"],
-  "member-funnel": ["members", "all"], quiet: ["members", "all"], pulse: ["members", "all"], people: ["members", "people"], "active-today": ["members", "people"], problems: ["members", "problems"],
+  "member-funnel": ["members", "all"], quiet: ["members", "all"], pulse: ["members", "all"], path: ["members", "drop"], stays: ["members", "drop"], stops: ["members", "drop"], watching: ["members", "drop"], people: ["members", "people"], "active-today": ["members", "people"], problems: ["members", "problems"],
   "app-now": ["app", "main"], appstore: ["app", "main"], server: ["app", "checks"], syncs: ["app", "checks"], "app-ai": ["app", "ai"], "app-shipped": ["app", "shipped"],
   sources: ["growth", "sources"], "growth-emails": ["growth", "emails"], leads: ["growth", "creators"], partners: ["growth", "creators"], creators: ["growth", "creators"], socials: ["growth", "social"], posts: ["growth", "social"], channels: ["growth", "social"],
   search: ["growth", "search"], adscard: ["growth", "ads"], pixel: ["growth", "ads"],
@@ -611,7 +611,7 @@ function vSocialSec(){ const soc = M.P && M.P.soc;
 const kpis = L => HQ.home ? HQ.home.kpis(L) : "";
 function vMembers(){ const sub = activeSub("members"), hs = M.hs;
   if (sub === "people") return HQ.members ? HQ.members.view(hs && hs.active_today, vchart, UI.open.has("aw:more")) : "";   // hq/members.js (Dec 22)
-  return sub === "problems" ? (HQ.members ? HQ.members.problems() : "") : page("members"); }
+  return sub === "drop" ? (HQ.path ? HQ.path.page(pageX()) : "") : sub === "problems" ? (HQ.members ? HQ.members.problems() : "") : page("members"); }
 
 const prLink = p => /^https:\/\//.test(p.url || "") ? `<a class="row-btn" href="${esc(p.url)}" target="_blank" rel="noopener">Open</a>` : "";
 function vApp(){ const sub = activeSub("app"), shipped = (M.m && M.m.shipped) || [];

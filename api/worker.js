@@ -16,6 +16,7 @@ import { firstOpen, untoldOpens } from "./first_open.mjs";   // Jan 1: the first
 import { launchState, fromApp, iphoneBuild, refusedDetail, noteDoor } from "./hq_launch.mjs";
 import { billsState, followUps, noteCharge, saveBill, storeRefresh } from "./hq_money.mjs";
 import { downloadsRefresh } from "./hq_downloads.mjs";
+import { pathRefresh } from "./hq_path.mjs";
 import { saveActive, activeState, activeMembers } from "./active_today.mjs";
 import { noteNotice, noteFromApp, isPaidNotice, effectOf, refundCents } from "./apple_notice.mjs";   // what an App Store subscription is worth now, from every message in signed order (Jan 1, migration 0090)
 import { paidCheck, noteApplePurchase } from "./paid_check.mjs";   // everyone who pays has Pro (Dec 24, migration 0080)
@@ -2846,6 +2847,7 @@ async function cron(env, ctx){
   await saveFunnelDaily(env).catch(e => logEvent(env, "funnel_daily", false, "cron " + whyOf(e)));
   await saveMemberTrained(env).catch(e => logEvent(env, "funnel_daily", false, "member_trained " + errName(e)));
   await saveActive(env, REAL).catch(e => logEvent(env, "funnel_daily", false, "active " + errName(e)));   // Dec 30: active members so far today, totals only (HQ)
+  await pathRefresh(env, {REAL, FOUNDING_END, HP, loadUser, day7: q7Counts}).catch(e => logEvent(env, "funnel_daily", false, "path " + errName(e)));   // Jan 1: where people drop off, totals only (HQ, api/hq_path.mjs)
   // HQ mailbox housekeeping: commands and confirmations are kept six hours (the latest "state" row stays). Dec 4: two days
   // was too long. Normal use is about 100 rows an hour per kind, so the box hit its 2,000 ceiling within a day and every
   // approval came back "didn't reach Vesper". The confirmations are up to 48 KB each, so 4,000 of them were also ~80 MB
