@@ -5,7 +5,7 @@
 //   node tests/weekly_push_goal.mjs
 import "../plan.js";
 import "../units.js";
-import { weeklySummary, weeklyPush, weekUnit, hm } from "../api/weekly_push.mjs";
+import { weeklySummary, weekUnit, hm } from "../api/weekly_push.mjs";
 import { tidy } from "../api/member_push.mjs";
 const HP = globalThis.HP; let bad = 0;
 const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
@@ -101,12 +101,7 @@ t(weekUnit({multi: false}, {mi: 0, bikeMin: 0, yd: 0}) === "sessions", "a runnin
 t(weekUnit({multi: "bike"}, {mi: 0, bikeMin: 0, yd: 0}) === "sessions" && weekUnit({multi: "swim"}, {mi: 0, bikeMin: 0, yd: 0}) === "sessions", "bike/swim weeks with nothing planned fall back to sessions");
 t(hm(45) === "45 min" && hm(120) === "2 h" && hm(190) === "3 h 10 min" && hm(0) === "0 min", "time reads 45 min / 2 h / 3 h 10 min");
 
-// Dec 28 (Matthew, on a Monday: "it said my week was halfway completed ... the week just started"): Monday's push is about the
-// week that ended on Sunday and says so, fits the lock screen whole, and counts the week the way the app does
-for (const k in S) for (const u of ["imperial", "metric"]){ const x = weeklyPush(S[k], today, u), y = tidy(x);
-  t(/^Last week: /.test(x.title) && !/Week done/.test(x.title + x.body) && x.title === y.title && x.body === y.body, k + ", " + u + ": says last week, nothing cut off (" + x.title + " | " + x.body + ")"); }
-const lp = weeklyPush(rider, today);
-t(/^Last week: \d+ of \d+ workouts$/.test(lp.title) && !/\d+ of \d+ done/.test(lp.body), "a title too long for the lock screen becomes the workout count, said once");
+// Dec 28: the week is counted the way the app counts it (the Monday push that said it went away on Jan 1, 2027)
 {
   const p0 = {...base, goal: "everyday", bodyGoal: "lose", goalWeight: 170, fitLevel: "some", cardio: "walk", lifts: 3, liftExp: "Some"}, plan = HP.buildPlan(p0, built), none = {plan, acts: [], weights: {}, eaten: {}};
   const days = []; for (let d = start; d <= end; d = HP.addDays(d, 1)) days.push([d, HP.dayOf(plan, d).sessions.length]);
@@ -118,8 +113,6 @@ t(/^Last week: \d+ of \d+ workouts$/.test(lp.title) && !/\d+ of \d+ done/.test(l
   const fri = HP.addDays(start, 4), after = days.filter(x => x[0] >= fri).reduce((n, x) => n + x[1], 0);
   t(after < all && of({...none, joined: fri}) === "0/" + after, "joined on Friday: Monday to Thursday aren't held against them (" + after + " of " + all + ")");
   t(of({...none, joined: fri, done: new Set([first + "-0"])}) === "1/" + (after + days.find(x => x[0] === first)[1]), "unless they checked something off on one of those days, as in the app");
-  const newer = weeklyPush({...none, joined: today}, today);
-  t(newer.title === "Your week is set" && /^This week: /.test(newer.body), "joined today: no last week to report (" + newer.title + " | " + newer.body + ")");
 }
 
 console.log(bad ? bad + " failed" : "all passed"); process.exit(bad ? 1 : 0);

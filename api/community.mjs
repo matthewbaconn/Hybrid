@@ -22,7 +22,7 @@ import { comments, COMMENT_SOCIAL } from "./community_comments.mjs";
 export const FOCUS = {both: "Runs and lifts", run: "Runs", lift: "Lifts", hyrox: "HYROX", tri: "Triathlon"};
 export const REASONS = ["name", "nudity", "hate", "violence", "fake", "spam", "other"];
 const SUSPENDED = "Your community profile was taken down. Email hello@milesetapp.com if that's a mistake.";
-const DAYS = 56, FEED = 40, MAX_FRIENDS = 500, MAX_PENDING = 50, HIDE_AT = 3;
+const DAYS = 56, FEED = 40, MAX_FRIENDS = 500, MAX_PENDING = 50, HIDE_AT = 3, SOCIAL_PER_DAY = 3;
 const GENERIC = {run: "Run", bike: "Ride", swim: "Swim", lift: "Strength"};
 // what may be shown to someone else, by where the workout came from (a = activities)
 const SOURCE_OK = "(a.source IN ('manual', 'garmin', 'whoop', 'polar') OR (a.source = 'apple' AND a.origin IN ('garmin', 'other')))";
@@ -265,7 +265,7 @@ export function community(D){
     const p = await mine(env, id), msgs = [], kud = {}, talk = {};
     for (const r of rows){
       if (st[SOCIAL[r.kind]] === false) continue;
-      if (r.kind === "meet" || r.kind === "skip"){ msgs.push(await X.meetMessage(env, id, r)); continue; }
+      if (r.kind === "meet" || r.kind === "skip"){ const m = await X.meetMessage(env, id, r); if (m) msgs.push({...m, meet: r.kind === "skip" ? 2 : 1}); continue; }
       if (r.kind === "owner"){ msgs.push(await ownerNews(env, id, r)); continue; }
       if (r.kind === "club"){
         const m = await clubNews(env, id, r); if (m){ const {who, ...x} = m; msgs.push(x); } continue; }
@@ -282,7 +282,14 @@ export function community(D){
     if (top) msgs.push(await kudosNews(env, id, st, top[0], top[1]));
     const chat = Object.entries(talk).sort((a, b) => b[1].length - a[1].length)[0];   // the same for comments
     if (chat) msgs.push(K.news(chat[0], chat[1][0].type, chat[1].sort((a, b) => a.at < b.at ? -1 : 1)));
-    let n = 0; for (const m of msgs.filter(Boolean).slice(0, 4)) if (await pushTo(env, id, m).catch(() => 0) > 0) n++;
+    /* three a day at most (Jan 1, 2027), a club meetup first. The rest is under the bell in the app. A meetup that's off always goes:
+       nobody should drive to one that isn't happening. One row per place, so two runs at once can't both take the last one. */
+    const day = localNow(st.tz).date, slot = async () => { for (let k = 1; k <= SOCIAL_PER_DAY; k++) if ((await env.DB.prepare("INSERT OR IGNORE INTO notif_log (user_id, kind, day) VALUES (?, ?, ?)").bind(id, "fr" + k, day).run()).meta.changes) return "fr" + k; return null; };
+    let n = 0; for (const m of msgs.filter(Boolean).sort((a, b) => (b.meet || 0) - (a.meet || 0)).slice(0, 4)){
+      const {meet, ...msg} = m, k = meet === 2 ? "" : await slot(); if (k === null) break;
+      if (await pushTo(env, id, msg).catch(() => 0) > 0) n++;
+      else if (k) await env.DB.prepare("DELETE FROM notif_log WHERE user_id = ? AND kind = ? AND day = ?").bind(id, k, day).run();
+    }
     return n;
   }
   /* the Notifications bell (Dec 21): the same news as the pushes, read back from the same queue and checked again the same way, so

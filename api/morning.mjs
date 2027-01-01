@@ -36,8 +36,9 @@ const pick = xs => xs.find(x => x.length <= BODY_MAX) || xs[xs.length - 1];
 /* what an eased session replaced, as the member last saw it. Not s.was: that is the plan before any other change (missed days, catching
    up), so "was tempo" could name a workout they had never been shown today. */
 const hadOf = s => (String(s.why || "").match(/The plan had: (.+)\.$/) || [])[1] || null;
-/** The night is in. t = todayOf(...), eased = Mileset changed today itself, easier = an easier version waits in the app (Free). */
-export function nightCopy({name, r, hours, t, eased, easier, date, seed, units}){
+/** missed: yesterday's workout nobody did, when the app can still move it (missedName in member_push.mjs).
+    The night is in. t = todayOf(...), eased = Mileset changed today itself, easier = an easier version waits in the app (Free). */
+export function nightCopy({name, r, hours, t, eased, easier, date, seed, units, missed = ""}){
   const say = ss => dayPhrase(ss, units), S = slept(hours), one = t.still.slice(0, 1), changed = eased && t.still.find(HP().isEased);
   let L, title = null;
   const n = name ? ", " + name : "", own = x => { const full = x + n + " · " + r.score; return full.length <= 34 ? full : x + " · " + r.score; };
@@ -47,14 +48,17 @@ export function nightCopy({name, r, hours, t, eased, easier, date, seed, units})
   else if (changed){ const a = say([changed]), had = hadOf(changed), b = had && say([{...changed, title: had}]); L = a === b ? ["Today's " + a + " is lighter now."] : [...(b ? ["We eased today: " + a + " (was " + b + ")."] : []), "We eased today: " + a + ".", "Eased to " + a + "."]; }
   else if (r.level) L = easier ? [cap(say(t.still)) + " today. Easier version in the app.", cap(say(one)) + ". Easier version in the app."] : [cap(say(t.still)) + " today. Keep it easy.", cap(say(one)) + " today."];
   else L = [cap(say(t.still)) + " today, as planned.", cap(say(t.still)) + " today."];
+  const many = /^\d/.test(missed), rest = missed && !t.planned;
+  if (rest){ title = own("Rest day"); L = ["Yesterday's " + missed + (many ? " are open: move or skip them." : " is open: move it or skip it.")]; }
   // the title: the app's own rotating lines (plan.js). "Sit this one out" only fits a day with nothing left to do
   if (!title) title = HP().morningPush({name, r: r.level === 2 && t.still.length && !changed ? {...r, level: 1} : r, sessions: t.still.length ? "x" : "Rest day", hard: !changed && t.still.some(HP().isHard), date, seed, eased: !!changed}).title;
-  return tidy({title, body: pick([...L.map(l => S + l), ...L]), tag: "morning-" + date, url: changed ? "./#today" : "./#recovery"});
+  const late = missed && !rest && !t.race && !changed ? " Yesterday's " + missed + (many ? " are still open." : " is still open.") : "";
+  return tidy({title, body: pick([...(late ? L.map(l => S + l + late) : []), ...L.map(l => S + l), ...L]), tag: "morning-" + date, url: changed || rest ? "./#today" : "./#recovery"});
 }
 export const TRACKER_APP = {garmin: "Garmin Connect", oura: "Oura", whoop: "WHOOP"};
 /** 10:00 and last night never came. src: the tracker that sent the last one. */
-export function lateCopy({t, src, date, units}){
-  const w = cap(dayPhrase(t.still, units)) + ". ", app = TRACKER_APP[src];
+export function lateCopy({t, src, date, units, broken}){
+  const w = cap(dayPhrase(t.still, units)) + ". ", app = broken ? null : TRACKER_APP[src];   // broken: that tracker has its own message about it, so this one doesn't repeat it
   return tidy({title: "On for today", body: pick([...(app ? [w + "Last night isn't in yet: open " + app + " to sync."] : []), w + "Last night's sleep isn't in yet.", w.trim()]), tag: "morning-" + date, url: "./#checkin"});
 }
 /** No tracker: today's workout and the check-in. */

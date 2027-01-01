@@ -78,6 +78,8 @@ const mock = http.createServer((req, res) => { let b = ""; req.on("data", c => b
 const KEY = generateKeyPairSync("ec", {namedCurve: "P-256"}).privateKey.export({type: "pkcs8", format: "pem"}).toString();
 const dir = mkdtempSync(join(tmpdir(), "comm-"));
 const sql = q => JSON.parse(d1exec(dir, q))[0].results;
+// three notifications a day about friends (Jan 1, 2027). This test fits weeks into minutes, so each part starts a new day
+const newDay = () => { sql("DELETE FROM notif_log WHERE kind LIKE 'fr%'"); return pushes.length; };
 freshDb(dir);
 const email = n => n + "-comm@mileset-test.dev";
 const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--test-scheduled",
@@ -170,7 +172,7 @@ try {
   // clubs
   const crew = (await call("ann", "POST", "/api/crews", {name: "Dawn club", nickname: "Zip"})).crews[0];
   ok((await call("cat", "POST", "/api/crews", {name: "Nazi club", nickname: "Q"})).s === 400, "the word filter covers club names");
-  const j0 = pushes.length; await call("dan", "POST", "/api/crews/join", {code: crew.code, nickname: "Dash"}); await call("eve", "POST", "/api/crews/join", {code: crew.code, nickname: "Echo"}); await sleep(1500);
+  const j0 = newDay(); await call("dan", "POST", "/api/crews/join", {code: crew.code, nickname: "Dash"}); await call("eve", "POST", "/api/crews/join", {code: crew.code, nickname: "Echo"}); await sleep(1500);
   ok(sentTo("ann", j0).length === 2 && sentTo("ann", j0)[0].body === "Dawn club has 2 members.", "the club's owner hears who joined: " + JSON.stringify(sentTo("ann", j0)));
   const cs = await C("ann", "/share", {activity: "actannclb", clubs: [crew.id], detail: true});
   ok((await C("ben", "/share", {activity: "actbenben", clubs: [crew.id]})).s === 404 && (await C("cat", "/club", {club: crew.id})).s === 404, "you can't share to or look at a club you're not in");
@@ -187,7 +189,7 @@ try {
 
   // kudos: together, at most one push per three hours, never twice for the same one
   await C("eve", "/friend", {handle: "ann_runs", do: "add"}); await C("ann", "/friend", {handle: "eve_rides", do: "accept"}); await sleep(1000);
-  const k0 = pushes.length;
+  const k0 = newDay();
   await C("ben", "/kudos", {sid: g.sid}); await C("ben", "/kudos", {sid: g.sid, on: false}); await C("ben", "/kudos", {sid: g.sid}); await C("eve", "/kudos", {sid: g.sid});
   ok((await C("ann", "/kudos", {sid: g.sid})).s === 400, "no kudos for yourself");
   const tick = async () => { await fetch(API + "/__scheduled?cron=*+*+*+*+*"); await sleep(3000); };
@@ -195,15 +197,15 @@ try {
   const back = "UPDATE community_pings SET created = '" + new Date(Date.now() - 20 * 60e3).toISOString() + "' WHERE kind = 'kudos' AND sent IS NULL";
   sql(back); await Promise.all([tick(), tick()]);
   const kp = sentTo("ann", k0).filter(p => /kudos/.test(p.title)); ok(kp.length === 1 && kp[0].title === "2 kudos on your 6.2 mi run" && kp[0].body === "Ben and Eve.", "20 minutes later, one push for both, even with two runs at once: " + JSON.stringify(kp));
-  await C("ben", "/kudos", {sid: cs.sid}); sql(back); const k1 = pushes.length; await tick();
+  await C("ben", "/kudos", {sid: cs.sid}); sql(back); const k1 = newDay(); await tick();
   ok(sentTo("ann", k1).length === 0, "not a second one within three hours");
   sql("UPDATE community_pings SET sent = '2020-01-01' WHERE kind = 'kudos' AND sent IS NOT NULL"); await C("ben", "/kudos", {sid: cs.sid, on: false}); await tick();
   ok(sentTo("ann", k1).length === 0, "kudos taken back before it went out: no push");
   // quiet hours hold it, a switch stops it
-  await call("ben", "PUT", "/api/settings", {tz: tz(off > 0 ? off - 9 : off + 13 > 14 ? off - 9 : off + 13)}); const q0 = pushes.length;
+  await call("ben", "PUT", "/api/settings", {tz: tz(off > 0 ? off - 9 : off + 13 > 14 ? off - 9 : off + 13)}); const q0 = newDay();
   await C("cat", "/friend", {handle: "ben_lifts", do: "add"}); await sleep(1200); ok(sentTo("ben", q0).length === 0, "nothing goes out at night");
   await call("ben", "PUT", "/api/settings", {tz: tz(off)}); await tick(); ok(sentTo("ben", q0).some(p => p.title === "Cat wants to be friends"), "it goes out in the morning");
-  await call("ann", "PUT", "/api/settings", {n_freq: false}); const s0 = pushes.length;
+  await call("ann", "PUT", "/api/settings", {n_freq: false}); const s0 = newDay();
   await C("cat", "/friend", {handle: "ann_runs", do: "add"}); await sleep(1200); ok(sentTo("ann", s0).length === 0 && (await C("ann", "/friends")).requests.length === 1, "friend request notifications off: no push, the request still waits in the app");
   // declined: they never learn, and can't keep asking
   await call("ann", "PUT", "/api/settings", {n_freq: true}); await C("ann", "/friend", {handle: "cat_rows", do: "decline"});
@@ -217,7 +219,7 @@ try {
   ok(/^[A-Z2-9]{8}$/.test(lk.code) && (await C("ann", "/link", {})).code === lk.code && pk.kind === "friend" && pk.name === "Ann" && JSON.stringify(Object.keys(pk).filter(k => !["s", "text"].includes(k)).sort()) === '["code","kind","name"]', "a friend link shows a first name and nothing else: " + pk.text);
   ok((await C("own", "/use-link", {code: lk.code})).s === 403, "using it needs your own profile first");
   ok((await C("ann", "/use-link", {code: lk.code})).s === 400, "not your own link");
-  const l0 = pushes.length, ul = await C("dan", "/use-link", {code: lk.code}); await sleep(1500);
+  const l0 = newDay(), ul = await C("dan", "/use-link", {code: lk.code}); await sleep(1500);
   ok(ul.rel === "friends" && (await C("dan", "/feed")).posts.length > 0 && sentTo("ann", l0).length === 1 && sentTo("ann", l0)[0].title === "Dan joined from your link", "friends straight away, and ann hears it: " + JSON.stringify(sentTo("ann", l0)));
   await C("dan", "/use-link", {code: lk.code}); ok(sql("SELECT uses FROM community_links WHERE code = '" + lk.code + "'")[0].uses === 19, "using it again takes nothing");
   sql("UPDATE community_links SET until = '2020-01-01'"); ok((await C("cat", "/use-link", {code: lk.code})).s === 404 && (await call(null, "GET", "/api/join/" + lk.code)).s === 404, "an old link stops working");
@@ -241,8 +243,8 @@ try {
     await C("dan", "/friend", {handle: "ann_runs", do: "remove"}); const np = await N("own"); ok(np.unseen === 0 && !np.items.length && (await call(null, "GET", "/api/notifications")).s === 401, "no profile: an empty bell; signed out: nothing"); }
 
   // comments: friends of the workout's owner, nobody else
-  { const N = async w => (await call(w, "GET", "/api/notifications")).items, com = (w, sid, text) => C(w, "/comment", {sid, text}), age = min => sql("UPDATE community_pings SET sent = '" + new Date(Date.now() - min * 60e3).toISOString() + "' WHERE kind IN ('comment', 'reply') AND sent IS NOT NULL");
-    const c0 = pushes.length, c1 = await com("ben", g.sid, "  Strong finish <b>on</b> that hill!  "); await sleep(1500);
+  { const N = async w => (await call(w, "GET", "/api/notifications")).items, com = (w, sid, text) => C(w, "/comment", {sid, text}), age = min => newDay() && 0 || sql("UPDATE community_pings SET sent = '" + new Date(Date.now() - min * 60e3).toISOString() + "' WHERE kind IN ('comment', 'reply') AND sent IS NOT NULL");
+    const c0 = newDay(), c1 = await com("ben", g.sid, "  Strong finish <b>on</b> that hill!  "); await sleep(1500);
     ok(c1.items.length === 1 && c1.items[0].text === "Strong finish b on /b that hill!" && c1.items[0].you && c1.who === "Ann" && !c1.mine, "a friend comments: " + JSON.stringify(c1.items));
     ok(JSON.stringify(Object.keys(c1.items[0]).sort()) === '["at","handle","id","name","owner","photo","text","you"]' && !Object.values(id).some(v => c1.text.includes(v)), "a comment has a name, the words and when, and no account ids");
     ok(sentTo("ann", c0).length === 1 && sentTo("ann", c0)[0].title === "Ben commented on your run" && sentTo("ann", c0)[0].body === "\u201cStrong finish b on /b that hill!\u201d", "the first one rings right away: " + JSON.stringify(sentTo("ann", c0)));
@@ -260,11 +262,11 @@ try {
     age(61); await Promise.all([tick(), tick()]); const gp = sentTo("ann", c0).slice(1); ok(gp.length === 1 && gp[0].title === "2 comments on your run" && gp[0].body === "Ben and Eve.", "an hour later one push for all of them, even with two runs at once: " + JSON.stringify(gp));
     const bell = (await N("ann")).filter(x => /comment/.test(x.title)); ok(bell.length === 1 && bell[0].title === "3 comments on your run" && bell[0].open === "#post=" + g.sid && bell[0].kind === "likes", "one line in the bell for the workout, and it opens the comments: " + JSON.stringify(bell));
     // the owner answers: those who wrote hear it, nobody else
-    const r0 = pushes.length; age(61); await com("ann", g.sid, "Thanks both"); await sleep(1800); ok(sentTo("ben", r0).length === 1 && sentTo("ben", r0)[0].title === "Ann replied" && sentTo("ben", r0)[0].body === "\u201cThanks both\u201d" && !sentTo("ann", r0).length && (await N("eve")).some(x => x.title === "Ann replied") && !(await N("cat")).some(x => /repl/.test(x.title)), "an answer from ann reaches the friends who wrote: " + JSON.stringify(sentTo("ben", r0)));
+    const r0 = newDay(); age(61); await com("ann", g.sid, "Thanks both"); await sleep(1800); ok(sentTo("ben", r0).length === 1 && sentTo("ben", r0)[0].title === "Ann replied" && sentTo("ben", r0)[0].body === "\u201cThanks both\u201d" && !sentTo("ann", r0).length && (await N("eve")).some(x => x.title === "Ann replied") && !(await N("cat")).some(x => /repl/.test(x.title)), "an answer from ann reaches the friends who wrote: " + JSON.stringify(sentTo("ben", r0)));
     // quiet hours, the switch, taken back before it went out
-    const nt = tz(off > 0 ? off - 9 : off + 13 > 14 ? off - 9 : off + 13); age(61); await call("ann", "PUT", "/api/settings", {tz: nt}); const n0 = pushes.length; const nc1 = await com("ben", g.sid, "Night one"); await com("eve", g.sid, "Night two"); await sleep(1200); await tick(); ok(!sentTo("ann", n0).length, "nothing at night");
+    const nt = tz(off > 0 ? off - 9 : off + 13 > 14 ? off - 9 : off + 13); age(61); await call("ann", "PUT", "/api/settings", {tz: nt}); const n0 = newDay(); const nc1 = await com("ben", g.sid, "Night one"); await com("eve", g.sid, "Night two"); await sleep(1200); await tick(); ok(!sentTo("ann", n0).length, "nothing at night");
     await C("ben", "/comment-delete", {id: nc1.items.find(x => x.text === "Night one").id}); await call("ann", "PUT", "/api/settings", {tz: tz(off)}); await tick(); ok(sentTo("ann", n0).length === 1 && sentTo("ann", n0)[0].body === "\u201cNight two\u201d", "in the morning one push, without the one that was deleted: " + JSON.stringify(sentTo("ann", n0)));
-    age(61); await call("ann", "PUT", "/api/settings", {n_comments: false}); const w0 = pushes.length; await com("ben", g.sid, "Quiet one"); await sleep(1200); ok(!sentTo("ann", w0).length && (await N("ann")).some(x => /comments/.test(x.title)), "switched off: no push, still in the bell"); await call("ann", "PUT", "/api/settings", {n_comments: true});
+    age(61); await call("ann", "PUT", "/api/settings", {n_comments: false}); const w0 = newDay(); await com("ben", g.sid, "Quiet one"); await sleep(1200); ok(!sentTo("ann", w0).length && (await N("ann")).some(x => /comments/.test(x.title)), "switched off: no push, still in the bell"); await call("ann", "PUT", "/api/settings", {n_comments: true});
     // deleting
     const L = async w => (await C(w, "/comments", {sid: g.sid})).items; const ev = (await L("eve")).find(x => x.text === "Nice one Ann"), bn = (await L("ben")).find(x => x.text === "Again!");
     await C("ben", "/comment-delete", {id: ev.id}); await C("cat", "/comment-delete", {id: ev.id}); ok((await L("ann")).some(x => x.id === ev.id), "nobody deletes someone else's comment"); await C("ben", "/comment-delete", {id: bn.id}); await C("ann", "/comment-delete", {id: ev.id}); const l2 = await L("ann"); ok(!l2.some(x => x.id === ev.id || x.id === bn.id), "you delete your own, and ann any on her workout");
@@ -288,7 +290,7 @@ try {
     ok(aiCalls === aiBefore, "no comment ever went to the AI"); }
 
   // train together
-  const soon = day(-3), t0 = pushes.length;
+  const soon = day(-3), t0 = newDay();
   ok((await C("cat", "/train", {handle: "ann_runs", date: soon, kind: "long"})).s === 400, "only friends can be invited");
   ok((await C("ann", "/train", {handle: "ben_lifts", date: day(3), kind: "long"})).s === 400 && (await C("ann", "/train", {handle: "ben_lifts", date: "2027-02-31", kind: "long"})).s === 400 && (await C("ann", "/train", {handle: "ben_lifts", date: soon, kind: "long", place: "fuck park"})).s === 400, "no past days, made-up dates or bad words");
   const t1 = await C("ann", "/train", {handle: "ben_lifts", date: soon, time: "07:00", place: "River lot", kind: "long", mi: 12, title: "SECRETPLAN", pace: "8:10"}); await sleep(1500);
@@ -303,7 +305,7 @@ try {
   ok((await C("ben", "/train")).trains.length === 0 && sentTo("ben", t0).some(p => p.title === "Ann can't make it"), "taken back after a yes: ben hears it");
   await C("ann", "/train", {handle: "ben_lifts", date: soon, kind: "lift"}); const b2 = (await C("ben", "/train")).trains[0]; await C("ben", "/train-answer", {id: b2.id, yes: false});
   ok((await C("ben", "/train")).trains.length === 0 && (await C("ann", "/train", {handle: "ben_lifts", date: soon, kind: "lift"})).s === 400, "a no is a no: gone for ben, and it can't be sent again");
-  await call("ben", "PUT", "/api/settings", {n_train: false}); const t2 = pushes.length; await C("ann", "/train", {handle: "ben_lifts", date: soon, kind: "bike"}); await sleep(1200);
+  await call("ben", "PUT", "/api/settings", {n_train: false}); const t2 = newDay(); await C("ann", "/train", {handle: "ben_lifts", date: soon, kind: "bike"}); await sleep(1200);
   ok(sentTo("ben", t2).length === 0 && (await C("ben", "/train")).trains.length === 1, "switched off: no push, the invite still waits in the app"); await call("ben", "PUT", "/api/settings", {n_train: true});
 
   // same race
@@ -313,7 +315,11 @@ try {
   await C("eve", "/race", {on: true}); await C("cat", "/race", {on: true}); const br = await C("ben", "/race", {on: true}), ar = await C("ann", "/race");
   ok(br.friends.length === 1 && br.friends[0].name === "Ann" && br.race.name === "the River City Half" && br.race.days === 40 && ar.friends.length === 1 && ar.friends[0].name === "Ben" && !/SECRETGOAL/.test(br.text + ar.text), "both on: friends in the same race see each other, under their own race name; not a friend in another race, not a stranger in the same one");
   ok((await C("ben", "/person", {handle: "ann_runs"})).race.days === 40 && !(await C("eve", "/person", {handle: "ann_runs"})).race, "a friend's profile has the countdown only for the same race");
-  const c0 = pushes.length; await C("ben", "/cheer", {handle: "ann_runs"}); await C("ben", "/cheer", {handle: "ann_runs"}); await sleep(1500);
+  // the day's limit: with three already sent, a fourth waits under the bell
+  sql("INSERT OR IGNORE INTO notif_log (user_id, kind, day) SELECT '" + id.ann + "', k.column1, d.column1 FROM (VALUES ('fr1'), ('fr2'), ('fr3')) k, (VALUES ('" + day(-1) + "'), ('" + day(0) + "'), ('" + day(1) + "')) d");
+  { const f0 = pushes.length, bell = async () => (await call("ann", "GET", "/api/notifications")).items.length, b0 = await bell(); await C("ben", "/train", {handle: "ann_runs", date: soon, kind: "swim"}); await sleep(1500);
+    ok(!sentTo("ann", f0).length && await bell() === b0 + 1, "a fourth in one day: no push, still under the bell"); }
+  const c0 = newDay(); await C("ben", "/cheer", {handle: "ann_runs"}); await C("ben", "/cheer", {handle: "ann_runs"}); await sleep(1500);
   ok(sentTo("ann", c0).length === 1 && sentTo("ann", c0)[0].title === "Ben is cheering you on" && sentTo("ann", c0)[0].body === "40 days to River City Half Marathon 2027." && (await C("ben", "/race")).friends[0].cheered, "one cheer a week: " + JSON.stringify(sentTo("ann", c0)));
   ok((await C("eve", "/cheer", {handle: "ann_runs"})).s === 404 && (await C("cat", "/cheer", {handle: "ann_runs"})).s === 404, "no cheering for a race you're not in");
   await C("ann", "/race", {on: false}); ok((await C("ben", "/race")).friends.length === 0 && !(await C("ben", "/person", {handle: "ann_runs"})).race, "switched off: gone for friends");
@@ -332,7 +338,7 @@ try {
   ok((await C("own", "/going", {club: crew.id, date: td})).meet.you === true && (await C("eve", "/going", {club: crew.id, date: td})).meet.going === 2 && (await C("cat", "/going", {club: crew.id, date: td})).s === 404 && (await C("own", "/going", {club: crew.id, date: day(-9)})).s === 400, "members say they're going, only to the real date");
   // the reminder: 6 pm where the club is, only to people who said yes, once
   const eve6 = 18 - new Date().getUTCHours(), z6 = tz(eve6 > 14 ? eve6 - 24 : eve6 < -12 ? eve6 + 24 : eve6), loc6 = new Date(Date.now() + (eve6 > 14 ? eve6 - 24 : eve6 < -12 ? eve6 + 24 : eve6) * 3600e3 + 864e5), d6 = loc6.toISOString().slice(0, 10);
-  const m0 = pushes.length; await tick(); ok(sentTo("own", m0).length === 0, "no reminder at noon");
+  const m0 = newDay(); await tick(); ok(sentTo("own", m0).length === 0, "no reminder at noon");
   sql("UPDATE crews SET meet_tz = '" + z6 + "', meet_day = " + (loc6.getUTCDay() + 6) % 7 + " WHERE id = '" + crew.id + "'; UPDATE community_going SET date = '" + d6 + "'"); await Promise.all([tick(), tick()]); await tick();
   ok(sentTo("own", m0).length === 1 && sentTo("own", m0)[0].title === "Club meetup tomorrow" && sentTo("own", m0)[0].body === "Dawn club, 7:00 AM." && !sentTo("ann", m0).some(p => /meetup/i.test(p.title)), "6 pm the evening before, once, only to those going: " + JSON.stringify(pushes.slice(m0)));   // ann may still get "Boss joined your club" on a slow machine
   const sk = await C("ann", "/club-skip", {club: crew.id, date: d6}); await tick();
@@ -358,7 +364,7 @@ try {
   const offP = await C("ben", "/person", {handle: "ann_runs"}); ok(offP.s === 404 && (await C("ben", "/feed")).posts.length === 0 && (await C("ben", "/photo-data", {id: pic})).s === 404, "profile switched off: gone for friends too");
   await C("ann", "/profile", {name: "Ann", handle: "ann_runs", focus: "both"}); ok((await C("ben", "/feed")).posts.length === 3 - 1 + 1, "switched back on: friends see it again");
   // reports: a photo is hidden at the first one; the owner decides
-  const o0 = pushes.length; ok((await C("ben", "/report", {handle: "ann_runs", photo: true, reason: "nudity"})).ok, "a photo can be reported"); await sleep(1500);
+  const o0 = newDay(); ok((await C("ben", "/report", {handle: "ann_runs", photo: true, reason: "nudity"})).ok, "a photo can be reported"); await sleep(1500);
   ok((await C("ben", "/photo-data", {id: pic})).s === 404 && (await C("ben", "/person", {handle: "ann_runs"})).photo === null, "hidden at the first report");
   ok(sentTo("own", o0).length === 1, "the owner's phone hears about it: " + JSON.stringify(sentTo("own", o0)));
   ok((await C("ann", "/photo", {data: JPG})).s === 403, "no new photo while it is being looked at");

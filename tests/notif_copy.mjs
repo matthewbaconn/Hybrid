@@ -11,8 +11,8 @@ import { nightCopy, lateCopy, noneCopy, todayOf } from "../api/morning.mjs";
 import fs from "node:fs"; import path from "node:path"; import {fileURLToPath} from "node:url";
 import "../units.js";
 import "../plan.js";
-import { workoutPush, nextLine, loggedCopy, eveningCopy, day1Copy, recapCopy, foodNudge, dayPhrase, deviceOff, statsLine, shortName, workoutTitle, liftedOf, fit, tidy, TITLE_MAX, BODY_MAX } from "../api/member_push.mjs";
-import { weeklyPush } from "../api/weekly_push.mjs";
+import { workoutPush, nextLine, loggedCopy, eveningCopy, day1Copy, recapCopy, foodCopy, foodAsk, bedCopy, pickupCopy, missedName, nextShort, dayPhrase, deviceOff, statsLine, shortName, workoutTitle, liftedOf, fit, tidy, TITLE_MAX, BODY_MAX } from "../api/member_push.mjs";
+import { weekSoFar, runBest, liftBest } from "../api/push_week.mjs";
 import { socialPush } from "../api/community.mjs";
 import { commentPush } from "../api/community_comments.mjs";
 import { morePush } from "../api/community_more.mjs";
@@ -137,19 +137,21 @@ for (const [pn, p] of Object.entries(plans)){
 
 // 3. Evening reminder, Sunday recap, lunch, stats, weekly, next-day lines
 for (const [pn, p] of Object.entries(plans)){
-  look("evening, " + pn, eveningCopy(p, [], T, new Set(), "imperial") || {title: "Still time today", body: "Nothing open.", url: "./#today"});
+  look("evening, " + pn, eveningCopy(p, [], T, new Set(), "imperial") || {title: "Nothing open", body: "Nothing open.", url: "./#today"});
   const sun = HP.addDays(HP.mondayOf(T), 6);
   const rc = recapCopy(p, [], sun, new Set(), "imperial"); if (rc) { look("Sunday recap, " + pn, rc); ok(rc.url === "./#plan", "Sunday recap, " + pn + ": opens Plan, where next week is"); }
-  const U = {plan: p, acts: [], weights: {}, eaten: {}, dev: {}, checkins: {}};
-  look("Monday week, " + pn, {...weeklyPush(U, HP.mondayOf(T), "imperial"), url: "./#training"});
-  look("Monday week metric, " + pn, {...weeklyPush(U, HP.mondayOf(T), "metric"), url: "./#training"});
-  for (let k = 0; k < 7; k++){ const d = HP.dayOf(p, HP.addDays(T, k)); const nl = nextLine(d && d.sessions, "imperial");
-    look("bed, " + pn + " +" + k, tidy({title: "Wind down · aim for 7.5 h", body: "6.8 h a night, last 7 days. " + nl, url: "./#recovery"})); }
+  for (const units of ["imperial", "metric"]) for (const w of p.weeks) for (const d of w.days){ const e = eveningCopy(p, [], d.date, new Set(), units), b = bedCopy({sessions: d.sessions, avg: 6.4, today: T, units}), m = missedName(p, [], d.date, HP.addDays(d.date, 1), new Set(), units), f = foodCopy({sessions: d.sessions, cal: 12900, rest: 2450, lastLog: HP.addDays(T, -1), today: T, units});
+    for (const [n, x] of [["evening", e], ["bed", b], ["food", f]]) if (x && (x.title.length > 34 || x.body.length > 90 || !/\.$/.test(x.body) || !linkOk(x.url) || /undefined|NaN|null|  /.test(x.title + x.body))) look(n + ", " + pn + " " + d.date, x), ok(false, n + " reads badly");
+    if (m && ("Yesterday's " + m + " is open: move it or skip it.").length > 90 || d.sessions.some(x => x.type === "race") && (e || m)) ok(false, "missed or race day reads badly: " + d.date + " " + m);
+    if (units === "imperial" && w === p.weeks[1]){ if (b) look("bed, " + pn + " " + d.date, b); if (e) look("evening, " + pn + " " + d.date, e); look("food, " + pn + " " + d.date, f); }
+    if (!d.sessions.some(x => HP.isHard(x) || x.type === "race") && b) ok(false, "bedtime before an easy day: " + d.date); }
+  const gone = HP.addDays(T, -7), pk = pickupCopy(p, [{date: gone, type: "run", mi: 3, minutes: 30}], T, new Set(), "imperial"); if (pk) look("pick up from here, " + pn, pk);
+  ok(!pickupCopy(p, [{date: HP.addDays(T, -3), type: "run"}], T, new Set(), "imperial") && !pickupCopy(p, [{date: HP.addDays(T, -10), type: "run"}], T, new Set(), "imperial") && !pickupCopy(p, [], T, new Set(), "imperial"), "pick up from here, " + pn + ": only after 7 to 9 quiet days, and only for someone who trained before");
 }
-look("lunch", foodNudge({eatenToday: false}));
+look("lunch", foodAsk({today: T}));
 const A = (date, minutes) => ({date, type: "run", minutes});
 const wed = HP.addDays(HP.mondayOf(T), 9);
-look("stats", statsLine([A(HP.addDays(wed, -9), 40), A(HP.addDays(wed, -7), 40), A(HP.addDays(wed, -2), 50), A(wed, 50)], wed));
+ok(statsLine([A(HP.addDays(wed, -9), 40), A(HP.addDays(wed, -7), 40), A(HP.addDays(wed, -2), 50), A(wed, 50)], wed).pct === 25, "training up 25%, said in the Sunday recap");
 
 // 4. The morning check-in (Dec 28, api/morning.mjs): every kind of day over ten weeks, good to low readiness, changed or not, long name
 const remake = q => q.goal === "half" ? HP.applyAuto(HP.buildPlan(q, T), [], T) : HP.buildPlan(q, T);

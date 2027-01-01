@@ -4,7 +4,7 @@
 //   - Food targets don't change because of a fast, and nothing here stops food from being saved: the app pauses its own buttons, and
 //     saving food for today ends the fast.
 //   - The app starts a fast on a quarter hour, so it ends on one and the 15-minute job sends "Fast done" on time. In quiet hours it waits
-//     for the morning. It answers the member's own timer, so like a workout review it is outside the 3 a day.
+//     for the morning. It answers the member's own timer, so like a workout review it is outside the daily limit.
 //   - Held with api/build13.mjs ("fasting"). tests/fast.mjs
 import { tidy } from "./member_push.mjs";
 export const HOURS = [12, 14, 16], LATE_MS = 12 * 3600e3;

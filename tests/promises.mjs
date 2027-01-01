@@ -36,7 +36,7 @@ t(/autoOn = \(\) => mode === "account" && !!plan && !!planLimits\.auto_adjust &&
 
   // 2. how many notifications a day
   const say = [...app.matchAll(/\b(one|two|three|four|five|\d) a day at most/gi)].map(m => m[1].toLowerCase());
-  t(say.length >= 1 && say.every(x => x === WORD[MAX_PER_DAY] || x === String(MAX_PER_DAY)), "notifications: the app says " + MAX_PER_DAY + " a day at most, the server's own limit", say.join(", "));
+  t(say.length >= 1 && say.every(x => (+x || WORD.indexOf(x)) >= MAX_PER_DAY), "notifications: the server sends no more a day (" + MAX_PER_DAY + ") than the app promises at most", say.join(", "));
   none("no older notification count", /never more than two a day|at most 2 a day, never/gi);
 
   // 3. watches: a brand that is still "coming soon" is never listed as a direct link
