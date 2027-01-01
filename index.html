@@ -5305,7 +5305,11 @@ html.native-ios.nv #app .qx-days .pv6-day.today{outline:0!important;border-color
 html.native-ios.nv #app .qx-days .pv6-day.today::after,html.native-ios.nv #app .qx-days .pv6-day.today::before{display:none!important}
 html.native-ios.nv #app .qx-days .pv6-day.today .qx-day b{display:grid;place-items:center;width:32px;height:32px;margin:0 auto;border-radius:50%;background:var(--accent);color:var(--on-accent)}
 html.native-ios.nv #app .qx-days .pv6-day.pv6-day:not(:first-child){border-top:1px solid var(--line)!important;border-radius:0!important}
-.ci-eat{margin:0 0 8px}.ci-eat b{color:var(--ink)}
+.ci-eat{margin:0 0 8px;padding-inline:16px}.ci-eat b{color:var(--ink)}
+/* what passes behind the bars fades out before the gap between them, so no half line of text shows there or beside the + */
+html.native-ios.nv body::after{background:linear-gradient(to top,var(--bg) 42%,color-mix(in srgb,var(--bg) 90%,transparent) 64%,transparent)}
+html.native-ios .svb{--svc:var(--accent-2)!important} html.native-ios .svb.svb-lift{--svc:var(--ink)!important}   /* red words on the page: the lighter red, which reads on black */
+html.native-ios #app :is(.zp,[id^="pz-"]){padding-inline:0!important;text-align:center!important}   /* zone and pace boxes: the whole number shows */
 /* Food */
 html.native-ios #app .qx-food{margin-top:12px} html.native-ios #app .qx-food>.fd-s:first-child{margin-top:8px}
 html.native-ios #app .ci-log{padding:0;overflow:hidden}
@@ -5334,7 +5338,7 @@ html.native-ios #app .apps .arow.arow.arow>button:not(.dvm){position:relative;mi
 html.native-ios #app .apps .arow.arow.arow>button:not(.dvm)::after{content:"";position:absolute;inset:-5px 0}
 html.native-ios #app .apps .atile img.brt-apple-health{box-shadow:0 0 0 1px var(--line);border-radius:12px}
 html.native-ios #app .card-h:has(>.lbl){padding-left:0!important;margin-left:0!important} html.native-ios #app .card-h:has(>.lbl)>svg{display:none}
-html.native-ios #app .card:has(>.tgl)>.card-h:has(>.lbl){margin-left:-16px!important}   /* the heading sits above the box here, in line with "Your plan" */
+html.native-ios #app :is(.card:has(>.tgl),.card:has(>.card-h:first-child):not(.invc))>.card-h:has(>.lbl){margin-left:-16px!important}   /* the heading sits above the box here, in line with "Your plan" */
 html.native-ios .sheet:is(.fadd,.fed) .fa-gh{margin:6px 0 -6px;font:600 var(--fs-17)/1.3 var(--f-body);color:var(--ink);text-transform:none;letter-spacing:-.2px}   /* Add food and Edit food: the same headings as every other iPhone screen */
 html.native-ios[data-theme="light"] .sheet:is(.fadd,.fed){background:var(--bg)!important} html.native-ios[data-theme="light"] .sheet:is(.fadd,.fed) .fa-grp{background:var(--surface)}
 html.native-ios #app .card-h>.lbl{margin:0!important;padding:0!important;font:600 var(--fs-20)/1.25 var(--f-body)!important;color:var(--ink)!important;text-transform:none}
@@ -6965,7 +6969,7 @@ function actThumb(a){
 function actRow(a, all){
   const rows = a6lifts(a, all), st = a6stats(a, rows), by = k => { const x = st.find(z => z[0] === k); return x ? x[1] + (x[2] ? (x[2][0] === "/" ? '' : ' ') + x[2] : '') : ''; }, prs = rows.filter(a6pr).length, up = a6faster(a, all), min = a.minutes > 0 ? durTxt(a.minutes).replace(/^(\d+)m$/, "$1 min") : '';
   const d = by("Distance").replace(/\.0(?=\s|$)/, ""), v = d || min || (by("Sets") && by("Sets") + ' sets'), w = d ? by("Pace") || by("Speed") || min : by("Volume") || by("Avg HR"), src = gDev(a) || srcName(a.source, "Mileset"), s = cm.shared[a.id];
-  return '<button type="button" data-hap="light" class="qx-r two qx-ac" data-act="actopen" data-id="' + esc(a.id) + '">' + actThumb(a) + '<span class="qx-t"><b>' + esc(a.name) + '</b><small>' + (daysBetween(a.date, TODAY) < 1 ? 'Today' : DAYF[dow(a.date)]) + ' · ' + src + (prs ? ' · <u class="k-good">' + prs + ' PR' + (prs > 1 ? 's' : '') + '</u>' : '') + (s && !s.hidden && s.kudos ? ' · ' + cmCount(s.kudos, "kudos", "kudos") : '') + (s && !s.hidden && s.comments ? ' · ' + cmCount(s.comments, "comment") : '') + '</small></span>' +
+  return '<button type="button" data-hap="light" class="qx-r two qx-ac" data-act="actopen" data-id="' + esc(a.id) + '">' + actThumb(a) + '<span class="qx-t"><b>' + esc(a.name) + '</b><small>' + (daysBetween(a.date, TODAY) < 1 ? 'Today' : (calmIOS() ? DAYS : DAYF)[dow(a.date)]) + ' · ' + src + (prs ? ' · <u class="k-good">' + prs + ' PR' + (prs > 1 ? 's' : '') + '</u>' : '') + (s && !s.hidden && s.kudos ? ' · ' + cmCount(s.kudos, "kudos", "kudos") : '') + (s && !s.hidden && s.comments ? ' · ' + cmCount(s.comments, "comment") : '') + '</small></span>' +
     '<span class="qx-v">' + (v ? '<b>' + v + '</b>' : '') + (w ? '<em' + (up ? ' class="k-good" aria-label="' + w + ', faster than usual"><i aria-hidden="true">▲</i> ' : '>') + w + '</em>' : '') + '</span>' + D_NEXT + '</button>';
 }
 function actRows(list, all, ws, first){
@@ -18249,7 +18253,7 @@ function plEnd(end){
   const route = venue !== "treadmill" && gps && PL.pts.length >= 10 ? PL.pts : undefined, sport = type === "other" ? (s.type === "walk" ? "Walk" : "") : "", pre = {name: uX(s.title), minutes: min, mi: mi || "", venue, route, type, sport, date};
   PL = null; tab = "today";
   if (!full){ aw = {open: true, err: s.mi && !mi ? "Your phone didn't measure the distance. Add how far you went." : "", busy: false, pre}; return plForm(); }
-  plLog({type, name: uX(s.title), mi: mi || 0, minutes: min, cal: 0, avg_hr: 0, work_pace: 0, date, sport, venue, rpe: 0, route}, key, pre);
+  plLog({type, name: uX(s.title), mi: mi || 0, minutes: min, seconds: Math.round(secs), cal: 0, avg_hr: 0, work_pace: 0, date, sport, venue, rpe: 0, route}, key, pre);
 }
 function plForm(){ go("workouts"); setTimeout(() => { const f = qa(".aform").find(e => e.getClientRects().length), t = f && (f.querySelector("label") || f); if (!f) return;
   if (aw && aw.err){ f.scrollIntoView({behavior: "smooth", block: "center"}); return; }

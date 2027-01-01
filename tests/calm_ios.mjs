@@ -9,7 +9,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), O
 const me = () => { const m = member(); m.features = {...(m.features || {}), ...Object.fromEntries(ON.map(k => [k, true]))}; m.settings = {...(m.settings || {}), tips: ["today", "plan", "food", "training", "activities", "moved"]}; return m; };
 const open = (native, o = {}) => openApp(b, {native, me: me(), dsf: 1, ...o});
 const tap = (p, s) => p.evaluate(s => { const e = [...document.querySelectorAll(s)].find(e => !e.closest(".pane.off") && e.getClientRects().length); if (e) e.click(); return !!e; }, s);
-const tab = async (p, k) => { await tap(p, `#tabbar [data-tab="${k}"]`); await p.waitForTimeout(700); };
+const tab = async (p, k) => { for (let i = 0; i < 2 && !(await p.evaluate(k => !!document.querySelector(`#tabbar [data-tab="${k}"][aria-current="page"]`), k)); i++){ await tap(p, `#tabbar [data-tab="${k}"]`); await p.waitForTimeout(700); } };   // twice on the smallest iPhones, where the first tap opens the folded bar
 const see = (p, s) => p.evaluate(s => [...document.querySelectorAll(s)].filter(e => !e.closest(".pane.off") && e.getClientRects().length).map(e => { const q = e.getBoundingClientRect(); return {x: q.x, y: q.y, r: q.right, w: q.width, h: q.height, t: e.textContent.trim()}; }), s);
 const wide = p => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 try {
@@ -35,6 +35,11 @@ try {
     for (const k of ["food", "plan", "training", "activities"]){ await tab(p, k); const o = await wide(p); if (o > 0) out.push([k, o]); if (k === "plan"){ const a = (await see(p, ".ci-wk > :is(.arrow,.pv6-sub,.calbtn,.pv6-adj)")); for (let i = 1; i < a.length; i++) if (a[i].x < a[i - 1].r - 1) out.push(["plan overlap", a[i].t]); if (a.at(-1).r > w) out.push(["plan cut", a.at(-1)]); }
       if (OUT) await p.screenshot({path: `${OUT}/${k}-${w}-${theme}.png`}); }
     t(!out.length && !errs.length, w + " wide, " + theme + ": nothing is cut or overlaps", [out, errs]); await ctx.close(); }
+  // every page behind a tab: headings line up with the page's title, and the zone and pace boxes show their whole number
+  for (const theme of ["dark", "light"]){ const {p, ctx, errs} = await open(true, {theme}), off = []; for (const k of await p.evaluate(() => Object.keys(__t.SCR_T))){ await p.evaluate(k => { __t.scr = k; __t.render(); }, k); await p.waitForTimeout(120);
+      off.push(...await p.evaluate(k => [...document.querySelectorAll("#app .card:not(.invc):has(> .card-h:first-child) > .card-h > .lbl")].filter(e => !e.closest(".pane.off") && e.getClientRects().length).map(e => { const r = document.createRange(); r.selectNodeContents(e); return [k, e.textContent.slice(0, 20), Math.round(r.getBoundingClientRect().left)]; }).filter(x => x[2] !== 16), k));
+      if (/^set-(hr|paces)$/.test(k)) off.push(...await p.evaluate(() => { const c = document.createElement("canvas").getContext("2d"); return [...document.querySelectorAll("#app .zp,#app [id^=pz-]")].filter(e => e.getClientRects().length).map(e => { const s = getComputedStyle(e); c.font = s.fontWeight + " " + s.fontSize + " " + s.fontFamily; return [e.id || "zone", c.measureText(e.value || e.placeholder).width, e.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight)]; }).filter(x => x[1] > x[2]); })); }
+    t(!off.length && !errs.length, theme + ": every page's headings line up and every number fits its box", [off, errs]); await ctx.close(); }
   { const {p, ctx} = await open(false); await tab(p, "plan"); const a = await see(p, ".ci-wk"), c = await see(p, ".pv6-top"); await tab(p, "food"); const f = await see(p, ".ci-log"); await tab(p, "activities");
     t(!a.length && c.length === 1 && !f.length && !(await see(p, "#ci-filt")).length && (await see(p, ".afilt button")).length > 2 && (await see(p, ".a6-add")).length === 1, "the web app keeps its own look"); await ctx.close(); }
 } catch(e){ t(false, "the test ran to its end", String(e.stack).slice(0, 380)); }
