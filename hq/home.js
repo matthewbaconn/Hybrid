@@ -41,7 +41,7 @@ function vKpis(C){
   return `<section id="hkpi" class="kpi-strip" data-n="4" aria-label="Top numbers">` + kpiCells([
     {label: "Members", val: hs ? nf(a.signed_up) : "–", meta: !hs ? off : su.d7 != null ? "+" + nf(su.d7) + " this week" : "all time", series: H.map(x => x[1])},
     {label: "Active this week", val: tr ? nf(tr.trained_7d) : "–", meta: !hs ? off : !tr ? "Not reported yet" : (act != null ? act + "% of members, " : "") + plural(tr.workouts_7d, "workout"), pct: act},
-    {label: "Founding 100", val: f.max ? nf(f.claimed) : "–", meta: !hs ? off : f.max ? "of " + nf(f.max) + " spots taken, " + nf(Math.max(0, f.max - f.claimed)) + " left" : "Not reported yet", pct: f.max ? pc(f.claimed, f.max) : null},
+    {label: "Founding 100", val: f.max ? nf(f.claimed) : "–", meta: !hs ? off : f.max ? "of " + nf(f.max) + " spots taken, " + (f.ends && Date.now() >= Date.parse(f.ends) ? "offer ended" : nf(f.left) + " left") : "Not reported yet", pct: f.max ? pc(f.claimed, f.max) : null},
     {label: "First workout rate", val: fw == null ? "–" : fw + "%", meta: !hs ? off : mem ? nf(a.first_workout) + " of " + plural(mem, "member") + " ever trained" : "no members yet", series: H.filter(x => +x[1] > 0).map(x => 100 * (+x[3] || 0) / x[1])}]) + `</section>`; }
 
 // ---------- 1. Needs you: approvals, emails waiting on us, alerts ----------
