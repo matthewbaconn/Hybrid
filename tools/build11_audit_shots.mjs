@@ -22,14 +22,14 @@ const UNITS = process.env.UNITS || "imperial", SWEEP = process.env.SWEEP !== "0"
 const ENGINE = process.env.ENGINE === "chromium" ? chromium : webkit;
 fs.mkdirSync(OUT, {recursive: true});
 
-const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2"};
+const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2", ".wasm": "application/wasm"};
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
   const f = path.join(root, p); if (!f.startsWith(root)){ r.writeHead(404); r.end(); return; }
   fs.readFile(f, (e, b) => { if (e){ r.writeHead(404); r.end(); return; }
     // test-only hook: the app runs inside one closure, so the copy served here hands the crawler a few handles to it
     if (p === "/index.html"){ const s = b.toString("utf8"), i = s.search(/\}\)\(\);\r?\n<\/script>\s*<script>setTimeout/); if (i > 0) b = Buffer.from(s.slice(0, i) + HOOK + s.slice(i)); }
     r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); });
-const HOOK = `window.__t = {go: s => go(s), setTab: (t, x) => setTab(t, x), close: () => closeMenu(), render: () => render(), askOpen: (...a) => askOpen(...a),
+const HOOK = `window.__t = {ev: s => eval(s), go: s => go(s), setTab: (t, x) => setTab(t, x), close: () => closeMenu(), render: () => render(), askOpen: (...a) => askOpen(...a),
   get scr(){ return scr; }, set scr(v){ scr = v; }, get tab(){ return tab; }, get setup(){ return setup; }, get plan(){ return plan; }, SCR_T,
   get ask(){ return ask; }, whatsNew: f => whatsNew(f), openChange: k => openChange(k), openMove: d => openMove(d), TODAY, ev: s => eval(s)};
 `;
@@ -76,14 +76,15 @@ export async function mockApi(p, me, log){
     return r.fulfill({json: {ok: true, items: []}}); });
 }
 
-export async function openApp(browser, {theme = "dark", native = false, me, w = W, h = H, dsf = DSF, hash = "", out = false, keepSheet = false} = {}){
+export async function openApp(browser, {theme = "dark", native = false, me, w = W, h = H, dsf = DSF, hash = "", out = false, keepSheet = false, now = NOW, init, initArg} = {}){   // init: extra page setup, run after the defaults (tests/every_button.mjs)
   const ctx = await browser.newContext({viewport: {width: w, height: h}, deviceScaleFactor: dsf, isMobile: true, hasTouch: true,
     timezoneId: "America/New_York", locale: "en-US", colorScheme: theme, serviceWorkers: "block"});
-  await ctx.clock.setFixedTime(new Date(NOW));
+  await ctx.clock.setFixedTime(new Date(now));
   await ctx.addInitScript(([th, nat, out, rfs]) => { try { if (!out) localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now()));
     localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-theme", th); localStorage.setItem("hp-intro-seen", "1"); sessionStorage.setItem("hp-intro-seen", "1"); } catch(e){}
     if (nat) window.Capacitor = {isNativePlatform: () => true, getPlatform: () => "ios", Plugins: {}};
     if (rfs) document.addEventListener("DOMContentLoaded", () => { document.documentElement.style.fontSize = rfs; window.__milesetTextScale = parseFloat(rfs) / 16; }); }, [theme, native, out, process.env.ROOTFS || ""]);
+  if (init) await ctx.addInitScript(init, initArg);
   const p = await ctx.newPage(), errs = [], reqs = [];
   p.on("pageerror", e => errs.push("pageerror: " + e.message));
   p.on("console", m => { if (m.type() === "error" && !/Failed to load resource|net::ERR|ERR_FAILED|blocked/i.test(m.text())) errs.push("console: " + m.text().slice(0, 200)); });

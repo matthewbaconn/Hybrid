@@ -67,7 +67,7 @@ const ST = {deep_m: 92, rem_m: 104, light_m: 248, awake_m: 18};
 const card = p => p.evaluate(() => { const c = document.querySelector(".view .pa-stg"); if (!c || !c.offsetParent) return null;
   const bar = [...c.querySelectorAll(".pa-stbar u")].map(u => ({k: u.className, w: parseFloat(u.style.width), bg: getComputedStyle(u).backgroundColor}));
   const r = c.getBoundingClientRect(), vw = document.documentElement.clientWidth;
-  return {t: c.innerText.replace(/\s+/g, " "), bar, chips: c.querySelectorAll(".pa-chip").length, rad: getComputedStyle(c).borderRadius, attr: !!c.querySelector(".gattr"),
+  return {t: c.innerText.replace(/\s+/g, " "), bar, chips: c.querySelectorAll(".pa-chip").length, rad: getComputedStyle(c).borderRadius, attr: !!c.querySelector("h3 .gby"),
     fit: r.left >= 0 && r.right <= vw + .5 && c.scrollWidth <= c.clientWidth + 1, aria: (c.querySelector(".pa-stbar") || {}).getAttribute ? c.querySelector(".pa-stbar").getAttribute("aria-label") : ""}; });
 // 1 + 2 Garmin, dark
 { const {ctx, p, errs} = await open({src: "garmin", seg: "recovery", stages: ST});
@@ -75,7 +75,7 @@ const card = p => p.evaluate(() => { const c = document.querySelector(".view .pa
   t(!!C, "a Garmin night with stages shows the Sleep stages card");
   t(C && /Sleep stages last night/.test(C.t) && /7h 24m asleep · 18m awake/.test(C.t), "hours asleep (deep + REM + light) and awake time", C && C.t);
   t(C && /Deep 1h 32m 21%/.test(C.t) && /REM 1h 44m 23%/.test(C.t) && /Light 4h 8m 56%/.test(C.t), "deep, REM and light with time and percent", C && C.t);
-  t(C && /From your Garmin\./.test(C.t) && C.attr, "says where it came from, with Garmin's attribution", C && C.t);
+  t(C && /last night · Garmin/.test(C.t) && C.attr && !/device-sourced/.test(C.t), "names Garmin by the heading", C && C.t);
   t(C && C.chips === 0 && C.rad === "16px", "no chip, 16px card", C && C.chips + " " + C.rad);
   t(C && C.bar.length === 3 && Math.abs(C.bar.reduce((s, x) => s + x.w, 0) - 100) < .5, "one bar in three parts that add up to 100%", C && JSON.stringify(C.bar));
   t(C && /246, 242, 235/.test(C.bar[0].bg) && C.bar.every(x => !/168, 31, 35|240, 78, 83|48, 209, 88|255, 214, 10|255, 69, 58/.test(x.bg)), "bar colors come from Bone (dark), never red or a status color", C && C.bar.map(x => x.bg).join(" ; "));

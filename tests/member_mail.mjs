@@ -33,7 +33,7 @@ for (const [k, m] of Object.entries(mails)){
   t(k === "reset" || (/The Mileset Team/.test(m.text) && /The Mileset Team/.test(m.html)), k + ": signed The Mileset Team");
   t(account ? !/unsubscribe/i.test(m.html + m.text) : m.html.includes(U.replace("&", "&amp;")) && m.text.includes(U), k + ": " + (account ? "an account email, no unsubscribe" : "unsubscribe link in html and text"));
   t(!/Wahoo|COROS|Polar|Suunto/i.test(words), k + ": names no watch that can't connect directly");
-  t([...m.html.matchAll(/<img\b[^>]*src="https:\/\/app\.milesetapp\.com\/([^"]+)"[^>]*>/g)].every(x => fs.existsSync(path.join(root, x[1])) && /\balt="/.test(x[0])), k + ": every picture exists and has alt text");
+  t([...m.html.matchAll(/<img\b[^>]*src="https:\/\/app\.milesetapp\.com\/([^"]+)"[^>]*>/g)].every(x => fs.existsSync(path.join(root, x[1].replace(/\?v=\d+$/, ""))) && /\balt="/.test(x[0])), k + ": every picture exists and has alt text");
   t(k === "founding" || k === "early" || !/founding|free for life|\bfree\b(?! trial)/i.test(words), k + ": says nothing about free or founding, so Jan 1 can't make it wrong");
 }
 for (const [k, w] of [["founding", /You're Founding Member #82\. Mileset is free for you for life/], ["early", /You joined before January 1, so Mileset is free for you for life/]])

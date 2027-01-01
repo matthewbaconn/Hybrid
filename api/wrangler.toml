@@ -72,11 +72,9 @@ VESPER_ADMIN_PUB = "f3dxoMfc47NLascPsXRAnHtjR7W+FUMaEDOTtG74K94="
 # "Turn on AI coach" (Today card or Settings, Coaching and training). Before this only Garmin members were asked first.
 AI_ASK_ALL = "1"
 # Build 13 preview list (Dec 23, 2026; api/build13.mjs, docs/build13-preview.md). "": new Build 13 features are on only for Apple's
-# review account and Matthew's. "all" (or names, comma-separated) opens them to every member. Matthew: not before Apple approves Build 13.
-BUILD13_OPEN = ""
-# Midnight on January 1, 2027, New York time (api/jan1.mjs): these open to every member by the clock, and the new web app in /jan1/ is handed out.
-# Before that moment this does nothing. Quick way to close them again without a release: the `switches` row described in api/jan1.mjs. "" here: never.
-JAN1_OPEN = "autoshare,raceplan,effort,nextmeal,weekreview,simple,classes,weekswap,dragday,eatplan,longdays,weekmix,tabtips,calmstart,widget,overlays,whyrep,livescan,hardnext,hardgarmin,setorder,liftgap,friendmap,eachset,hrpace,offplan,moveone,countday,plyo,ride3,clean,depth,nav,nowatch,connectask"
+# review account and Matthew's. Names, comma-separated, open them to every member; released January 1, 2027, each by name. To switch one
+# off again, take its name out here (`nav` needs `simple`).
+BUILD13_OPEN = "autoshare,raceplan,effort,nextmeal,weekreview,simple,classes,weekswap,dragday,eatplan,longdays,weekmix,tabtips,calmstart,widget,overlays,whyrep,livescan,hardnext,hardgarmin,setorder,liftgap,friendmap,eachset,hrpace,offplan,moveone,countday,plyo,ride3,clean,depth,nav,nowatch,connectask"
 # The one reminder to connect a watch or ring (Dec 30, 2026; `connectask`, api/connect_ask.mjs) also needs the day Build 13 reaches members,
 # YYYY-MM-DD. Empty: nobody gets it. Members whose first week was over before that day never get it.
 CONNECT_FROM = "2027-01-01"

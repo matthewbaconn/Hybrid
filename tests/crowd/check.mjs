@@ -12,7 +12,7 @@ try {
   const quiet = run([400, "cron"], {ONLY: "quiet"}).cron[0], six = run([400, "cron"], {ONLY: "6:00"}).cron[0], seven = run([400, "cron"], {ONLY: "7:00"}).cron[0];
   ok(quiet.calls < 600, "a quiet run for 400 members asks for little (" + quiet.calls + " calls)");
   ok(six.calls / 400 < 10.5, "6 PM asks for at most 10.5 per member (" + (six.calls / 400).toFixed(1) + ")");
-  ok(six.pushes === 280 && seven.pushes === 112, "everyone due still gets a reminder: " + six.pushes + " of 280 at 6 PM, " + seven.pushes + " of 112 at 7 AM");
+  ok(six.pushes === 280 && seven.pushes === 140, "everyone due still gets a reminder: " + six.pushes + " of 280 at 6 PM, " + seven.pushes + " of 140 at 7 AM");   // 7 AM since #992: everyone whose watch sent the night, once each
   // 2. a Garmin delivery that carries more than 100 members (the most values one database question takes)
   const g = run([300, "garmin"]).text.match(/stored for (\d+)/g) || [];
   ok(g.length === 2 && g.every(x => x === "stored for 150"), "a delivery with 150 members is stored for all of them, with our key and without (" + g.join(", ") + ")");

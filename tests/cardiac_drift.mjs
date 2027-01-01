@@ -65,6 +65,31 @@ t(/\/km/.test(cm) && !/\/mi/.test(cm), "the card's paces follow the km setting")
 t(/Big drift/.test(I.driftCard(big)) && /sv-w/.test(I.driftCard(big)), "a big drift card warns");
 t(/changed pace on purpose/.test(I.driftCard(intervals)), "an interval run's card says drift is a rough read");
 t(I.driftCard({type: "run", minutes: 10}) === "", "no card when there is nothing to show");
+// Strides (Dec 30, a member: "leave strides out of heart rate drift"): 6 x 20 s fast at the end of an easy run, heart rate up after each
+{
+  const pts = (blocks, step = 5) => { const T = {v: 1, t: [0], d: [0], h: [140]}; let tt = 0, dd = 0; for (const [s, v, h] of blocks) for (let k = 0; k < s; k += step){ tt += step; dd += v * step; T.t.push(tt); T.d.push(Math.round(dd)); T.h.push(h); } return T; };
+  const easyV = 1609.34 / 540, many = n => Array.from({length: n}, () => [[20, 5.2, 158], [60, easyV * .95, 156]]).flat();
+  const withT = (T, minutes) => { const id = "t" + Math.random(), M2 = new Map([[id, {t: T}]]), code = src;
+    const api = new Function("HU", "HP", "rcT", "const units = () => 'imperial', uM = () => false, ic = () => '', uPn = p => HU.mss(HU.pace(p, units())), uPU = () => HU.pu(units());\n" + code + "\nreturn {driftOf, driftCard, strideCut};")(HU, globalThis.HP, M2);
+    const lapsJ = JSON.stringify(globalThis.HP.trackSplits(T, 1609.344).map(x => [x.m, x.s, x.hr])); return {api, a: {id, type: "run", minutes, laps: lapsJ}}; };
+  await import("../plan.js");
+  const plain = withT(pts([[2400, easyV, 142]]), 40), D0 = plain.api.driftOf(plain.a);
+  t(D0 && !D0.strides && !/strides/.test(plain.api.driftCard(plain.a)), "an easy run with no strides is read as before");
+  const str = withT(pts([[1920, easyV, 142], ...many(6)]), 40), D1 = str.api.driftOf(str.a);
+  const before = make("imperial", src.replace("const st = stridesOut(a, all);", "const st = null;")).driftOf(str.a);
+  t(D1 && D1.strides === 6 && Math.abs(D1.d) < 1 && Math.abs(D1.b.hr - 142) < .5, "6 strides at the end are left out with the minute after each: drift " + (D1 && D1.d.toFixed(1)) + "%");
+  t(before && Math.abs(before.d - D1.d) > .5, "with them in, the same run read " + (before && before.d.toFixed(1)) + "%");
+  t(/First 5 min left out as warm-up, and your 6 strides with the minute after each/.test(str.api.driftCard(str.a)), "and the card says so");
+  t(D1 && !D1.mixed, "an easy run with strides isn't called a run that changed pace on purpose");
+  const reps = withT(pts([[600, easyV, 135], ...Array.from({length: 6}, () => [[90, 4.6, 170], [90, 2.2, 150]]).flat(), [900, easyV, 145]]), 43);
+  t(!reps.api.driftOf(reps.a).strides, "400 m repeats are a workout, not strides: nothing is taken out");
+  const half30 = withT(pts([[900, easyV, 140], ...Array.from({length: 20}, () => [[30, 4.6, 165], [30, 2.4, 158]]).flat(), [600, easyV, 145]]), 45);
+  t(!half30.api.driftOf(half30.a).strides, "20 x 30 s on, 30 s off is a workout too");
+  const two = withT(pts([[1500, easyV, 142], ...many(2), [900, easyV, 143]]), 43); t(!two.api.driftOf(two.a).strides, "one or two bursts (a road crossed, GPS) are left alone");
+  const long = withT(pts([[4500, easyV, 142], ...many(6)], 10), 83); t(long.api.driftOf(long.a).strides === 6, "found on a longer run too, where the points are 10 seconds apart");
+  const l = I.driftOf(run([lap(540, 140), lap(540, 141), lap(540, 141), lap(540, 142), [104, 20, 158], [170, 60, 155], [104, 20, 158], [170, 60, 155], [104, 20, 158], [170, 60, 155], [104, 20, 158], [170, 60, 155]]));
+  t(l && l.strides === 4 && l.b.hr < 143, "strides pressed as laps on the watch are left out as well");
+}
 t(/h \+= [^;]*driftCard\(a\)/.test(html), "the run's detail screen shows the card");
 console.log(bad ? bad + " failed" : "cardiac drift: all pass"); if (process.argv[1] && process.argv[1].endsWith("cardiac_drift.mjs")) process.exit(bad ? 1 : 0);
 export default bad;

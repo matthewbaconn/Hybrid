@@ -109,11 +109,13 @@ try {
     await p.click(S + ".pw-keep"); ok(await p.locator(S).count() === 0 && !p.errs.length, t + "Keep Free closes it " + p.errs.join()); await p.context().close();
   }
 
-  for (const o of [{}, {w: 320, h: 568}, {big: 1.35}, {w: 320, h: 568, big: 1.35}, {w: 320, h: 568, big: 1.75}, {w: 1280, h: 800}]){   // the price never runs into the plan's name, at any size
-    const p = await open({...o, native: false}); await hit(p, {act: "webupgrade", f: "upgrade"});
-    const bad = await p.evaluate(() => { const box = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
-      return [...document.querySelectorAll(".pw-web .pw-plan")].filter(x => { const m = box(x.querySelector("strong")), w = x.getBoundingClientRect(); return m.right > w.right || [".pw-n", ".pw-s"].some(q => { const t = box(x.querySelector(q)); return t.right > w.right || (t.right > m.left && t.left < m.right && t.bottom > m.top + 1 && t.top < m.bottom - 1); }); }).map(x => x.innerText); });
-    ok(!bad.length, "website prices, " + (o.w || 393) + " wide" + (o.big ? ", text " + o.big + "x" : "") + ": name and price stay apart " + bad.join()); await shot(p, "web-prices-" + (o.w || 393) + "-" + (o.big || 1)); await p.context().close();
+  const W = [{}, {w: 320, h: 568}, {big: 1.35}, {w: 320, h: 568, big: 1.35}, {w: 320, h: 568, big: 1.75}, {w: 375, h: 667, big: 1.75}, {big: 1.75}];
+  for (const o of [...W.map(o => ({...o, native: true})), ...W.map(o => ({...o, native: false})), {w: 1280, h: 800, native: false}]){   // no two pieces of a price row touch, at any size (1.75 is the iPhone app's largest text)
+    const p = await open(o), who = o.native ? "iPhone" : "website"; await hit(p, {act: o.native ? "openpaywall" : "webupgrade", f: "upgrade"}); await p.waitForTimeout(80);
+    const bad = await p.evaluate(() => { const box = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); }, rows = [...document.querySelectorAll(".paywall .pw-plan")]; if (rows.length !== 2) return ["rows: " + rows.length];
+      return rows.filter(x => { const w = x.getBoundingClientRect(), q = [...x.querySelectorAll(".pw-n, .pw-s, strong, .pw-t")].map(box); return q.some((a, i) => a.right > w.right || a.bottom > w.bottom + 1 || q.slice(i + 1).some(c => a.right > c.left - 4 && a.left < c.right + 4 && a.bottom > c.top + 1 && a.top < c.bottom - 1)); }).map(x => x.innerText); });
+    if (SHOTS) await p.evaluate(() => document.querySelector(".paywall .pw-plans").scrollIntoView({block: "center"}));
+    ok(!bad.length, who + " prices, " + (o.w || 393) + " wide" + (o.big ? ", text " + o.big + "x" : "") + ": name and price stay apart " + bad.join()); await shot(p, (o.native ? "app" : "web") + "-prices-" + (o.w || 393) + "-" + (o.big || 1)); await p.context().close();
   }
 
   /* 2. every top */
@@ -175,6 +177,16 @@ try {
     await goes("a 3 month weight chart", "history", () => hit(p, {act: "wtperiod", n: "90"}));
     await goes("a 4 month weight chart", "history", () => hit(p, {act: "wrange", n: "120"}));
     ok(!p.errs.length, n + "no errors" + p.errs.join()); await p.context().close(); }
+  // Dec 24: a message sits in front of an open sheet (it used to be behind it, so nobody could read it)
+  const msg = p => p.evaluate(() => { const t = document.querySelector(".toast"); if (!t) return null; const r = t.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2), sh = document.querySelector(".back .sheet");
+    return {txt: t.textContent, front: t.contains(e), sheet: !!sh, onScreen: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth}; });
+  { const SOON = "Paying on the website opens soon. You can keep using Free for now.", p = await open({native: false, api: u => u === "/api/billing/stripe/checkout" ? {status: 404, json: {error: SOON}} : null}); await hit(p, {act: "webupgrade", f: ""}); await p.waitForTimeout(450);
+    await p.click('.sheet.pw-web [data-act="stripecheckout-yr"]'); await p.waitForTimeout(700); await shot(p, "pay-soon");
+    const m = await msg(p); ok(m && m.txt === SOON && m.front && m.sheet, "website: the message after tapping a price can be read, in front of the sheet " + JSON.stringify(m)); await p.context().close(); }
+  for (const o of [{}, {theme: "light"}, {w: 320, h: 568}]){ const p = await open(o), tag = "iPhone " + (o.w || 393) + " " + (o.theme || "dark"); await p.evaluate(() => { window.Capacitor.Plugins.MilesetStoreKit.purchase = async () => { throw new Error(""); }; });
+    await hit(p, {act: "openpaywall", f: ""}); await p.waitForTimeout(450); await p.locator(".sheet.paywall .pw-dock .btn.primary").tap(); await p.waitForTimeout(700); await shot(p, "pay-failed-" + (o.w || 393) + "-" + (o.theme || "dark"));
+    const m = await msg(p), buy = await p.evaluate(() => { const b = document.querySelector(".sheet.paywall .pw-dock .btn.primary"), t = document.querySelector(".toast"); if (!b || !t) return null; const x = b.getBoundingClientRect(), y = t.getBoundingClientRect(); return !(y.bottom > x.top && y.top < x.bottom) && !b.disabled; });
+    ok(m && m.txt === "Purchase didn't go through." && m.front && m.sheet && m.onScreen, tag + ": a failed purchase says so, in front of the sheet " + JSON.stringify(m)); ok(buy, tag + ": and the buy button is free to tap again"); await p.context().close(); }
   // and the people who must never see it
   for (const [n, ent, limits] of [["a founding member", {tier: "founding", active: true, paywall: true}, {limited: false}], ["a paying member", {tier: "paid", active: true, paid: true, source: "apple", paywall: true}, {limited: false}], ["everyone before charging starts", {tier: "free", active: true, paywall: false}, {limited: false, paywall_enabled: false}]]){
     const me = meOf(); me.entitlement = {...me.entitlement, ...ent}; me.limits = {limited: false, auto_adjust: true, dynamic_fuel: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: null, unlimited: true}, ...limits};

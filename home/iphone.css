@@ -1,7 +1,5 @@
 /* Every phone on the website is an iPhone (Boss, Dec 31, 2026: "make sure all phones look like iphones"): titanium edge, side
-   buttons, and the island over the screens you can swipe. The clock, battery and home bar are in the pictures themselves.
-   It belongs with the 1.1 app pictures in /newlogo/home/, so it waits for the same moment: it applies only once the top bar
-   holds the drawn MILESET word, which api/logo_switch.mjs puts in at midnight New York time on January 1, 2027. */
+   buttons, and the island over the screens you can swipe. The clock, battery and home bar are in the pictures themselves. */
 html:has(a.mark>svg,a.brand>svg) .phone,
 html:has(a.mark>svg,a.brand>svg) .shots .ph,
 html:has(a.mark>svg,a.brand>svg) .path .shot{position:relative;border:0;background:#050506;box-shadow:inset 0 0 0 1.5px #85868c,inset 0 0 0 3px #2b2c30,0 40px 80px -40px rgba(0,0,0,.6);border-radius:16.5% / 7.9%}

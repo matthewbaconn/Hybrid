@@ -1,7 +1,7 @@
-import "./next/units.js";
+import "../units.js";
 import { build13 } from "./build13.mjs";
 import {coachInfo, reportAlert} from "./report.mjs";
-import "./next/plan.js";
+import "../plan.js";
 import "../hq/srcname.js";   // plain names for sign-up sources (Dec 22), shared with HQ
 import { postWebPush, pushOutcome } from "./push_payload.mjs";
 import { safeDetail, errName, whyOf, refusalWhy, apiErrType, routeOf, GARMIN_TYPES } from "./events_safe.mjs";
@@ -24,8 +24,6 @@ import { MAX_PER_DAY } from "./member_push.mjs";   // on its own line: the claim
 import { weekCard, weeklyMail, WEEKLY_FROM } from "./weekly_mail.mjs";
 import { REPLY_TO } from "./mail_look.mjs";
 import { parseNews, pickFeatures, editionFor } from "./weekly_features.mjs";   // the Friday email: light, personal, from Matthew (Dec 11)   // the Monday "Week done" push, in the plan's own unit (Dec 7)
-import { jan1Read, jan1Path } from "./jan1.mjs";   // Jan 1: the new app and its features, by date
-import { logoOn, logoPath, logoHtml } from "./logo_switch.mjs";   // Jan 1: the new logo, by date
 import { SITE_HOSTS, isStoreHook, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW, sharedRoot, repoInternal } from "./domains.mjs";
 import { weekSleepAvg } from "./sleep_week.mjs";
 import { withRange } from "./range.mjs";   // parts of a video, for iPhone Safari
@@ -608,15 +606,11 @@ async function site(req, host, env, ctx){
     if (cm) return await creatorLanding(req, env, ctx, u, cm[1]); }
   { const jm = siteKind(host) === "app" && u.pathname.match(/^\/j\/([a-z0-9]{6,8})\/?$/i); if (jm) return await joinLanding(req, env, jm[1].toUpperCase()); }   // club and friend links (Dec 21)
   if (repoInternal(u.pathname)) return new Response("Not found", {status: 404});   // repo internals stay off the live domains
-  if (/^\/jan1(\/|$)/i.test(u.pathname)) return new Response("Not found", {status: 404});   // handed out only at the app's own addresses, from midnight (api/jan1.mjs)
+  if (/^\/jan1(\/|$)/i.test(u.pathname)) return new Response("Not found", {status: 404});   // January 1's copy of the app: not used any more, deleted in a later change
   const shared = sharedRoot(u.pathname);   // brand, icons and the privacy policy come from the root (api/domains.mjs)
-  await jan1Read(env);
-  const next = host.startsWith("app.") ? jan1Path(u.pathname, env) : null;   // from midnight on January 1 the new web app (api/jan1.mjs)
-  const target = PAGES + (next || logoPath((host.startsWith("app.") || shared ? "" : "/home") + u.pathname)) + u.search;
-  let r = await fetch(target, {headers: {"Accept": req.headers.get("Accept") || "*/*"}, redirect: "manual", cf: {cacheTtl: 60, cacheEverything: true}});
+  const target = PAGES + (host.startsWith("app.") || shared ? "" : "/home") + u.pathname + u.search;
+  const r = await fetch(target, {headers: {"Accept": req.headers.get("Accept") || "*/*"}, redirect: "manual", cf: {cacheTtl: 60, cacheEverything: true}});
   const h = new Headers(r.headers);
-  if (logoOn() && req.method === "GET" && (siteKind(host) === "site" || shared) && /html/i.test(h.get("Content-Type") || "")){   // the website's pages (never the app's): the new top bar and tab icons
-    h.delete("Content-Length"); h.delete("ETag"); r = new Response(logoHtml(await r.text()), {status: r.status, headers: h}); }
   const loc = h.get("Location");
   if (loc){ const l = new URL(loc, target); h.set("Location", "https://" + host + l.pathname.replace(/^(\/Hybrid)?(\/home)?/, "") + l.search); }
   h.delete("x-github-request-id");
@@ -648,7 +642,7 @@ async function joinLanding(req, env, code){
   const line = j && j.kind === "club" ? j.about || "A club on Mileset, for people who run and lift." : "Running and strength in one plan, with your friends.";
   const h = new Headers({"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store"}); pageHeaders(h, {}); h.set("X-Robots-Tag", "noindex");
   return new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>' + e(title) + '</title><meta property="og:title" content="' + e(title) + '"><meta property="og:description" content="' + e(line) +
-    '"><meta property="og:image" content="https://app.milesetapp.com/icon-512.png' + (logoOn() ? "?v=2" : "") + '"><meta name="twitter:card" content="summary"><meta http-equiv="refresh" content="0;url=' + e(to) + '"></head><body style="background:#0a0a0b;color:#f4f0e6;font:17px -apple-system,sans-serif;padding:40px 24px"><a style="color:inherit" href="' + e(to) + '">Open Mileset</a></body></html>', {headers: h});
+    '"><meta property="og:image" content="https://app.milesetapp.com/icon-512.png?v=2"><meta name="twitter:card" content="summary"><meta http-equiv="refresh" content="0;url=' + e(to) + '"></head><body style="background:#0a0a0b;color:#f4f0e6;font:17px -apple-system,sans-serif;padding:40px 24px"><a style="color:inherit" href="' + e(to) + '">Open Mileset</a></body></html>', {headers: h});
 }
 /* /c/<code> on the app's address: an active creator counts one visit (real browsers only, like the site's counters) and lands
    on the app with ?src=creator_<code> (the app draws the gift page); anything else lands on the normal front door. */
@@ -5844,7 +5838,7 @@ export default {
   // Sentry (off until SENTRY_DSN): a failed cron run is reported, scrubbed, then fails exactly as before (api/growth_tools.mjs)
   async scheduled(event, env, ctx){ try { env = await withDb(env, Date.now(), "cron"); } catch(e){ if (e instanceof Moving) return; throw e; }   // moving: the next run, 15 minutes on, does it
     env = retryExports(env, ctx);
-    logMissed(env, ctx); await jan1Read(env);
+    logMissed(env, ctx);
     ctx.waitUntil(cron(env, ctx).catch(async e => { await reportError(env, e, "cron"); throw e; })); },
   async fetch(req, env, ctx){
     const host = new URL(req.url).hostname;
@@ -5852,7 +5846,6 @@ export default {
     if (SITE_HOSTS.has(host) && !isStoreHook(host, req.method, new URL(req.url).pathname)){
       try { return await site(req, host, env, ctx); } catch(e){ ctx.waitUntil(reportError(env, e, "site")); return new Response("Mileset is having a moment. Try again in a minute.", {status: 502}); }
     }
-    await jan1Read(env);   // nothing before January 1; after it one short read every 30 seconds
     const h = corsFor(req, env), path = new URL(req.url).pathname.replace(/\/+$/, "");
     if (path.startsWith("/mcp/food/")){ try { return await foodMcp(req, env, path.slice(10)); } catch(e){ return new Response(JSON.stringify({jsonrpc: "2.0", id: null, error: {code: -32603, message: "Server error"}}), {status: 500, headers: {"Content-Type": "application/json"}}); } }
     if (req.method === "OPTIONS") return new Response(null, {status: 204, headers: h});

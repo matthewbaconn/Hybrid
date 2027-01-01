@@ -77,7 +77,7 @@ try {
     // the page reloads anyway (iPhone closed it, or a crash): the run is offered back
     await p.reload(); await ready(p);
     t(!!(await p.$("#plres")) && /Your run is saved/.test(await p.$eval("#plres", e => e.innerText).catch(() => "")), "after a reload: Your run is saved, with Keep going / Save / Throw away");
-    await editRun(p, "r.start -= 75 * 60e3");   // as if it started 75 minutes ago
+    await editRun(p, "r.start -= 75 * 60e3; r.run += 75 * 60");   // as if it started 75 minutes ago
     const start = (await stored(p)).start;
     await p.reload(); await ready(p);
     await p.click('#plres [data-r="go"]'); await p.waitForTimeout(500);
@@ -102,7 +102,7 @@ try {
   { const {p, ctx, calls} = await open();
     await startRun(p); await p.waitForSelector("#player", {timeout: 3000});
     await p.waitForTimeout(5600); await p.reload(); await ready(p);
-    await editRun(p, "r.start -= 4 * 60e3"); await p.reload(); await ready(p);
+    await editRun(p, "r.start -= 4 * 60e3; r.run += 240"); await p.reload(); await ready(p);
     await p.click('#plres [data-r="save"]'); await p.waitForTimeout(900);
     t(!(await stored(p)) && !(await p.$("#player")), "Save what I did: the saved run is cleared and the player doesn't reopen");
     t(!!(await p.$(".aform")) && +(await p.$eval("#a-min", e => e.value).catch(() => 0)) >= 4 && !calls.some(c => c.u === "/api/activity"), "Save what I did (a short run): the pre-filled form opens with its minutes");

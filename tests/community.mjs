@@ -150,6 +150,9 @@ try {
   const feed = (await C("ben", "/feed")).posts, run = feed.find(p => p.title === "Bridge loop"), lift = feed.find(p => p.type === "lift");
   ok(feed.length === 3 && run && lift, "a friend sees the shared workouts of the last 8 weeks, not older ones and not the unshared ones (" + feed.map(p => p.title).join() + ")");
   ok(run.source === "Garmin" && run.route && closest(run.route.map(decodePolyline), HOME) >= 398, "the friend's map stays 400 m from the door, with Garmin named beside it");
+  sql("UPDATE activities SET mi = 6.2371 WHERE id = 'actanngar'");   // the exact total minus the line on the map would be the length of the hidden part
+  { const far = (await C("ben", "/feed")).posts.find(p => p.sid === g.sid), prof = (await C("ben", "/person", {handle: "ann_runs"})).posts.find(p => p.sid === g.sid), self = (await C("ann", "/person", {handle: "ann_runs"})).posts.find(p => p.sid === g.sid);
+    ok(far.mi === 6.2 && prof.mi === 6.2 && self.mi === 6.2371, "with a map a friend gets the distance to a tenth, and you still see your own exactly: " + [far.mi, prof.mi, self.mi].join()); }
   ok(lift.lifts.length === 1 && lift.lifts[0].weight === 135 && !lift.route, "a shared strength workout shows its lifts");
   ok(JSON.stringify(Object.keys(run).sort()) === JSON.stringify(["comments", "date", "kudos", "mi", "minutes", "route", "sid", "source", "title", "type", "who", "you"]), "a post has exactly the agreed fields: " + Object.keys(run).sort().join());
   ok((await C("ben", "/photo-data", {id: pic})).data === JPG, "a friend can load the photo, without its location");

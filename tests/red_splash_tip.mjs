@@ -1,6 +1,6 @@
 // iPhone red launch flash note (Dec 7, 2026; Matthew: "people who had the old intro animation are still seeing red when opening the app").
 // Mocks the API in the browser (no live data): the one-time note in More shows only in the iPhone Home Screen app, only for accounts
-// made before Dec 5 (when the launch pictures turned dark), and "Got it" hides it for good. Never in Safari, on Android or for newer accounts.
+// made before LOGO_FROM (the day the new logo reaches members, Dec 28), and "Got it" hides it for good. Never in Safari, on Android or for newer accounts.
 // Run: node tests/red_splash_tip.mjs  (serves this folder itself)
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
@@ -33,9 +33,10 @@ async function open({ua, standalone, created, keep, host}){
   await p.click('[data-act="profile"]:visible'); await p.click('.pfs [data-act="menu"]'); await p.waitForTimeout(400);
   return {ctx, p, has: async () => (await p.$$('[data-act="redtipok"]')).length > 0};
 }
+const FROM = fs.readFileSync(path.join(root, "index.html"), "utf8").match(/const LOGO_FROM = "([\d-]+)"/)[1];   // the day Build 13 reaches members
 let s = await open({ua: IPHONE, standalone: true, created: "2026-11-20 14:00:00"});
-t(await s.has(), "iPhone Home Screen app, account from before Dec 5: the note shows in Settings");
-t((await s.p.textContent("body")).includes("delete the Mileset icon"), "it says how to fix it");
+t(await s.has(), "iPhone Home Screen app, account from before the new logo: the note shows in Settings");
+{ const x = await s.p.textContent("body"); t(x.includes("Mileset has a new logo") && x.includes("delete the Mileset icon"), "it says why, and how to fix it"); }
 await s.p.click('[data-act="redtipok"]'); await s.p.waitForTimeout(300);
 t(!(await s.has()), "Got it hides it");
 const keep = await s.ctx.storageState(); await s.ctx.close();
@@ -45,8 +46,8 @@ s = await open({ua: IPHONE, standalone: false, created: "2026-11-20 14:00:00"});
 t(!(await s.has()), "never in Safari (not the Home Screen app)"); await s.ctx.close();
 s = await open({ua: ANDROID, standalone: true, created: "2026-11-20 14:00:00"});
 t(!(await s.has()), "never on Android at the new address (its launch screen updates itself)"); await s.ctx.close();
-s = await open({ua: IPHONE, standalone: true, created: "2026-12-05 09:00:00"});
-t(!(await s.has()), "never for accounts made on or after Dec 5 (their launch picture is already dark)"); await s.ctx.close();
+s = await open({ua: IPHONE, standalone: true, created: FROM + " 09:00:00"});
+t(!(await s.has()), "never for accounts made on or after the day the new logo reaches members (their icon is already the new one)"); await s.ctx.close();
 // The old name (Matthew: "when it asked to allow location can you make sure it says mileset and not hybrid"): an icon still on the old address
 const OLD = "app.hybrdrunning.com";
 s = await open({ua: ANDROID, standalone: true, created: "2026-12-06 09:00:00", host: OLD});

@@ -269,7 +269,7 @@ const measure2 = p => p.evaluate(() => {
     const kids = [...el.children].filter(shown).filter(k => !/absolute|fixed/.test(getComputedStyle(k).position)); if (kids.length < 2) continue;
     const ic = kids.find(k => (k.matches("svg, img, .ico, i") || k.querySelector(":scope > svg:only-child")) && k.getBoundingClientRect().width <= 44 && !k.textContent.trim());
     if (!ic) continue;
-    const tx = kids.find(k => k !== ic && ownText(k).length && lines(k) === 1 && !k.matches("svg")); if (!tx) continue;
+    const tx = kids.find(k => k !== ic && ownText(k).length && lines(k) === 1 && !k.matches("svg") && !(el.matches(".stk") && k.matches("span"))); if (!tx) continue;   // .stk (fitRows, Dec 27): the value sits under its title on purpose, so the title is the label
     const a = ic.getBoundingClientRect(), r = textRect(tx); if (!r || r.height > lh(tx) * 1.6 || tx.getBoundingClientRect().height > lh(tx) * 1.6 && !tx.matches("button")) continue;
     const dy = (a.top + a.bottom) / 2 - (r.top + r.bottom) / 2;
     if (Math.abs(dy) > (document.documentElement.dataset.tz ? 3 : 1.5)) out.icony.push(name(el) + " icon sits " + dy.toFixed(1) + "px " + (dy > 0 ? "below" : "above") + " its label centre");
@@ -313,14 +313,18 @@ const tabbar = p => p.evaluate(() => {
   if (!bs.length) return ["the tab bar isn't showing"];
   const rs = bs.map(b => b.getBoundingClientRect()), ws = rs.map(r => r.width);
   if (Math.max(...ws) - Math.min(...ws) > 1) out.push("slots are not the same width: " + ws.map(Math.round));
-  bs.forEach((b, i) => { const sp = b.querySelector("span"), ic = b.querySelector(".ic"), sr = sp.getBoundingClientRect(), ir = ic.getBoundingClientRect(), r = rs[i], lh = parseFloat(getComputedStyle(sp).lineHeight) || 12, nm = sp.textContent;
+  // the middle tab is the M with no word (Boss, Dec 28): centred in its slot both ways, still named Today
+  const mid = bs.find(b => b.classList.contains("tb-today"));
+  if (mid){ const r = mid.getBoundingClientRect(), i = mid.querySelector(".ic").getBoundingClientRect(); if (mid.querySelector("span") || mid.getAttribute("aria-label") !== "Today") out.push("the middle tab should have no word and be named Today");
+    if (Math.abs((i.top + i.bottom) / 2 - (r.top + r.bottom) / 2) > 1 || Math.abs((i.left + i.right) / 2 - (r.left + r.right) / 2) > 1) out.push("the M is not centred in the middle tab"); if (r.height < 43.5) out.push("the middle tab is " + Math.round(r.height) + " px tall"); }
+  bs.forEach((b, i) => { if (b === mid) return; const sp = b.querySelector("span"), ic = b.querySelector(".ic"), sr = sp.getBoundingClientRect(), ir = ic.getBoundingClientRect(), r = rs[i], lh = parseFloat(getComputedStyle(sp).lineHeight) || 12, nm = sp.textContent;
     if (sr.height > lh * 1.5) out.push(nm + " wraps onto two lines");
     if (sp.scrollWidth > sp.clientWidth + 1) out.push(nm + " is cut off (" + sp.scrollWidth + " in " + sp.clientWidth + ")");
     if (sr.left < r.left - .5 || sr.right > r.right + .5) out.push(nm + " sticks out of its slot");
     if (Math.abs((sr.left + sr.right) / 2 - (ir.left + ir.right) / 2) > 1) out.push(nm + " label is not centred under its icon");
     if (Math.abs((ir.left + ir.right) / 2 - (r.left + r.right) / 2) > 1) out.push(nm + " icon is not centred in its slot");
     if (r.height < 44 - .5) out.push(nm + " tap target is " + Math.round(r.height) + " px tall"); if (r.width < 44 - .5 && W > 360) out.push(nm + " tap target is " + Math.round(r.width) + " px wide"); });
-  const labs = bs.map(b => Math.round(b.querySelector("span").getBoundingClientRect().top)), lab = [...new Set(labs)];
+  const labs = bs.filter(b => b !== mid).map(b => Math.round(b.querySelector("span").getBoundingClientRect().top)), lab = [...new Set(labs)];
   if (lab.length > 1) out.push("labels are not on one line: " + labs);
   for (let i = 1; i < rs.length; i++) if (rs[i].left < rs[i - 1].right - .5) out.push("slots overlap");
   // the Today button's raised outline stays clear of its neighbours' icons

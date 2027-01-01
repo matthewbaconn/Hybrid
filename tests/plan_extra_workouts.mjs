@@ -44,6 +44,24 @@ try {
   t(/Done: walk · 46 min/.test(c2.t), "a walk on a rest day: the day says Done: walk");
   t(/Walk, stretch, sleep/.test(c0.t), "a rest day with nothing logged still reads as rest");
   await p.click("#d-" + d1); await p.waitForSelector(".sheet.pds"); t(/Done: strength/.test(await p.$eval(".sheet.pds", e => e.innerText)), "the day's sheet says it too");
+  // Dec 28: strength on a day that plans a walk reads as strength; a second workout beside the planned one is named
+  await ctx.close();
+  { const D = add(base, 6), c2 = await b.newContext({viewport: {width: 390, height: 844}}), q = await c2.newPage(); q.on("pageerror", e => { console.log("FAIL page error: " + e.message); bad++; });
+    await c2.addInitScript(() => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-ck-" + new Date().toISOString().slice(0, 10), "1"); } catch(e){} });
+    const lift = (id, date) => ({id, source: "apple", date, type: "lift", name: "Traditional Strength Training", sport: "TraditionalStrengthTraining", minutes: 71, mi: 0});
+    const D0 = add(base, 0), me2 = {...me, profile: {name: "", goal: "everyday", days: [0, 3, 6], longDay: 6, lifts: 3, liftExp: "Some", cardio: "walk", fitLevel: "some", start: add(monday, -14), built: add(monday, -14), pv: 3},
+      done: [D + "-0", D0 + "-0"], activities: [lift("s1", D), lift("s2", D0), {id: "s3", source: "apple", date: D0, type: "other", name: "Walking", sport: "Walking", minutes: 40, mi: 2}, {id: "s4", source: "apple", date: D0, type: "other", name: "Workout", sport: "Workout", minutes: 6, mi: 0}]};
+    await q.route(/^https?:\/\/(?!localhost)/, r => /hybrid-api|milesetapp/.test(r.request().url()) ? r.fulfill({json: new URL(r.request().url()).pathname === "/api/me" ? me2 : {ok: true}}) : r.abort());
+    await q.goto("http://localhost:" + PORT + "/"); await q.waitForSelector("#tabbar", {timeout: 15000}); await q.waitForTimeout(1200);
+    await q.evaluate(() => document.querySelectorAll(".back").forEach(x => x.remove()));   // the save sheet for the newest workout
+    await q.click('#tabbar [data-tab="plan"]'); await q.waitForTimeout(600);
+    for (let i = 0; i < 3 && !(await q.$("#d-" + D)); i++){ await q.click('[data-act="wk"][data-dir="-1"]'); await q.waitForTimeout(600); }
+    const card = d => q.$eval("#d-" + d, e => ({t: e.innerText.replace(/\s+/g, " "), l: e.getAttribute("aria-label")})), w = await card(D), l = await card(D0); console.log(JSON.stringify([w, l]));
+    t(/Strength · 1h 11 min Instead of (brisk|long) walk/.test(w.t) && /: Strength, done, instead of/i.test(w.l), "strength on a walk day: the card says strength, instead of the walk");
+    t(/Also done: walk · 40 min/.test(l.t) && !/workout/i.test(l.t), "a walk beside the planned strength is named, a 6 min workout isn't");
+    if (process.env.SHOTS) await (await q.$("#d-" + D)).scrollIntoViewIfNeeded().then(() => q.screenshot({path: process.env.SHOTS + "/walk-day.png"}));
+    await q.click("#d-" + D); await q.waitForSelector(".sheet.pds"); const sh = await q.$eval(".sheet.pds", e => e.innerText); t(/Done: strength · 71 min/.test(sh) && !/On target/.test(sh), "its sheet says Done: strength, and never On target");
+    if (process.env.SHOTS){ await q.waitForTimeout(500); await q.screenshot({path: process.env.SHOTS + "/walk-sheet.png"}); } await c2.close(); }
 } catch(e){ console.log("FAIL " + e.message); bad++; }
 await b.close(); srv.close();
 console.log(bad ? bad + " FAILED" : "all passed"); process.exit(bad ? 1 : 0);
