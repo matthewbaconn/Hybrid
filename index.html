@@ -5189,6 +5189,9 @@ html.nv .askbar .qct .t{display:block;flex:none;font:500 min(var(--fs-15),22px)/
 .nv-menu .nv-s{opacity:1;pointer-events:auto}
 .nv-m{position:fixed;left:14px;right:var(--nvx);bottom:calc(var(--tbb) + 60px);z-index:59;max-width:460px;max-height:calc(100vh - var(--tbb) - 60px - var(--sat) - 12px);overflow-y:auto;margin-left:auto;padding:12px;border-radius:var(--r-sheet);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);transform-origin:calc(100% - 28px) 100%;transform:translateY(26px) scale(.9);opacity:0;visibility:hidden;will-change:transform,opacity;transition:transform .32s var(--nve),opacity .16s linear,visibility 0s .32s;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .nv-menu .nv-m{transform:none;opacity:1;visibility:visible;transition:transform .32s var(--nve),opacity .16s linear}
+/* Apple's own tab bar lies over ours (iPhone app, iOS 26; appleBar in the script): ours keeps its place and its taps' meaning, unseen, and is the one under a sheet's dimming */
+html.apb-in .tabbar.tbf,html.apb-in .tabbar.tbf *{opacity:0!important;transition:none!important}
+html.apb body::after{background:linear-gradient(to top,var(--bg) 30%,color-mix(in srgb,var(--bg) 82%,transparent) 68%,transparent)}   /* nothing readable passes between the coach and the tabs */
 body:has(#tabbar[hidden]) :is(.nv-s,.nv-m,.nv-add),html.native-ios body.kb-open :is(.nv-s,.nv-m,.nv-add){display:none}
 @media (hover:none) and (pointer:coarse){body.kb-open :is(.nv-s,.nv-m,.nv-add){display:none}}
 html.nv .still-ask{display:none}
@@ -13468,8 +13471,8 @@ const nvSvg = k => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + N
 const nvTiny = () => innerWidth <= 360 || screen.height <= 667 || innerHeight < 650;   // the smallest iPhones start folded on the tabs, so Start isn't covered. Jan 1: not a 6.1-inch iPhone in Safari (659 to 664 points high), where every change of tab took two taps and Start clears the bar
 const nvOpen = () => document.body.classList.contains("nv-menu");
 function navSync(){
-  if (isNav()){ if (!nv) nvOn(); return; }
-  if (nv) nvOff();
+  if (isNav()){ if (!nv) nvOn(); apbCheck(); return; }
+  if (nv){ apbOff(); nvOff(); }
   if (mode === "account" && me && plan) try { if (localStorage.getItem("hy-oldbar") !== me.id) localStorage.setItem("hy-oldbar", me.id); } catch(e){}   // they've used the old bar on this phone: they'll be told when it changes
 }
 /* the frosting sits beside the sliding layers, never inside their rounded clip: a browser can't blur the page through that. One shape for open
@@ -13518,6 +13521,51 @@ function nvAt(){   // each screen comes back as it was left
   addEventListener("resize", () => { if (nv && innerWidth >= 700) nvFold(false); });
   bar.addEventListener("click", e => { if (nv && nv.min){ e.preventDefault(); e.stopPropagation(); haptic("light"); nvFold(false); } }, true);
   addEventListener("keydown", e => { if (e.key === "Escape" && nv && nvOpen()){ nvMenu(false); nv.add.focus(); } }); }
+
+/* ---------- Apple's own tab bar in the iPhone app (held as `applebar`; Boss, Jan 1, 2027) ----------
+   Our bar stays in the page, unseen, and stays in charge: it has the tabs, the open one, the fold and every rule about when it steps aside.
+   Apple's bar (ios/App/App/MilesetBarPlugin.swift, iOS 26) is laid exactly over it and copies it, and a tap on it presses our button. On an
+   older or a very small iPhone, on the web, with the switch off, or if the iPhone doesn't answer, our own bar is simply what you see.
+   tests/apple_bar.mjs */
+let apb = null, apbBusy = false;   // apb: {last, tm} while Apple's bar is up
+const apbWant = () => isNativeIOS && !!nv && !!(feat && feat.applebar) && !nvTiny() && innerWidth < 700;
+async function apbIcon(b){   // the tab's own icon, as a picture Apple's bar can colour
+  const v = b.querySelector("svg"), c = v.cloneNode(true), st = getComputedStyle(v), n = 78; c.removeAttribute("class"); c.setAttribute("xmlns", "http://www.w3.org/2000/svg"); c.setAttribute("width", n); c.setAttribute("height", n);
+  c.setAttribute("style", "color:black;stroke-width:" + st.strokeWidth + ";stroke-linecap:" + st.strokeLinecap + ";stroke-linejoin:" + st.strokeLinejoin + ";fill:" + (st.fill === "none" ? "none" : "black") + ";stroke:" + (st.stroke === "none" ? "none" : "black"));
+  const i = new Image(); i.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(c.outerHTML); await i.decode(); const k = document.createElement("canvas"); k.width = k.height = n; k.getContext("2d").drawImage(i, 0, 0, n, n); return k.toDataURL("image/png");
+}
+function apbState(){
+  const a = nv.tabs.find(b => b.getAttribute("aria-current") === "page"), r = bar.getBoundingClientRect(), d = document, up = !!a && !bar.hidden && r.width > 0 && !d.body.classList.contains("nv-menu") && !d.body.classList.contains("asking");
+  const top = up && d.elementFromPoint(r.left + r.height / 2, r.top + r.height / 2), on = !!top && !!top.closest("#tabbar");   // anything over our bar is over Apple's too
+  return {shown: on, folded: nv.min, tab: a ? a.dataset.tab : "", tint: a ? getComputedStyle(a).color : "", x: r.left, y: r.top, w: r.width, h: r.height};
+}
+function apbSync(){
+  if (!apb) return; if (!apbWant()){ apbOff(); return; }
+  const o = apbState(); if (!o.w && apb.last) for (const k of ["x", "y", "w", "h"]) o[k] = apb.last[k];   // while it's away the bar keeps its place
+  const s = JSON.stringify(o); if (apb.last && s === JSON.stringify(apb.last)) return; apb.last = o;
+  document.documentElement.classList.toggle("apb-in", o.shown); if (o.shown) bar.setAttribute("aria-hidden", "true"); else bar.removeAttribute("aria-hidden");
+  const P = capPlugin("MilesetBar"); P.sync({...o, now: reduceMotion}).then(q => { if (!q || !q.on) apbOff(); }, apbOff);
+}
+const apbSoon = () => { if (apb && !apb.tm) apb.tm = setTimeout(() => { if (apb){ apb.tm = 0; apbSync(); } }, 50); };
+async function apbOn(){
+  const P = capPlugin("MilesetBar"); if (apb || apbBusy || !P || !apbWant()) return; apbBusy = true;
+  try {
+    const tabs = await Promise.all(nv.tabs.filter(b => !b.hidden).map(async b => ({id: b.dataset.tab, title: b.querySelector("span").textContent, icon: await apbIcon(b)})));
+    const q = await P.setup({tabs}); if (!q || !q.on || !apbWant()){ if (q && q.on) P.remove(); else apbNo = true; return; }
+    apb = {last: null, tm: 0}; document.documentElement.classList.add("apb"); apbSync();
+  } catch(e){ apbNo = true; } finally { apbBusy = false; }
+}
+let apbNo = false;   // this iPhone doesn't have it: not asked again until the app is opened anew
+function apbOff(){
+  if (!apb) return; clearTimeout(apb.tm); apb = null; document.documentElement.classList.remove("apb", "apb-in"); bar.removeAttribute("aria-hidden");
+  const P = capPlugin("MilesetBar"); if (P) Promise.resolve(P.remove()).catch(() => {});
+}
+function apbCheck(){ if (apb) apbSoon(); else if (!apbNo && apbWant()) apbOn(); }
+if (isNativeIOS){
+  const P = capPlugin("MilesetBar"); if (P && P.addListener) P.addListener("tap", e => { const b = nv && apb && nv.tabs.find(x => x.dataset.tab === (e && e.tab)); if (b) b.click(); if (apb){ apb.last = null; apbSoon(); } });   // sent again after a tap, so the two never disagree
+  new MutationObserver(apbSoon).observe(document.documentElement, {subtree: true, childList: true, attributes: true, attributeFilter: ["class", "hidden", "inert", "data-theme", "aria-current"]});
+  for (const e of ["resize", "animationend", "transitionend", "visibilitychange"]) document.addEventListener(e, apbSoon, true); addEventListener("resize", apbSoon);
+}
 
 /* ---- the + ---- one big step from the member's own day, then shortcuts they can put in their own order */
 const NX_T = {photo: ["Photo", "Take a photo of your food"], scan: ["Scan", "Scan a barcode"], words: ["Describe", "Describe what you ate"], start: ["Start", "Start a workout"], log: ["Log", "Log a workout"], kg: ["Weight", "Log your weight"]};
