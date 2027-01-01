@@ -105,7 +105,7 @@ async function runViewport(name, ctxOpt, prefix){
   const soc = {at: iso(30), every_h: 6, ig: {ok: true, user: "milesetapp", count: 21, followers: 142, d7: {views: 920, reach: 610, interactions: 44, taps: 18}, posts: [{kind: "Reel", cap: "Hybrid taper week explained", t: dayAgo(1), reach: 310, views: 480, likes: 24, comments: 3, url: "https://www.instagram.com/reel/test"}]}, fb: {ok: true, name: "Mileset", followers: 31, d7: {views: 110, engaged: 12}, posts: []}, tt: {why: "Not linked"}};
   const officePayload = {...PRIV, soc, srch, use: {days: [dayAgo(1), dayAgo(0)], roles: {worker: [[8, 90], [10, 145]]}, duet: {days: [8, 12], full: 0}}};
   const threads = [{id: "th1", s: "Run club Founding 100 promo", who: "Maya Coach", dom: "endurance.test", st: "replied", turn: true, ts: now() - 60, snip: "Happy to share with our Saturday run!", msgs: [{k: "us", ts: now() - 180, t: "Hey Maya!"}, {k: "them", by: "Maya", ts: now() - 60, t: "Happy to share with our Saturday run!"}]}];
-  const say = (c, st, extra) => box.push({id: box.length + 1, d: "out", cid: c.command_id + ":" + box.length, ...seal({command_id: c.command_id, status: st, ...extra}, "mileset-hq-ack-v1")});
+  const say = (c, st, extra) => box.push({id: box.length + 101, d: "out", cid: c.command_id + ":" + box.length, ...seal({command_id: c.command_id, status: st, ...extra}, "mileset-hq-ack-v1")});
   page.on("console", m => { if (m.type() === "error" && !/favicon|404|ERR_FAILED/.test(m.text())) cErr.push(m.text()); });
   page.on("pageerror", e => cErr.push(String(e)));
 

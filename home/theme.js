@@ -91,3 +91,5 @@
   addEventListener("pageshow", function(e){ if (e.persisted) apply(); });
   apply();
 })();
+/* On an iPhone, the box for in-app browsers that ignore App Store links (store-help.js, one file for the whole site; the home pages load it themselves). */
+if (/iPhone/.test(navigator.userAgent) && !document.querySelector('script[src^="/store-help.js"]')) document.head.appendChild(Object.assign(document.createElement("script"), {src: "/store-help.js"}));

@@ -94,6 +94,7 @@ footer{color:var(--muted);font-size:13.5px;padding:30px 0 50px}
 <meta name="theme-color" content="#0A0B0F" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#F6F2EB" media="(prefers-color-scheme: light)">
 <script src="/theme.js" defer></script>
+<script src="/app-link.js" defer></script>
 <link rel="preload" href="/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/site.css">
 </head>
@@ -105,7 +106,6 @@ footer{color:var(--muted);font-size:13.5px;padding:30px 0 50px}
 <p class="lead">Grams per day, per meal and for race-morning breakfast, from your weight and how long you'll be racing.</p>
 <p class="ms1">Mileset is one app for your running and lifting plan, your food and your recovery.</p>
 <p class="go"><a class="btn go-btn" href="https://app.milesetapp.com/?src=calc-carbload">Build my free plan</a></p>
-<script src="/offer.js" data-offer="carbload"></script>
 
 <section class="card">
   <div class="part">
@@ -152,7 +152,7 @@ footer{color:var(--muted);font-size:13.5px;padding:30px 0 50px}
 
 <section class="card cta">
   <h2 style="margin:0">Race week, planned</h2>
-  <p>Mileset builds your plan to race day, tapers it for you, and sets daily calorie, protein, carb and fat targets from your training. Log a meal with a photo, a barcode or a few words. Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features.</p>
+  <p>Mileset builds your plan to race day, tapers it for you, and sets daily calorie, protein, carb and fat targets from your training. Log a meal with a photo, a barcode or a few words. Mileset has a free plan. Mileset Pro is $12.99 a month or $79.99 a year with 7 days free.</p>
   <a class="btn" href="https://app.milesetapp.com/?src=calc-carbload">Start free</a>
 </section>
 
@@ -291,8 +291,5 @@ footer{color:var(--muted);font-size:13.5px;padding:30px 0 50px}
     if (f) u.searchParams.set("fbclid", f); a[i].href = u.toString();
   }
 } catch(e){} })();</script>
-<script src="/jan.js" data-jan="carbload"></script><!-- Starting in January? line until Jan 1 (Dec 10) -->
-<script>/* From Jan 1, 2027 (New York time) /launch.js takes the lifetime offer off the page; before that nothing loads (tests/launch_swap.mjs) */
-if (Date.now() >= Date.parse("2027-01-01T05:00:00Z") || (location.hostname === "localhost" && /[?&]launch=(1|jan1)\b/.test(location.search))) document.head.appendChild(document.createElement("script")).src = "/launch.js";</script>
 </body>
 </html>

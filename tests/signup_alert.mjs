@@ -19,10 +19,6 @@ ok(b.title === "New sign-up: New member #7" && /link: ambassador-jo/.test(b.body
 ok(f("   ", "direct", "", 59, at).title === "New sign-up: New member #59", "a blank name reads 'New member #59', never 'Someone'");
 ok(f("jo@x.test", "direct", "", 12, at).title === "New sign-up: New member #12", "an email typed as the name is never shown");
 ok(/came straight to the site/.test(f("Ana", "direct", "skip", 3, at).body), "a skipped answer with no tag reads plainly");
-// iPhone app or web app (Dec 31, Boss: "will i get notified when people get the app versus the webapp?")
-ok(f("Cody", "direct", "instagram", 114, at, "iphone").body === "7:12 PM · iPhone app · said Instagram · 114 members now", "an iPhone sign-up says iPhone app", f("Cody", "direct", "instagram", 114, at, "iphone").body);
-ok(/^7:12 PM · web app · /.test(f("Cody", "direct", "", 114, at, "web").body), "a website sign-up says web app");
-ok(!/iPhone|web app/.test(a.body), "with no answer it says neither, never a guess");
 for (const x of [a, b]) ok(!/@/.test(x.title + x.body), "no email address anywhere in the alert");
 const fn = w.slice(w.indexOf("async function tellOwnerSignup"), w.indexOf("/* Founding members:"));
 ok(!/email/i.test(fn) && !/sendMail/.test(fn), "no email alert, and the alert code never touches the member's email");
@@ -33,7 +29,7 @@ const payload = fs.readFileSync(path.join(ROOT, "api/push_payload.mjs"), "utf8")
 const send = payload.slice(payload.indexOf("async function postWebPush"));
 ok(/await postWebPush\(msg, topic,/.test(pt) && /urgency: "high"/.test(send) &&
   !/urgency: "normal"/.test(pt + send), "pushes go out as high urgency, so Apple doesn't hold them for later");
-ok(/tellOwnerSignup\(env, name, src, heard, on\)/.test(w), "the sign-up passes the source, not the email");
+ok(/tellOwnerSignup\(env, name, src, heard\)/.test(w), "the sign-up passes the source, not the email");
 const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
 const cp = html.slice(html.indexOf("async function checkPush"), html.indexOf("function notifHtml"));
 ok(/pushState\.on && token\) api\("POST", "\/api\/push\/subscribe", \{subscription: sub\.toJSON\(\)\}\)\.catch/.test(cp), "opening the app re-sends this phone's subscription, quietly");

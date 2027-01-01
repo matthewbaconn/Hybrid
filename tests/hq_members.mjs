@@ -60,17 +60,6 @@ try {
   // everyone who joined before Jan 1, 2027 is free for life (tests/early_free.mjs), so the payer and the one given free access joined after
   S += `UPDATE users SET created = MAX(created, '2027-01-01T05:00:00.000Z') WHERE name IN ('Tess Moran', 'Leo Brandt');`;
   S += `INSERT INTO strava_links (user_id, athlete_id, access_token, refresh_token, expires_at) SELECT id, '1', 'x', 'x', 4102444800 FROM users WHERE name = 'Jordan Vale';`;
-  // iPhone app or web app (Dec 31): through the real sign-up and the real open, then older members who only have a notification phone
-  { const ios = {...J, Origin: "capacitor://localhost"}, j = async (h, b) => (await (await fetch(API + "/api/signup", {method: "POST", headers: h, body: JSON.stringify({password: PW, agree: true, ...b})})).json()).token;
-    const t = await j(ios, {email: "ios@hq.test", name: "Ivy Phone"}); await fetch(API + "/api/me", {headers: {...ios, Authorization: "Bearer " + t}}); await fetch(API + "/api/me", {headers: {...J, Authorization: "Bearer " + t}});
-    const w = await j(J, {email: "web@hq.test", name: "Wes Browser"}); await fetch(API + "/api/me", {headers: {Authorization: "Bearer " + w}});
-    await sleep(500); const r = n => sql(`SELECT joined_on, iphone_at, web_at FROM users WHERE name = '${n}'`)[0], a = r("Ivy Phone"), b = r("Wes Browser");
-    ok(a.joined_on === "iphone" && a.iphone_at && a.web_at, "joined on the iPhone app, then opened the web app: both are kept " + JSON.stringify(a));
-    ok(b.joined_on === "web" && !b.iphone_at && !b.web_at, "joined on the web; a request that doesn't say which app it is is not guessed at " + JSON.stringify(b));
-    const l = sql("SELECT detail, COUNT(*) AS n FROM events WHERE kind = 'signup_from' GROUP BY detail"); ok(l.some(x => x.detail === "iphone" && x.n === 1), "the sign-up log agrees " + JSON.stringify(l));
-    S += `DELETE FROM users WHERE name IN ('Ivy Phone', 'Wes Browser');`; }
-  S += `UPDATE users SET joined_on = NULL, iphone_at = NULL, web_at = NULL; UPDATE users SET joined_on = 'iphone', iphone_at = '${ago(0)}' WHERE name = 'Sam Okafor'; UPDATE users SET joined_on = 'web', web_at = '${ago(1)}', iphone_at = '${ago(0)}' WHERE name = 'Jordan Vale'; UPDATE users SET web_at = '${ago(1)}' WHERE name = 'Priya Nair';`;
-  S += `INSERT INTO push_ios (user_id, token, created) SELECT id, 'made-up-token', '2026-12-28T00:00:00.000Z' FROM users WHERE name = 'Casey Lin';`;
   sql(S);
 
   browser = await chromium.launch();
@@ -107,19 +96,12 @@ try {
     ok(/111 members/.test(txt) && !/Owner/.test(txt), n + ": everyone is there, without the owner's own account");
     ok(/Instagram/.test(txt) && /Reddit/.test(txt) && /Maya Lopez/.test(txt) && /From Marcus Bell/.test(txt) && !/_/.test(txt), n + ": sources are plain words with no underscore on the page");
     ok(await fits(page), n + ": nothing overflows, no text under 12px"); await shot(page, n + "-1-everyone");
-    const rowOf = async w => page.innerText(`.mb-l li:has-text("${w}") .mb-j`);
-    ok(/iPhone app/.test(await rowOf("Sam Okafor")) && /iPhone \+ web/.test(await rowOf("Jordan Vale")) && /Web app/.test(await rowOf("Priya Nair")) && /App unknown/.test(await rowOf("Leo Brandt")) && /iPhone app/.test(await rowOf("Casey Lin")), n + ": each row says iPhone app, web app, both or unknown");
-    ok(await page.evaluate(() => [...document.querySelectorAll(".mb-l .mb-j i")].every(e => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).display === "inline")), n + ": the app is never cut off");
-    // the second web-only one is Riley, who signed in to HQ from a browser above
-    for (const [k, c] of [["iphone", 3], ["web", 2], ["noapp", 106]]){ await page.click(`[data-mb-f="${k}"]`); await sleep(60); const t = await page.innerText(`[data-mb-f="${k}"]`); ok(t.endsWith(" " + c), n + ": the filter counts them: " + t); }
-    await page.click('[data-mb-f="all"]');
     await page.fill("#ap-mb-q", "priya"); await page.waitForFunction(() => document.querySelectorAll(".mb-l li").length === 1);
     ok(/A friend/.test(await page.innerText(".mb-l")), n + ": search finds one person; someone with no link shows what they told us at sign-up");
     await page.evaluate(() => HQ.v2.redraw()); await sleep(80); ok(await page.inputValue("#ap-mb-q") === "priya", n + ": a refresh keeps the search");
     await page.fill("#ap-mb-q", ""); await page.selectOption("#mb-src", "Instagram"); await page.waitForFunction(() => document.querySelectorAll(".mb-l li").length === 2); ok(true, n + ": \"Came from\" Instagram shows both Instagram members, whatever link they used");
     await page.selectOption("#mb-src", ""); await page.click("[data-mb-more]"); await page.waitForFunction(() => document.querySelectorAll(".mb-l li").length === 80); ok(true, n + ": Show more adds the next 40");
     const openM = async who => { await page.fill("#ap-mb-q", who); await page.waitForFunction(() => document.querySelectorAll(".mb-l li").length === 1); await page.click("[data-mb-open]"); await page.waitForSelector("#mb-sheet:not([hidden])"); }, shut = () => page.keyboard.press("Escape");
-    await openM("Sam"); const sam = await page.innerText("#mb-sheet"); ok(/On the iPhone app/.test(sam), n + ": where they joined"); await shut();
     await openM("Tess"); ok(/Pays for Pro through Apple/.test(await page.innerText("#mb-sheet")) && !(await page.locator("#mb-sheet [data-mb-do]").count()), n + ": a paying member has no free-access button, and it says why"); await shut();
     await openM("Casey"); ok(/Free for life because they joined before January 1, 2027/.test(await page.innerText("#mb-sheet")) && !(await page.locator("#mb-sheet [data-mb-do]").count()), n + ": someone who joined before Jan 1 but after spot 100 is already free for life"); await shut();
     await openM("Riley"); ok(/Founding 100 member/.test(await page.innerText("#mb-sheet")) && !(await page.locator("#mb-sheet [data-mb-do]").count()), n + ": a Founding member is already free for life"); await shut();

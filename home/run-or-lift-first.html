@@ -80,6 +80,7 @@ details.s ul{margin:6px 0 2px;padding-left:18px;color:var(--muted);font-size:14p
 <meta name="theme-color" content="#0A0B0F" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#F6F2EB" media="(prefers-color-scheme: light)">
 <script src="/theme.js" defer></script>
+<script src="/app-link.js" defer></script>
 <link rel="preload" href="/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/site.css">
 <body>
@@ -90,7 +91,6 @@ details.s ul{margin:6px 0 2px;padding-left:18px;color:var(--muted);font-size:14p
 <p class="lead">Short answer: do first whatever you care about more that day. If you're training for a race, that's usually the run. Here's what the research says, and how the Mileset plan builder orders a run and a lift on the same day.</p>
 <p class="ms1">Mileset is one app for your running and lifting plan, your food and your recovery.</p>
 <p class="go"><a class="btn go-btn" href="https://app.milesetapp.com/?src=seo-run-or-lift">Build my free plan</a></p>
-<script src="/offer.js" data-offer="run-or-lift"></script>
 <p class="note">By the Mileset team · Updated <time datetime="2026-12-27">December 27, 2026</time></p>
 <section class="card">
   <h2 style="margin:0 0 10px">The quick rule</h2>
@@ -116,7 +116,7 @@ details.s ul{margin:6px 0 2px;padding-left:18px;color:var(--muted);font-size:14p
 <p class="note">See it in a full week: the <a href="/hybrid-training-plan">hybrid training plan</a> and the <a href="/running-and-strength-training-plan">running and strength plan builder</a>.</p>
 <section class="card cta">
   <h2 style="margin:0">Let the plan do the ordering</h2>
-  <p>Mileset places runs and lifts in your week, puts them in the right order on shared days, and moves them when your week changes. Garmin, Apple Health (native in the iPhone app, iPhone Shortcut on the website), WHOOP and Oura all connect to Mileset; Strava has a waitlist. Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features.</p>
+  <p>Mileset places runs and lifts in your week, puts them in the right order on shared days, and moves them when your week changes. Garmin, Apple Health (native in the iPhone app, iPhone Shortcut on the website), WHOOP and Oura all connect to Mileset; Strava has a waitlist. Mileset has a free plan. Mileset Pro is $12.99 a month or $79.99 a year with 7 days free.</p>
   <a class="btn" href="https://app.milesetapp.com/?src=seo-run-or-lift">Start free</a>
 </section>
 
@@ -159,7 +159,5 @@ details.s ul{margin:6px 0 2px;padding-left:18px;color:var(--muted);font-size:14p
     if (f) u.searchParams.set("fbclid", f); a[i].href = u.toString();
   }
 } catch(e){} })();</script>
-<script>/* From Jan 1, 2027 (New York time) /launch.js takes the Founding 100 off the page; before that nothing loads (tests/launch_swap.mjs) */
-if (Date.now() >= Date.parse("2027-01-01T05:00:00Z") || (location.hostname === "localhost" && /[?&]launch=(1|jan1)\b/.test(location.search))) document.head.appendChild(document.createElement("script")).src = "/launch.js";</script>
 </body>
 </html>

@@ -9,14 +9,13 @@ const read = f => fs.readFileSync(path.join(root, f), "utf8");
 const ctx = {}; ctx.globalThis = ctx; ctx.self = ctx; vm.createContext(ctx);
 vm.runInContext(read("plan.js"), ctx);
 const HP = ctx.HP;
-// the small script every page ends with: from Jan 1, 2027 it loads /launch.js, which takes the lifetime offer off the page
-const afterLaunch = read("home/fueling-calculator.html").match(/<script>\/\* From Jan 1, 2027 [\s\S]*?<\/script>/)[0];
 const START = "2027-01-04";   // a Monday, like tools/seo-weeks.mjs
 
 // ---- the shared look: head assets (styles, icons, theme) and header from the 5K plan page, the first-touch script from the
 // fueling calculator (tests/seo_pages.mjs holds every SEO page to that exact script)
 const five = read("home/5k-plan-for-beginners.html").replace(/\r\n/g, "\n");
-const headAssets = five.slice(five.indexOf('<link rel="icon"'), five.indexOf('<link rel="stylesheet" href="/site.css">') + '<link rel="stylesheet" href="/site.css">'.length);
+const headAssets = five.slice(five.indexOf('<link rel="icon"'), five.indexOf('<link rel="stylesheet" href="/site.css">') + '<link rel="stylesheet" href="/site.css">'.length)
+  .replace('<script src="/theme.js" defer></script>', '$&\n<script src="/app-link.js" defer></script>');   // the 5K page leaves app-link.js out (its own test)
 const header = five.match(/<header class="nav">.*<\/header>/)[0];
 const firstTouch = read("home/fueling-calculator.html").replace(/\r\n/g, "\n").match(/<script>\/\* First-touch source[\s\S]*?<\/script>/)[0];
 if (!headAssets.includes("<style>") || !header.includes("?src=5k") || firstTouch.length < 100) throw new Error("template pieces not found");
@@ -89,12 +88,11 @@ ${header.replace(/\?src=5k[a-z0-9-]*/, "?src=" + o.src)}
 <p class="lead">${o.lead}</p>
 <p class="ms1">Mileset is one app for your ${/hyrox/.test(o.slug) ? "HYROX" : "running and lifting"} plan, your food and your recovery.</p>
 <p class="go">${o.app("Build my free plan").replace('<a href', '<a class="btn go-btn" href').replace("?src=" + o.src, "?src=" + o.src + (o.goal ? "&amp;goal=" + o.goal : ""))}</p>
-<script src="/offer.js" data-offer="${o.src.replace(/^seo-/, "")}"></script>
 <p class="note">By the Mileset team · Updated <time datetime="${o.updated}">${longDate(o.updated)}</time></p>
 ${o.body}
 <section class="card cta">
   <h2 style="margin:0">${o.ctaTitle}</h2>
-  <p>${o.ctaText} Garmin, Apple Health (native in the iPhone app, iPhone Shortcut on the website), WHOOP and Oura all connect to Mileset; Strava has a waitlist. ${o.offer || "Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features."}</p>
+  <p>${o.ctaText} Garmin, Apple Health (native in the iPhone app, iPhone Shortcut on the website), WHOOP and Oura all connect to Mileset; Strava has a waitlist. ${o.offer || "Mileset has a free plan. Mileset Pro is $12.99 a month or $79.99 a year with 7 days free."}</p>
   ${cta.replace('<a href', '<a class="btn" href')}
 </section>
 
@@ -109,7 +107,6 @@ ${o.sources.map(s => "  <li>" + s + "</li>").join("\n")}
 </main>
 <footer class="wrap">© Mileset · <a href="/">Home</a> · ${FOOT.filter(([u]) => u !== o.slug).map(([u, l]) => `<a href="/${u}">${l}</a>`).join(" · ")} · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer>
 ${firstTouch}
-${afterLaunch}
 </body>
 </html>
 `;
@@ -360,7 +357,6 @@ ${lens.map(([n, ws]) => `    <tr><td><b>${n} weeks</b></td><td>${esc(phases(ws))
 }
 
 // 6. App for running and lifting (Dec 21): the question people ask Google and AI assistants, answered without naming other apps.
-// Its own words don't mention the lifetime offer (offer.js adds the line until Jan 1), so it needs no change then.
 {
   const src = "seo-run-lift-app", app = appLink(src), LIFT_MIN = 50, who = {sex: "m", age: 30, heightIn: 70, weight: 175};   // the calorie calculator's example athlete
   const w = build(plan({goal: "marathon", raceDate: "2027-05-09", weekly: 25, longest: 10, days: [1, 2, 4, 6], longDay: 6, lifts: 2}));

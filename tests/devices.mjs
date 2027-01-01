@@ -56,7 +56,7 @@ const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
 const vars = {OURA_CLIENT_ID: "oura-id", OURA_CLIENT_SECRET: "oura-secret", OURA_BASE: M + "/oura", WHOOP_CLIENT_ID: "whoop-id", WHOOP_CLIENT_SECRET: "whoop-secret", WHOOP_BASE: M + "/whoop",
   COROS_CLIENT_ID: "coros-id", COROS_CLIENT_SECRET: "coros-secret"};
-const dev = spawn("npx", ["wrangler", "dev", "--var", "AI_ASK_ALL:0", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, ...Object.entries(vars).flatMap(([k, v]) => ["--var", k + ":" + v])], {stdio: "ignore", detached: true});
+const dev = spawn("npx", ["wrangler", "dev", "--var", "PAYWALL_ENABLED:off", "--var", "AI_ASK_ALL:0", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, ...Object.entries(vars).flatMap(([k, v]) => ["--var", k + ":" + v])], {stdio: "ignore", detached: true});
 const stop = () => { try { process.kill(-dev.pid); } catch(e){} mock.close(); rmSync(dir, {recursive: true, force: true}); };
 const H = token => ({"Content-Type": "application/json", Origin: "http://localhost:8000", Authorization: "Bearer " + token});
 
@@ -90,12 +90,13 @@ try {
   const wr = await fetch(API + "/api/device/oura/callback?state=wrongdev123&code=c", {redirect: "manual"});
   ok(/r=expired/.test(wr.headers.get("location") || "") && !sql("SELECT 1 FROM device_links").length, "a state made for another device is refused");
 
-  // Dec 31: WHOOP and Oura are full at 10. Whoever is already linked can still sign in again.
+  // Dec 31: WHOOP is full at 10. Whoever is already linked can still sign in again. Oura lifted its limit, so nobody is turned away.
   const at = new Date().toISOString(), start = id => fetch(API + "/api/device/" + id + "/start", {method: "POST", headers: H(token)});
   const ten = [...Array(10).keys()];
   sql("INSERT INTO users (id, email, pass_hash, salt, created) VALUES " + ten.map(i => `('full-${i}', 'full-${i}@example.com', 'x', 'x', '${at}')`).join(", "));
   sql("INSERT INTO device_links (user_id, provider, ext_user_id, access_token, connected, status) VALUES " + ten.flatMap(i => ["whoop", "oura"].map(p => `('full-${i}', '${p}', 'x${i}', 't', '${at}', 'ok')`)).join(", "));
-  for (const [p, n] of [["whoop", "WHOOP"], ["oura", "Oura"]]){
+  { const o = await start("oura"), oj = await o.json(); ok(o.status === 200 && !!oj.url, "Oura with 10 linked: the next member can still link " + o.status); }
+  for (const [p, n] of [["whoop", "WHOOP"]]){
     const full = await start(p), fj = await full.json();
     ok(full.status === 409 && (fj.error || "").startsWith(n + " is full for now") && !fj.url, n + " at 10: a new member is told it's full, no sign-in opens " + JSON.stringify(fj));
     ok(!sql(`SELECT 1 FROM oauth_states WHERE user_id = '${uid}' AND provider = '${p}' AND state != 'wrongdev123'`).length, n + " at 10: no sign-in was started");
