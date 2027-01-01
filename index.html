@@ -3272,7 +3272,7 @@ button.nr-m:focus-visible{outline:2px solid var(--accent-2);outline-offset:-3px}
 .pf-me-t b{font-size:var(--fs-20);line-height:1.5rem;font-weight:600;letter-spacing:-.02em;overflow-wrap:anywhere}
 .pf-me-t > span{font-size:var(--fs-15);line-height:1.25rem;color:var(--muted);overflow-wrap:anywhere}
 .pf-fm{display:inline-flex;align-items:center;gap:4px;width:fit-content;margin-top:4px;padding:2px 9px 2px 7px;border-radius:var(--r-pill);font:600 var(--fs-12)/1.25rem var(--f-body);font-style:normal;color:var(--accent-2);background:color-mix(in srgb,var(--accent) 16%,transparent)}
-.pf-fm svg{width:14px;height:11px}
+.pf-fm svg{width:14px;height:11px;flex:none}.pf-me:has(> .pf-fm){flex-wrap:wrap;row-gap:8px}.pf-me > .pf-fm{margin-top:0;max-width:100%}.pf-me:has(> .pf-fm) > .pf-me-t,.pf-me:has(> .pf-fm) > .pf-me-go{flex:1 1 0}
 .pf-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr));gap:12px;margin-top:16px}
 .pf-tile{display:grid;align-content:start;gap:2px;min-width:0;min-height:80px;padding:11px 14px 12px;border:0;border-radius:var(--r-card);background:var(--surface);box-shadow:none}
 .pf-tile.goal{background:var(--surface)}   /* Dec 22: no tint; both tiles match, like the rest of the sheet */
@@ -10603,9 +10603,10 @@ function pfHead(nm){   // who: photo or initials, name, email and founding numbe
   const acct = mode === "account", CH = '<i class="pf-chev" aria-hidden="true">' + D_CHEV + '</i>';
   const pic = pfPic("pf-me-av", pfInitials() ? esc(pfInitials()) : ic("user")), canPic = acct && cm.av;   // canPic: Friends is on, where photos are kept and checked
   const who = (canPic ? '' : pic) + '<span class="pf-me-t"><b id="pf-h">' + esc(nm || (mode === "sample" ? "Sample plan" : "Your plan")) + '</b>' +
-    '<span>' + esc(acct && me && me.email ? me.email : mode === "sample" ? "Sample · nothing is saved" : "Saved on this phone") + '</span>' + (founding ? '<em class="pf-fm">' + LOGO_MARK + 'Founding Member #' + founding + '</em>' : '') + '</span>';
-  const head = canPic ? '<div class="pf-me pf-me2"><button class="pf-pic" type="button" data-act="cmpfp" aria-label="' + (cm.me && cm.me.photo ? 'Change your profile photo' : 'Add a profile photo') + '">' + pic + '<i aria-hidden="true">' + ic("camera") + '</i></button><button class="pf-me-go" type="button" data-act="go" data-scr="set-acct">' + who + CH + '</button></div>'
-    : acct ? '<button class="pf-me" type="button" data-act="go" data-scr="set-acct">' + who + CH + '</button>' : '<div class="pf-me">' + who + '</div>';
+    '<span>' + esc(acct && me && me.email ? me.email : mode === "sample" ? "Sample · nothing is saved" : "Saved on this phone") + '</span></span>';
+  const fm = founding ? '<em class="pf-fm">' + LOGO_MARK + '<span>' + FOUND_LINE() + '</span></em>' : '';   // its own row: the whole line fits on a small phone
+  const head = canPic ? '<div class="pf-me pf-me2"><button class="pf-pic" type="button" data-act="cmpfp" aria-label="' + (cm.me && cm.me.photo ? 'Change your profile photo' : 'Add a profile photo') + '">' + pic + '<i aria-hidden="true">' + ic("camera") + '</i></button><button class="pf-me-go" type="button" data-act="go" data-scr="set-acct">' + who + CH + '</button>' + fm + '</div>'
+    : acct ? '<button class="pf-me" type="button" data-act="go" data-scr="set-acct">' + who + CH + fm + '</button>' : '<div class="pf-me">' + who + fm + '</div>';
   return head;
 }
 const pfLinked = () => [garmin.connected && "Garmin", strava.connected && "Strava", isNativeIOS && hkState.connected && "Apple Health", !isNativeIOS && healthLink && healthLink.on && "Apple Health"]
@@ -17880,7 +17881,7 @@ function settingsScreen(k){
     if (mode === "account"){
       const nDev = dvItems().filter(x => x.on).length, days = plan && plan.raceDate ? daysBetween(TODAY, plan.raceDate) : null;
       const facts = [plan ? [esc(HP.raceName(pr)), days != null ? "Goal race" : "Goal"] : null, days != null && days >= 0 ? [days ? days + (days === 1 ? " day" : " days") : "Today", days ? "To race day" : "Race day"] : null, [nDev, nDev === 1 ? "Device" : "Devices"]].filter(Boolean);
-      return redSplashTip() + '<button class="me-card me-hero" type="button" data-act="go" data-scr="set-acct">' + pfPic("avatar", esc((nm || me.email || "?").slice(0, 1).toUpperCase())) + '<div><b>' + esc(nm || "Add your name") + '</b><span>' + esc(me.email) + '</span>' + (founding ? '<em class="fbadge">' + LOGO_MARK + 'Founding Member #' + founding + ' · Free for life</em>' : '') + '</div>' +
+      return redSplashTip() + '<button class="me-card me-hero" type="button" data-act="go" data-scr="set-acct">' + pfPic("avatar", esc((nm || me.email || "?").slice(0, 1).toUpperCase())) + '<div><b>' + esc(nm || "Add your name") + '</b><span>' + esc(me.email) + '</span>' + (founding ? '<em class="fbadge">' + LOGO_MARK + FOUND_LINE() + '</em>' : '') + '</div>' +
         (plan ? '<span class="me-f">' + facts.map(f => '<span><b>' + f[0] + '</b><i>' + f[1] + '</i></span>').join("") + '</span>' : '') + '</button>' +
       iosSubGroup() + webSubGroup() +
       '<div class="scards">' + card("set-acct", "Account and profile", "") + card("set-watch", "Devices and apps", nDev ? nDev + ' connected' : 'None yet') + trainCard +
@@ -20456,6 +20457,7 @@ function redSplashTip(){
     '<p class="sub">' + why + ' To change it, delete the Mileset icon, then ' + how + '. You\'ll sign in once more. Your plan and history stay.</p></section>';
 }
 const CONTACT = "hello@milesetapp.com";
+const FOUND_LINE = () => 'Founding Member #' + founding + ' · Pro, free for life';   // Jan 1 (Boss: "sure add pro"): one line for both badges
 const foundCard = () => founding ? '<div class="fcard"><i class="fmark"><img src="icon-192.png" alt="" width="42" height="42" decoding="async"></i><div><b>Founding Member #' + founding + '</b><span>Mileset is free for you for life, including anything paid we add later. Thanks for being here early.</span></div></div>' : '';
 const mailCard = () => '<a class="scard" href="mailto:' + CONTACT + '?subject=' + encodeURIComponent("Mileset question") + '"><i class="mi">' + ic("mail") + '</i><div><b>Email us</b><span>' + CONTACT + ' · questions, ideas, anything</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></a>';
 /* owner only: everyone who signed up */

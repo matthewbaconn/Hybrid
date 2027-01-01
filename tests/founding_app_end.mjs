@@ -45,7 +45,7 @@ try {
   // a Founding member: What's new, and their own badge
   for (const [at, name] of [[DEC, "today"], [JAN1, "launchday"], [JAN2, "jan2"]]){
     const p = await open(at, true); await p.waitForTimeout(500); await p.locator('[aria-label*="rofile"]:visible').first().click(); await p.waitForSelector('.pfs [data-act="wnopen"]');
-    t(/Founding Member #12/i.test(await p.textContent("body")), name + ": the member's Founding badge is there"); await shot(p, "app-badge-" + name);
+    t(/Founding Member #12 · Pro, free for life/.test(await p.textContent(".pfs")), name + ": the member's Founding badge says Pro, free for life"); await shot(p, "app-badge-" + name);
     await p.locator('[data-act="wnopen"]').first().click(); await p.waitForSelector(".wnew"); const wn = await p.innerText(".wnew"), has = /Free for life before January 1/.test(wn);
     t(has === (at === DEC) && wn.includes(KEEP), name + ": What's new " + (at !== DEC ? "drops the Founding entry, keeps the rest" : "still has the Founding entry"));
     if (has) await p.locator(".wnew .wn", {hasText: "Free for life before January 1"}).first().scrollIntoViewIfNeeded(); else await p.locator(".wnew .wn", {hasText: KEEP}).first().scrollIntoViewIfNeeded();
