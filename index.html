@@ -5168,6 +5168,21 @@ html.nv :is(.toast:not(.up),#wnpill),html.nv body.has-ask.nv-min :is(.toast:not(
 /* one short note from the coach on Plan and Food */
 .nx-n{display:flex;align-items:center;gap:11px;width:100%;margin:0;padding:11px 14px 11px 11px;border:0;border-radius:var(--r-card);background:var(--surface);color:var(--ink);text-align:left;cursor:pointer}.nx-n:active:where(:not(.np)){background:var(--press)}.view > .nx-n{width:calc(100% - 32px)}
 .nx-n i{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--on-accent)}.nx-n i svg{width:16px;height:12px}.nx-n span{flex:1;min-width:0;font:500 var(--fs-15)/1.35 var(--f-body)}.nx-n>svg{flex:none}
+/* The week row, one line for the day, and one big workout (Build 13 list, held as `weekrow`; Boss, Jan 1, 2027) */
+.dwk{display:grid;grid-template-columns:repeat(7,1fr);margin:0 8px 2px}.dwk button{display:grid;justify-items:center;gap:4px;padding:4px 0 6px;border:0;background:none;color:var(--ink);cursor:pointer}.dwk button:active:where(:not(.np)) b{background:var(--press)}
+.dwk span{font:500 var(--fs-12)/1.2 var(--f-body);color:var(--muted)}.dwk b{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;font:600 var(--fs-15)/1 var(--f-body)}
+.dwk .pl b{box-shadow:inset 0 0 0 1.5px var(--mark)}.dwk .re b{color:var(--muted);font-weight:500}.dwk .pt b{background:var(--sunk)}.dwk .dn b{background:var(--sunk);color:var(--good-t)}.dwk .ic{width:17px;height:17px;stroke-width:2.6}
+.dwk .now b,.dwk .now:active:where(:not(.np)) b{background:var(--accent);color:var(--on-accent);box-shadow:none}.dwk .now span{color:var(--ink);font-weight:700}
+.dwl{display:flex;align-items:center;gap:8px;width:calc(100% - 32px);min-height:44px;margin:0 16px 4px;padding:0;border:0;background:none;color:var(--muted);font:500 var(--fs-15)/1.3 var(--f-body);text-align:left;cursor:pointer}.dwl:active:where(:not(.np)){opacity:.6}
+.dwl>.ic{flex:none;width:18px;height:18px}.dwl>span{flex:1;min-width:0}.dwl b{color:var(--ink);font-weight:600}.dwl small{display:grid;justify-items:end;font-size:var(--fs-12)}.dwl>:last-child{flex:none;width:6px;height:11px;color:var(--muted)}
+.tdy.t6 .dw2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tdy.t6 .dw2.n1{grid-template-columns:minmax(0,1fr)}
+.tdy.t6 .dw2 .t6w{display:flex;align-items:center;gap:10px;min-height:68px;padding:10px 14px;border:0;color:var(--ink);text-align:left;cursor:pointer}.dw2 .t6w>span:not(.t6rg){flex:1;min-width:0}.dw2 .t6w>span>b{display:block;font:600 var(--fs-15)/1.25 var(--f-body)}.dw2 .t6w>span>b.n{font:700 var(--fs-20)/1.15 var(--f-num)}
+.dw2 small{display:block;margin-top:2px;font-size:var(--fs-12);color:var(--muted)}.tdy.t6 .dw2 .t6w .t6rg{width:46px;margin:0;flex:none}.tdy.t6 .dw2 .t6rg b{font-size:var(--fs-15)}
+.tdy.t6 .dwc .t6hd{display:flex;align-items:center;gap:14px;padding-bottom:4px}.dwc .dwt{display:grid;gap:4px;flex:1;min-width:0}.tdy.t6 .dwc .t6shape{flex:0 0 38%;margin:0}.tdy.t6 .dwc .t6go2{margin-top:6px}.tdy.t6 .dwc .t6btn{min-height:46px}
+.tdy.t6 .dwc.t6rest{padding-bottom:4px}.tdy.t6 .dwc.t6rest .t6link,.tdy.t6 .dwn .t6link{width:100%;margin:0}
+.dwrs{margin-top:8px;border-radius:var(--r-card);background:var(--surface);overflow:hidden}h2+.dwrs{margin-top:0}.dwn{padding:0 16px 4px 14px;border-top:.5px solid var(--line)}
+.dwr{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:9px 16px 9px 14px;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer}.dwr:active:where(:not(.np)){background:var(--press)}.dwr+.dwr{border-top:.5px solid var(--line)}.dwr>span{flex:1;min-width:0}
+.dwr b{display:block;font:600 var(--fs-17)/1.25 var(--f-body)}.dwr small{display:block;margin-top:2px;font:400 var(--fs-13)/1.3 var(--f-body);color:var(--muted)}.dwr i{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;background:var(--sunk);color:var(--good-t)}.dwr i .ic{width:16px;height:16px;stroke-width:2.6}.dwr .t6go-c{width:8px;height:13px}
 /* Today in tiles */
 .t6go-c{flex:none;width:6px;height:10px;color:var(--muted)}
 .tdy.t6 .t6w3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tdy.t6 .t6w3.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -11474,6 +11489,7 @@ function t6RecSheet(){
   document.body.appendChild(b); const sh = b.querySelector(".sheet"); sh.tabIndex = -1; sh.focus({preventScroll: true});
 }
 function t6Rings(day, w){
+  if (isRow() && !nvNight() && !watchFeeding()) return dwTiles(day);
   if (isNav()) return nvTiles(day, w);
   const c = checkins[TODAY], r = readiness(c, sigOn(TODAY)), feeding = watchFeeding();
   const rec = r ? t6Ring({frac: r.score / 100, cls: 't6-' + T6_ST[r.level], val: r.score, lab: recName(), sub: T6_WORD[r.level] || '', act: 't6rec', aria: recName() + ' ' + r.score + ', ' + (T6_WORD[r.level] || '') + '. Open today\'s recovery'})
@@ -11540,15 +11556,76 @@ function restNext(){
   return '<button class="t6link t6nxd" type="button" data-act="fwsee" data-date="' + nx.d + '" data-hap="light"><span>' + (f ? 'Your first workout: ' : '') + (f ? dayName(nx.d).replace(/^Tomorrow$/, "tomorrow") : dayName(nx.d)) + ', ' + esc(sessShort(nx.l)).replace(/(\d) (mi|km|min)\b/g, '$1&nbsp;$2') + '</span>' + D_CHEV + '</button>' +
     (now ? '<div class="t6go2"><button class="t6btn t6go" type="button" data-act="fwnow" data-date="' + nx.d + '" data-hap="medium" aria-label="Do your first workout today instead">Do it today</button></div>' : '');
 }
+/* ---- The week row, one line for the day, and one big workout ---- (Jan 1, 2027; Boss: "Those both look good"). Held as `weekrow` and only on
+   Today in tiles. Seven dates (a check: everything planned is done; red: today; a ring: planned; a filled grey dot: some of it, or something
+   that wasn't planned). A missed day looks like a rest day on purpose, and VoiceOver hears the same. The line under it says the one thing worth
+   knowing now. Only the next workout is a big card; the others are one row each. tests/week_row.mjs */
+const isRow = () => isNav() && !!feat.weekrow;
+function dwDay(d){
+  const now = d.date === TODAY, L = d.sessions.map((s, i) => ({s, i})).filter(x => !x.s.skipped && !x.s.ezOff && x.s.type !== "rest");
+  if (d.paused || d.pre || d.preJoin) return {k: 're', say: d.paused ? 'time off' : 'before your plan starts'};
+  if (d.date > TODAY) return L.length ? {k: 'pl', say: 'planned'} : {k: 're', say: 'rest'};
+  const m = dayMatches(d.date), od = insteadOn(d.date, m), opt = optionalOn(d.date, m), did = L.filter(x => sessDone(d.date, x.i, m)).length, left = L.filter(x => !sessDone(d.date, x.i, m) && !(od[x.i] && od[x.i].enough) && !opt[x.i]).length;
+  const any = did || planActs().some(a => a.date === d.date && (a.minutes > 0 || a.mi > 0));
+  return L.length && any && !left ? {k: 'dn', say: 'done'} : any ? {k: now && left ? 'pl' : 'pt', say: L.length ? (did ? did + ' of ' + L.length + ' done' : 'another workout done') : 'extra workout done'} : now && left ? {k: 'pl', say: 'planned'} : {k: 're', say: L.length ? 'nothing logged' : 'rest'};
+}
+function dwWeek(w){
+  return !w ? '' : '<div class="dwk" role="group" aria-label="This week">' + w.days.map((d, k) => { const x = dwDay(d), now = d.date === TODAY;
+    return '<button type="button" class="' + (now ? 'now ' : '') + x.k + '" data-act="fwsee" data-date="' + d.date + '" data-hap="light"' + (now ? ' aria-current="date"' : '') + ' aria-label="' + DAYF[k] + ', ' + fmtD(d.date) + (now ? ', today' : '') + ': ' + x.say + '. Open it in Plan"><span>' + DAYS[k].slice(0, 1) + '</span><b>' + (x.k === 'dn' ? ic("check") : parseD(d.date).getUTCDate()) + '</b></button>'; }).join("") + '</div>';
+}
+const dwWord = s => s.cls ? "class" : ({lift: "strength", hyrox: "HYROX", swim: "swim", bike: "ride", walk: "walk", long: "long run", easy: "easy run", race: "race"})[s.type] || (t6Name(s).kind || "workout").replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase());
+const dwMin = s => { const P = HP.paceOn(plan, TODAY, false), tt = s.cls || isLiftS(s) ? 0 : byFeel(s) ? feelTime(s) : estTime(s, heatOffs(s, TODAY, fb().offs, P), P), n = tt ? Math.floor(tt / 60) : s.min || (isLiftS(s) ? 50 : Math.round(t6SessMin(s))); return n > 0 ? n >= 100 ? Math.floor(n / 60) + ' h' + (n % 60 ? ' ' + n % 60 + ' min' : '') : n + ' min' : ''; };
+/* today's workouts still worth doing: not done, not covered by something else, not the optional lift after a class */
+function dwOpen(day, m){ const od = insteadOn(TODAY, m), opt = optionalOn(TODAY, m); return day.sessions.map((s, i) => ({s, i})).filter(x => !x.s.skipped && !x.s.ezOff && !sessDone(TODAY, x.i, m) && !(od[x.i] && od[x.i].enough) && !opt[x.i]); }
+const dwRowBtn = (at, i, h, end) => '<button class="dwl" type="button" ' + at + ' data-hap="light">' + (i === "cloud" ? '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.2 11.1 3.5 3.5 0 0 0 7 18z"/></svg>' : ic(i)) + '<span>' + h + '</span>' + (end || '') + D_CHEV + '</button>';
+function dwWx(day, L){   // the weather, with Apple's mark; no city, off, or didn't load: the same as before
+  if (!wxLoc() || wxState !== "ok" || !wx || !wx.now) return t6Wx();
+  const n = wx.now, b = HP.bestWindow(wx.hours, TODAY + "T" + String(new Date().getHours()).padStart(2, "0") + ":00", addDays(TODAY, 1)), chg = wxPaced(day), c = n.cond && n.cond !== "—" ? ' ' + esc(String(n.cond).toLowerCase()) : '', h = x => ((x % 24) % 12 || 12), ap = x => x % 24 < 12 ? ' AM' : ' PM';
+  const what = L.some(x => x.s.type === "bike") && !L.some(x => x.s.mi > 0 && !["bike", "swim"].includes(x.s.type)) ? 'ride' : L.some(x => x.s.mi > 0 && !["bike", "swim"].includes(x.s.type)) ? 'run' : 'hours';
+  return dwRowBtn('data-act="go" data-scr="weather"', /cloud|overcast|rain|drizzle|fog|snow|storm|shower/i.test(n.cond || "") ? "cloud" : "sun", '<b>' + uTn(n.temp_f) + '°' + c + '.</b>' + (b && !L.some(x => x.s.type === "race") ? ' Best ' + (b.day === TODAY ? what : 'tomorrow') + ' <span style="white-space:nowrap">' + h(b.h0) + (ap(b.h0) === ap(b.h0 + 3) ? '' : ap(b.h0)) + '–' + h(b.h0 + 3) + ap(b.h0 + 3) + '</span>' : ''), '<small class="t6wxm">' + WX_MARK + (chg ? '<span>Changed by Mileset</span>' : '') + '</small>');
+}
+function dwLine(day){
+  const L = day.sessions.filter(s => !s.skipped && !s.ezOff), m = dayMatches(TODAY), open = dwOpen(day, m), D = new Date(), at = D.getHours() * 60 + D.getMinutes(), hm = v => /^\d\d:\d\d$/.test(v || "") ? +v.slice(0, 2) * 60 + +v.slice(3) : -1, clk = n => t6Clock(String(Math.floor(n / 60)).padStart(2, "0") + ":" + String(n % 60).padStart(2, "0"));
+  const food = 'data-act="gotab" data-tab="food"', wxl = () => dwWx(day, open);
+  let f = null, e = {cal: 0, protein: 0}; try { f = fuelFor(plan.profile, day, TODAY); e = eaten(TODAY); } catch(x){}
+  if (day.paused || (day.sessions.length && !L.length && !day.sessions.every(s => s.ezOff))) return wxl();   // time off, or today's workouts are skipped or paused
+  if (!L.length){ const p = f ? Math.round(f.pro) : 0; return p > 0 ? dwRowBtn(food, "fork", '<b>Rest day.</b> ' + (e.protein >= p ? 'You\'ve hit your ' + p + ' g of protein' : 'Aim for ' + p + ' g of protein')) : wxl(); }
+  if (!open.length){ const left = f && e.cal > 0 ? Math.round(f.cal - e.cal) : 0, bed = hm(uset.bedtime) >= 0 ? t6Clock(uset.bedtime) : '', cal = left > 0 ? comma(left) + ' cal left' : '';
+    return dwRowBtn(food, "moon", '<b>All done.</b> ' + (cal && bed ? cal + ', bed by ' + bed : cal || (bed ? 'Bed by ' + bed : 'Rest up for tomorrow'))); }
+  const o = open[0], go = 'data-act="dwsess" data-key="' + TODAY + '-' + o.i + '"', word = dwWord(o.s), mins = dwMin(o.s), dn = day.sessions.find((s, i) => !s.skipped && sessDone(TODAY, i, m));
+  if (dn) return dwRowBtn(go, "check", '<b>' + cap1(dwWord(dn)) + ' done.</b> ' + cap1(word) + ' is next' + (mins ? ', ' + mins : ''));
+  const rt = hm(uset.run_time);
+  if (o.s.type !== "race" && at >= 720 && rt > at){   // an afternoon workout still ahead: the snack, when this workout wants one (HP.fuelTip, 60 to 90 min before), then the start
+    let snack = false; try { snack = /^60–90 min before/.test(HP.fuelTip(plan, o.s).before); } catch(x){}
+    return snack && rt - 75 > at ? dwRowBtn(food, "fork", '<b>Carb snack at ' + clk(rt - 75) + ',</b> ' + word + ' at ' + clk(rt)) : dwRowBtn(go, "timer", '<b>' + cap1(word) + ' at ' + clk(rt) + '</b>' + (mins ? ', ' + mins : ''));
+  }
+  return wxl() || (o.s.type === "race" ? '' : dwRowBtn(go, "timer", '<b>' + cap1(word) + ' today</b>' + (mins ? ', ' + mins : '')));
+}
+/* no watch: how you feel and what's left to eat, side by side. The check-in opens from here, so it no longer stands open on Today */
+function dwTiles(day){
+  const r = readiness(checkins[TODAY], sigOn(TODAY)), L = [], tile = (at, say, h) => '<button class="t6w" type="button" ' + at + ' data-hap="light" aria-label="' + esc(say) + '">' + h + T6_GO + '</button>';
+  L.push(r ? tile('data-act="gotab" data-tab="recovery"', recName() + ' ' + r.score + ', ' + T6_WORD[r.level] + '. Open Recovery', '<span class="t6rg"><svg viewBox="0 0 70 70" aria-hidden="true"><circle class="t6trk" cx="35" cy="35" r="31"/><circle class="t6arc t6-' + T6_ST[r.level] + '" cx="35" cy="35" r="31"' + ringArc(r.score / 100, 31, 7) + ' transform="rotate(-90 35 35)"/></svg><b>' + r.score + '</b></span><span><b>' + recName() + '</b><small>' + T6_WORD[r.level] + '</small></span>')
+    : tile('data-act="ringsci"', 'How do you feel? Check in for recovery', '<span><b>How do you feel?</b><small>Check in for recovery</small></span>'));
+  try { const f = fuelFor(plan.profile, day, TODAY), left = f && f.cal > 0 ? Math.round(f.cal - eaten(TODAY).cal) : null; if (left != null){ const n = comma(Math.abs(left)); L.push(tile('data-act="gotab" data-tab="food"', 'Fuel: ' + n + ' calories ' + (left < 0 ? 'over' : 'left to eat') + ' today. Open Food', '<span><b class="n">' + n + '</b><small>' + (left < 0 ? 'cal over today' : 'cal left to eat') + '</small></span>')); } } catch(e){}
+  const big = parseFloat(getComputedStyle(document.documentElement).fontSize) > 19;
+  return '<section class="ds t6s"><div class="dw2' + (big || L.length < 2 ? ' n1' : '') + '">' + L.join("") + '</div>' + wCredit(sigOn(TODAY)) + '</section>';
+}
+/* every workout that isn't the big card: done ones open their recap, the others open the workout */
+function dwItem(s, i, o){   // {dn, act, od, swap, opt, det}
+  const n = t6Name(s), key = TODAY + "-" + i, main = String(n.main), nm = s.cls ? main : o.dn || !isLiftS(s) ? n.kind + (isLiftS(s) ? ', ' + main.charAt(0).toLowerCase() + main.slice(1) : n.kind ? ' ' + main : main) : main;
+  const sub = o.dn ? (o.act && o.act.name ? 'Done · ' + esc(o.act.name) + gBy(HP.fromGarmin(o.act)) : 'Done today') : o.swap ? 'You did ' + escU(insteadTxt(o.od)) + '. That covers it.' : [o.opt ? 'Optional after your class' : 'Also today', s.back || isEased(s) ? 'lighter than planned' : ''].concat(s.back || isEased(s) ? o.det.slice(-1) : o.det).filter(Boolean).map(esc).join(' · ');
+  return '<button class="dwr' + (o.dn ? ' t6dn' : '') + '" type="button" ' + (o.dn && o.act && o.act.id ? 'data-act="t6recap" data-id="' + esc(o.act.id) + '"' : 'data-act="dwsess" data-key="' + key + '"') + ' data-hap="light">' + (o.dn || o.swap ? '<i>' + ic("check") + '</i>' : '') + '<span><b>' + escU(nm) + '</b><small>' + sub + '</small></span>' + T6_GO + '</button>';
+}
 function t6Hero(day, d1o, sub, own1){
   if (HP.pauseOn(plan, TODAY) && day.paused) return '<section class="ds dhero">' + heroSummary(day, '') + '</section>';
-  const N = isNav(), wd = N ? nvWeekLine() : '';   // N: Today in tiles. The workout's top opens it, so there's no Details button; the reason, and the warm-up, are on its own page
-  if (!day.sessions.length || day.sessions.every(s => s.ezOff)) return '<section class="ds dhero"><article class="t6hero t6rest">' + (N && wd ? '<div class="t6l2"><span class="t6lab">Rest day</span>' + wd + '</div>' : '<div class="t6lab">Rest day</div>') + '<h3 class="t6t">Recover</h3><p class="t6d">An easy walk or mobility is plenty. Sleep and food do the work today.</p>' + restNext() +
+  const N = isNav(), W = isRow(), wd = N && !W ? nvWeekLine() : '';   // N: Today in tiles. The workout's top opens it, so there's no Details button; the reason, and the warm-up, are on its own page
+  if (!day.sessions.length || day.sessions.every(s => s.ezOff)) return '<section class="ds dhero"><article class="t6hero t6rest' + (W ? ' dwc' : '') + '">' + (N && wd ? '<div class="t6l2"><span class="t6lab">Rest day</span>' + wd + '</div>' : '<div class="t6lab">Rest day</div>') + '<h3 class="t6t">Recover</h3>' + (W ? '' : '<p class="t6d">An easy walk or mobility is plenty. Sleep and food do the work today.</p>') + restNext() +
     (askOn() ? '<button class="t6link" type="button" data-act="t6ask" data-q="Give me a 10 minute stretch routine for a rest day">Ask your coach for a 10 minute stretch' + D_CHEV + '</button>' : '') + '</article></section>';
   if (day.sessions.every(s => s.skipped) && day.sessions.some(s => s.hurt)) return '';   // all paused: the "Runs are paused" card says it
   const m = dayMatches(TODAY), F = fb(), r = readiness(checkins[TODAY], sigOn(TODAY)), x = dayOne(), other = insteadOn(TODAY, m), opt = optionalOn(TODAY, m);
   const wuI = day.sessions.findIndex((s, i) => !s.skipped && wuFor(s) && !m[i] && !done[TODAY + "-" + i]), fwS = fwStep();
   const lead = day.sessions.findIndex(s => !s.skipped);   // the first card shown: with the run skipped, strength isn't "Also today"
+  const next = W ? dwOpen(day, m)[0] : null, big = next ? next.i : -1, rest = [];   // W: one big card, the next workout; the others are one row each, under it
   return '<section class="ds dhero"><h2 class="vh">Today\'s session</h2>' + day.sessions.map((s, i) => {
     if (s.skipped) return '';
     const key = TODAY + "-" + i, isDone = !!m[i] || !!done[key], P = HP.paceOn(plan, TODAY, isDone), offs = heatOffs(s, TODAY, F.offs, P), feel = byFeel(s), tt = feel ? feelTime(s) : estTime(s, offs, P);
@@ -11557,19 +11634,21 @@ function t6Hero(day, d1o, sub, own1){
       : [].concat(t6Dist(s) || [], tt ? [fmtTime(tt).replace(/:\d\d$/, "") + (tt >= 3600 ? '' : ' min')] : s.min ? [s.min + ' min'] : [],
         feel ? [feelShort(s)] : s.mi > 0 && !minOnly(s) && s.type !== "bike" ? [(s.venue === "treadmill" && s.type !== "race" ? headSpeed(s, offs, P) + ' ' + uSU() : headPace(s, offs, P) + uPU())] : []);
     const main = String(nm.main).replace(/,/g, ""), more = det.filter(x => { const y = String(x).replace(/,/g, ""); return y !== main && !(/^\d+ h( \d+ min)?$/.test(main) && /^\d+:\d\d$/.test(y)); });   // never the title's own number again ("1200 yd", "1 h")
-    const shape = isLiftS(s) ? '<ul class="t6lifts">' + s.steps.slice(0, 3).map(st => '<li>' + esc(String(st[0])) + '</li>').join("") + (s.steps.length > 3 ? '<li class="t6more">+' + (s.steps.length - 3) + ' more</li>' : '') + '</ul>' : t6Shape(effortBar(s));
+    if (W && i !== big){ rest.push(dwItem(s, i, {dn: isDone, act: m[i], od: other[i], swap: !isDone && !!(other[i] && other[i].enough), opt: !isDone && !!opt[i], det: more})); return ''; }
+    const shape = W ? (isLiftS(s) || s.cls || easeRow(i) ? '' : t6Shape(effortBar(s))) : isLiftS(s) ? '<ul class="t6lifts">' + s.steps.slice(0, 3).map(st => '<li>' + esc(String(st[0])) + '</li>').join("") + (s.steps.length > 3 ? '<li class="t6more">+' + (s.steps.length - 3) + ' more</li>' : '') + '</ul>' : t6Shape(effortBar(s));
     const od = isDone ? null : other[i], swap = !!(od && od.enough), free = !isDone && !od && opt[i];   // od: what they did instead; swap: enough work that this one can wait
     const d1 = !i && x && x.key === key ? x : null, canStart = !isDone && s.type !== "race";
     const start = !canStart || swap || s.cls ? '' : d1 ? '<button class="t6btn t6go" type="button" data-act="d1start" data-key="' + key + '" data-hap="medium">' + esc(d1.btn) + '</button>'
       : '<button class="t6btn t6go" type="button" data-act="t6start" data-key="' + key + '" data-hap="medium" aria-label="Start ' + escU(s.title) + '">Start</button>';
     const doneB = big => '<button class="t6btn t6done hcheck' + big + '" type="button" data-act="' + (isLiftS(s) ? 'ldone' : 'done') + '" data-key="' + key + '" data-hap="success" aria-label="Done: check off ' + escU(s.title) + '">' + ic("check") + 'Done</button>';
-    return '<article class="t6hero t-' + esc(s.type) + (isDone ? ' t6dn' : '') + '">' +
-      (N ? '<button class="t6hd" type="button" data-act="go" data-scr="session" data-hap="light" aria-label="Open ' + escU(s.title) + '"><span class="t6l2"><span class="t6lab">' : '<div class="t6lab">') + (i !== lead ? 'Also today · ' : !isDone && uset.run_time && /^\d\d:\d\d$/.test(uset.run_time) ? esc(t6Clock(uset.run_time)) + ' · ' : '') + esc(nm.kind) + (N ? '</span>' + (i === lead ? wd : '') + '</span><span class="t6t">' + esc(nm.main) + '</span>' + (more.length ? '<span class="t6d">' + more.map(esc).join(' · ') + '</span>' : '') + T6_GO + '</button>' : '</div><h3 class="t6t">' + esc(nm.main) + '</h3>' + (more.length ? '<p class="t6d">' + more.map(esc).join(' · ') + '</p>' : '')) +
+    const names = W && !s.cls && isLiftS(s) ? s.steps.slice(0, 3).map((st, k) => { const t = String(st[0]).replace(/\s+\d.*$/, ""); return k ? t.charAt(0).toLowerCase() + t.slice(1) : t; }).join(", ") + (s.steps.length > 3 ? ' and ' + (s.steps.length - 3) + ' more' : '') : '';
+    return '<article class="t6hero t-' + esc(s.type) + (isDone ? ' t6dn' : '') + (W ? ' dwc' : '') + '">' +
+      (N ? '<button class="t6hd" type="button" data-act="go" data-scr="session" data-hap="light" aria-label="Open ' + escU(s.title) + '">' + (W ? '<span class="dwt">' : '') + '<span class="t6l2"><span class="t6lab">' : '<div class="t6lab">') + (!W && i !== lead ? 'Also today · ' : !isDone && !(W && (i !== lead || s.type === "race")) && uset.run_time && /^\d\d:\d\d$/.test(uset.run_time) ? esc(t6Clock(uset.run_time)) + ' · ' : '') + esc(nm.kind) + (N ? '</span>' + (i === lead ? wd : '') + '</span><span class="t6t">' + esc(nm.main) + '</span>' + (more.length ? '<span class="t6d">' + more.map(esc).join(' · ') + '</span>' : '') + (W ? '</span>' + (shape ? '<span class="t6shape">' + shape + '</span>' : '') : '') + T6_GO + '</button>' + (names ? '<p class="t6note t6coach">' + esc(names) + '</p>' : '') : '</div><h3 class="t6t">' + esc(nm.main) + '</h3>' + (more.length ? '<p class="t6d">' + more.map(esc).join(' · ') + '</p>' : '')) +
       (isDone || od || (N && !(feel && feelNote(s))) ? '' : feel && feelNote(s) ? '<p class="t6note t6coach">' + feelNote(s) + '</p>' : d1 && calm() ? '' : (w => w ? '<p class="t6note t6coach">' + w + '</p>' : '')(own1 || i ? esc(whatFor(s)) || (i ? '' : sub) : sub)) +
       (s.back ? '<p class="t6note">' + (s.ease === "easy" ? 'Your easy week: lighter than planned.' : s.ease === "sore" ? 'Easier today because you\'re sore.' : s.ease === "run" ? 'Easing back into running: shorter and easy. Stop if it hurts.' : 'Easing back in after your pause: easier and shorter than planned.') + '</p>' : '') +
       (isDone || swap ? '' : easeRow(i) || (adj ? '<p class="t6note">' + (r.level === 1 ? esc(easierTip(s)) : 'Recovery day: keep it easy or rest.') + '</p>' : '')) +
-      (!isDone && !swap && !isEased(s) && (s.adapt || s.adj) && s.was ? '<p class="t6note">' + escU(s.adj ? s.adj.why : s.why) + ' The plan had ' + escU(inLine(s.was)) + '.</p>' : '') +
-      (shape ? '<div class="t6shape">' + shape + '</div>' : '') +
+      (!isDone && !swap && !isEased(s) && (s.adapt || s.adj) && s.was && !(W && !quietSeen() && quietSpell()) ? '<p class="t6note">' + escU(s.adj ? s.adj.why : s.why) + ' The plan had ' + escU(inLine(s.was)) + '.</p>' : '') +
+      (shape && !W ? '<div class="t6shape">' + shape + '</div>' : '') +
       (isDone ? '<p class="t6ok hdone">' + ic("check") + '<b>Done</b>' + (m[i] ? '<em>' + esc(m[i].name) + gBy(HP.fromGarmin(m[i])) + '</em>' : '') + '</p>' + (m[i] && m[i].id ? howWent(m[i]) : '') : '') +
       (od ? '<p class="t6ok hdone t6od">' + ic("check") + '<b>You did ' + escU(insteadTxt(od)) + '</b></p><p class="t6note">' + (swap ? 'That covers today\'s training, so this workout won\'t be moved to another day.' : 'It counts toward your week. This workout is still here if you want it.') + '</p>' : '') +
       (free ? '<p class="t6note t6opt"><b>Optional today.</b> Your class already had some strength work in it.</p>' : '') +
@@ -11582,7 +11661,7 @@ function t6Hero(day, d1o, sub, own1){
       '<div class="t6go2">' + start + '<button class="t6btn t6det' + (start ? '' : ' t6full') + '" type="button" data-act="go" data-scr="session" aria-label="Details for ' + escU(s.title) + '">Details</button></div>' +
       // the big Done (Dec 11) stays on every open workout, full width under Start and Details; a lift asks how it went
       (canStart ? doneB(' hbig') : '') + '</article>'));
-  }).join("") + '</section>' + (d1o && wxPaced(day) ? wxCredit(true, true) : '');   // day one has no weather line, which carries the credit on other days
+  }).join("") + (rest.length ? '<div class="dwrs">' + rest.join("") + (big < 0 && restNext() ? '<div class="dwn">' + restNext() + '</div>' : '') + '</div>' : '') + '</section>' + (wxPaced(day) && (d1o || W && !/t6wxm/.test(dwLine(day))) ? wxCredit(true, true) : '');   // day one has no weather line, which carries the credit on other days
 }
 /* Fuel ahead's number (Dec 30): the food for the whole workout, and how much of it today's target already has. It used to show only what
    logging would still add, so a tempo run said +40 cal and an easy run +190, though the tempo gets more food. */
@@ -11990,6 +12069,7 @@ function todayCards(day, d1o){   // {top: the card on its turn, more: [[key, htm
     ["src", () => src], ["q7", () => src ? '' : q7Card()], ["cyc", () => all && !cyc.on ? cycleCard(day) : ''], ["city", () => all ? cityCard() : ''], ["ios", () => iosBetaCard()], ["food", () => all ? foodWorkoutCard() || keepGoingCard() : '']];
   // only ever in More for you: today's fuel and numbers, a cycle they already track, and inviting someone
   const M = all ? [["fuel", () => t6Fuel(day)], ["nums", () => t6Tiles("link")], ["cyc", () => cyc.on ? cycleCard(day) : '']] : [], M2 = all ? [["friends", () => partnerCard() || inviteCard()]] : [];
+  if (isRow()) Q.splice(Q.findIndex(x => x[0] === "ck"), 1);   // the check-in opens from "How do you feel?"
   let top = '', topK = ''; const more = [], peek0 = tdPeek;
   let wait = false;   // a slim row is up: the asks that shared its place (link a watch, a question, their city) wait behind it, in More for you
   for (const [k, f] of Q){ if (top || wait) tdPeek = true; const h = f(); tdPeek = peek0; if (h && !top && !wait){ top = h; topK = k; } else if (h) more.push([k, h]); if (k === "apple") wait = !!slimRow(); }
@@ -12086,6 +12166,7 @@ function renderToday(){
   const ckS = ck ? '<section class="ds" id="d-ready">' + ck + '</section>' : '';
   const wt = weights[TODAY], aw7 = avgWeight(TODAY);
   let wskip = null; try { wskip = localStorage.getItem("hy-wskip"); } catch(e){}
+  if (isRow()) return simpleToday(head + dwWeek(w) + (d1o ? '' : dwLine(day)), day, d1o, w);
   if (simple()) return simpleToday(head + (d1o ? '' : t6Wx()), day, d1o, w);
   const weighS = !wt && wskip !== TODAY && wAsk() && !d1o ? '<section class="ds"><div class="dh"><span>Morning weigh-in</span><button class="dact" type="button" data-act="wskip">Not today</button></div><div class="dg"><div class="dp dw"><div class="wform"><input id="w-lb" inputmode="decimal" placeholder="' + (aw7 ? uWn(aw7).toFixed(1) : "Weight") + '" aria-label="Weight in ' + (uM() ? 'kilograms' : 'pounds') + '"><span>' + uWU() + '</span><button class="btn primary" type="button" data-act="wsave">Save</button></div>' + (wf && wf.err ? '<p class="err" role="alert">' + esc(wf.err) + '</p>' : '') + '</div></div></section>' : '';
   const logS = '<section class="ds d1log"><div class="dg"><button class="dr dhair" type="button" data-act="go" data-scr="workouts"><span class="di dplus">' + ic("plus") + '</span><span class="dgrow">Log a different workout</span></button></div></section>';
@@ -13117,7 +13198,7 @@ function nvTiles(day, w){
 /* ---- telling people ---- Boss, Dec 30: "I don't want the new members or the old members to be confused when things get switched up. So let's make
    sure we always let them know of this, because this is the main thing." Members who knew the old bar get one card, before the new look card
    and What's new, seen once per account (settings.tips "moved"). New members get the guide on Today, which points at the real buttons. */
-const NV_GUIDE = {today: [[".t6w3", "Start here each day: how rested you are and what's left to eat. Tap one to see more."], [".t6hero:not(.t6dn) .t6go2:has(.t6go)", "This is today's workout. Start it here when you're ready."],
+const NV_GUIDE = {today: [[":is(.t6w3,.dw2)", "Start here each day: how rested you are and what's left to eat. Tap one to see more."], [".t6hero:not(.t6dn) .t6go2:has(.t6go)", "This is today's workout. Start it here when you're ready."],
   ["#askbar:not([hidden])", "Ask your coach anything here. The + below it adds food, a workout or your weight.", null, document], ["body:not(.has-ask) .nv-add", "The + adds food, a workout or your weight, from any tab.", null, document]]};
 let mvT = 0;
 function mvDue(){
@@ -18325,7 +18406,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "492";
+const APP_VERSION = "493";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -21506,6 +21587,7 @@ document.addEventListener("click", ev => {
   }
   if (/^cyc/.test(act) && cycAct(act, a)) return;
   if (act === "d1start"){ if ($(".back:not(.out)")) closeMenu(); d1Start(a.dataset.key); return; }
+  if (act === "dwsess"){ goSess(a.dataset.key); return; }   // Today's other workouts, each on its own page
   if (act === "t6start"){ startSess(a.dataset.key); return; }   // Today v6 Start
   if (act === "wuopen"){ wuOpen(a.dataset.key); return; }
   if (act === "wustart"){ wuStart(a.dataset.key); return; }
