@@ -13068,7 +13068,7 @@ function askLabel(a){   // what a proposed change would do, in the app's own wor
   }
   if (a.type === "open") return typeof a.screen === "string" && ASK_SCREENS.includes(a.screen) && SCR_T[a.screen] ? 'Open ' + SCR_T[a.screen] : null;
   if (a.type === "day") return (askDay(a) || {}).label || null;
-  if (a.type === "log") return askLog(a).label || null;
+  if (a.type === "log" || a.type === "food" || a.type === "set") return askAct(a).label || null;
   if (a.type === "off") return askOff(a).label || null;
   if (a.type === "lift") return askLift(a).label || null;
   if (a.type === "setup"){ const w = askWeekMemo(a); return w.err ? null : 'Change my plan: ' + w.say.join(', '); }
@@ -13100,7 +13100,7 @@ function askSwapFor(w){   // the plan's own version of a workout when it has one
 }
 /* Time off, sore or hurt, an easy week, busy days and extra races through the coach (Jan 1, 2027): each runs the same save as the Time off
    sheet, "How are you feeling?" and the calendar's menu, with the same limits and Undo. tests/coach_time_off.mjs */
-const offD = d => d === TODAY ? "today" : DAYS[dow(d)] + " " + fmtD(d), offDs = l => l.map(offD).join(", ").replace(/, ([^,]*)$/, " and $1");
+const offD = d => d === TODAY ? "today" : DAYS[dow(d)] + " " + fmtD(d), offDs = l => andAll(l.map(offD));
 function askOff(a){   // {label, warn, run} or {no: why not}
   if (!plan || plan.profile.sample) return {no: "Set up your plan first."}; const p = plan.profile, pz = HP.pauseOn(plan, TODAY), h = hurtNow(), w = a.what, doc = "Sharp pain, or still there in a few days? See a doctor or physical therapist.";
   if (w === "timeoff"){
@@ -13174,8 +13174,91 @@ function askLog(a){   // {label, warn?, run} or {no: why not}
     return {label: "Log " + sets.map(x => x.ex + " " + (x.each ? liftEachSay(x) : [x.weight ? uW(x.weight) : "", x.reps ? x.sets + " × " + x.reps + (repU(x.ex) === " s" ? " s" : "") : x.sets > 1 ? x.sets + " sets" : ""].filter(Boolean).join(" "))).join(", ") + on, warn: [inIt ? "Checks off " + uX(l.s.title.split(" ·")[0]) + "." : "", sets.some(x => liftLog.some(y => y.date === d && y.ex.toLowerCase() === x.ex.toLowerCase())) ? "Replaces what you logged for it that day." : ""].filter(Boolean).join(" "), run: () => askLogLifts(d, sets, inIt ? l.key : "")}; }
   return no("I can't log that yet.");
 }
+/* Food through the coach (Jan 1, 2027): delete a logged food or meal, log a meal again with the same numbers, a meal prep plan, the grocery
+   list, and the sweat rate. The same requests as the Food pages, with their limits (Pro, a few plans a day). tests/coach_food.mjs */
+const andAll = l => l.length > 1 ? l.slice(0, -1).join(", ") + " and " + l[l.length - 1] : l.join("");
+const DIET_SAY = {any: "", vegetarian: "vegetarian", vegan: "vegan", pescatarian: "pescatarian", "dairy-free": "dairy-free", "gluten-free": "gluten-free"};
+function sweatRate(pre, post, oz, min){ if (!(pre > 70 && post > 70 && Math.abs(pre - post) < 10 && min >= 20 && min <= 300 && oz >= 0)) return null; const r = Math.round(((pre - post) * 16 + oz) / (min / 60)); return r >= 5 && r <= 80 ? r : null; }
+async function askFoodAdd(date, meal, xs){ const list = food[date] = food[date] || [], had = new Set(list.map(x => x.id)), was = fdate; let p; fdate = date; try { p = addFood(meal, xs.map(x => ({name: x.name, cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)}))); } finally { fdate = was; } await p; return list.filter(x => !had.has(x.id)); }
+async function askFoodOut(date, xs){ const list = food[date] || []; for (const x of xs){ if (mode === "account") await api("DELETE", "/api/food/" + x.id); const i = list.findIndex(y => y.id === x.id); if (i >= 0) list.splice(i, 1); } }
+function askFoodAct(a){   // {label, warn?, run} or {no: why not}
+  const no = w => ({no: w}), w = a.what, sum = xs => comma(xs.reduce((n, x) => n + n0(x.cal), 0)) + " cal", on = d => d === TODAY ? "" : ", " + lc1(dayName(d)), nm = xs => xs.map(x => x.name).join(", "); if (mode === "sample") return no("Create a free account to log food.");
+  if (w === "remove"){ const all = (food[a.date] || []).filter(x => !a.meal || x.meal === a.meal), hit = a.name ? exFind(a.name, [...new Set(all.map(x => x.name))]) : "", xs = a.name ? all.filter(x => x.name === hit).slice(-1) : a.meal ? all : [];
+    if (!xs.length) return no(all.length ? "I can't find that one. You logged " + nm(all) + on(a.date) + "." : "There's nothing logged " + (a.meal ? "for " + a.meal.toLowerCase() : "") + (a.date === TODAY ? " today" : on(a.date).slice(1)) + ".");
+    return {label: a.name ? "Delete " + hit + " (" + sum(xs) + ") from " + xs[0].meal.toLowerCase() + on(a.date) : "Delete all of " + a.meal.toLowerCase() + " (" + sum(xs) + ")" + on(a.date), warn: a.name ? "" : nm(xs), run: async () => { await askFoodOut(a.date, xs); return {say: "Deleted " + nm(xs), undo: async () => { const by = {}; xs.forEach(x => (by[x.meal] = by[x.meal] || []).push(x)); for (const m of Object.keys(by)) await askFoodAdd(a.date, m, by[m]); }}; }}; }
+  if (w === "again"){ const to = a.date || TODAY, name = a.name ? exFind(a.name, [...new Set((food[a.from] || []).map(x => x.name))]) : "", xs = (food[a.from] || []).filter(x => x.meal === a.meal && (!a.name || x.name === name)).slice(0, 12); if (!xs.length) return no("There's nothing logged for " + String(a.meal || "that meal").toLowerCase() + (a.from === TODAY ? " today" : on(a.from).slice(1)) + ".");
+    const m = a.to_meal || a.meal; return {label: "Log " + (a.name ? name : "the same " + m.toLowerCase()) + " again (" + sum(xs) + ")" + on(to), warn: a.name ? "" : nm(xs), run: async () => { const mine = await askFoodAdd(to, m, xs); return {say: m + ": " + nm(xs) + " · " + sum(xs), undo: () => askFoodOut(to, mine)}; }}; }
+  if (w === "mealplan"){ if (planLimits && planLimits.meal_prep === false) return no("Meal prep plans and the grocery list are part of Mileset Pro."); const d = DIET_SAY[a.diet] || "";
+    return {label: "Make a " + (d ? d + " " : "") + "meal prep plan" + (a.avoid ? " without " + a.avoid : "") + (a.time === "quick" ? ", quick to cook" : ""), warn: (mealplan ? "It replaces the plan and grocery list you have now. " : "") + "If you have a food allergy, always check labels yourself.",
+      run: async () => { const t = mealTargets(); try { const j = await api("POST", "/api/mealplan", {cal: t.cal, protein: t.protein, diet: a.diet || "any", avoid: a.avoid || "", time: a.time || "normal"}); mealplan = j.mealplan; mpv = null; } catch(e){ if (e && e.status === 402) throw new Error("Meal prep plans are part of Mileset Pro."); throw e; } return {say: "Your meal prep plan and grocery list are ready in Food"}; }}; }
+  if (w === "grocery"){ if (!mealplan || !(mealplan.grocery || []).length) return no("There's no grocery list yet. Make a meal prep plan first."); const all = mealplan.grocery.flatMap((g, gi) => (g.items || []).map((t, ii) => ({t, k: gi + "-" + ii}))), gd = groceryDone(), off = a.on === false, xs = (a.items || []).map(n => exFind(n, all.map(x => x.t))).filter(Boolean).map(t => all.find(x => x.t === t)).filter(x => !!gd[x.k] === off);
+    return xs.length ? {label: (off ? "Put back " : "Check off ") + andAll(xs.map(x => x.t)) + " on your grocery list", run: async () => { const g = groceryDone(); xs.forEach(x => { if (off) delete g[x.k]; else g[x.k] = 1; }); localStorage.setItem("hy-groc-" + mealplan.id, JSON.stringify(g)); return {say: (off ? "Back on the list: " : "Checked off: ") + xs.map(x => x.t).join(", ")}; }} : no("I can't find that on your grocery list, or it's already " + (off ? "open" : "checked off") + "."); }
+  if (w === "sweat"){ const r = sweatRate(a.pre, a.post, a.oz || 0, a.min); return r == null ? no("Check the numbers: your weight before and after, what you drank, and at least 20 minutes.") : {label: "Save your sweat rate: " + uF(r) + " an hour", run: async () => { const was = uset.sweat_oz || null, put = async v => { const j = await saveRemote("PUT", "/api/settings", {sweat_oz: v}); uset = {...uset, sweat_oz: v, ...(j.settings || {})}; }; await put(r); return {say: "Sweat rate saved: " + uF(r) + " an hour", ...(was ? {undo: () => put(was)} : {})}; }}; }
+  return no("I can't change that yet.");
+}
+/* Settings and everything else through the coach (Jan 1, 2027, same ask from Boss). Each one is checked and saved where its own screen saves it,
+   and Undo puts back what was there. Not here on purpose: sign-in, security, deleting the account, paying, phone permissions, connecting a watch,
+   the AI switch, and anything other people see. tests/coach_settings.mjs */
+async function askProf(mut){   // save the plan settings and hand back the way to undo it, which stops if the plan has changed since
+  const was = plan.profile, prof = JSON.parse(JSON.stringify(was)); mut(prof);
+  const put = async p => { const prev = plan; plan = buildPlan(p); paceSync(); fbCache = null; try { await saveRemote("PUT", "/api/profile", {profile: p}); } catch(e){ plan = prev; fbCache = null; save(); throw e; } save(); };
+  await put(prof); const after = JSON.stringify(plan.profile);
+  return () => { if (JSON.stringify(plan.profile) !== after) throw new Error("Your plan has changed since. Ask me to change it back."); return put(was); };
+}
+async function askUset(o){   // the same for settings kept on the account (or on this phone without one)
+  const was = {}; Object.keys(o).forEach(k => { was[k] = uset[k] == null ? null : uset[k]; });
+  const put = async v => { const j = await saveRemote("PUT", "/api/settings", v); uset = {...uset, ...v, ...(j.settings || {})}; };
+  await put(o); return () => put(was);
+}
+const SET_RUN = {pace: "pace", hr: "heart rate", feel: "feel"}, SET_ZONE = {easy: "E", steady: "M", tempo: "T", interval: "I", rep: "R"};
+function askSet(a){   // {label, warn?, run} or {no: why not}
+  const no = w => ({no: w}), w = a.what, same = no("It's already set that way."), p = plan && plan.profile, runs = plan && planRuns(); if (mode !== "account") return no("Create a free account to change settings here.");
+  const u = (label, o, say) => ({label, run: async () => ({say, undo: await askUset(o)})}), pr = (label, mut, say, warn) => ({label, warn, run: async () => ({say: say || label, undo: await askProf(mut)})});
+  if (["run_by", "venue", "auto", "paces", "profile", "weeks"].includes(w) && (!p || p.sample)) return no("Set up your plan first.");
+  if (w === "units"){ const was = units(); return a.to === was ? same : {label: a.to === "metric" ? "Use kilometers and kilos" : "Use miles and pounds", run: async () => { const put = async v => { const j = await api("PUT", "/api/settings", {units_pref: v}); uset = {...uset, ...(j.settings || {}), units_pref: v}; try { localStorage.setItem(UNITS_KEY, v); } catch(e){} }; await put(a.to); return {say: "Units changed", undo: () => put(was)}; }}; }
+  if (w === "look"){ const was = themePref(); return a.to === was ? same : {label: a.to === "system" ? "Match your phone's light or dark look" : "Use the " + a.to + " look", run: async () => { themeSet(a.to); return {say: "Look changed", undo: async () => themeSet(was)}; }}; }
+  if (w === "voice" || w === "beep"){ const was = w === "voice" ? voiceOn() : beepOn(), put = w === "voice" ? voiceSet : beepSet, n = w === "voice" ? "the voice coach" : "beeps at each change"; return a.on === was ? same : {label: "Turn " + (a.on ? "on " : "off ") + n, warn: "On this phone.", run: async () => { put(a.on); return {say: "Turned " + (a.on ? "on " : "off ") + n, undo: async () => put(was)}; }}; }
+  if (w === "notif_off") return !(isNativeIOS ? iosPushOn() && iosPerm !== "denied" : pushState.on) ? no("Notifications are already off on this phone.") : {label: "Turn off notifications on this phone", warn: "To get them back, turn them on in Settings, Notifications: your phone asks you there.", run: async () => { await notifSwitch(false); return {say: "Notifications are off"}; }};
+  if (w === "run_time") return a.time === (uset.run_time || "07:00") ? same : u("Set your usual workout time to " + hAutoTime(a.time), {run_time: a.time}, "Usual workout time: " + hAutoTime(a.time));
+  if (w === "place"){ const here = (wxLoc() || {}).place || ""; return {label: "Use the weather in " + a.place, run: async () => { const j = await api("GET", "/api/places?q=" + encodeURIComponent(a.place)), g = j.place; if (!g) throw new Error("Couldn't find that city. Try adding the state or country."); const back = await askUset({lat: g.lat, lon: g.lon, place: g.place}); loadWeather(true); return {say: "Weather: " + g.place, ...(here ? {undo: async () => { await back(); loadWeather(true); }} : {})}; }}; }
+  if (w === "sleep_src"){ const has = sleepSrc.sources, n = a.to === "auto" ? "" : sleepName(a.to); if (a.to !== "auto" && !has.includes(a.to)) return no(n + " isn't connected, or hasn't sent any sleep yet. Connect it in Settings, Devices and apps."); const was = has.includes(sleepSrc.pref) ? sleepSrc.pref : "auto"; if (a.to === was) return same;
+    const put = async v => { const j = await api("PUT", "/api/settings", {sleep_src: v}); uset = j.settings || uset; sleepSrc = {...sleepSrc, pref: v}; await refreshMe(); }; return {label: n ? "Take sleep and recovery from " + n : "Use whichever tracker has the night", run: async () => { await put(a.to); return {say: "Sleep and recovery: " + (n || "whichever tracker has the night"), undo: () => put(was)}; }}; }
+  if (w === "hr"){ const m = a.lthr ? "lthr" : "max", v = a.lthr || a.max || hrCfg().base, k = a.lthr || a.max ? m : hrCfg().method; if (!v) return no("Tell me your max heart rate first."); const z = hrZones({method: k, base: v, pct: a.pct || uset["hr_pct_" + k] || HR_DEF[k]});
+    return {...u("Set your " + (k === "lthr" ? "threshold" : "max") + " heart rate to " + v + " bpm", {hr_method: k, ["hr_" + k]: v, ...(a.pct ? {["hr_pct_" + k]: a.pct} : {})}, "Heart rate zones saved"), warn: "Easy runs: " + z[1].join(" to ") + " bpm. Hard: " + z[3].join(" to ") + "."}; }
+  if (w === "run_by") return !runs ? no("Your plan has no runs.") : HP.targetOf(p) === a.to ? same : pr("Show your runs by " + SET_RUN[a.to], q => { if (a.to === "pace") delete q.target; else q.target = a.to; }, "Runs go by " + SET_RUN[a.to]);
+  if (w === "venue"){ const tm = a.to === "treadmill", on = tm ? "on the treadmill" : "outside"; if (!runs) return no("Your plan has no runs.");
+    if (!a.date) return (p.venue || "outside") === a.to ? same : pr("Do all your runs " + on, q => { if (tm) q.venue = a.to; else delete q.venue; if (q.venues){ Object.keys(q.venues).forEach(k => { if (q.venues[k] === a.to) delete q.venues[k]; }); if (!Object.keys(q.venues).length) delete q.venues; } });
+    const d = a.date >= TODAY && dayOf(a.date), i = d ? d.sessions.findIndex(s => ["easy", "long", "workout"].includes(s.type) && !s.skipped) : -1; if (i < 0) return no("There's no run planned " + (a.date === TODAY ? "today" : "on " + offD(a.date)) + "."); if ((d.sessions[i].venue || "outside") === a.to) return same;
+    return pr("Do " + lc1(dayName(a.date)) + "'s run " + on, q => { const v = {...(q.venues || {})}, k = a.date + "-" + i; if (a.to === (q.venue || "outside")) delete v[k]; else v[k] = a.to; if (Object.keys(v).length) q.venues = v; else delete q.venues; }); }
+  if (w === "auto"){ if (planLimits.auto_adjust === false) return no("Automatic adjusting is part of Mileset Pro."); return HP.autoAdjOn(p) === a.on ? same : pr("Turn " + (a.on ? "on" : "off") + " automatic adjusting", q => { if (a.on) delete q.autoAdj; else q.autoAdj = false; }, "", a.on ? "" : "Your plan will only suggest changes."); }
+  if (w === "paces"){ if (!runs) return no("Your plan has no runs."); let z = {}; const old = HP.cleanPaces(p.paces);
+    if (a.race){ z = HP.zonesFromRace(a.race.dist, a.race.time); if (!z) return no("That time doesn't fit that distance. Check the numbers."); }
+    else if (!a.reset){ if (old) HP.ZONES.forEach(k => { if (old[k] != null) z[k] = old[k]; }); Object.keys(SET_ZONE).forEach(k => { if (a[k]) z[SET_ZONE[k]] = a[k]; }); const e = HP.paceCheck(pzAuto(), z); if (e) return no(uX(e)); }
+    const next = HP.nextPaces(p.paces, a.reset ? {} : z, TODAY); if (a.reset && !HP.hasZones(old)) return no("Your paces are already automatic.");
+    const list = HP.ZONES.filter(k => z[k] != null && (!old || old[k] !== z[k])).map(k => HP.ZONE_NAME[k].toLowerCase() + " " + uP(z[k])); if (!a.reset && !list.length) return same;
+    return pr(a.reset ? "Go back to automatic paces" : "Set your paces: " + list.join(", "), q => { if (next) q.paces = next; else delete q.paces; }, a.reset ? "Paces are automatic again" : "Your paces are saved"); }
+  if (w === "profile"){ const q = {...p}, out = [], minW = h => Math.ceil(18.5 * h * h / 703);
+    if (a.age != null){ if (!(a.age >= 18 && a.age <= 100)) return no("Mileset is for adults 18 and older."); q.age = a.age; out.push("age " + a.age); }
+    if (a.height_in != null){ if (!(a.height_in >= 54 && a.height_in <= 90)) return no("Check your height."); q.heightIn = a.height_in; out.push("height " + (uM() ? Math.round(a.height_in * 2.54) + " cm" : Math.floor(a.height_in / 12) + " ft " + Math.round(a.height_in % 12) + " in")); }
+    if (a.sex){ q.sex = a.sex; out.push({m: "male", f: "female", x: "sex not said"}[a.sex]); } if (a.daily){ q.daily = a.daily; out.push({sit: "mostly sitting", some: "on your feet some", feet: "on your feet most of the day"}[a.daily]); }
+    if (!q.age !== !q.heightIn && (a.age || a.height_in)) return no("Tell me both your height and your age.");
+    if (q.heightIn && q.goalWeight && q.goalWeight < (q.weight || 0) && q.goalWeight < minW(q.heightIn)) return no("With that height your goal weight would be under a healthy weight. Change the goal weight first, in Settings, Body and goals.");
+    if (a.name) out.unshift("name " + a.name); if (!out.length || (!a.name || a.name === ((me && me.name) || p.name)) && ["age", "heightIn", "sex", "daily"].every(k => q[k] === p[k])) return same;
+    return {label: "Change your " + andAll(out).replace(/^(male|female|sex not|mostly|on your)/, "profile: $1"), warn: a.name && out.length < 2 ? "" : "Your food targets can change with it.", run: async () => { const was = (me && me.name) || p.name || "", nm = async n => { await api("PUT", "/api/account", {name: n}); if (me) me.name = n; };
+      const back = await askProf(x => { ["age", "heightIn", "sex", "daily"].forEach(k => { if (q[k] !== undefined) x[k] = q[k]; }); if (a.name) x.name = a.name; }); if (a.name) await nm(a.name); return {say: "Your profile is saved", undo: async () => { await back(); if (a.name && was) await nm(was); }}; }}; }
+  if (w === "weeks"){ if (!feat || !feat.weekswap) return no("Weeks can't be swapped yet."); const [x, y] = [a.a, a.b].map(d => isDay(d) ? HP.mondayOf(d) : "").sort(), st = d => (plan.weeks[weekOf(d)] || {}).start, l = wkSwapList().map(k => k.start), A = x && st(x), B = y && st(y); if (!A || !B) return no("Those weeks aren't on your plan.");
+    const c = HP.weekSwapCheck(plan, A, B, TODAY); if (c.no) return no(c.no); if (!l.includes(A) || !l.includes(B)) return no("One of these weeks has to stay where it is."); const q = HP.swapWeeks(p, A, B); if ((q.swaps || []).length > 200) return no("There are too many moves on this plan.");
+    return pr("Swap the week of " + offD(A) + " with the week of " + offD(B), z => { z.swaps = q.swaps; }, "Weeks swapped", c.warn); }
+  if (w === "activity"){ const all = acts.filter(x => x.date === a.date && canEdit(x) && (!a.kind || x.type === a.kind)), x = a.was ? all.find(y => exKey(y.name) === exKey(a.was)) || (all.length === 1 ? all[0] : null) : all[all.length - 1]; if (!x) return no("I can't find that workout " + (a.date === TODAY ? "today" : "on " + offD(a.date)) + ".");
+    const f = {...x, name: a.name && canRename(x) ? a.name : x.name, dist: null}; ["rpe", "note", "said", "tag"].forEach(k => { if (a[k] !== undefined) f[k] = a[k]; }); const sh = a.shoes ? gear.find(g => g.name === exFind(a.shoes, gear.map(g => g.name))) : null; if (a.shoes && !sh) return no(gear.length ? "You don't have those shoes here yet. You have " + andAll(gear.map(g => g.name)) + "." : "You haven't added any shoes yet. Tell me their name and I'll add them."); if (sh) f.gear_id = sh.id;
+    if (f.said) f.saidTap = true; const c = aplChanges(x, f, !!a.said); if (!c.any) return same; const old = {}; Object.keys(c.ch).forEach(k => { old[k] = x[k] || null; }); const nm = x.name, out = []; if (c.rename) out.push("name " + c.name); if (c.ch.rpe) out.push("effort " + c.ch.rpe); if ("note" in c.ch) out.push("note"); if (c.ch.said) out.push((HP.SAID.find(z => z[0] === c.ch.said) || [])[1]); if ("tag" in c.ch && c.ch.tag) out.push(c.ch.tag); if (c.ch.gear_id) out.push(sh.name);
+    return {label: "Save on " + nm + ": " + out.join(", "), warn: c.ch.note ? "Note: " + c.ch.note : "", run: async () => { await aplPut(x, c); return {say: "Saved on " + x.name, undo: () => aplPut(x, {ch: old, name: nm, rename: c.rename})}; }}; }
+  if (w === "shoes"){ if (gear.some(g => exKey(g.name) === exKey(a.name))) return no("You already have those shoes."); return {label: "Add shoes: " + a.name + (a.mi ? " with " + uD(a.mi) + " on them" : ""), run: async () => { const j = await api("POST", "/api/gear", {name: a.name, start_mi: a.mi || 0}); gear = j.gear || gear; return {say: "Added " + a.name}; }}; }
+  return no("I can't change that yet.");
+}
+const askAct = a => a.type === "food" ? askFoodAct(a) : a.type === "set" ? askSet(a) : askLog(a);
 async function askLogDo(a){   // one save at a time; a save that fails leaves the button
-  if (a.saving) return; const k = askLog(a); if (!k.run){ askRender(); return; } a.saving = true; askRender();
+  if (a.saving) return; const k = askAct(a); if (!k.run){ askRender(); return; } a.saving = true; askRender();
   let out = null; try { out = await k.run(); } catch(e){ toast(e.message || "Couldn't save that. Try again."); }
   delete a.saving; if (!out){ askRender(); return; }
   a.done = out.say || k.label.replace(/^Log /, "Logged ").replace(/^Check in/, "Checked in"); if (out.undo) a.undo = out.undo; haptic("success"); save(); render(); askRender(); if (out.toast) toast(out.toast);
@@ -13420,8 +13503,8 @@ function askMsgHtml(m, mi){
       '<p>' + (a.prev.note ? esc(a.prev.note) + ' ' : '') + 'Your plan rebuilds from today. Everything you have logged stays.</p><div class="ask-wk-b"><button class="btn" type="button" data-act="askwkno" data-m="' + mi + '" data-i="' + i + '">Not now</button><button class="btn primary" type="button" data-act="askwk" data-m="' + mi + '" data-i="' + i + '"' + (a.saving ? ' disabled' : '') + '>' + (a.saving ? 'Saving…' : 'Confirm') + '</button></div></div>';
     if (a.type === "plan" || a.type === "setup"){ const w = askWeekMemo(a); if (w.err) return '<small>' + esc(w.err) + '</small>'; }
     const l = askLabel(a);
-    const lg = a.type === "log" ? askLog(a) : a.type === "off" ? askOff(a) : a.type === "lift" ? askLift(a) : null, wn = lg ? [l ? lg.warn : lg.no].filter(Boolean) : l && a.type === "day" ? (askDay(a) || {}).warn || [] : [];
-    if (lg && !l) return '<small>' + esc(wn[0]) + '</small>'; if (a.saving) return '<button class="btn" type="button" disabled>' + esc(l) + '</button><small role="status">' + (a.what === "food" ? 'Reading your food…' : 'Saving…') + '</small>';
+    const lg = a.type === "log" || a.type === "food" || a.type === "set" ? askAct(a) : a.type === "off" ? askOff(a) : a.type === "lift" ? askLift(a) : null, wn = lg ? [l ? lg.warn : lg.no].filter(Boolean) : l && a.type === "day" ? (askDay(a) || {}).warn || [] : [];
+    if (lg && !l) return '<small>' + esc(wn[0]) + '</small>'; if (a.saving) return '<button class="btn" type="button" disabled>' + esc(l) + '</button><small role="status">' + (a.what === "food" ? 'Reading your food…' : a.what === "mealplan" ? 'Making your plan… (up to a minute)' : 'Saving…') + '</small>';
     return l ? '<button class="btn" type="button" data-act="askdo" data-m="' + mi + '" data-i="' + i + '">' + esc(l) + '</button>' + (wn.length ? '<small>' + esc(wn[0]) + '</small>' : '') : '<small>That change isn\'t possible on your plan right now.</small>'; }).join("") + '</div>';
   h += '<div class="ask-meta"><span>Informational only · not medical advice</span>' + srcBtn("", "Sources") +
     '<button type="button" class="ask-rep" data-act="askrep" data-m="' + mi + '"' + (m.reported ? ' disabled' : '') + '>' + (m.reported ? 'Reported' : 'Report answer') + '</button></div>';
@@ -13634,7 +13717,7 @@ function sizeCoachInput(q){
 }
 /* Rough night (preview: features.rough). One chip: the coach is told it is a rough night and offers easier options as buttons. */
 const ROUGH_Q = "Rough night: adjust today";
-const ASK_CAN = ["sports", "day", "log", "setup", "off", "lift"];   // the changes this app can show; the server's coach offers only these, so an older iPhone app never gets a button it can't do
+const ASK_CAN = ["sports", "day", "log", "setup", "off", "lift", "food", "set"];   // the changes this app can show; the server's coach offers only these, so an older iPhone app never gets a button it can't do
 async function askSend(q, composer){
   q = String(q || "").replace(/\s+/g, " ").trim(); if (q.length < 2 || ask.busy) return;
   const history = ask.msgs.slice(-6).map(m => ({role: m.role, text: m.text})), kind = ask.kind, about = ask.about;
@@ -13654,7 +13737,7 @@ function askDo(mi, i){
   if (a.type === "move"){ a.done = label; doMove(a.from, a.to); return; }            // closes the sheet and says what moved
   if (a.type === "add"){ doAdd(a); return; }
   if (a.type === "day" || a.type === "off" || a.type === "lift"){ askDayDo(a, label); return; }
-  if (a.type === "log"){ askLogDo(a); return; }
+  if (a.type === "log" || a.type === "food" || a.type === "set"){ askLogDo(a); return; }
   if (a.type === "change"){ closeMenu(); openChange(a.date + "-0"); return; }
   if (a.type === "open"){ closeMenu(); go(a.screen); return; }
   if (a.type === "plan" || a.type === "setup"){ const w = askWeekMemo(a); if (w.err){ askRender(); return; } a.prev = {p: w.p, say: w.say, rows: askWeekRows(w.np), note: w.note}; askRender(); }
@@ -21374,9 +21457,9 @@ document.addEventListener("click", ev => {
   if (act === "swsave"){
     fp.sw = Object.fromEntries(["pre", "post", "oz", "min"].map(k => [k, ($("#sw-" + k) || {}).value || ""]));   // kept when it can't be saved (Dec 30)
     const g = id => parseFloat(($(id) || {}).value), pre = HU.weightIn(($("#sw-pre") || {}).value, units()), post = HU.weightIn(($("#sw-post") || {}).value, units()), oz = HU.fluidIn(($("#sw-oz") || {}).value, units()) || 0, min = g("#sw-min");
-    if (!(pre > 70 && post > 70 && Math.abs(pre - post) < 10 && min >= 20 && min <= 300 && oz >= 0)){ fp.err = "Check the numbers: weights in " + (uM() ? "kilograms" : "pounds") + ", and at least 20 minutes."; render(); return; }
-    const rate = Math.round(((pre - post) * 16 + oz) / (min / 60));
-    if (!(rate >= 5 && rate <= 80)){ fp.err = "That works out to " + uF(rate) + " an hour, which doesn't look right. Check the numbers."; render(); return; }
+    const rate = sweatRate(pre, post, oz, min);
+    if (rate == null && !(pre > 70 && post > 70 && Math.abs(pre - post) < 10 && min >= 20 && min <= 300 && oz >= 0)){ fp.err = "Check the numbers: weights in " + (uM() ? "kilograms" : "pounds") + ", and at least 20 minutes."; render(); return; }
+    if (rate == null){ fp.err = "That works out to " + uF(Math.round(((pre - post) * 16 + oz) / (min / 60))) + " an hour, which doesn't look right. Check the numbers."; render(); return; }
     fp.err = ""; uset = {...uset, sweat_oz: rate};
     if (mode === "account") api("PUT", "/api/settings", {sweat_oz: rate}).then(j => { uset = j.settings || uset; fp.sw = null; toast("Sweat rate saved: " + uF(rate) + " an hour."); render(); }).catch(e => { fp.err = e.message; render(); });
     else { toast("Sweat rate: " + uF(rate) + " an hour."); render(); }
