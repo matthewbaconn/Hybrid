@@ -84,6 +84,7 @@ const suMem = await api("POST", "/api/signup", { body: { email: "member@comp.tes
 assert.equal(suMem.s, 200);
 const suFound = await api("POST", "/api/signup", { body: { email: "founder@comp.test", password: "Password123!", name: "Founding", agree: true } });
 assert.equal(suFound.s, 200);
+await db.prepare("UPDATE users SET created = '2026-12-01T12:00:00.000Z' WHERE id = ?").bind(suFound.j.user.id).run();   // joined before January 1, 2027: new accounts have no founding number any more
 // Post-Jan 1 2027 normal member vs pre-Jan 1 2027 Founding 100 member (foundingNo() checks created < FOUNDING_END)
 await db.prepare("UPDATE users SET created = '2027-02-01T00:00:00.000Z' WHERE id = ?")
   .bind(suMem.j.user.id).run();
