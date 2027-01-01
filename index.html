@@ -5190,7 +5190,8 @@ html.nv .askbar .qct .t{display:block;flex:none;font:500 min(var(--fs-15),22px)/
 .nv-m{position:fixed;left:14px;right:var(--nvx);bottom:calc(var(--tbb) + 60px);z-index:59;max-width:460px;max-height:calc(100vh - var(--tbb) - 60px - var(--sat) - 12px);overflow-y:auto;margin-left:auto;padding:12px;border-radius:var(--r-sheet);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);transform-origin:calc(100% - 28px) 100%;transform:translateY(26px) scale(.9);opacity:0;visibility:hidden;will-change:transform,opacity;transition:transform .32s var(--nve),opacity .16s linear,visibility 0s .32s;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .nv-menu .nv-m{transform:none;opacity:1;visibility:visible;transition:transform .32s var(--nve),opacity .16s linear}
 /* Apple's own tab bar lies over ours (iPhone app, iOS 26; appleBar in the script): ours keeps its place and its taps' meaning, unseen, and is the one under a sheet's dimming */
-html.apb-in .tabbar.tbf,html.apb-in .tabbar.tbf *{opacity:0!important;transition:none!important}
+html.apb .tabbar.tbf,html.apb .tabbar.tbf *{opacity:0!important;transition:none!important}   /* all the time Apple's bar is in use: never the one and then the other */
+html.apb:not([data-theme="light"]){--nvg:color-mix(in srgb,color-mix(in srgb,var(--sunk) 95%,var(--ink)) 88%,transparent)}   /* the coach and the + in the grey of Apple's glass */
 html.apb body::after{background:linear-gradient(to top,var(--bg) 30%,color-mix(in srgb,var(--bg) 82%,transparent) 68%,transparent)}   /* nothing readable passes between the coach and the tabs */
 body:has(#tabbar[hidden]) :is(.nv-s,.nv-m,.nv-add),html.native-ios body.kb-open :is(.nv-s,.nv-m,.nv-add){display:none}
 @media (hover:none) and (pointer:coarse){body.kb-open :is(.nv-s,.nv-m,.nv-add){display:none}}

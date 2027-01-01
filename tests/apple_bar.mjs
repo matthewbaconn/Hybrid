@@ -21,7 +21,7 @@ try {
     t(ink.every(n => n > 200 && n < 3200), theme + ": the icons are lines, not blocks", ink);
     for (const k of ["plan", "food", "training", "activities", "today"]){ await press(p, k); const z = await last(p); t(await on(p) === k && z.tab === k && z.shown, theme + ": a tap on " + k + " opens it", [await on(p), z]); }
     t(!errs.length, theme + ": no errors", errs); await ctx.close(); }
-  { const {p, ctx, errs} = await open("on"); const gone = async n => { const z = await last(p); t(!z.shown && (await cls(p))[3] !== "0" && z.w > 0, n + ": Apple's bar steps aside", [z, await cls(p)]); }, back = async n => { const z = await last(p); t(z.shown, n + " closed: it's back", z); };
+  { const {p, ctx, errs} = await open("on"); const gone = async n => { const z = await last(p); t(!z.shown && (await cls(p))[3] === "0" && z.w > 0, n + ": Apple's bar steps aside, and ours doesn't take its place", [z, await cls(p)]); }, back = async n => { const z = await last(p); t(z.shown, n + " closed: it's back", z); };
     await hit(p, ".nv-add"); await gone("the + menu"); await p.evaluate(() => document.querySelector(".nv-s").click()); await p.waitForTimeout(700); await back("the + menu");
     await hit(p, "#askbar"); await p.waitForTimeout(500); t(!(await last(p)).shown, "the coach: Apple's bar steps aside", await last(p)); await p.keyboard.press("Escape"); await p.waitForTimeout(900); await back("the coach");
     await press(p, "food"); await hit(p, '[data-act="faddopen"]'); await gone("Add food"); await hit(p, ".fadd [data-act=close], .fadd .fa-tb"); await p.waitForTimeout(700); await back("Add food");

@@ -70,8 +70,7 @@ public class MilesetBarPlugin: CAPPlugin, CAPBridgedPlugin, UITabBarDelegate {
             if let tint = Self.colour(call.getString("tint")) { bar.tintColor = tint; round.tintColor = tint }
             if let id = call.getString("tab"), let n = self.ids.firstIndex(of: id), let item = bar.items?[n] {
                 if bar.selectedItem !== item { bar.selectedItem = item }
-                round.configuration?.image = item.image
-                round.configuration?.baseForegroundColor = bar.tintColor
+                round.configuration?.image = item.image?.withTintColor(bar.tintColor, renderingMode: .alwaysOriginal)   // glass draws a plain icon white
                 round.accessibilityLabel = item.title
             }
             if place.width > 0 {
@@ -121,19 +120,23 @@ public class MilesetBarPlugin: CAPPlugin, CAPBridgedPlugin, UITabBarDelegate {
         UIView.animate(withDuration: time, delay: 0, usingSpringWithDamping: 0.9, initialSpringVelocity: 0, options: [.allowUserInteraction, .beginFromCurrentState], animations: change, completion: done)
     }
 
-    // Apple draws the glass a little inside the bar's own frame, and how much is Apple's to change: measure it once it's laid out, then
-    // grow the frame so that the glass itself sits where the page's bar was. Without a measure the bar takes the place as it is.
+    // Apple draws the glass inside the bar's own frame, with room under it for the home bar, and how much is Apple's to change: measure it
+    // once it's laid out, then grow the frame on each side so that the glass itself sits where the page's bar is. Twice, because the room
+    // can change with the frame. Without a measure the bar takes the place as it is.
     private func fit(_ bar: UITabBar, to place: CGRect) {
         let move = bar.transform
         bar.transform = .identity
         bar.frame = place
-        bar.setNeedsLayout()
-        bar.layoutIfNeeded()
-        if let glass = bar.subviews.filter({ !$0.isHidden && $0.bounds.width > place.width * 0.5 && $0.frame != bar.bounds }).max(by: { $0.bounds.width < $1.bounds.width })?.frame {
-            let side = min(40, max(0, glass.minX)), top = min(40, max(-40, glass.midY - place.height / 2))
-            bar.frame = CGRect(x: place.minX - side, y: place.minY - top, width: place.width + side * 2, height: place.height)
+        for _ in 0..<2 {
+            bar.setNeedsLayout()
             bar.layoutIfNeeded()
+            guard let glass = bar.subviews.filter({ !$0.isHidden && $0.bounds.width > place.width * 0.5 && $0.frame != bar.bounds }).max(by: { $0.bounds.width < $1.bounds.width })?.frame else { break }
+            let all = bar.bounds
+            func near(_ n: CGFloat) -> CGFloat { min(40, max(0, n)) }
+            let left = near(glass.minX), top = near(glass.minY), right = near(all.maxX - glass.maxX), bottom = near(all.maxY - glass.maxY)
+            bar.frame = CGRect(x: place.minX - left, y: place.minY - top, width: place.width + left + right, height: place.height + top + bottom)
         }
+        bar.layoutIfNeeded()
         bar.transform = move
     }
 
