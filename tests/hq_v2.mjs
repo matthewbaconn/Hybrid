@@ -111,7 +111,7 @@ async function run(name, ctxOpt, phone){
   const browser = await chromium.launch(), ctx = await browser.newContext({timezoneId: TZID, ...ctxOpt}), page = await ctx.newPage(), cmds = [], box = [], cErr = [];
   await page.addInitScript(FACE, PW);
   let telAge = 20, spendToday = 0.67, claimed = 18, ends = null, checksGuard = "success", hsCalls = 0;
-  const say = (c, st, extra) => box.push({id: box.length + 1, d: "out", cid: c.command_id + ":" + box.length, ...seal({command_id: c.command_id, status: st, ...extra}, "mileset-hq-ack-v1")});
+  const say = (c, st, extra) => box.push({id: box.length + 101, d: "out", cid: c.command_id + ":" + box.length, ...seal({command_id: c.command_id, status: st, ...extra}, "mileset-hq-ack-v1")});
   const FIN = {range: "30d", burn: 21.4, revenue: 0, revenue_note: "TEST no paid plans yet.", net: -21.4, run30: 26.6, days: Array.from({length: 30}, (_, i) => [day(i - 29), i % 7 ? 0.4 + i / 40 : 0]), by_job: {chat: 9.1, "growth-sprint": 6.0, worker: 3.3}, by_model: {}, cap: 5, warn_pct: 80};
   const vesper = c => { if (c.t === "read" && c.q === "mail"){ say(c, "running", {tier: 1}); setTimeout(() => say(c, "completed", {ok: true, result: c.tid ? {title: "Mail desk", lines: ["x"], thread: MAILTH[c.tid] || null, ...(c.tid === "k" + KEYS.desk ? {more: [{id: "g201", who: "Kay Lin", s: "TEST Half marathon question"}]} : {})} : MAIL}), 250); return; }
     if (c.t === "read"){ say(c, "completed", {ok: true, result: {title: "Finance", lines: ["burn"], fin: FIN}}); return; }
