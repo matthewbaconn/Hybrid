@@ -56,6 +56,18 @@ for (const [sport, want] of [["swim", "LAP_SWIMMING"], ["run", "RUNNING"], ["lif
   const pl = HP.buildPlan({...run, classes: [{sport, name: "Yoga", days: [2], min: 45}]}, MON), s = pl.weeks[2].days[2].sessions.find(x => x.cls), g = HP.garminWorkout(pl, s, {}, null, pl.weeks[2].days[2].date), st = g && g.segments[0].steps, ap = HP.appleWorkout(pl, s, {}, null, pl.weeks[2].days[2].date);
   t(g && g.sport === want && st.length === 1 && st[0].durationType === "TIME" && st[0].durationValue === 2700 && !!ap, sport + " class on the watch: one 45 minute timer", g && {sport: g.sport, st}); }
 
+/* own: 1 (Jan 1, 2027): a sport they do by themselves. The same plan as a class, in words that never say class or coach */
+{ const bare = pl => J(pl.weeks.map(w => ({...w, days: w.days.map(d => ({...d, sessions: d.sessions.map(({title, label, steps, why, solo, ...s}) => s.cls ? {...s, n: steps.length} : {...s, title, label, steps, why})}))})));
+  const want = {swim: "Swim", bike: "Ride", run: "Run", lift: "Strength", hyrox: "HYROX", other: "Yoga"}, bad = [];
+  for (const P of [tri, run]) for (const sport of Object.keys(want)){ const c = {sport, days: [2, 4], min: 45, ...(sport === "other" ? {name: "yoga"} : {})}, a = HP.buildPlan({...P, classes: [c]}, MON), b = HP.buildPlan({...P, classes: [{...c, own: 1}]}, MON);
+    const S = b.weeks.flatMap(w => w.days.flatMap(d => d.sessions.filter(s => s.cls).map(s => ({s, d: d.date}))));
+    if (bare(a) !== bare(b)) bad.push(P.goal + " " + sport + ": a different plan");
+    if (!S.length || S.some(({s, d}) => s.title !== want[sport] + " · 45 min" || !s.solo || /class|coach|(?<!race )practice/i.test(J([s.title, s.label, s.steps, s.why, HP.garminWorkout(b, s, {}, null, d), HP.appleWorkout(b, s, {}, null, d)])))) bad.push(P.goal + " " + sport + ": " + J(S[0]));
+    for (const own of [0, 2, true, "1", null]) if (J(HP.buildPlan({...P, classes: [{...c, own}]}, MON).weeks) !== J(a.weeks) || "own" in HP.cleanClasses([{...c, own}])[0]) bad.push(sport + " own " + J(own) + " isn't a class");
+    if (a.weeks.some(w => w.days.some(d => d.sessions.some(s => s.solo || s.cls && s.label !== "Your class")))) bad.push(sport + ": a class lost its words"); }
+  t(!bad.length, "a sport on your own is the same plan as a class, and reads Ride, never class or coach, on the watch too", bad.slice(0, 4));
+  const s = HP.buildPlan({...run, goal: "tri_olympic", classes: [{sport: "bike", days: [1], min: 60, own: 1}]}, MON).weeks[1].days[1].sessions.find(x => x.cls); t(/^Your ride (counts as one of this week's rides|is on top)/.test(s.why) && s.steps[0][0] === "Go by feel", "a ride on your own says why in plain words", s); }
+
 { const w = fs.readFileSync(path.join(root, "api/worker.js"), "utf8").split("\n").filter(l => /^import /.test(l)), names = w.flatMap(l => (/\{([^}]*)\}/.exec(l) || ["", ""])[1].split(",").map(x => x.trim().split(" as ").pop()).filter(Boolean)), twice = names.filter((n, i) => names.indexOf(n) !== i);
   t(w.length > 5 && !twice.length, "the server file imports each name once (joining Build 13 branches can double one, and then the server doesn't start)", twice); }
 
@@ -89,6 +101,8 @@ for (const [name, prof, sp, dd, theme, W] of [["triathlon", tri, "swim", [1, 3],
   t(saved && J(saved.classes) === J([{sport: sp, days: dd, min: 60, from: MON}]) && J(saved.liftDays) === J(prof.liftDays), name + ": saved with the plan, lifting days untouched", saved && saved.classes);
   await pg.clock.setFixedTime(new Date(at(dd[0]) + "T09:41:00-05:00")); await pg.goto("http://localhost:8421/?r=1#today"); await pg.waitForSelector(".t6hero");
   const card = await pg.$$eval(".t6hero", x => x.map(e => e.innerText.replace(/\s+/g, " ")).find(v => /Your class/i.test(v)) || ""); t(/(Swim|Run) class 1 h/.test(card) && !/ Start /.test(card) && /Done/.test(card), name + ": Today shows the class with Done and Details, no Start", card);
+  S.prof = {...S.prof, classes: [{sport: "bike", days: dd, min: 60, from: MON, own: 1}]}; await pg.goto("http://localhost:8421/?r=2#today"); await pg.waitForSelector(".t6hero");
+  const mine = await pg.$$eval(".t6hero", x => x.map(e => e.innerText.replace(/\s+/g, " ")).find(v => /\bRide\b/i.test(v)) || ""), all = await pg.$eval("main, #app, body", e => e.innerText); t(/^(Also today · )?Ride\b.* 1 h/i.test(mine) && !/class/i.test(mine) && !/your class|ride class/i.test(all), name + ": a ride on your own says Ride on Today", mine);
   t(!errs.length, name + ": no script errors", errs); await ctx.close(); }
 await br.close(); srv.close();
 console.log(bad ? bad + " FAILED" : "All good"); process.exit(bad ? 1 : 0);
