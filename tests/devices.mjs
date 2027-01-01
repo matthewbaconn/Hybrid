@@ -90,12 +90,13 @@ try {
   const wr = await fetch(API + "/api/device/oura/callback?state=wrongdev123&code=c", {redirect: "manual"});
   ok(/r=expired/.test(wr.headers.get("location") || "") && !sql("SELECT 1 FROM device_links").length, "a state made for another device is refused");
 
-  // Dec 31: WHOOP and Oura are full at 10. Whoever is already linked can still sign in again.
+  // Dec 31: WHOOP is full at 10. Whoever is already linked can still sign in again. Oura lifted its limit, so nobody is turned away.
   const at = new Date().toISOString(), start = id => fetch(API + "/api/device/" + id + "/start", {method: "POST", headers: H(token)});
   const ten = [...Array(10).keys()];
   sql("INSERT INTO users (id, email, pass_hash, salt, created) VALUES " + ten.map(i => `('full-${i}', 'full-${i}@example.com', 'x', 'x', '${at}')`).join(", "));
   sql("INSERT INTO device_links (user_id, provider, ext_user_id, access_token, connected, status) VALUES " + ten.flatMap(i => ["whoop", "oura"].map(p => `('full-${i}', '${p}', 'x${i}', 't', '${at}', 'ok')`)).join(", "));
-  for (const [p, n] of [["whoop", "WHOOP"], ["oura", "Oura"]]){
+  { const o = await start("oura"), oj = await o.json(); ok(o.status === 200 && !!oj.url, "Oura with 10 linked: the next member can still link " + o.status); }
+  for (const [p, n] of [["whoop", "WHOOP"]]){
     const full = await start(p), fj = await full.json();
     ok(full.status === 409 && (fj.error || "").startsWith(n + " is full for now") && !fj.url, n + " at 10: a new member is told it's full, no sign-in opens " + JSON.stringify(fj));
     ok(!sql(`SELECT 1 FROM oauth_states WHERE user_id = '${uid}' AND provider = '${p}' AND state != 'wrongdev123'`).length, n + " at 10: no sign-in was started");

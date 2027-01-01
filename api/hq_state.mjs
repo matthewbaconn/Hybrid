@@ -111,10 +111,10 @@ export async function hqState(env, box, d, nowMs = Date.now()){
   const c72 = iso(nowMs - 3 * 864e5), c14 = iso(nowMs - 14 * 864e5), c7 = iso(nowMs - 7 * 864e5), c1 = iso(nowMs - 864e5);
   const safe = async (f, fb) => { try { return await f(); } catch(e){ return fb; } };
 
-  const [funnel, sources, left, members, stalled, ret, signups, visits, hist, events, cron, gh, guest, amb, uniq, mx24, mx7, mxFail, mxOk, mxStats, tc, prob, since] = await Promise.all([
+  const [funnel, sources, open, members, stalled, ret, signups, visits, hist, events, cron, gh, guest, amb, uniq, mx24, mx7, mxFail, mxOk, mxStats, tc, prob, since] = await Promise.all([
     safe(() => d.funnelCounts(env), null),
     safe(() => d.sourceCounts(env), {}),
-    safe(() => d.foundingLeft(env), null),
+    safe(() => d.foundingLeft(env, 0), null),   // at 0: spots nobody took. Called with the time now it says 0 once the offer has ended, which read as "100 claimed"
     safe(async () => (await DB.prepare("SELECT COUNT(*) AS n FROM users u WHERE " + REAL("u.")).first()).n, null),
     // Card 1: members past 72 hours since joining with zero workouts (no check-off, no workout synced/logged since joining)
     safe(() => DB.prepare("SELECT COUNT(*) AS total, SUM(" + P + ") AS with_plan, " +
@@ -165,7 +165,7 @@ export async function hqState(env, box, d, nowMs = Date.now()){
       "SUM(ok = 0) AS failed FROM events WHERE kind = 'garmin_workout' AND ts > ?").bind(c1).first(), null)]);
   const n = v => +v || 0, f = funnel || {};
   const v7 = visits.filter(r => r.day >= day(nowMs - 6 * 864e5));
-  const claimed = left == null ? null : d.FOUNDING_MAX - left;
+  const claimed = open == null ? null : d.FOUNDING_MAX - open, left = open == null ? null : iso(nowMs) >= d.FOUNDING_END ? 0 : open;
   return {
     v: HQ_STATE_VERSION, now: iso(nowMs),
     founding: {max: d.FOUNDING_MAX, claimed, left, ends: d.FOUNDING_END},
