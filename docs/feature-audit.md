@@ -87,7 +87,7 @@ first workout (below).
 - Fuel tile, morning weigh-in, Workouts, Weight and This week tiles.
 - Fuel, then train card (Dec 19): on Today, once food is logged today or yesterday and today's session is still open with nothing checked off in the last 2 days, one card opens the workout; Not now hides it for the day. In-app only, no AI, push or email (tests/food_to_workout.mjs).
 - Invite card (Bring 2 training partners) and Tomorrow preview.
-- After a synced workout, the Run complete screen opens once; What's new; notification ask.
+- After a synced workout, the Run complete screen opens once; the pop-up after an update (one picture at a time, smaller things one tap in; the iPhone app draws its own); notification ask.
 
 - Pro moments (Dec 21, Build 11; all hidden until charging is switched on with `PAYWALL_ENABLED`, and never shown to Founding, comp, gift or paying members or the owner). `tests/pro_moments.mjs`, `tests/pro_free_leak.mjs`:
   - First moment card on Today or Food for a Free member: the race time their runs point to, or on Food that a long race is up to 3 days out. Never the paces, calories or carbs Pro sells. Closing it hides it for a while.
@@ -293,7 +293,7 @@ first workout (below).
 - Why a coach answer was reported (Dec 29, live Jan 1, 2027, switch `whyrep`): Report answer opens a small sheet, "What's wrong with this answer?", with Wrong numbers, Confusing, Doesn't fit me or my plan, Unsafe advice and an optional line. Send adds their note and question; closing it any other way still reports the answer. The reason comes first in the owner's alert, in Reported problems and in HQ. `api/report.mjs`, tests/coach_report.mjs.
 - Strength two days in a row (Dec 30, held as `liftgap`): after a moved strength workout is done and the next one for the same muscles is the day after, one card on Today and Plan offers the nearest free day that week. It opens the Move sheet with that day picked; nothing moves by itself. Keep it hides the card. `HP.liftGap`, tests/lift_gap.mjs, tests/lift_gap_app.mjs.
 - Notifications; Help, Report a problem, FAQ, How Mileset works.
-- What's new with "Show me" links.
+- What's new: the full list with "Show me" links (the pop-up after an update shows the short version).
 - "Time for a new look" card (Dec 22, built, off until `NEW_LOOK = "on"` in api/wrangler.toml): three swipes (Today, Plan and Food, Friends) shown once to members who knew the old app.
 - Tab bar (Dec 8): frosted glass in Dark and Light, a red highlight that slides to the tab you tap, the Mileset mark on Today.
 - Appearance: Dark (default), Light or System (follows the phone), in Settings > Appearance; saved on the device, applied before the first paint so it never flashes.

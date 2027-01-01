@@ -636,6 +636,28 @@ html[data-theme="light"] .shs-seg button[aria-pressed="true"]{background:var(--s
 .nlk-b .btn{min-height:52px;margin:0}
 @media (max-height:700px){.nlk-t{padding:14px 20px}.nlk-d{padding:12px 0}}
 @media (prefers-reduced-motion:reduce){.nlk-d i{transition:none}}
+/* The pop-up after an app update (Boss, Jan 1, 2027: "an actual pop up that's smooth and looks iOS", look B): one picture at a time in the middle of the
+   screen, the smaller things one tap in. The iPhone app draws its own (ios/App/App/MilesetUpdatePlugin.swift). tests/update_pop.mjs */
+@keyframes npop-in{from{opacity:0;transform:scale(.82)}60%{opacity:1}to{transform:none}} @keyframes npop-out{to{opacity:0;transform:scale(.92)}} @keyframes npop-pg{from{opacity:0;transform:translateX(var(--from,24px))}}
+.npop:focus,.npop:focus-visible{outline:none!important}.back.npop-nat{display:none}
+.back.npop-back{align-items:center;padding:calc(12px + var(--sat)) 22px calc(12px + env(safe-area-inset-bottom,0px));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}html.solid-bars .back.npop-back{-webkit-backdrop-filter:none;backdrop-filter:none}
+.npop{display:flex;flex-direction:column;width:100%;max-width:380px;max-height:100%;overflow:hidden;outline:none;background:var(--sunk);border-radius:var(--r-sheet);box-shadow:0 16px 60px var(--shade);animation:npop-in .46s cubic-bezier(.3,1.35,.5,1) both}html[data-theme="light"] .npop{background:var(--surface)}
+.back.npop-back.out .npop{animation:npop-out .2s ease-in both}
+.npop-car{flex:none;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;touch-action:pan-x;scrollbar-width:none}.npop-car::-webkit-scrollbar{display:none}
+.npop-s{flex:none;width:100%;box-sizing:border-box;padding:16px 16px 0;scroll-snap-align:center;scroll-snap-stop:always;text-align:center}
+.npop-s img{display:block;width:100%;aspect-ratio:786/880;max-height:max(120px,calc(100dvh - 17.5rem - var(--sat) - env(safe-area-inset-bottom,0px)));object-fit:contain;background:var(--bg);border-radius:var(--r-sheet)}
+.npop h2{margin:16px 0 0;padding:0;text-transform:none;font:700 var(--fs-20)/1.25 var(--f-body);letter-spacing:-.4px;color:var(--ink);text-wrap:balance}
+.npop p{margin:4px 0 0;font:400 var(--fs-15)/1.38 var(--f-body);color:var(--muted);text-wrap:balance}
+.npop-d{flex:none;display:flex;justify-content:center;gap:8px;padding:16px 0 0}.npop-d i{width:7px;height:7px;border-radius:50%;background:var(--mark);transition:background-color .2s ease}.npop-d i.on{background:var(--ink)}
+.npop-f{flex:none;padding:6px 20px 20px}.npop-f .btn{min-height:50px;margin:0}
+.npop-more{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;margin:0;padding:0;border:0;background:none;color:var(--accent-2);font:500 var(--fs-15)/1.2 var(--f-body)}
+.npop svg.npop-v{flex:none;width:8px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.npop-gap{display:block;height:10px}.npop-main,.npop-small{display:flex;flex-direction:column;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}.npop-main[hidden],.npop-small[hidden]{display:none}.npop-pg{animation:npop-pg .3s var(--sheet-ease) both}
+.npop-nav{flex:none;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;padding:14px 14px 4px}.npop .npop-nav h2{margin:0;font-size:var(--fs-17)}.npop-nav button{width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--press);color:var(--ink);display:grid;place-items:center}.npop-nav svg.npop-v{transform:scaleX(-1)}
+.npop-l{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;list-style:none;margin:0;padding:0 24px}.npop-l li+li{border-top:1px solid var(--line)}
+.npop-r{display:grid;grid-template-columns:24px 1fr 8px;gap:14px;align-items:center;width:100%;margin:0;padding:13px 0;border:0;background:none;color:var(--ink);text-align:left}.npop-r>svg:first-child{width:24px;height:24px}.npop-r b{display:block;font:600 var(--fs-17)/1.3 var(--f-body);letter-spacing:-.3px}.npop-r .npop-t{display:block;margin-top:2px;font:400 var(--fs-15)/1.35 var(--f-body);color:var(--muted)}.npop-r svg.npop-v{color:var(--hint)}
+.npop-small .npop-f{padding-top:12px}
+@media (prefers-reduced-motion:reduce){.npop,.npop-pg,.back.npop-back.out .npop{animation:none}.npop-d i{transition:none}}
 .shs-car{--w:min(80cqw,100cqh);height:100cqh;display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;touch-action:pan-x;scrollbar-width:none;padding:0 calc(50cqw - var(--w) / 2)}
 .shs:not(.see):not(.sq) .shs-car{--w:56.25cqh}
 .shs-car::-webkit-scrollbar{display:none}
@@ -19382,6 +19404,18 @@ const NL_LIVE = "2026-12-22T15:39", NL_NEWS = "2026-12-22.13", NL_S = [
   ["Time for a new look", "Everything you use is still here. It just looks and feels better.", [["today", "The new Today screen"]]],
   ["Your plan and your food", "See your whole week in one place, and what's left to eat today.", [["plan", "The new Plan screen"], ["food", "The new Food screen"]]],
   ["Train with friends", "Open Activities, then tap Friends. You choose what to share.", [["friends", "Friends, inside Activities"]]]];
+/* What the pop-up after an update shows for each What's new title: [short title, one short line, its picture, Apple's symbol for the small row].
+   With a picture it is one of the big things up front (three at most, the newest first); without one it is a row under "smaller updates". Every new NEWS
+   title needs a line here, except fixes, which aren't news. Pictures: brand/up-<name>-light.webp and -dark.webp, made by tools/update-pop-pic.mjs. */
+const NEWS_UP = {
+  "Ask your coach to change it": ["Ask your coach to change it", "Move a workout or log a meal.", "coach"],
+  "Change my plan, in one place": ["Change my plan", "Move your run and rest days.", "plan"],
+  "A fasting timer": ["A fasting timer", "Pick 12, 14 or 16 hours.", "fast"],
+  "Your week, at the top of Today": ["Your week, on Today", "See what's done and what's next.", "week"],
+  "Tell your coach the days you ride": ["Weekly rides and classes", "Tell your coach the days.", "", "figure.outdoor.cycle"],
+  "What's next after your plan": ["What's next after your plan", "Keep going or pick a new goal.", "", "flag.checkered"],
+  "Add a triathlon to your plan": ["Add a triathlon", "Fit one in before your race.", "", "figure.open.water.swim"],
+};
 let nlBusy = false, nlT = 0;
 if (isNativeIOS){ try { const v = localStorage.getItem("hy-new") || ""; if (v && v < "2026-12-22") localStorage.setItem("hy-oldapp", "1"); } catch(e){} }   // this phone had the old look
 function nlDue(){
@@ -19457,12 +19491,74 @@ function whatsNew(force){
   wnPill(false);
   const list = NEWS.filter(x => (x[1] !== "A fasting timer" || faCan()) && !(Date.now() >= Date.parse("2027-01-01T05:00:00Z") && /Founding 100|free for life/i.test(x[1] + x[2])) && (!x[4] || plan.profile.sex === x[4]) && (force || !seen || (x[5] || "2026-11-14") > seen));
   if (!list.length) return;
-  try { localStorage.setItem("hy-new", NEW_ID); } catch(e){}   // shown once, however it's closed
+  if (!force){ updatePop(list); return; }   // by itself after an update: the short pop-up. The full list below is Profile > What's new
+  try { localStorage.setItem("hy-new", NEW_ID); } catch(e){}
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet wnew" role="dialog" aria-modal="true" aria-labelledby="wn-h"><p class="kick">New in Mileset</p><h2 id="wn-h">Here\'s what changed</h2>' +
     list.map(x => '<div class="wn">' + ic(x[0]) + '<div><b>' + uX(x[1]) + (NEWS_PRO.includes(x[1]) ? proTag() : '') + '</b><p>' + uX(x[2]) + '</p>' + (x[3] ? '<button class="linkbtn" type="button" data-act="wngo" data-to="' + x[3] + '">Show me</button>' : '') + '</div></div>').join("") +
     '<button class="btn primary block" type="button" data-act="wndone">Got it</button></div>';
   document.body.appendChild(b);
+}
+let npopBusy = false;
+const npopItem = x => { const u = NEWS_UP[x[1]]; return {icon: x[0], t: u ? u[0] : x[1], l: u ? u[1] : (x[2].match(/^.*?[.?!](?= |$)/) || [x[2]])[0], sf: u && u[3] || "sparkles", go: x[3] || "", pro: proTagOn() && NEWS_PRO.includes(x[1])}; };
+const npopClear = () => !!plan && !loading && !setup && !authv && !needsConsent() && !daysAsk && !obPost && !onb && !PL && !GT && !iosUp && !actSel && !tg && document.visibilityState === "visible" && !$(".back:not(.out)");
+async function updatePop(list){
+  const has = x => !!(NEWS_UP[x[1]] || [])[2], big = list.filter(has).slice(0, 3), small = list.filter(x => !big.includes(x));
+  if (npopBusy || !big.length) return;   // only small things: no pop-up, and they stay unseen, so they come along under "smaller updates" next time
+  npopBusy = true;
+  try {
+    const th = document.documentElement.dataset.theme === "light" ? "light" : "dark", pic = x => "brand/up-" + NEWS_UP[x[1]][2] + "-" + th + ".webp";
+    await Promise.all(big.map(x => new Promise((ok, no) => { const i = new Image(); i.onload = ok; i.onerror = no; i.src = pic(x); })));   // never an empty frame: no pictures, no pop-up this time
+    if (!npopClear()) return;
+    try { localStorage.setItem("hy-new", NEW_ID); } catch(e){}   // shown once, however it's closed
+    const B = big.map(x => ({t: npopItem(x).t, l: npopItem(x).l, pic: pic(x)})), S = small.map(npopItem), P = capPlugin("MilesetUpdate");
+    if (P && await npopNative(P, B, S)) return;
+    if (P) await new Promise(r => setTimeout(r, 60));   // iosTurn lets go of its place first
+    if (npopClear()) npopWeb(B, S);
+  } catch(e){} finally { npopBusy = false; }
+}
+/* The iPhone app's own pop-up. A hidden .back stands in for it, so everything that waits for an open sheet waits for this too. False: it couldn't open. */
+async function npopNative(P, B, S){
+  const m = document.createElement("div"); m.className = "back npop-nat"; m.npopShut = () => { try { P.hide(); } catch(e){} };
+  document.body.appendChild(m); syncSheetLock(); let r = null;
+  try { r = await iosTurn(() => P.show({big: B.map(x => ({title: x.t, line: x.l, pic: x.pic})), small: S.map(x => ({title: x.t, line: x.l, symbol: x.sf, go: !!x.go, pro: x.pro}))})); } catch(e){}
+  const mine = m.isConnected && !m.classList.contains("out"); m.npopShut = null;
+  if (!r){ m.remove(); syncSheetLock(); return false; }
+  const s = S[r.go]; if (mine){ if (s && s.go) wnGo(s.go); else closeMenu(); }   // not mine: something else (a tapped notification) closed it and is already on its way
+  return true;
+}
+const NPOP_V = '<svg class="npop-v" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg>', npopMany = n => n + " smaller update" + (n === 1 ? "" : "s");
+function npopWeb(B, S){
+  const b = document.createElement("div"); b.className = "back npop-back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="npop" role="dialog" aria-modal="true" aria-label="New in Mileset" tabindex="-1"><div class="npop-main"><div class="npop-car" role="group" aria-label="What\'s new">' +
+    B.map((x, i) => '<section class="npop-s"' + (B.length > 1 ? ' aria-label="' + (i + 1) + ' of ' + B.length + '"' : '') + '><img src="' + x.pic + '" alt="" draggable="false"><h2>' + uX(x.t) + '</h2><p>' + uX(x.l) + '</p></section>').join("") + '</div>' +
+    (B.length > 1 ? '<div class="npop-d" aria-hidden="true">' + B.map((x, i) => '<i' + (i ? '' : ' class="on"') + '></i>').join("") + '</div>' : '') +
+    '<div class="npop-f">' + (S.length ? '<button class="npop-more" type="button" data-act="npmore">' + npopMany(S.length) + NPOP_V + '</button>' : '<i class="npop-gap"></i>') + '<button class="btn primary block" type="button" data-act="npnext">' + (B.length > 1 ? 'Next' : 'Done') + '</button></div></div>' +
+    (S.length ? '<div class="npop-small" hidden><div class="npop-nav"><button type="button" data-act="npmain" aria-label="Back">' + NPOP_V + '</button><h2>Smaller updates</h2></div><ul class="npop-l">' +
+      S.map(x => { const t = ic(x.icon) + '<span><b>' + uX(x.t) + (x.pro ? proTag() : '') + '</b><span class="npop-t">' + uX(x.l) + '</span></span>'; return '<li>' + (x.go ? '<button class="npop-r" type="button" data-act="wngo" data-to="' + x.go + '">' + t + NPOP_V + '</button>' : '<div class="npop-r">' + t + '</div>') + '</li>'; }).join("") +
+      '</ul><div class="npop-f"><button class="btn primary block" type="button" data-act="wndone">Done</button></div></div>' : '') + '</div>';
+  const car = b.querySelector(".npop-car"); car.addEventListener("scroll", () => npopSync(b), {passive: true});
+  document.body.appendChild(b); syncSheetLock(); b.querySelector(".npop").focus({preventScroll: true}); haptic("light");
+}
+const npopAt = car => Math.round(car.scrollLeft / (car.clientWidth || 1));
+function npopSync(b){
+  const d = [...b.querySelectorAll(".npop-d i")], i = npopAt(b.querySelector(".npop-car")), btn = b.querySelector('[data-act="npnext"]'), w = i >= d.length - 1 ? "Done" : "Next";
+  if (!b.querySelector(".npop-main[hidden]")) d.forEach((x, k) => x.classList.toggle("on", k === i)); if (btn.textContent !== w && !b.querySelector(".npop-main[hidden]")) btn.textContent = w;
+}
+function npopNext(a){
+  const car = a.closest(".npop").querySelector(".npop-car"), i = npopAt(car); if (i >= car.children.length - 1){ closeMenu(); return; }
+  car.scrollTo({left: (i + 1) * car.clientWidth, behavior: reduceMotion ? "auto" : "smooth"});
+}
+function npopFlip(a, small){
+  const c = a.closest(".npop"), m = c.querySelector(".npop-main"), s = c.querySelector(".npop-small"), car = c.querySelector(".npop-car"), on = small ? s : m;
+  if (small) c.npopLeft = car.scrollLeft; m.hidden = small; s.hidden = !small; if (!small) car.scrollTo({left: c.npopLeft || 0, behavior: "instant"});
+  on.style.setProperty("--from", small ? "24px" : "-24px"); on.classList.add("npop-pg"); on.querySelector("button").focus({preventScroll: true});
+}
+addEventListener("keydown", e => { if (e.key === "Escape" && $(".back.npop-back:not(.out)")) closeMenu(); });
+function wnGo(where){
+  const low = where === "plan-tools", to = low ? "plan" : where; wnSeen();
+  if (to === "progress" || to === "recovery" || to === "activities" || to === "plan" || to === "food"){ scr = null; actSel = null; tab = to === "progress" ? "training" : to; render(); const g = low && document.getElementById("plan-tools"); if (g) g.scrollIntoView({block: "center"}); else window.scrollTo(0, 0); } else go(to);
+  wnPill(true);
 }
 function wnSeen(){ try { localStorage.setItem("hy-new", NEW_ID); } catch(e){} closeMenu(); }
 // after "Show me", a pill floats above the tab bar to get back to the list (Matthew, Nov 14)
@@ -20172,7 +20268,7 @@ function closeMenu(){ if (askStay) return; if (nv) nvShut(); if (bcS && !$(".bac
       sh.style.setProperty("--t6-start", pos);
     }
   }
-  document.body.classList.remove("asking"); nlLater(); if (b && b.cmBack) cmAfterDoc(b); if (b && b.rep) askRepShut(b);
+  document.body.classList.remove("asking"); nlLater(); if (b && b.npopShut) b.npopShut(); if (b && b.cmBack) cmAfterDoc(b); if (b && b.rep) askRepShut(b);
   if (b && b.ck){ b.classList.add("out"); syncSheetLock(); b.ck.close(); }
   else if (b && b.classList.contains("askback") && !reduceMotion && !b.dataset.gone){ b.classList.remove("await-keyboard"); b.classList.add("out");
     const sh = b.querySelector(".sheet.asks"); if (sh) sh.classList.replace("asks", "asks-out");
@@ -22187,7 +22283,9 @@ document.addEventListener("click", ev => {
   if (act === "naskapp"){ closeMenu(); openInstall(); return; }
   if (act === "nlnext"){ nlNext(a); return; }
   if (act === "wndone"){ wnSeen(); wnPill(false); return; }
-  if (act === "wngo"){ const low = a.dataset.to === "plan-tools", to = low ? "plan" : a.dataset.to; wnSeen(); if (to === "progress" || to === "recovery" || to === "activities" || to === "plan" || to === "food"){ scr = null; actSel = null; tab = to === "progress" ? "training" : to; render(); const g = low && document.getElementById("plan-tools"); if (g) g.scrollIntoView({block: "center"}); else window.scrollTo(0, 0); } else go(to); wnPill(true); return; }
+  if (act === "wngo"){ wnGo(a.dataset.to); return; }
+  if (act === "npnext"){ npopNext(a); return; }
+  if (act === "npmore" || act === "npmain"){ npopFlip(a, act === "npmore"); return; }
   if (act === "wnback" || act === "wnopen"){ wnPill(false); whatsNew(true); return; }
   if (act === "naskyes"){ a.disabled = true; (a.querySelector("b") || a).textContent = "One moment…"; nudgeOn().then(ok => { closeMenu(); if (ok) toast("Notifications are on."); else nudgeLater(); render(); }).catch(e => { closeMenu(); nudgeLater(); toast(e.message || "Couldn't turn on notifications."); }); return; }
   if (act === "pushtest"){ api("POST", "/api/push/test").then(j => toast(j.sent ? "Test sent. It should arrive in a few seconds." : "Couldn't reach this phone. Turn notifications off and on again.")).catch(e => toast(e.message)); return; }

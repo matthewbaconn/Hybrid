@@ -15,3 +15,7 @@ site-audit/
 tools/.site-cache/
 gesture-report.json
 www/
+tools/update-pop-sim/out/
+tools/update-pop-sim/ddt/
+tools/update-pop-sim/*.xcodeproj/
+tools/update-pop-sim/build/
