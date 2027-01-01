@@ -15540,7 +15540,7 @@ const edLift = p => p.liftDays && p.liftDays.length ? p.liftDays.length : p.noLi
    From the Monday of a plan's last week, Today and Plan say when it ends and ask what's next: keep going, a new goal or race, or an easier few
    weeks. Everything already set carries over (days, other sports and their lengths, strength, rest), the page shows the new week, and nothing is
    saved before Start. Picked early, it waits in profile.next and takes over on its first day (HP.turnPlan), so the last week stays as it is.
-   Held with `easyplan`. tests/whats_next.mjs */
+   Held with `easyplan`. tests/change_plan.mjs */
 /* "Your plan is updated" with Undo sits in the page, under the week, so it covers nothing (Boss, Dec 31). It goes when they leave Plan or change the plan again. */
 let planSaid = null;
 function planSay(msg, prev){ planSaid = {msg, prev, on: plan}; if (tab === "plan") render(); }
@@ -15566,10 +15566,10 @@ function nuMiles(){
   return wk.size < 3 ? null : {mi: Math.round(r.reduce((t, a) => t + a.mi, 0) / 4), far: Math.round(Math.max(...r.map(a => a.mi)) * 2) / 2};
 }
 const nuRaced = () => { const g = plan.profile.goal; return !!plan.raceDate && !edNoRace(plan.profile) && /^(half|marathon|50k|tri_)/.test(g); };
+const nuDated = (o, s, drop) => Object.fromEntries(["adds", "busy", "pauses", "events"].map(k => { const l = HP.keepFrom(o[k], k, s).filter(x => k !== "adds" || !drop.includes(HP.addKey(x))); return [k, l.length ? l : undefined]; }));   // what is already dated after the new start
 function nuDraft(){
   const o = plan.profile, p = {...o}, s = nuStart(), w = HP.weeklyFromAdds(o, TODAY), m = nuMiles(); NU_DATED.forEach(k => delete p[k]);
-  if (w.classes.length) p.classes = w.classes; const keep = (k, f) => { const l = (Array.isArray(o[k]) ? o[k] : []).filter(f); if (l.length) p[k] = l; else delete p[k]; };
-  keep("adds", x => x && x.date >= s && !w.drop.includes(HP.addKey(x))); keep("busy", x => (x && x.date ? x.date : x) >= s); keep("pauses", x => x && x.to >= s); keep("events", x => x && x.date >= s);
+  if (w.classes.length) p.classes = w.classes; Object.assign(p, nuDated(o, s, w.drop));
   if (!/^(fitness|everyday)$/.test(p.goal)){ if (HP.isMulti(p.goal)) p.noRace = 1; else p.goal = "fitness"; }
   if (m && p.weekly != null){ p.weekly = m.mi; p.longest = m.far; if (p.peak != null && p.peak <= m.mi){ delete p.peak; delete p.peakGoal; } }
   if (!Array.isArray(p.days)) p.days = []; return p;
@@ -15607,7 +15607,7 @@ function nuPage(st){
 }
 function nuSave(st){
   const prof = nuProf(st), prev = plan, o = plan.profile, early = TODAY <= nuLast(), diff = (a, b) => JSON.stringify(a) !== JSON.stringify(b); let save1 = prof;
-  if (early){ const set = {}; for (const k of Object.keys(prof)) if (k !== "next" && diff(prof[k], o[k])) set[k] = prof[k]; save1 = {...o, next: {start: prof.start, how: st.nu, set, off: [...new Set(Object.keys(o).concat(NU_DATED, "adds", "busy", "pauses", "events"))].filter(k => !(k in prof) && k !== "next")}}; }
+  if (early){ const set = {}, drop = HP.weeklyFromAdds(o, TODAY).drop.filter(x => (x.split("|")[1] || "") >= prof.start), was = nuDated(o, prof.start, drop); for (const k of Object.keys(prof)) if (k !== "next" && diff(prof[k], k in was ? was[k] : o[k])) set[k] = prof[k]; save1 = {...o, next: {start: prof.start, how: st.nu, set, drop, off: [...new Set(Object.keys(o).concat(NU_DATED))].filter(k => !(k in prof) && !(k in was) && k !== "next")}}; }
   else if (prof.next) delete prof.next;
   const go1 = () => { if (!early) Object.keys(done).forEach(k => { if (k >= TODAY) delete done[k]; }); plan = buildPlan(save1); fbCache = null; setup = null; wkSel = null; setupDraft.clear(); save(); setTab("plan", true); haptic("success"); planSay(early ? "Your next plan starts " + nuWhen(prof.start) + "." : "Your new plan is on.", prev); };
   api("PUT", "/api/profile", early ? {profile: save1} : {profile: save1, resetFrom: TODAY}).then(go1).catch(x => { st.err = x.message; if (setup === st) edRender(); });
@@ -15705,7 +15705,7 @@ function edClsSheet(i){
       : "Your plan has no " + ({swim: "swims", bike: "rides", run: "easy runs", lift: "lifting", hyrox: "HYROX sessions"}[d.sport] || "sessions like this") + " of its own, so " + (d.days.length === 1 ? "this is an extra workout" : "these are extra workouts") + ". Your week is built around " + (d.days.length === 1 ? "it." : "them."),
     rm: old ? [easyP() ? "Remove from my plan" : "Remove this class", () => { if (rest.length) p.classes = rest; else delete p.classes; }] : null, more: old && all.length === 1 && !easyP() ? ["Add another class", () => edClsSheet(-1)] : null,
     done: min => { const n = name(); if (!d.sport) return easyP() ? "Tap a sport." : "Tap the sport of your class."; if (d.sport === "other" && !n) return easyP() ? "Type what it is, like yoga or CrossFit." : "Type what your class is, like yoga or CrossFit."; if (!d.days.length) return "Tap at least one day.";
-      const c = {sport: d.sport, days: d.days.slice().sort((a, b) => a - b), min, ...(d.sport === "other" ? {name: n} : {}), from: old && old.sport === d.sport && old.from ? old.from : TODAY};
+      const c = {sport: d.sport, days: d.days.slice().sort((a, b) => a - b), min, ...(d.sport === "other" ? {name: n} : {}), ...(easyP() && (!old || old.own) ? {own: 1} : {}), from: old && old.sport === d.sport && old.from ? old.from : TODAY};
       p.classes = HP.cleanClasses(old ? all.map(x => x === old ? c : x) : all.concat(c)); } });
 }
 /* ----- long days (Dec 24, 2026; Boss picked version B: one row, one sheet) -----
