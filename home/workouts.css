@@ -1,0 +1,12 @@
+/* Homepage lifting day (.lday), and the workouts on the HYROX, triathlon and beginner 5K pages. The iPhone frame is in iphone.css. */
+.lday{padding:clamp(56px,10vh,120px) var(--g)}.lday .in{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(32px,5vw,72px);align-items:center}
+.lday h2{font-size:clamp(32px,4.2vw,56px);letter-spacing:-.045em}.lday p{color:var(--muted);font-size:17px;margin-top:14px;max-width:32em}.lday .lday-n{font-size:15px}.lday a{color:var(--ink)}
+.lday table{width:100%;max-width:560px;border-collapse:collapse;margin-top:26px;font-size:17px;font-variant-numeric:tabular-nums}.lday th{font-weight:400;font-size:15px;color:var(--muted);text-align:left}.lday td,.lday th{padding:11px 10px 11px 0;border-bottom:1px solid var(--line)}.lday td:last-child,.lday th:last-child{text-align:right;padding-right:0}
+.lday .vp{height:auto;aspect-ratio:auto;touch-action:auto;cursor:auto}.lday .vp picture{display:block}.lday .vp img{display:block;width:100%;height:auto}.lday-p{display:flex;gap:22px;--pw:min(250px,20vw)}
+@media (max-width:900px){.lday .in{grid-template-columns:minmax(0,1fr)}.lday-p{justify-content:center;--pw:min(250px,62vw)}.lday td,.lday th{font-size:16px;padding-right:8px}}
+@media (max-width:600px){.lday-p{justify-content:flex-start;overflow-x:auto;scroll-snap-type:x proximity;margin:0 calc(-1*var(--g));padding:6px var(--g) 40px;scrollbar-width:none}.lday-p .phone{scroll-snap-align:center}}
+.wkx{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:26px;align-items:start}.wkx .phone,.wk3 .phone{--w:230px;width:var(--w);margin:0 auto}
+.wk3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:18px}.wk3 .phone{--w:min(216px,100%)}.wk3.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card .phone{padding:7px;background:#0b0c0f;border-radius:16.5% / 7.9%}.card .vp{position:relative}.card .vp picture,.card .vp img{display:block}.card .vp img{width:100%;height:auto;border-radius:14% / 6.5%}
+.wk3 h3{margin:16px 0 4px}.wk3 ul,.wkx ul{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:15px}.ldt{overflow-x:auto;margin-top:6px}.ldt td:not(:first-child),.ldt th:not(:first-child){text-align:right}.ldt small{color:var(--muted)}
+@media(max-width:720px){.wkx,.wk3,.wk3.two{grid-template-columns:minmax(0,1fr);gap:28px}.wk3 .phone,.wkx .phone{--w:min(250px,74vw)}}@media(max-width:350px){.ldt table{font-size:12px}.ldt td,.ldt th{padding:7px 3px}}
