@@ -6373,6 +6373,8 @@ const gIn = (xs, a, z) => xs.some(x => HP.fromGarmin(x) && (!a || x.date >= a) &
 // other scores, and its recovery colors are its own. So on a WHOOP member's screens our score is "Readiness", never "Recovery".
 const wDay = d => !d ? '' : d.source === "whoop" ? 'Data by WHOOP' : d.sleep_src === "whoop" ? 'Sleep data by WHOOP' : '';
 const recName = () => devices.some(d => d.id === "whoop" && d.connected) || wDay(dev && dev[TODAY]) ? 'Readiness' : 'Recovery';
+// its sleep number keeps its own name too: WHOOP calls it Sleep Performance, in percent
+const slW = d => !!d && (d.sleep_src || d.source) === "whoop", slName = d => slW(d) ? 'Sleep performance' : 'Sleep score', slPc = d => slW(d) ? '%' : '';
 const WHOOP_REC = v => { const [c, t] = v >= 67 ? ["#16EC06", "Green"] : v >= 34 ? ["#FFDE00", "Yellow"] : ["#FF0026", "Red"]; return '<i class="wdot" style="background:' + c + '"></i>' + t; };
 const gDay = d => { const s = d && d.sleep_src; return (s && s !== "garmin" ? esc(sleepName(s)) + ' and ' : '') + '<span class="gby">Garmin</span>'; };
 const garminUsed = () => garmin.connected || Object.values(dev || {}).some(d => d && d.source === "garmin") || acts.some(a => a.source === "garmin");
@@ -8544,7 +8546,7 @@ function vsNormal(v, a, unit){
 function watchRows(t, sig, skipSleep){
   let h = '';
   if (t.sleep_h && !skipSleep){ const gap = SLEEP_GOAL - t.sleep_h; h += recRow("Sleep", hm(t.sleep_h), '', gap <= 0 ? 'Met your ' + SLEEP_GOAL + ' h goal' : hmShort(gap) + ' short of your ' + SLEEP_GOAL + ' h goal', sleepSt(t.sleep_h, t === dev[TODAY] ? sleepNormal() : 0).k); }   // the same sleep judgement as Today
-  if (t.sleep_score != null) h += recRow("Sleep score", t.sleep_score, '', t.sleep_score >= 80 ? 'Good' : t.sleep_score >= 60 ? 'Fair' : 'Poor', t.sleep_score >= 80 ? 1 : t.sleep_score < 60 ? -1 : 0);
+  if (t.sleep_score != null) h += recRow(slName(t), t.sleep_score, slPc(t), t.sleep_score >= 80 ? 'Good' : t.sleep_score >= 60 ? 'Fair' : 'Poor', t.sleep_score >= 80 ? 1 : t.sleep_score < 60 ? -1 : 0);
   if (t.hrv){ const a = sig && sig.hrvA, pc = a ? (t.hrv - a) / a : 0; h += recRow("HRV", Math.round(t.hrv), 'ms', vsNormal(t.hrv, a, ' ms'), pc <= -.12 ? -1 : pc >= .08 ? 1 : 0); }
   if (t.rhr){ const a = sig && sig.rhrA, df = a ? t.rhr - a : 0; h += recRow("Resting heart rate", Math.round(t.rhr), 'bpm', vsNormal(t.rhr, a, ' bpm'), df >= 5 ? -1 : df <= -3 ? 1 : 0); }
   if (t.recovery != null) h += recRow(DEV_SCORE[t.source] || "Recovery", t.recovery, '', t.recovery >= 67 ? 'Ready to go' : t.recovery >= 34 ? 'Middling' : 'Low, go easy', t.recovery >= 67 ? 1 : t.recovery < 34 ? -1 : 0) + (t.recovery != null && (t.source === "whoop" || t.source === "oura") ? '<p class="srcln">From ' + DEV_NAME[t.source] + '</p>' : '');
@@ -18866,7 +18868,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "496";
+const APP_VERSION = "497";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -20741,7 +20743,7 @@ function rcRows(rows, tiles, x){
   const R = (n, k, icon, t, m) => { const r = by(n); return r ? qxRow({i: icon, t, m, two: 1, v: r.v, w: r.chip.t === "Learning your normal" ? "Learning" : r.chip.t.replace(/, better$/, " below"), k: r.chip.k === "low" ? "" : r.chip.k, a: a(k)}) : paVals(k, d14).some(paN) ? qxRow({i: icon, t, m, a: a(k)}) : ''; };
   const s = by("Sleep"), sm = qxMini(paVals("sleep", d7), 1), sc = x.slSc != null, L = by("Recent load"), fr = plan && paFresh(1);
   const lg = !(dev[TODAY] && dev[TODAY].source === "garmin") && gIn(feedActs(), addDays(TODAY, -27)) ? '<span class="gby">Garmin</span>' : '';   // no Garmin night over the ring: the load from Garmin workouts names it
-  return qxList([s ? qxRow({i: "moon", t: sc ? "Sleep score" : "Sleep", m: sm, two: 1, v: sc ? String(x.slSc) : s.v, w: sc ? (x.sig.sleep_h > 0 ? hm(x.sig.sleep_h) : "") : s.chip.t, k: sc || s.chip.k === "good" ? "" : s.chip.k, a: a("sleep")}) : sm ? qxRow({i: "moon", t: "Sleep", m: sm, a: a("sleep")}) : '',
+  return qxList([s ? qxRow({i: "moon", t: sc ? slName(x.t) : "Sleep", m: sm, two: 1, v: sc ? x.slSc + slPc(x.t) : s.v, w: sc ? (x.sig.sleep_h > 0 ? hm(x.sig.sleep_h) : "") : s.chip.t, k: sc || s.chip.k === "good" ? "" : s.chip.k, a: a("sleep")}) : sm ? qxRow({i: "moon", t: "Sleep", m: sm, a: a("sleep")}) : '',
       R("HRV", "hrv", "heart", "HRV", qxMini(paVals("hrv", d14))), R("Resting HR", "rhr", "gauge", "Resting HR", qxMini(paVals("rhr", d14))),
       L ? qxRow({i: "trend", t: "Recent load", by: lg, v: L.v, w: L.chip.t, k: ["watch", "alert"].includes(L.chip.k) ? L.chip.k : "", a: plan ? 'data-act="go" data-scr="p-load"' : ""}) : ''], x.tDay && x.tDay !== TODAY && by("HRV") ? "Yesterday's numbers" : "") +
     qxList([fr ? qxRow({i: "run", t: "Muscles", by: L ? '' : lg, w: fr.n ? fr.n + ' <u class="' + PA_K[fr.k] + '">' + fr.t + '</u>' : fr.t, a: 'data-act="qsopen" data-k="fresh"'}) : '',
@@ -20797,14 +20799,14 @@ function dpChart(k, R, nA){
   let h = '<svg class="qx-big" viewBox="0 0 ' + W + ' ' + f1(H) + '" role="img" aria-label="' + esc(say) + '"' + (wk ? '' : ' data-n="' + n + '"') + '>' + s + (wk ? '' : '<path class="cur" d="" data-b="' + f1(B) + '" data-t="' + f1(T) + '"/>') + '</svg>';
   if (mo){ const wks = [0, 1, 2, 3].map(i => [days[2 + i * 7], dpAvg(v.slice(2 + i * 7, 9 + i * 7))]);
     h += '<p class="qx-cap" id="dp-read" aria-live="off">Touch the chart to read any night.</p><div class="qx-wks"><p>Average each week, from</p>' + wks.map(([d, q]) => '<div><b>' + (q == null ? '–' : o.bars ? hm(q) : Math.round(q)) + '</b><span>' + fmtD(d) + '</span></div>').join("") + '</div>'; }
-  else h += '<p class="qx-cap"' + (wk ? '' : ' id="dp-read"') + '>' + (wk ? hasSc ? 'Top: time asleep. Bottom: sleep score.' : '' : 'Average for each week' + (o.bars ? ', in hours' : '')) + '</p>';
+  else h += '<p class="qx-cap"' + (wk ? '' : ' id="dp-read"') + '>' + (wk ? hasSc ? 'Top: time asleep. Bottom: ' + slName(dpAt([...days].reverse().find(d => (dpAt(d) || {}).sleep_score != null))).toLowerCase() + '.' : '' : 'Average for each week' + (o.bars ? ', in hours' : '')) + '</p>';
   const all_ = raw.filter(paN), key = band ? '<div><span><i class="' + (o.bars ? 'ln' : '') + '"></i>Your normal</span><b>' + (o.bars ? hm(nA) : Math.round(band[0]) + '–' + Math.round(band[1])) + '</b></div>' : '<div><span>Your normal</span><b>–</b></div>';
   return h.replace('<p class="qx-cap"></p>', '') + '<div class="qx-3">' + key + '<div><span>Lowest</span><b>' + o.f(Math.min(...all_)) + '</b></div><div><span>Highest</span><b>' + o.f(Math.max(...all_)) + '</b></div></div>';
 }
 // points off the readiness score for this number that day, as devSignals and readiness count them
 function dpOff(k, d){
   const w = dev[d], sg = w && sigOn(d); if (!sg) return null;
-  if (k === "sleep"){ const h = (checkins[d] && checkins[d].sleep_h) || sg.sleep_h; return sg.sleep_score != null && sg.sleep_score < 60 ? {n: 5, t: 'Sleep score ' + sg.sleep_score} : h > 0 && h < 5 ? {n: 0, short: 1, t: 'You slept ' + hm(h)} : null; }
+  if (k === "sleep"){ const h = (checkins[d] && checkins[d].sleep_h) || sg.sleep_h; return sg.sleep_score != null && sg.sleep_score < 60 ? {n: 5, t: slName(w) + ' ' + sg.sleep_score + slPc(w)} : h > 0 && h < 5 ? {n: 0, short: 1, t: 'You slept ' + hm(h)} : null; }
   if (k === "hrv") return sg.hrv && sg.hrvA && (sg.hrv - sg.hrvA) / sg.hrvA <= -.12 ? {n: 8, t: 'HRV ' + Math.round((1 - sg.hrv / sg.hrvA) * 100) + '% below your normal'} : null;
   return sg.rhr && sg.rhrA && sg.rhr - sg.rhrA >= 5 ? {n: 6, t: 'Resting heart rate ' + Math.round(sg.rhr - sg.rhrA) + ' above your normal'} : null;
 }
@@ -20820,7 +20822,7 @@ function dpPlan(k, D){
   let h = P("Today", D !== TODAY && !(k === "sleep" && c) ? "Nothing from last night yet." : (off ? pts(off) : "No points off your readiness.") + (!r || !plan ? '' : ez.length ? ' Readiness is ' + r.score + ', so ' + chg(ez) + '. Your food target follows it.' : HP.pauseOn(plan, TODAY) ? " You're on time off today." : !lv.length ? ' Today is a rest day.' : r.level === 0 ? ' Your ' + esc(low(lv[0].title)) + ' and food target stay as planned.' : ' Readiness is ' + r.score + (r.level === 1 ? ', so go easier today.' : ', so make today a recovery day.')));
   for (let i = 1; i <= 45; i++){ const d = addDays(TODAY, -i), o = dpOff(k, d), e = o ? dpEased(d) : []; if (!e.length) continue;
     h += P(dpDay(d), pts(o) + ' Your readiness was low, so ' + chg(e) + '. That day\'s food target went down with it.'); break; }
-  const rule = {sleep: paDays(14).some(d => dev[d] && dev[d].sleep_score != null) ? "A sleep score under 60 takes 5 points off your readiness. Under 5 hours makes it a recovery day." : "Under 5 hours makes it a recovery day.", hrv: "12% or more below your normal takes 8 points off your readiness.", rhr: "5 or more beats above your normal takes 6 points off your readiness."}[k];
+  const rule = {sleep: paDays(14).some(d => dev[d] && dev[d].sleep_score != null) ? "A " + slName(paDays(14).reverse().map(d => dev[d]).find(d => d && d.sleep_score != null)).toLowerCase() + " under 60 takes 5 points off your readiness. Under 5 hours makes it a recovery day." : "Under 5 hours makes it a recovery day.", hrv: "12% or more below your normal takes 8 points off your readiness.", rhr: "5 or more beats above your normal takes 6 points off your readiness."}[k];
   return qxCard("How it changes your plan and food", h + '<p class="qx-mut">' + rule + '</p>');
 }
 function dpMean(k, now, nA, D){
@@ -20852,7 +20854,7 @@ function dpHtml(k){
   const now = dpVals(k, [D])[0], w = dev[D], nA = dpNormal(k, D), d = now - nA, sc = k === "sleep" && w && w.sleep_h > 0 && w.sleep_score != null ? w.sleep_score : null, src = dpSrc(k, D);
   const when = D === TODAY ? (k === "rhr" ? 'Today' : 'Last night') : D === addDays(TODAY, -1) ? (k === "rhr" ? 'Yesterday' : 'Night before last') : dpDay(D);
   const near = !nA || (k === "hrv" ? Math.abs(d) / nA < .05 : Math.abs(d) < 1.5), T = !nA ? '' : near ? '<em>At your normal</em>' : k === "hrv" ? '<em class="' + (d > 0 ? 'k-good">▲ ' : d / nA <= -.12 ? 'k-alert">▼ ' : 'k-watch">▼ ') + Math.round(Math.abs(d)) + (d > 0 ? ' above' : ' below') + ' normal</em>' : '<em class="' + (d < 0 ? 'k-good">▼ ' + Math.round(-d) + ' below normal, better' : (d >= 5 ? 'k-alert">▲ ' : 'k-watch">▲ ') + Math.round(d) + ' above normal') + '</em>';
-  const big = sc != null ? '<b>' + sc + '</b><span>sleep score</span><em>' + hm(now) + ' asleep</em>' : k === "sleep" ? '<b>' + hm(now) + '</b><span>asleep</span>' : '<b>' + Math.round(now) + '</b><span>' + (k === "hrv" ? 'ms' : 'bpm') + '</span>' + T;
+  const big = sc != null ? '<b>' + sc + slPc(w) + '</b><span>' + slName(w).toLowerCase() + '</span><em>' + hm(now) + ' asleep</em>' : k === "sleep" ? '<b>' + hm(now) + '</b><span>asleep</span>' : '<b>' + Math.round(now) + '</b><span>' + (k === "hrv" ? 'ms' : 'bpm') + '</span>' + T;
   const noSc = k === "sleep" && w && (w.sleep_src || w.source) === "apple" ? '<p class="qx-mut">Apple Health sends Mileset your hours. It doesn\'t send a sleep score, and Mileset can\'t show its sleep stages yet.</p>' : '';
   return '<div class="pa-seg qx-seg" role="group" aria-label="How far back">' + [["w", "Week"], ["m", "Month"], ["q", "3 months"]].map(([r, l]) => '<button type="button" data-act="dprange" data-k="' + r + '" aria-pressed="' + (r === dpR) + '">' + l + '</button>').join("") + '</div>' +
     '<section class="qx-s"><div class="qx-l qx-pad"><p class="qx-when">' + when + (src ? ' · ' + (src === "WHOOP" ? 'Data by WHOOP' : esc(src)) : '') + '</p><p class="qx-now">' + big + '</p>' + dpChart(k, dpR, nA) + (dpR === "q" && dpOld === "wait" ? '<p class="qx-cap">Loading older nights…</p>' : '') + '</div></section>' + (dpR === "q" ? histLock() : '') +

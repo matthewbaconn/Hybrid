@@ -6,7 +6,7 @@ import {BUILD13} from "../api/build13.mjs";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), SHOTS = process.env.SHOTS || "", PAGE = process.env.PAGE || "";
 const {chromium} = createRequire(path.join(root, "package.json"))("playwright");
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".woff2": "font/woff2"};
-const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html"; const j = path.join(root, "jan1", p), f = fs.existsSync(j) ? j : path.join(root, p);   // the new app is in /jan1/ until Hybrid #877 puts it in its normal place
+const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html"; const f = path.join(root, p);   // the new app is in its normal place since Hybrid #877
   if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()){ r.writeHead(404); return r.end(); }
   r.writeHead(200, {"content-type": types[path.extname(f)] || "application/octet-stream"}); r.end(fs.readFileSync(p === "/index.html" && PAGE ? PAGE : f)); });
 await new Promise(r => srv.listen(0, "127.0.0.1", r)); const O = "http://127.0.0.1:" + srv.address().port;
@@ -40,7 +40,8 @@ for (const [name, o, credit, word] of [["WHOOP", {src: "whoop"}, "Data by WHOOP"
   if (!o.empty && o.src !== "none"){ await tab(p); const when = await txt(p, ".pa-rec .pa-sub"), all = await txt(p, ".view"); await shot(p, "recovery-" + n);
     if (o.src === "whoop"){ t(/data by WHOOP/i.test(when), name + ": the readiness card says Data by WHOOP", when); const c = await p.evaluate(() => { const e = document.querySelector(".wdot"); return e && getComputedStyle(e).backgroundColor; }); t(c === "rgb(22, 236, 6)" && /WHOOP recovery 78% Green/.test(all), name + ": WHOOP recovery has WHOOP's green", c + " " + all.slice(0, 200)); }
     else t(!/Data by WHOOP/.test(all), name + ": no whole-day WHOOP credit on Recovery", when);
-    if (n === "whoop"){ await p.evaluate(() => document.querySelector('[data-act=pachart][data-k="sleep"]').click()); await p.waitForTimeout(700); t(/Last night · Data by WHOOP/.test(await txt(p, ".qx-when")), "WHOOP: the Sleep page says it too", await txt(p, ".qx-when")); await shot(p, "sleep-whoop"); } }
+    const w = o.src === "whoop" || o.night === "whoop"; t(w ? /Sleep performance 89%/.test(all) && !/sleep score/i.test(all) : /Sleep score 89(?!%)/.test(all) && !/Sleep performance/.test(all), name + ": Recovery says " + (w ? "Sleep performance" : "Sleep score"), all.slice(0, 300));
+    if (n === "whoop"){ await p.evaluate(() => document.querySelector('[data-act=pachart][data-k="sleep"]').click()); await p.waitForTimeout(700); t(/Last night · Data by WHOOP/.test(await txt(p, ".qx-when")), "WHOOP: the Sleep page says it too", await txt(p, ".qx-when")); const sp = await txt(p, ".view"); t(/89% ?sleep performance/.test(sp) && /Bottom: sleep performance/.test(sp) && !/sleep score/i.test(sp), "WHOOP: the Sleep page keeps WHOOP's name, sleep performance", sp.slice(0, 300)); await shot(p, "sleep-whoop"); } }
   await ctx.close();
 }
 for (const [v, c, w] of [[67, "rgb(22, 236, 6)", "Green"], [66, "rgb(255, 222, 0)", "Yellow"], [34, "rgb(255, 222, 0)", "Yellow"], [33, "rgb(255, 0, 38)", "Red"]]) for (const off of [[], ["clean"]]){ const {p, ctx} = await open({src: "whoop", rec: v, off}); await tab(p);

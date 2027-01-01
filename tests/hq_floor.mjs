@@ -73,7 +73,7 @@ const faceCheck = async (page, cs, pw) => { const need = await page.evaluate(cs 
 async function run(name, ctxOpt, phone){
   const ctx = await browser.newContext(ctxOpt), page = await ctx.newPage(), reqs = [], cmds = [], box = [], seenCid = new Map(), pend = []; let boxOn = true, cErr = [], telAge = 20, telPaused = false, dropNext = "", dropN = 0, telBreaker = false, noSignal = false;
   // a stand-in for Vesper's server: Tier 1 reads answer at once; anything else waits for a (simulated) Telegram Approve
-  const say = (c, st, extra) => { const seq = (c._seq = (c._seq || 0) + 1); box.push({id: box.length + 1, d: "out", cid: c.command_id + ":" + seq, ...seal({command_id: c.command_id, status: st, ...extra}, "mileset-hq-ack-v1")}); };
+  const say = (c, st, extra) => { const seq = (c._seq = (c._seq || 0) + 1); box.push({id: box.length + 101, d: "out", cid: c.command_id + ":" + seq, ...seal({command_id: c.command_id, status: st, ...extra}, "mileset-hq-ack-v1")}); };
   const t1 = c => c.t === "read" || c.t === "defer" || (c.t === "text" && /^(status|spend|health|queue)$/i.test(c.text || ""));
   const ROSTER = [["u1aaaaaa", "Ana Runner", "ana@x.test", "2026-11-02", "2026-11-20 20:10", 4, 3, 0], ["u2bbbbbb", "Ben Lifter", "ben@x.test", "2026-10-28", "2026-11-12 09:00", 0, 0, 1], ["u3cccccc", "Cara Tri", "cara@x.test", "2026-11-19", "2026-11-20 18:00", 2, 1, 0]];
   const readRes = c => c.q === "members" ? {title: "Members", lines: [ROSTER.length + " member(s)"], rows: c.f === "risk" ? ROSTER.slice(1, 2) : ROSTER, q: c.arg || "", f: c.f || "all"}
