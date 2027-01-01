@@ -75,15 +75,15 @@ try {
       const q = s => document.querySelector(".sheet.paywall " + s), r = e => e.getBoundingClientRect();
       const yr = q('[data-id="mileset_yearly"]'), mo = q('[data-id="mileset_monthly"]');
       return {txt: document.querySelector(".sheet.paywall").innerText,
-        side: yr && mo && Math.abs(r(yr).left - r(mo).left) < 2 && r(yr).bottom <= r(mo).top + 2,
+        side: yr && mo && Math.abs(r(yr).top - r(mo).top) < 2 && r(yr).right <= r(mo).left,
         yrOn: yr && yr.getAttribute("aria-checked") === "true", over: document.documentElement.scrollWidth > innerWidth + 1,
         offEdge: [...document.querySelectorAll(".sheet.paywall *")].filter(e => { const x = r(e); return x.width && (x.left < -1 || x.right > innerWidth + 1); }).map(e => e.className || e.tagName).slice(0, 3),
         buy: q('[data-act="skbuy"]').textContent};
     });
-    ok(st.side && st.yrOn, tag + ": Yearly above Monthly in one card, Yearly picked");
-    ok(/\$79\.99/.test(st.txt) && /\$12\.99/.test(st.txt) && !/Save \d+%/.test(st.txt) && /\$6\.67\/mo/.test(st.txt), tag + ": App Store prices and $6.67/mo shown, no Save sticker (Dec 21 design review)");
-    // Dec 22 (Boss picked 1, Recovery): the slider on top, and Free and Pro side by side one tap away, on a flat card in the page's own ink
-    ok(await p.locator('.sheet.paywall .px-sl[role="slider"]').isVisible(), tag + ": the recovery slider is on top");
+    ok(st.side && st.yrOn, tag + ": Yearly beside Monthly, Yearly picked (Jan 1, 2027)");
+    ok(/\$79\.99/.test(st.txt) && /\$12\.99/.test(st.txt) && !/Save \d+%/.test(st.txt) && /\$6\.67 a month/.test(st.txt), tag + ": App Store prices and $6.67 a month shown, no Save sticker (Dec 21 design review)");
+    // Free and Pro side by side one tap away, on a flat card in the page's own ink
+    ok(await p.evaluate(() => { const i = [...document.querySelectorAll(".sheet.paywall .px-road i")]; return i.length > 8 && i.at(-1).className === "rc" && i.filter(x => x.className === "nw").length === 1; }) && /road to race day/.test(st.txt), tag + ": their own weeks up to race day are on top (Jan 1, 2027)");
     // no box around Back when a finger opened the table; a keyboard still gets one (Dec 24)
     const ring = () => p.evaluate(() => { const e = document.activeElement; return e.closest(".pw-bar, .pw-see") ? [e.textContent.trim().slice(0, 4), getComputedStyle(e).outlineStyle, e.style.outline] : null; });
     await p.locator(".sheet.paywall .pw-see").tap(); await p.waitForTimeout(150); const rT = await ring();
@@ -100,7 +100,7 @@ try {
     await p.evaluate(() => document.querySelector('.sheet.paywall .pw-bar [data-act="pwall"]').click()); await p.waitForTimeout(150);
     ok(/Restore purchases/.test(st.txt) && /Terms of Use/.test(st.txt) && /Privacy Policy/.test(st.txt) && /automatically renews unless canceled/i.test(st.txt) && /Cancel anytime/.test(st.txt), tag + ": Restore, Terms, Privacy, renewal terms and Cancel anytime shown");
     if (eligible){
-      ok(/Start 7-day free trial/.test(st.buy) && /Today\s*Full access\s*Day 5\s*Reminder\s*Day 7\s*First charge/.test(st.txt), tag + ": trial button and the trial timeline (Today, Day 5 reminder, Day 7 first charge; Dec 21 purchase screen 2)");
+      ok(/Start 7-day free trial/.test(st.buy) && /7 days of Mileset Pro free, then \$79\.99 a year\. We'll remind you 2 days before it ends\. Cancel anytime/.test(st.txt), tag + ": trial button, and one sentence says what the trial does and costs (it replaced the timeline, Jan 1, 2027)");
     } else {
       ok(/Subscribe/.test(st.buy) && !/free trial|remind you/i.test(st.txt), tag + ": trial already used: no trial and no reminder promised");
     }
@@ -111,10 +111,12 @@ try {
     await p.waitForTimeout(150);
     await p.screenshot({path: path.join(SHOTS, "paywall-v2-" + tag + "-bottom.png")});
     // picking Monthly re-draws the sheet without replaying the opening animation
+    await p.evaluate(() => { document.querySelectorAll(".sheet.paywall :is(.pw-plan, .px-road, .pw-dock .btn)").forEach(x => { x.mark = 1; }); });
     await p.click('.sheet.paywall [data-id="mileset_monthly"]'); await p.waitForTimeout(250);
+    ok(await p.evaluate(() => [...document.querySelectorAll(".sheet.paywall :is(.pw-plan, .px-road, .pw-dock .btn)")].every(x => x.mark) && getComputedStyle(document.querySelector('.sheet.paywall [data-id="mileset_monthly"]'), "::after").opacity > 0), tag + ": nothing is drawn again, so the pick fades over");
     const mo = await p.evaluate(() => ({on: document.querySelector('.sheet.paywall [data-id="mileset_monthly"]').getAttribute("aria-checked"),
       first: document.querySelector(".sheet.paywall").classList.contains("pw-first"), sum: document.querySelector(".sheet.paywall .pw-sum").textContent}));
-    ok(mo.on === "true" && !mo.first && /\$12\.99\/month/.test(mo.sum), tag + ": tapping Monthly picks it and the terms follow ($12.99/month)");
+    ok(mo.on === "true" && !mo.first && /\$12\.99 a month/.test(mo.sum), tag + ": tapping Monthly picks it and the terms follow ($12.99/month)");
     await ctx.close();
   }
   // Pro features stay in view with a small lock, and a tap opens the paywall with a line about that feature
