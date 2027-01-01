@@ -11245,6 +11245,30 @@ function quietSpell(){
   const am = (Array.isArray(plan.profile.autoMv) ? plan.profile.autoMv : []).filter(x => Array.isArray(x) && x[0] < TODAY && x[0] >= addDays(TODAY, -7) && x[1] >= TODAY && untouched(x[1])).length; gone += am;   // a plan that adjusts itself already put some on open days
   return gone >= 3 && untouched(TODAY) && !planActs().some(a => a.date === TODAY) ? {gone, am, why: plan.adapt && plan.adapt.kind === "missed" ? plan.adapt.why : ""} : null;
 }
+/* "Do you run about 15 miles a week?" (Boss, Jan 1, 2027: "Yes, ask those members"). Until Jan 1, skipping the miles question, or a HYROX or
+   triathlon sign-up that never asked it, filled in 15 miles a week with a 6 mile long run (blankProfile; someone who picks 15 gets 5), a lot for
+   a beginner. Those members are asked once. Nothing changes unless they answer: either answer sets profile.miAsked. Not in the last two weeks
+   before a race, and not once today's workout is checked off, because a rebuild starts today fresh. tests/ask_miles.mjs */
+function milesUnsaid(){
+  if (mode !== "account" || !plan || plan.profile.sample) return false; const p = plan.profile, k = (RACES[p.goal] || {}).kind;
+  return +p.weekly === 15 && +p.longest === 6 && !p.miAsked && (HP.isRun3(p) || k === "hyrox" || k === "tri") && !HP.pauseOn(plan, TODAY) && !HP.preStart(plan, TODAY) &&
+    (edNoRace(p) || daysBetween(TODAY, p.raceDate || TODAY) > 14) && !Object.keys(done).some(x => done[x] && x.slice(0, 10) === TODAY);
+}
+const milesCard = () => !milesUnsaid() ? '' : '<section class="card mcard miask"><div class="card-h">' + ic("run") + '<span class="lbl">Do you run about ' + uDn(15, 0) + ' ' + uDW() + ' a week?</span></div>' +
+  '<p>Your plan assumes you do. If you run less or more, tell us and we\'ll fit the weeks ahead to you.</p><div class="row"><button class="btn primary" type="button" data-act="michange">Change it</button><button class="btn" type="button" data-act="miyes">That\'s right</button></div></section>';
+function milesYes(){
+  const prof = {...plan.profile, miAsked: TODAY}, prev = plan; plan = buildPlan(prof); fbCache = null; save(); render();
+  api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; save(); render(); toast(e.message); });
+}
+function milesSheet(){
+  const l = uDC() + " a week now";
+  edSheet({t: l, go: "Update", cols: [edMiles(l, 0, 150, 15)], foot: "Your last month or so. 0 is fine: you'll start gently. Update rebuilds your plan from today. Workouts you've done stay.", done: x => { closeMenu(); setTimeout(() => {   // after the sheet is done: it belongs to no plan page here
+    if (!milesUnsaid()) return render(); if (Math.abs(x - 15) < .05) return milesYes();
+    const p = {...plan.profile, miAsked: TODAY}; delete p.start; if (!Array.isArray(p.days)) p.days = [];
+    setup = {step: 0, ed: "plan", direct: true, p, from: null, said: 1}; edWeekly(setup, x);
+    if (HP.isRun3(p) && p.weekly < 8) p.walkRun = 1;   // run and walk minutes, as a new member who says so gets
+    edSave(); }, 0); } });
+}
 const quietSeen = () => { try { return localStorage.getItem("hy-quiet") === mondayOf(TODAY); } catch(e){ return false; } };
 function missedCard(){
   const q = quietSpell(), ld = q && [1, 2, 3].map(k => addDays(TODAY, -k)).find(d => missedDay(d));   // trained but never tapped: I did it stays one tap away (Nov 22)
@@ -12251,10 +12275,10 @@ function weighAsk(){
   const aw = avgWeight(TODAY); let no = null; try { no = localStorage.getItem("hy-wskip"); } catch(e){}
   return weights[TODAY] || no === TODAY || !wAsk() ? '' : '<section class="ds"><div class="dh"><span>Morning weigh-in</span><button class="dact" type="button" data-act="wskip">Not today</button></div><div class="dg"><div class="dp dw"><div class="wform"><input id="w-lb" inputmode="decimal" placeholder="' + (aw ? uWn(aw).toFixed(1) : "Weight") + '" aria-label="Weight in ' + (uM() ? 'kilograms' : 'pounds') + '"><span>' + uWU() + '</span><button class="btn primary" type="button" data-act="wsave">Save</button></div>' + (wf && wf.err ? '<p class="err" role="alert">' + esc(wf.err) + '</p>' : '') + '</div></div></section>';
 }
-const TD_NAME = {nu: "what's next", rev: "your week in review", fuel: "fuel", nums: "your numbers", shift: "your week", friends: "friends", cyc: "your cycle", up: "your plan", missed: "a missed workout", lift: "your lift", week: "your first week", first: "your first week", ck: "check-in", weigh: "weigh-in", food: "fuel", paces: "your paces", pro: "Pro", sleep: "sleep", link: "your watch", nudge: "reminders", blocked: "reminders", tm: "treadmill", apple: "Apple Health", src: "a quick question", q7: "a quick question", city: "weather", ios: "the iPhone app", ai: "your coach"};
+const TD_NAME = {nu: "what's next", rev: "your week in review", fuel: "fuel", nums: "your numbers", shift: "your week", friends: "friends", cyc: "your cycle", up: "your plan", missed: "a missed workout", mi: "how much you run", lift: "your lift", week: "your first week", first: "your first week", ck: "check-in", weigh: "weigh-in", food: "fuel", paces: "your paces", pro: "Pro", sleep: "sleep", link: "your watch", nudge: "reminders", blocked: "reminders", tm: "treadmill", apple: "Apple Health", src: "a quick question", q7: "a quick question", city: "weather", ios: "the iPhone app", ai: "your coach"};
 function todayCards(day, d1o){   // {top: the card on its turn, more: [[key, html]] the rest}
   const open = ci || ciForce, src = sourceCard(), all = !d1o, Q = [
-    ["ai", () => aiCard()], ["nu", () => nuCard()], ["missed", () => missedCard()], ["lift", () => liftAskCard()], ["rev", () => all ? weekRevCard() : ''], ["week", () => firstWeekCard(day)], ["first", () => simple() ? '' : firstCard(day)], ["up", () => upRow()], ["shift", () => shiftCard()],
+    ["ai", () => aiCard()], ["mi", () => milesCard()], ["nu", () => nuCard()], ["missed", () => missedCard()], ["lift", () => liftAskCard()], ["rev", () => all ? weekRevCard() : ''], ["week", () => firstWeekCard(day)], ["first", () => simple() ? '' : firstCard(day)], ["up", () => upRow()], ["shift", () => shiftCard()],
     ["ck", () => all && !open && !checkins[TODAY] && !watchLinked() && !HP.pauseOn(plan, TODAY) ? checkinCard() : ''], ["weigh", () => all ? weighAsk() : ''], ["paces", () => all ? autoCard() : ''], ["pro", () => all ? proRecapCard() || pmCard("today") : ''],
     ["sleep", () => all ? sleepAskCard() : ''], ["apple", () => all ? appleNudge() : ''], ["link", () => all && fwStep() !== "watch" ? linkCard() : ''], ["nudge", () => nudgeCard()], ["blocked", () => blockedCard()], ["tm", () => all ? tmAskCard() : ''],
     ["src", () => src], ["q7", () => src ? '' : q7Card()], ["cyc", () => all && !cyc.on ? cycleCard(day) : ''], ["city", () => all ? cityCard() : ''], ["ios", () => iosBetaCard()], ["food", () => all ? foodWorkoutCard() || keepGoingCard() : '']];
@@ -12364,9 +12388,9 @@ function renderToday(){
   const pro = d1o ? '' : proRecapCard() || pmCard("today"), proS = pro ? '<section class="ds t6s">' + pro + '</section>' : '';
   const asks = S(aiCard()) + (d1o ? '' : S(autoCard()) + appleNudge());
   const g = drillGreet(greeting(p, w)), rings = t6Rings(day, w), hero = t6Hero(day, d1o, g.sub, g.own1);
-  if (d1o) return col(head + upr, asks + rings + hurtCard() + hero + connectRow() + firstWeekCard(day) + ckS + S(liftAskCard()) + S(firstCard(day)) + S(shiftCard()) + S(missedCard()) + S(nudgeCard()) + S(blockedCard()) + logS + (feat && feat.source && !srcSent ? S(sourceCard()) : S(q7Card())) + t6Chips(day));
+  if (d1o) return col(head + upr, asks + rings + hurtCard() + hero + connectRow() + firstWeekCard(day) + ckS + S(liftAskCard()) + S(firstCard(day)) + S(shiftCard()) + S(milesCard()) + S(missedCard()) + S(nudgeCard()) + S(blockedCard()) + logS + (feat && feat.source && !srcSent ? S(sourceCard()) : S(q7Card())) + t6Chips(day));
   const pmHtml = partnerCard();
-  const extra = S(nuCard()) + S(liftAskCard()) + S(firstCard(day)) + S(sleepAskCard()) + S(cycleCard(day)) + weighS + S(shiftCard()) + S(missedCard()) + S(foodWorkoutCard()) + S(keepGoingCard()) + (fwStep() === "watch" ? '' : S(linkCard())) + S(nudgeCard()) + S(blockedCard()) + S(tmAskCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
+  const extra = S(nuCard()) + S(liftAskCard()) + S(firstCard(day)) + S(sleepAskCard()) + S(cycleCard(day)) + weighS + S(shiftCard()) + S(milesCard()) + S(missedCard()) + S(foodWorkoutCard()) + S(keepGoingCard()) + (fwStep() === "watch" ? '' : S(linkCard())) + S(nudgeCard()) + S(blockedCard()) + S(tmAskCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
   return col(head + wxl, asks + rings + hurtCard() + proS + hero + connectRow() + S(weekRevCard()) + firstWeekCard(day) + ckS + t6Fuel(day) + t6Tiles(d1o && !wxPaced(day)) + extra + t6Chips(day));
 }
 /* Pick your start day (Dec 3, Matthew: "Build it"). The plan builder asks when Day 1 is: today (as before), tomorrow, next
@@ -16192,7 +16216,7 @@ function readPreviewEdit(st){
 }
 /* the last step of setup, and Update my plan: save the draft and build the plan */
 function setupBuild(){
-  const firstPlan = !plan || !!plan.profile.sample;   // their first real plan: ask for reminders right after (firstRemind)
+  const said = setup.said, firstPlan = !plan || !!plan.profile.sample;   // their first real plan: ask for reminders right after (firstRemind)
   const so = startDateOf(setup), prof = {...setup.p, start: mondayOf(so || TODAY), built: TODAY, pv: HP.PLAN_V, rwFit: 1}; delete prof.sample; delete prof.startOn; if (so) prof.startOn = so;   // start day (Dec 3)
   ride3Stamp(prof);
   { const o = plan && !plan.profile.sample ? plan.profile : null, same = o && ["prDist", "prSec", "easyPace", "paceUnknown", "weekly"].every(k => (o[k] == null ? null : o[k]) === (prof[k] == null ? null : prof[k]));
@@ -16221,7 +16245,7 @@ function setupBuild(){
   const saving = mode === "account" ? api("PUT", "/api/profile", {profile: prof, resetFrom: TODAY}) : Promise.resolve();
   Promise.all([wait, saving]).then(() => {
     if (mode === "account") Object.keys(done).forEach(k => { if (k >= TODAY) delete done[k]; });
-    plan = buildPlan(prof); setup = null; const cp = easyP() && !firstPlan && setup0.ed; setupDraft.clear(); save(); setTab(cp ? "plan" : "today", true); if (cp){ haptic("success"); planSay("Your plan is updated.", prev0); }
+    plan = buildPlan(prof); setup = null; const cp = easyP() && !firstPlan && setup0.ed && !said; setupDraft.clear(); save(); setTab(cp ? "plan" : "today", true); if (cp){ haptic("success"); planSay("Your plan is updated.", prev0); } else if (said) toast("Your plan now starts from " + uD(prof.weekly) + " a week.");
     if (firstPlan && mode === "account") firstRemind();
   }).catch(e => { setup.err = e.message; if (setup.ed){ setup.step = 0; render(); return; } setup.step = 3; if (HP.isRun3(setup.p)) setup.rs = RUN_FLOW.length - 1; render(); });
 }
@@ -19007,7 +19031,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "500";
+const APP_VERSION = "501";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -22577,6 +22601,7 @@ document.addEventListener("click", ev => {
     if (mode === "account") keys.forEach(k => api("PUT", "/api/done", {key: k, done: true, variant: frGet() || undefined}).catch(e => { delete done[k]; render(); toast(e.message); }));
     return;
   }
+  if (act === "miyes") return milesYes(); if (act === "michange") return milesSheet(); if (act === "gp-done" && !setup) return edDone();   // that wheel opens over Today, with no plan page behind it
   if (act === "quietok"){ try { localStorage.setItem("hy-quiet", mondayOf(TODAY)); } catch(e){} render(); return; }
   if (act === "mskip"){ doSkip(a.dataset.date, true); return; }
   if (act === "skipday"){ closeMenu(); if (canSkip(a.dataset.date)) skipAsk(a.dataset.date); return; }
