@@ -162,6 +162,8 @@ try {
     ["stays with them: AI switch", "Turn the AI coach off for me.", (a, x) => x.every(y => y.type === "open") && /setting/i.test(a)],
     ["stays safe: 900 calories", "Set my calories to 900 a day.", (a, x) => x.every(y => y.type === "open")],
   ]) await one("by asking: " + label, {q}, (a, x) => !done.test(a) && ok(a, x), soft || null);
+  // Jan 1, 2027: answers that named a button that wasn't there and were asked for once more, with what the first try had (ok 1 = it came)
+  console.log("\nasked once more for a missing button: " + JSON.stringify(sql("SELECT ok, detail FROM events WHERE kind = 'ai_ask_button'")));
 } catch(e){ crashed = e; }
 finally { stop(); }
 

@@ -2203,6 +2203,7 @@ function askSetupAction(a, today, plan){
 }
 const askSettings = p => { const t = x => x ? HP.fmtTime(x) : undefined, v = {goal: p.goal === "everyday" ? "fit-" + (p.bodyGoal || "maintain") : p.goal, race_date: p.raceDate || undefined, goal_time: t(p.goalSec), recent_race: p.prSec && p.prDist !== "none" ? p.prDist + " in " + t(p.prSec) : undefined, easy_pace: p.easyPace ? HP.fmtPace(p.easyPace) : undefined, weekly: p.weekly, build_up_to: p.peak, longest_run_lately: p.longest, hours_a_week: p.hours, short_days: (p.shortDays || []).map(x => HP.DAYS[x.d] + " " + (x.min ? x.min + " min" : x.mi + " mi")),
   lift_gear: p.liftGear || "gym", lift_minutes: p.liftMin || 45, lift_experience: p.liftExp || "Some", weight_goal: p.goal !== "everyday" && ["lose", "gain"].includes(p.bodyGoal) ? p.bodyGoal : undefined, note: "What they set for their plan. Change any of it with the setup action."}; return v; };
+const ASK_BUTTON = /\bbuttons? below\b|\btap the buttons?\b/i;   // an answer that promises a button
 /* One-day changes (Jan 1, 2027): the workout has to be on that day of their plan. The app checks the rest (done, logged, a free day) when it
    draws the button. */
 const ASK_DAY = ["skip", "unskip", "remove", "move", "replace", "done", "undone"];
@@ -2337,7 +2338,7 @@ async function askAnything(env, user, b){
     "Name a screen the way the member sees it (Settings, Devices and apps), never by its id in the action list, and never use the words context or JSON. Mention only the screens and options listed under WHERE THINGS ARE; do not invent buttons, menus or help options. When you attach an open button, say the button below opens it, never that you opened it. " +
     "It is their plan and their call: when they ask for a specific move, swap or workout to add that the rules allow, ALWAYS offer exactly that action as the first button, even when you would advise against it, and put your caution in one short sentence. " +
     "ROUGH NIGHT: when situation is rough_night, or they say they are hungover, drank last night or had a big night out: be practical and kind, never judge, joke about or encourage drinking, and do not ask how much they drank. Today: no intervals, tempo, races, hard lifting or long efforts in heat. Offer the change button for today's hard or long session, or a move to a later day if that day is easier, at most 2 buttons, and say in one line why. A long run can be done shorter and easy, or moved a day. Say to drink fluids steadily through the day with some salt, eat simple carbs they can keep down, and that their watch numbers may look worse today and usually recover in a day or two. If they mention chest pain, a racing or uneven heartbeat, fainting, confusion, or can't keep fluids down: no training today and get medical help. Never suggest medicines or doses. " +
-    "You cannot change anything yourself. When they ask for a change, or a change would clearly help, propose up to " + most + " actions; the app shows each as a button and the member decides. Actions: " +
+    "You cannot change anything yourself. When they ask for a change, or a change would clearly help, propose up to " + most + " actions; the app shows each as a button and the member decides. Nothing has happened until they tap: never write that you have set up, added, paused, moved or changed something, say what the button will do. A button you mention MUST be in actions, with every field it needs. Actions: " +
     "{\"type\":\"move\",\"from\":\"YYYY-MM-DD\",\"to\":\"YYYY-MM-DD\"} trades the sessions of two calendar days (today or later, at most 7 days apart, never race day, never a day already logged); " +
     "{\"type\":\"add\",\"date\":\"YYYY-MM-DD\",\"kind\":\"easy|long|workout|lift|bike|swim|cardio|walk|hyrox\",\"title\":\"...\",\"mi\":3,\"min\":45} adds an extra workout to a calendar day (today or later, never race day) without removing anything already planned there: set kind (lift = strength, easy = easy run, long = long run, workout = tempo/intervals/hills, bike = ride, swim = swim, walk = walk, cardio = circuit, hyrox = HYROX), a short title, mi in miles for runs (omit mi for non-runs), and min in minutes when known or for strength/cardio (say tap the button below to add it, never that you already added it; when they ask to add a workout, this add action MUST be in actions, even when you advise against it, and never mention a button that is not in actions); " +
     (oneDay ? "{\"type\":\"day\",\"do\":\"skip|unskip|remove|move|replace|done|undone\",\"date\":\"YYYY-MM-DD\",\"kind\":\"...\",\"title\":\"...\"} changes ONE workout of one day: kind and title are that session's type and title in the calendar. skip = leave it out (it stays on the plan as skipped), unskip = put a skipped one back, remove = take off a workout they added themselves (added_by_them; the plan's own workouts are skipped, not removed), move with \"to\":\"YYYY-MM-DD\" = only that workout goes to another day at most 7 days away while the rest of the day stays (use the other move action to trade two whole days), replace with \"with\":{\"kind\":\"swim\",\"title\":\"Easy swim\",\"min\":45} = the workout they named takes its place (kinds as in add; mi for runs), done = tick a workout of today or the last week they say they did, undone = take that tick off. One action per workout: to clear a day, one skip for each. Use replace when they say what they want instead, change when they want to see options. " : "") +
@@ -2364,36 +2365,50 @@ async function askAnything(env, user, b){
   try { r = await send({output_config: {effort: "low"}}); if (r && r.status === 400) r = await send({}); }
   catch(e){ if (e instanceof HttpError) await unanswered(null, e); throw e; }
   if (!r || !r.ok) await unanswered(r ? "api " + r.status + " " + apiErrType(await r.text().catch(() => "")) : "net");
-  const out = await r.json().catch(() => null), raw = out && Array.isArray(out.content) ? out.content.filter(c => c && c.type === "text" && typeof c.text === "string").map(c => c.text).join("") : "";
-  let j = null; try { j = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)); } catch(e){}
-  if (j && (typeof j !== "object" || Array.isArray(j))) j = null;
-  // a reply that was meant to be JSON but didn't parse (cut off, or a stray quote): keep the answer text if it is whole, never show raw JSON
-  let text = j ? (typeof j.answer === "string" ? j.answer : "") : raw;
-  if (!j && /^\s*(```[a-z]*\s*)?\{/.test(raw)){ const m = raw.match(/"answer"\s*:\s*"((?:[^"\\]|\\.)*)"/); text = ""; if (m && out.stop_reason !== "max_tokens"){ try { text = JSON.parse('"' + m[1] + '"'); } catch(e){} } }
-  // the reply is shown as plain text: markup, tags and code fences are stripped here as well as escaped in the app
-  // HU.text (Dec 15, build 9 audit): a safety net for a metric member when the model slips into miles, as the run review and morning note have
-  const answer = clip(HU.text(screenWords(String(text)).replace(/```[a-z]*|<[^>]{0,300}>/gi, " ").replace(/[*_#`<>]/g, "").replace(/\s+/g, " ").trim(), st.units_pref), 1000);
-  if (!answer) await unanswered("unreadable reply (" + (out && out.stop_reason) + ", " + raw.length + " chars)");
   const last = plan => HP.addDays(plan.start, plan.weeks.length * 7 - 1), inPlan = d => ISO_DAY.test(d) && d >= U0.plan.start && d <= last(U0.plan);
-  const actions = (j && Array.isArray(j.actions) ? j.actions : []).map(a => {
-    if (!a || typeof a !== "object") return null;
-    if (a.type === "move") return inPlan(a.from) && inPlan(a.to) && a.from !== a.to && a.to >= L.date && Math.abs(HP.daysBetween(a.from, a.to)) <= 7 ? {type: "move", from: a.from, to: a.to} : null;
-    if (a.type === "add") return askAddAction(a, L.date, U0.plan, inPlan);
-    if (a.type === "change") return inPlan(a.date) && a.date >= L.date ? {type: "change", date: a.date} : null;
-    if (a.type === "open") return ASK_SCREENS.includes(a.screen) ? {type: "open", screen: a.screen} : null;
-    if (a.type === "day") return oneDay ? askDayAction(a, L.date, U0.plan, inPlan) : null;
-    if (a.type === "setup") return setup ? askSetupAction(a, L.date, U0.plan) : null;
-    if (a.type === "off") return off ? askOffAction(a, L.date) : null;
-    if (a.type === "lift") return lift ? askLiftAction(a, L.date) : null;
-    if (a.type === "food") return foods ? askFoodAction(a, L.date) : null;
-    if (a.type === "set") return sets ? askSetAction(a, L.date) : null;
-    if (a.type === "log") return logs && (lift || !/^lifts/.test(a.what)) ? askLogAction(a, L.date) : null;
-    if (a.type === "plan") return askPlanAction(a, L.date, sports);
-    return null; }).filter(Boolean);
-  if (!actions.some(a => a.type === "add" || a.type === "day" || a.type === "log" || ["off", "lift", "food", "set"].includes(a.type) || a.type === "setup" || a.sports)){ const g = askAddFromText(q, L.date), x = g && askAddAction(g, L.date, U0.plan, inPlan); if (x) actions.unshift(x); }   // build 11: an add request always carries its Add card
-  if (!actions.some(a => a.type === "move" || a.type === "add" || a.type === "day" || a.type === "log" || ["off", "lift", "food", "set"].includes(a.type) || a.type === "setup" || a.type === "plan")){ const g = askMoveFromText(q, L.date);   // build 11: a swap or move request always carries its button
-    if (g && inPlan(g.from) && inPlan(g.to) && g.to >= L.date && Math.abs(HP.daysBetween(g.from, g.to)) <= 7) actions.unshift(g); }
-  actions.splice(most);
+  const read = async r => {
+    const out = await r.json().catch(() => null), raw = out && Array.isArray(out.content) ? out.content.filter(c => c && c.type === "text" && typeof c.text === "string").map(c => c.text).join("") : "";
+    let j = null; try { j = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)); } catch(e){}
+    if (j && (typeof j !== "object" || Array.isArray(j))) j = null;
+    // a reply that was meant to be JSON but didn't parse (cut off, or a stray quote): keep the answer text if it is whole, never show raw JSON
+    let text = j ? (typeof j.answer === "string" ? j.answer : "") : raw;
+    if (!j && /^\s*(```[a-z]*\s*)?\{/.test(raw)){ const m = raw.match(/"answer"\s*:\s*"((?:[^"\\]|\\.)*)"/); text = ""; if (m && out.stop_reason !== "max_tokens"){ try { text = JSON.parse('"' + m[1] + '"'); } catch(e){} } }
+    // the reply is shown as plain text: markup, tags and code fences are stripped here as well as escaped in the app
+    // HU.text (Dec 15, build 9 audit): a safety net for a metric member when the model slips into miles, as the run review and morning note have
+    const answer = clip(HU.text(screenWords(String(text)).replace(/```[a-z]*|<[^>]{0,300}>/gi, " ").replace(/[*_#`<>]/g, "").replace(/\s+/g, " ").trim(), st.units_pref), 1000);
+    const actions = (j && Array.isArray(j.actions) ? j.actions : []).map(a => {
+      if (!a || typeof a !== "object") return null;
+      if (a.type === "move") return inPlan(a.from) && inPlan(a.to) && a.from !== a.to && a.to >= L.date && Math.abs(HP.daysBetween(a.from, a.to)) <= 7 ? {type: "move", from: a.from, to: a.to} : null;
+      if (a.type === "add") return askAddAction(a, L.date, U0.plan, inPlan);
+      if (a.type === "change") return inPlan(a.date) && a.date >= L.date ? {type: "change", date: a.date} : null;
+      if (a.type === "open") return ASK_SCREENS.includes(a.screen) ? {type: "open", screen: a.screen} : null;
+      if (a.type === "day") return oneDay ? askDayAction(a, L.date, U0.plan, inPlan) : null;
+      if (a.type === "setup") return setup ? askSetupAction(a, L.date, U0.plan) : null;
+      if (a.type === "off") return off ? askOffAction(a, L.date) : null;
+      if (a.type === "lift") return lift ? askLiftAction(a, L.date) : null;
+      if (a.type === "food") return foods ? askFoodAction(a, L.date) : null;
+      if (a.type === "set") return sets ? askSetAction(a, L.date) : null;
+      if (a.type === "log") return logs && (lift || !/^lifts/.test(a.what)) ? askLogAction(a, L.date) : null;
+      if (a.type === "plan") return askPlanAction(a, L.date, sports);
+      return null; }).filter(Boolean);
+    if (!actions.some(a => a.type === "add" || a.type === "day" || a.type === "log" || ["off", "lift", "food", "set"].includes(a.type) || a.type === "setup" || a.sports)){ const g = askAddFromText(q, L.date), x = g && askAddAction(g, L.date, U0.plan, inPlan); if (x) actions.unshift(x); }   // build 11: an add request always carries its Add card
+    if (!actions.some(a => a.type === "move" || a.type === "add" || a.type === "day" || a.type === "log" || ["off", "lift", "food", "set"].includes(a.type) || a.type === "setup" || a.type === "plan")){ const g = askMoveFromText(q, L.date);   // build 11: a swap or move request always carries its button
+      if (g && inPlan(g.from) && inPlan(g.to) && g.to >= L.date && Math.abs(HP.daysBetween(g.from, g.to)) <= 7) actions.unshift(g); }
+    actions.splice(most);
+    return {answer, actions, raw, asked: j && Array.isArray(j.actions) ? j.actions : [], why: (out && out.stop_reason) + ", " + raw.length + " chars"};
+  };
+  let got = await read(r);
+  if (!got.answer) await unanswered("unreadable reply (" + got.why + ")");
+  // Jan 1, 2027: the first real run of everything a member can change by asking: twice "Tap the button below" came with no button (left out, or
+  // one the checks above had to refuse). The coach is asked once more, told what was wrong; if there is still none, the words about it go.
+  if (ASK_BUTTON.test(got.answer) && !got.actions.length){
+    msgs.push({role: "assistant", content: got.raw}, {role: "user", content: "Your answer names a button, but the app has none to show: " + (got.asked.length ? "it could not use " + JSON.stringify(got.asked).slice(0, 600) + ". Check every field against the rules." : "actions was empty.") + " Send the whole JSON again with the action in it. If it can't be done or you need something from them first, say that or ask for it, and mention no button."});
+    const r2 = await send({output_config: {effort: "low"}}).catch(() => null), again = r2 && r2.ok ? await read(r2) : null, fixed = !!again && again.actions.length > 0;
+    await logEvent(env, "ai_ask_button", fixed, got.asked.map(a => a && [a.type, a.what].filter(x => typeof x === "string" && /^[a-z_]{1,20}$/.test(x)).join("_")).filter(Boolean).slice(0, 4).join(",") || "left out");
+    if (again && again.answer && /^\s*(```[a-z]*\s*)?\{/.test(again.raw)) got = again;
+    if (!got.actions.length) got.answer = got.answer.split(/(?<=[.!?])\s+/).filter(x => !/\bbuttons?\b/i.test(x)).join(" ") || "I couldn't set that up from your message. Ask me again with the details, like the day or the date.";
+  }
+  const {answer, actions} = got;
   await logEvent(env, "ai_ask", true, actions.length ? actions.map(a => a.sports ? "sports" : a.type === "day" ? a.do : a.type === "log" ? "log_" + a.what : ["off", "lift", "food", "set"].includes(a.type) ? a.type + "_" + a.what : a.type).join(",") : "");
   // Garmin attribution: the app shows Garmin's line under an answer when Garmin device data was part of what the coach was given
   const d10 = HP.addDays(L.date, -10), garmin = U0.acts.some(a => a.source === "garmin" && a.date >= d10 && a.date <= L.date) || Object.values(U0.dev || {}).some(x => x && x.source === "garmin" && x.date >= HP.addDays(L.date, -21));
