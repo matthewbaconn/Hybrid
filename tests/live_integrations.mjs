@@ -36,7 +36,27 @@ try {
   ok(man.s === 200, "a workout logged by hand is saved", man);
   ok(((await me()).activities || []).some(a => a.source === "manual" && a.date === today && a.type === "run"), "…and shows in the app");
 
-  // 2. Apple Health Shortcut (what Apple Watch members without Strava use)
+  // 2. every live Connect button gives a real sign-in link. Before Apple Health: since January 1, 2027 a new account is on Free, which
+  // has room for one device, and Apple Health takes it
+  const j0 = await me();
+  const cb = name => encodeURIComponent(API + name);
+  // Dec 9: Strava caps the app (STRAVA_CAP); while it's full, Connect is the waitlist, so check that answer and don't ask for a
+  // sign-in link (that would also put this robot on the waitlist). /api/me says strava_full when the cap is reached.
+  if (j0.strava_full) ok(j0.strava && j0.strava.available, "Strava is full: Connect offers the waitlist (no sign-in link while capped)", j0.strava);
+  const st = j0.strava_full ? null : await call("POST", "/api/strava/start", {token});
+  if (st && j0.strava && j0.strava.available) ok(st.s === 200 && /^https:\/\/www\.strava\.com\/oauth\//.test(st.j.url || "") && /client_id=\d+/.test(st.j.url) && st.j.url.includes(cb("/api/strava/callback")), "Connect Strava gives a Strava sign-in link with our callback", st.j.url || st);
+  const gm = await call("POST", "/api/garmin/start", {token});
+  if (gm.s !== 503) ok(gm.s === 200 && /^https:\/\/connect\.garmin\.com\//.test(gm.j.url || "") && /client_id=[^&]+/.test(gm.j.url) && gm.j.url.includes(cb("/api/garmin/callback")), "Connect Garmin gives a Garmin sign-in link with our callback", gm.j.url || gm);
+  const hosts = {oura: "cloud.ouraring.com", whoop: "api.prod.whoop.com", coros: "open.coros.com", polar: "flow.polar.com", suunto: "cloudapi-oauth.suunto.com", wahoo: "api.wahooligan.com"};
+  for (const d of (j0.devices || []).filter(d => d.available)){
+    const r = await call("POST", "/api/device/" + d.id + "/start", {token});
+    const u = (() => { try { return new URL(r.j.url); } catch(e){ return null; } })();
+    ok(r.s === 200 && u && u.protocol === "https:" && (!hosts[d.id] || u.hostname === hosts[d.id]) && !!u.searchParams.get("client_id") && u.searchParams.get("redirect_uri") === API + "/api/device/" + d.id + "/callback",
+      "Connect " + d.name + " gives a sign-in link on " + d.name + "'s site with our callback", r.j.url || r);
+  }
+  ok((j0.devices || []).some(d => d.id === "oura" && d.available) && (j0.devices || []).some(d => d.id === "whoop" && d.available), "Oura and WHOOP can be connected", (j0.devices || []).map(d => d.id + ":" + d.available));
+
+  // 3. Apple Health Shortcut (what Apple Watch members without Strava use)
   const k = await call("POST", "/api/import-key", {token});
   ok(k.s === 200 && /^hl_/.test(k.j.key || ""), "an Apple Health key is handed out", k);
   const at = h => today + "T" + h + ":00" + "-05:00";
@@ -47,24 +67,9 @@ try {
   const j2 = await me();
   ok((j2.activities || []).some(a => a.source === "apple" && a.type === "run" && a.date === today), "…and shows in the app as an Apple Watch run", (j2.activities || []).map(a => a.source + ":" + a.type));
   ok((j2.health || []).some(h => h.date === today && h.hrv === 61), "…with last night's HRV", (j2.health || []).filter(h => h.date === today));
-
-  // 3. every live Connect button gives a real sign-in link
-  const cb = name => encodeURIComponent(API + name);
-  // Dec 9: Strava caps the app (STRAVA_CAP); while it's full, Connect is the waitlist, so check that answer and don't ask for a
-  // sign-in link (that would also put this robot on the waitlist). /api/me says strava_full when the cap is reached.
-  if (j2.strava_full) ok(j2.strava && j2.strava.available, "Strava is full: Connect offers the waitlist (no sign-in link while capped)", j2.strava);
-  const st = j2.strava_full ? null : await call("POST", "/api/strava/start", {token});
-  if (st && j2.strava && j2.strava.available) ok(st.s === 200 && /^https:\/\/www\.strava\.com\/oauth\//.test(st.j.url || "") && /client_id=\d+/.test(st.j.url) && st.j.url.includes(cb("/api/strava/callback")), "Connect Strava gives a Strava sign-in link with our callback", st.j.url || st);
-  const gm = await call("POST", "/api/garmin/start", {token});
-  if (gm.s !== 503) ok(gm.s === 200 && /^https:\/\/connect\.garmin\.com\//.test(gm.j.url || "") && /client_id=[^&]+/.test(gm.j.url) && gm.j.url.includes(cb("/api/garmin/callback")), "Connect Garmin gives a Garmin sign-in link with our callback", gm.j.url || gm);
-  const hosts = {oura: "cloud.ouraring.com", whoop: "api.prod.whoop.com", coros: "open.coros.com", polar: "flow.polar.com", suunto: "cloudapi-oauth.suunto.com", wahoo: "api.wahooligan.com"};
-  for (const d of (j2.devices || []).filter(d => d.available)){
-    const r = await call("POST", "/api/device/" + d.id + "/start", {token});
-    const u = (() => { try { return new URL(r.j.url); } catch(e){ return null; } })();
-    ok(r.s === 200 && u && u.protocol === "https:" && (!hosts[d.id] || u.hostname === hosts[d.id]) && !!u.searchParams.get("client_id") && u.searchParams.get("redirect_uri") === API + "/api/device/" + d.id + "/callback",
-      "Connect " + d.name + " gives a sign-in link on " + d.name + "'s site with our callback", r.j.url || r);
-  }
-  ok((j2.devices || []).some(d => d.id === "oura" && d.available) && (j2.devices || []).some(d => d.id === "whoop" && d.available), "Oura and WHOOP can be connected", (j2.devices || []).map(d => d.id + ":" + d.available));
+  // Free has room for one device: a second one is refused with the upgrade answer (a Pro or free for life account gets its link)
+  const g2 = await call("POST", "/api/garmin/start", {token});
+  if (g2.s !== 503) ok(gm.s === 200 && (g2.s === 200 || (g2.s === 402 && g2.j.code === "PAYWALL" && g2.j.feature === "devices")), "a second device gets its link, or the upgrade answer on Free", g2);
 
   // 4. the addresses Garmin and Strava deliver workouts to are up (nothing is sent that could touch member data)
   const gp = await call("POST", "/api/garmin/push", {body: "[]"});
