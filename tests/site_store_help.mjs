@@ -1,9 +1,7 @@
 // The website's App Store buttons inside Instagram's browser, which can ignore them without a word: a box with the ways out shows then, and only then (home/store-help.js).
-// Run: node tests/site_store_help.mjs   (serves home/ itself; SHOTS=<dir> saves pictures; no live data)
-import { chromium } from "playwright"; import http from "node:http"; import fs from "node:fs"; import path from "node:path";
-const root = path.join(path.dirname(new URL(import.meta.url).pathname), "../home"), ty = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2"};
-const srv = http.createServer((q, r) => { let f = q.url.split("?")[0]; f = f === "/" ? "/index.html" : path.extname(f) ? f : f + ".html"; fs.readFile(path.join(root, f), (e, b) => { r.writeHead(e ? 404 : 200, {"content-type": ty[path.extname(f)] || "application/octet-stream"}); r.end(e ? "" : b); }); });
-await new Promise(ok => srv.listen(0, ok)); const at = "http://localhost:" + srv.address().port, STORE = "https://apps.apple.com/us/app/mileset-training-nutrition/id6845660114";
+// Run: node tests/site_store_help.mjs   (serves the site as the live Worker does, with its newlogo/ copies; SHOTS=<dir> saves pictures; no live data)
+import { chromium } from "playwright"; import path from "node:path"; import { serve } from "../tools/logo_preview.mjs";
+const srv = await serve("site", 0), at = "http://localhost:" + srv.address().port, STORE = "https://apps.apple.com/us/app/mileset-training-nutrition/id6845660114";
 const IOS = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ", INSTA = IOS + "Mobile/15E148 Instagram 400.0.0.0", SAFARI = IOS + "Version/18.1 Mobile/15E148 Safari/604.1";
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; }, b = await chromium.launch(), LINK = 'a[href^="https://apps.apple.com/"]:visible';
 async function tap(url, ua, {blocked = true, went, scheme = "dark", sel = LINK} = {}){
