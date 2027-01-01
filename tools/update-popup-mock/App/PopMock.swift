@@ -9,12 +9,12 @@ let red = Color(red: 168/255, green: 31/255, blue: 35/255)
 let link = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 240/255, green: 78/255, blue: 83/255, alpha: 1) : UIColor(red: 168/255, green: 31/255, blue: 35/255, alpha: 1) })
 
 struct Item: Identifiable { let id = UUID(); let icon: String, title: String, line: String, pic: String }
-let big = [Item(icon: "bubble.left.and.text.bubble.right", title: "Ask your coach to change it", line: "Move a workout, log a run or a meal.", pic: "b-coach"),
-           Item(icon: "calendar", title: "Change your plan in one place", line: "Pick your run, strength and rest days.", pic: "b-plan"),
+let big = [Item(icon: "bubble.left.and.text.bubble.right", title: "Ask your coach to change it", line: "Move a workout or log a meal.", pic: "b-coach"),
+           Item(icon: "calendar", title: "Change your plan in one place", line: "Move your run and rest days.", pic: "b-plan"),
            Item(icon: "timer", title: "A fasting timer", line: "Pick 12, 14 or 16 hours.", pic: "b-fast")]
-let little = [Item(icon: "figure.outdoor.cycle", title: "Weekly rides, swims and classes", line: "Tell your coach the days.", pic: ""),
-              Item(icon: "flag.checkered", title: "What’s next after your plan", line: "Keep going, ease off or switch goal.", pic: ""),
-              Item(icon: "figure.pool.swim", title: "Add a triathlon before your race", line: "The days around it stay easy.", pic: "")]
+let little = [Item(icon: "figure.outdoor.cycle", title: "Weekly rides and classes", line: "Tell your coach the days.", pic: ""),
+              Item(icon: "flag.checkered", title: "What’s next after your plan", line: "Keep going or pick a new goal.", pic: ""),
+              Item(icon: "figure.pool.swim", title: "Add a triathlon", line: "Fit one in before your race.", pic: "")]
 
 @main struct PopMock: App { init() { UIPageControl.appearance().currentPageIndicatorTintColor = .label; UIPageControl.appearance().pageIndicatorTintColor = .tertiaryLabel }
   var body: some Scene { WindowGroup { Home() } } }
@@ -32,7 +32,7 @@ struct Home: View {
     ZStack {
       GeometryReader { _ in art("bg", cs).resizable().scaledToFill() }.ignoresSafeArea()
       if up {
-        ZStack { Rectangle().fill(.ultraThinMaterial); Color.black.opacity(cs == .dark ? 0.35 : 0.16) }.ignoresSafeArea().transition(.opacity).onTapGesture { close() }
+        ZStack { Rectangle().fill(.ultraThinMaterial); Color.black.opacity(cs == .dark ? 0.55 : 0.16) }.ignoresSafeArea().transition(.opacity).onTapGesture { close() }
         Card(inner: $inner, tab: $tab, close: close).padding(.horizontal, 22)
           .transition(.asymmetric(insertion: .scale(scale: 0.82).combined(with: .opacity), removal: .scale(scale: 0.92).combined(with: .opacity)))
       }
@@ -70,7 +70,7 @@ struct Card: View {
       else { ViewThatFits(in: .vertical) { main; ScrollView { main } }.transition(.move(edge: .leading).combined(with: .opacity)) }
     }
     .frame(maxWidth: 380)
-    .background(Color(uiColor: cs == .dark ? .secondarySystemBackground : .systemBackground))
+    .background(cs == .dark ? Color(red: 0.145, green: 0.145, blue: 0.157) : Color.white)
     .clipShape(.rect(cornerRadius: 38, style: .continuous))
     .overlay(RoundedRectangle(cornerRadius: 38, style: .continuous).strokeBorder(.white.opacity(cs == .dark ? 0.1 : 0), lineWidth: 0.5))
     .shadow(color: .black.opacity(0.22), radius: 34, y: 14)
@@ -111,7 +111,7 @@ struct Card: View {
     }
   }
   func pic(_ n: String) -> some View {
-    Color.clear.aspectRatio(786.0/800.0, contentMode: .fit).overlay(alignment: .top) { art(n, cs).resizable().scaledToFill() }.clipShape(.rect(cornerRadius: 24, style: .continuous))
+    Color.clear.aspectRatio(786.0/880.0, contentMode: .fit).overlay(alignment: .top) { art(n, cs).resizable().scaledToFill() }.clipShape(.rect(cornerRadius: 24, style: .continuous))
   }
   var c: some View {   // the biggest thing with its picture, then two rows
     VStack(alignment: .leading, spacing: 0) {

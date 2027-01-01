@@ -11,7 +11,7 @@ W=20 shot warm SIMCTL_CHILD_MODE=A
 for t in light dark; do xcrun simctl ui $D appearance $t; sleep 2
   shot A-$t SIMCTL_CHILD_MODE=A; shot C-$t SIMCTL_CHILD_MODE=C; shot S-$t SIMCTL_CHILD_MODE=A SIMCTL_CHILD_SMALL=1; true
   for p in 0 1 2; do shot B$p-$t SIMCTL_CHILD_MODE=B SIMCTL_CHILD_PAGE=$p; done; done
-xcrun simctl ui $D content_size extra-extra-extra-large; for m in A B C; do shot big-$m SIMCTL_CHILD_MODE=$m; done; xcrun simctl ui $D content_size large
+xcrun simctl ui $D content_size extra-extra-extra-large; for m in A; do shot big-$m SIMCTL_CHILD_MODE=$m; done; xcrun simctl ui $D content_size large
 rm out/warm.png; xcrun simctl ui $D appearance light; sleep 2
 for m in ${CLIPS:-A B C}; do xcrun simctl terminate $D $B 2>/dev/null
   xcrun simctl io $D recordVideo --codec h264 --force out/clip-$m.mov > /dev/null 2>&1 & V=$!; sleep 2
