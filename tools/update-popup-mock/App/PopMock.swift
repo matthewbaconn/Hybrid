@@ -12,35 +12,43 @@ struct Item: Identifiable { let id = UUID(); let icon: String, title: String, li
 let big = [Item(icon: "bubble.left.and.text.bubble.right", title: "Ask your coach to change it", line: "Move a workout, log a run or a meal.", pic: "b-coach"),
            Item(icon: "calendar", title: "Change your plan in one place", line: "Pick your run, strength and rest days.", pic: "b-plan"),
            Item(icon: "timer", title: "A fasting timer", line: "Pick 12, 14 or 16 hours.", pic: "b-fast")]
-let little = [Item(icon: "figure.outdoor.cycle", title: "Rides, swims and classes every week", line: "Tell your coach the days.", pic: ""),
+let little = [Item(icon: "figure.outdoor.cycle", title: "Weekly rides, swims and classes", line: "Tell your coach the days.", pic: ""),
               Item(icon: "flag.checkered", title: "What’s next after your plan", line: "Keep going, ease off or switch goal.", pic: ""),
               Item(icon: "figure.pool.swim", title: "Add a triathlon before your race", line: "The days around it stay easy.", pic: "")]
 
 @main struct PopMock: App { init() { UIPageControl.appearance().currentPageIndicatorTintColor = .label; UIPageControl.appearance().pageIndicatorTintColor = .tertiaryLabel }
   var body: some Scene { WindowGroup { Home() } } }
 
+
+let sp = clip ? 0.125 : 1.0   // clips run 8 times slower and are sped up afterwards, so a slow build machine still shows each frame
+let pop = Animation.spring(duration: 0.44, bounce: 0.24).speed(sp), turn = Animation.spring(duration: 0.4, bounce: 0.08).speed(sp), shut = Animation.easeIn(duration: 0.2).speed(sp)
+
 struct Home: View {
   @Environment(\.colorScheme) var cs
   @State var up = false
-  @State var path: [String] = []
-  @State var tab = 0
+  @State var inner = small
+  @State var tab = page
   var body: some View {
-    GeometryReader { _ in art("bg", cs).resizable().scaledToFill() }.ignoresSafeArea()
-      .sheet(isPresented: $up) { Sheet(path: $path, tab: $tab, up: $up) }
-      .task {
-        tab = page
-        guard clip else { try? await Task.sleep(for: .seconds(1)); if small { path = ["small"] }; up = true; return }
-        try? await Task.sleep(for: .seconds(4))
-        // everything runs 8 times slower here and the recording is sped up 8 times, so a slow build machine still shows each frame
-        for s in UIApplication.shared.connectedScenes { (s as? UIWindowScene)?.windows.forEach { $0.layer.speed = 0.125 } }
-        up = true; try? await Task.sleep(for: .seconds(15))
-        if mode == "B" { for i in 1...2 { withAnimation { tab = i }; try? await Task.sleep(for: .seconds(13)) } }
-        path = ["small"]; try? await Task.sleep(for: .seconds(15))
-        path = []; try? await Task.sleep(for: .seconds(9))
-        up = false; try? await Task.sleep(for: .seconds(10))
-        print("CLIPDONE"); exit(0)
+    ZStack {
+      GeometryReader { _ in art("bg", cs).resizable().scaledToFill() }.ignoresSafeArea()
+      if up {
+        ZStack { Rectangle().fill(.ultraThinMaterial); Color.black.opacity(cs == .dark ? 0.35 : 0.16) }.ignoresSafeArea().transition(.opacity).onTapGesture { close() }
+        Card(inner: $inner, tab: $tab, close: close).padding(.horizontal, 22)
+          .transition(.asymmetric(insertion: .scale(scale: 0.82).combined(with: .opacity), removal: .scale(scale: 0.92).combined(with: .opacity)))
       }
+    }
+    .task {
+      try? await Task.sleep(for: .seconds(clip ? 4 : 1))
+      withAnimation(pop) { up = true }   // the real one also gives a light haptic here
+      guard clip else { return }
+      try? await Task.sleep(for: .seconds(13))
+      if mode == "B" { for i in 1...2 { withAnimation(turn) { tab = i }; try? await Task.sleep(for: .seconds(11)) } }
+      withAnimation(turn) { inner = true }; try? await Task.sleep(for: .seconds(13))
+      withAnimation(turn) { inner = false }; try? await Task.sleep(for: .seconds(9))
+      close(); try? await Task.sleep(for: .seconds(8)); exit(0)
+    }
   }
+  func close() { withAnimation(shut) { up = false } }
 }
 
 struct Big: ViewModifier {   // Apple's own prominent button, in Mileset red
@@ -49,90 +57,87 @@ struct Big: ViewModifier {   // Apple's own prominent button, in Mileset red
     else { content.buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.large).tint(red) }
   }
 }
+struct Round: ViewModifier {
+  func body(content: Content) -> some View { if #available(iOS 26.0, *) { content.buttonStyle(.glass).buttonBorderShape(.circle) } else { content.buttonStyle(.bordered).buttonBorderShape(.circle) } }
+}
 
-struct Sheet: View {
+struct Card: View {
   @Environment(\.colorScheme) var cs
-  @Binding var path: [String]; @Binding var tab: Int; @Binding var up: Bool
+  @Binding var inner: Bool; @Binding var tab: Int; let close: () -> Void
   var body: some View {
-    NavigationStack(path: $path) {
-      Group { if mode == "A" { a } else if mode == "B" { b } else { c } }
-        .toolbar(.hidden, for: .navigationBar)
-        .navigationDestination(for: String.self) { _ in Small() }
+    ZStack {
+      if inner { smaller.transition(.move(edge: .trailing).combined(with: .opacity)) }
+      else { ViewThatFits(in: .vertical) { main; ScrollView { main } }.transition(.move(edge: .leading).combined(with: .opacity)) }
     }
-    .tint(link)
-    .presentationDetents(mode == "C" ? [.height(650), .large] : [.large])
-    .presentationDragIndicator(.visible)
-    .presentationBackground(mode == "C" ? Color(uiColor: .systemBackground.resolvedColor(with: UITraitCollection(traitsFrom: [UITraitCollection(userInterfaceStyle: cs == .dark ? .dark : .light), UITraitCollection(userInterfaceLevel: .elevated)]))) : Color(uiColor: .systemBackground))
+    .frame(maxWidth: 380)
+    .background(Color(uiColor: cs == .dark ? .secondarySystemBackground : .systemBackground))
+    .clipShape(.rect(cornerRadius: 38, style: .continuous))
+    .overlay(RoundedRectangle(cornerRadius: 38, style: .continuous).strokeBorder(.white.opacity(cs == .dark ? 0.1 : 0), lineWidth: 0.5))
+    .shadow(color: .black.opacity(0.22), radius: 34, y: 14)
   }
+  @ViewBuilder var main: some View { if mode == "A" { a } else if mode == "B" { b } else { c } }
   func go(_ t: String, _ f: @escaping () -> Void) -> some View {
-    Button(action: f) { Text(t).font(.headline).foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 6) }.modifier(Big())
+    Button(action: f) { Text(t).font(.headline).foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 4) }.modifier(Big())
   }
   var more: some View {
-    NavigationLink(value: "small") { HStack(spacing: 5) { Text("3 smaller updates"); Image(systemName: "chevron.right").font(.footnote.weight(.semibold)) }.font(.body).foregroundStyle(link).frame(minHeight: 44) }
+    Button { withAnimation(turn) { inner = true } } label: { HStack(spacing: 5) { Text("3 smaller updates"); Image(systemName: "chevron.right").font(.footnote.weight(.semibold)) }.font(.subheadline).foregroundStyle(link).frame(minHeight: 44) }.buttonStyle(.plain)
   }
-  var a: some View {   // Apple's What's New page
-    ScrollView {
-      VStack(spacing: 44) {
-        Text("What’s New\nin Mileset").font(.largeTitle.bold()).multilineTextAlignment(.center).padding(.top, 76)
-        VStack(alignment: .leading, spacing: 36) {
-          ForEach(big) { x in
-            HStack(spacing: 18) {
-              Image(systemName: x.icon).font(.system(size: 34)).foregroundStyle(link).frame(width: 44)
-              VStack(alignment: .leading, spacing: 2) { Text(x.title).font(.headline); Text(x.line).font(.subheadline).foregroundStyle(.secondary) }
-              Spacer(minLength: 0)
-            }
-          }
-        }.padding(.horizontal, 30)
-      }
+  var a: some View {   // three short rows
+    VStack(spacing: 0) {
+      Text("What’s New\nin Mileset").font(.title.bold()).multilineTextAlignment(.center).padding(.top, 34).padding(.bottom, 28)
+      VStack(alignment: .leading, spacing: 24) {
+        ForEach(big) { x in HStack(spacing: 16) {
+          Image(systemName: x.icon).font(.system(size: 28)).foregroundStyle(link).frame(width: 40)
+          VStack(alignment: .leading, spacing: 2) { Text(x.title).font(.headline); Text(x.line).font(.subheadline).foregroundStyle(.secondary) }.fixedSize(horizontal: false, vertical: true)
+          Spacer(minLength: 0)
+        } }
+      }.padding(.horizontal, 24).padding(.bottom, 18)
+      more
+      go("Continue", close).padding(.horizontal, 20).padding(.top, 4).padding(.bottom, 20)
     }
-    .safeAreaInset(edge: .bottom) { VStack(spacing: 8) { more; go("Continue") { up = false } }.padding(.horizontal, 24).padding(.bottom, 8) }
   }
   var b: some View {   // one picture at a time
     VStack(spacing: 0) {
-      TabView(selection: $tab) {
-        ForEach(Array(big.enumerated()), id: \.offset) { i, x in
-          VStack(spacing: 8) {
-            Text(x.title).font(.title.bold()).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-            Text(x.line).font(.body).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            art(x.pic, cs).resizable().scaledToFit().clipShape(.rect(cornerRadius: 24, style: .continuous))
-              .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(.separator, lineWidth: 0.5)).padding(.top, 14)
-            Spacer(minLength: 0)
-          }.padding(.horizontal, 24).padding(.top, 44).tag(i)
-        }
-      }.tabViewStyle(.page(indexDisplayMode: .always)).indexViewStyle(.page(backgroundDisplayMode: .always))
-      VStack(spacing: 4) { more; go(tab == 2 ? "Done" : "Next") { if tab == 2 { up = false } else { withAnimation { tab += 1 } } } }.padding(.horizontal, 24).padding(.bottom, 8)
+      ZStack { ForEach(Array(big.enumerated()), id: \.offset) { i, x in if i == tab {
+        VStack(spacing: 4) {
+          pic(x.pic).padding(.bottom, 16)
+          Text(i == 1 ? "Change my plan" : x.title).font(.title3.bold()).multilineTextAlignment(.center)
+          Text(x.line).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+        }.transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .move(edge: .leading).combined(with: .opacity)))
+      } } }.padding(.horizontal, 16).padding(.top, 16)
+      HStack(spacing: 8) { ForEach(0..<3) { i in Circle().fill(i == tab ? AnyShapeStyle(.primary) : AnyShapeStyle(.quaternary)).frame(width: 7, height: 7) } }.padding(.top, 16).padding(.bottom, 2)
+      more
+      go(tab == 2 ? "Done" : "Next") { if tab == 2 { close() } else { withAnimation(turn) { tab += 1 } } }.padding(.horizontal, 20).padding(.bottom, 20)
     }
   }
-  var c: some View {   // a card over Today: one picture, two rows, the rest behind one row
+  func pic(_ n: String) -> some View {
+    Color.clear.aspectRatio(786.0/800.0, contentMode: .fit).overlay(alignment: .top) { art(n, cs).resizable().scaledToFill() }.clipShape(.rect(cornerRadius: 24, style: .continuous))
+  }
+  var c: some View {   // the biggest thing with its picture, then two rows
     VStack(alignment: .leading, spacing: 0) {
-      art("c-coach", cs).resizable().scaledToFit().clipShape(.rect(cornerRadius: 22, style: .continuous)).padding(.horizontal, 16).padding(.top, 26)
-      VStack(alignment: .leading, spacing: 4) { Text(big[0].title).font(.title2.bold()); Text(big[0].line).font(.subheadline).foregroundStyle(.secondary) }.padding(.horizontal, 24).padding(.top, 18).padding(.bottom, 12)
-      VStack(spacing: 0) {
-        ForEach(big.dropFirst()) { x in row(x.icon, x.icon == "calendar" ? "Change my plan" : x.title, .primary); Divider().padding(.leading, 62) }
-        NavigationLink(value: "small") { rowIn("ellipsis", "3 smaller updates", .secondary) }.buttonStyle(.plain)
+      art("c-coach", cs).resizable().scaledToFit().clipShape(.rect(cornerRadius: 24, style: .continuous)).padding(16)
+      VStack(alignment: .leading, spacing: 2) { Text(big[0].title).font(.title3.bold()); Text(big[0].line).font(.subheadline).foregroundStyle(.secondary) }.padding(.horizontal, 24).padding(.bottom, 10)
+      ForEach(big.dropFirst()) { x in Divider().padding(.horizontal, 24); Button(action: close) { row(x.icon, x.icon == "calendar" ? "Change my plan" : x.title) }.buttonStyle(.plain) }
+      Divider().padding(.horizontal, 24)
+      Button { withAnimation(turn) { inner = true } } label: { row("ellipsis", "3 smaller updates").foregroundStyle(.secondary) }.buttonStyle(.plain)
+      go("Got It", close).padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 20)
+    }
+  }
+  func row(_ i: String, _ t: String) -> some View {
+    HStack(spacing: 14) { Image(systemName: i).font(.system(size: 19)).frame(width: 24); Text(t).font(.body); Spacer(); Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary) }
+      .padding(.horizontal, 24).frame(minHeight: 48).contentShape(.rect)
+  }
+  var smaller: some View {
+    VStack(spacing: 0) {
+      ZStack { Text("Smaller Updates").font(.headline)
+        HStack { Button { withAnimation(turn) { inner = false } } label: { Image(systemName: "chevron.left").font(.body.weight(.semibold)).frame(width: 22, height: 26) }.modifier(Round()).tint(.primary); Spacer() } }.padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 10)
+      ForEach(Array(little.enumerated()), id: \.offset) { i, x in
+        if i > 0 { Divider().padding(.leading, 66).padding(.trailing, 24) }
+        HStack(spacing: 14) { Image(systemName: x.icon).font(.system(size: 20)).frame(width: 28)
+          VStack(alignment: .leading, spacing: 2) { Text(x.title).font(.body.weight(.medium)); Text(x.line).font(.subheadline).foregroundStyle(.secondary) }.fixedSize(horizontal: false, vertical: true)
+          Spacer(minLength: 4); Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary) }.padding(.horizontal, 24).padding(.vertical, 13)
       }
-      Spacer(minLength: 8)
-      go("Got It") { up = false }.padding(.horizontal, 20).padding(.bottom, 4)
+      go("Done", close).padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 20)
     }
-  }
-  func row(_ i: String, _ t: String, _ s: HierarchicalShapeStyle) -> some View { Button { up = false } label: { rowIn(i, t, s) }.buttonStyle(.plain) }
-  func rowIn(_ i: String, _ t: String, _ s: HierarchicalShapeStyle) -> some View {
-    HStack(spacing: 14) { Image(systemName: i).font(.system(size: 20)).frame(width: 24); Text(t).font(.body); Spacer(); Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary) }
-      .foregroundStyle(s).padding(.horizontal, 24).frame(minHeight: 50).contentShape(.rect)
-  }
-}
-
-struct Small: View {
-  var body: some View {
-    List {
-      Section { ForEach(little) { x in
-        NavigationLink(value: "x") { HStack(spacing: 14) {
-          Image(systemName: x.icon).font(.system(size: 20)).frame(width: 28)
-          VStack(alignment: .leading, spacing: 2) { Text(x.title).font(.body.weight(.medium)); Text(x.line).font(.subheadline).foregroundStyle(.secondary) }
-        }.padding(.vertical, 4) }
-      } }
-      Section { NavigationLink("Earlier updates", value: "y") }
-    }
-    .navigationTitle("Smaller Updates").navigationBarTitleDisplayMode(.inline)
   }
 }
