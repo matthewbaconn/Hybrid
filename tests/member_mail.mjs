@@ -24,11 +24,13 @@ const mails = {
   weekly: week("Hey Sam,\n\nThanks for training with us this week.\n\nThe Mileset Team"),
 };
 for (const [k, m] of Object.entries(mails)){
-  const words = m.subject + "\n" + m.text, account = k === "trial" || k === "reset";
+  const words = m.subject + "\n" + m.text, account = k === "trial" || k === "reset", plain = ["welcome", "founding", "early", "first", "first2"].includes(k);
   t(m.subject && m.html && m.text && m.subject.length <= 60, k + ": subject (60 characters at most), html and plain text");
-  t(/^<!doctype html>/.test(m.html) && m.html.includes("brand/mileset-mark-192.png") && />MILESET</.test(m.html), k + ": the shared look, with the Mileset mark");
+  t(/^<!doctype html>/.test(m.html) && m.html.includes("brand/mileset-mark-192.png") && (plain || />MILESET</.test(m.html)), k + ": the shared look, with the Mileset mark");
   t(!/<svg|<button|display:flex|<style|<script|gradient/.test(m.html), k + ": nothing a mail app drops, no gradients");
-  t(!/#BE383E|#B02A30/i.test(m.html) && (k === "trial" || (m.html.match(/bgcolor="#A81F23"/g) || []).length === 1), k + ": the app's red, one button (none on the billing notice)");
+  t(!/#BE383E|#B02A30/i.test(m.html) && (k === "trial" || (plain ? !/bgcolor/.test(m.html) : (m.html.match(/bgcolor="#A81F23"/g) || []).length === 1)), k + ": the app's red, one button (none on the billing notice or a plain email)");
+  // plain on purpose, so they read like our replies: one link besides the unsubscribe one, no picture but the small mark, and our address in both parts
+  if (plain) t((m.html.match(/<a /g) || []).length === 2 && (m.html.match(/<img /g) || []).length === 1 && !/instagram|display:none|border-radius/i.test(m.html) && m.html.includes(addr) && m.text.includes(addr) && m.text.split(/\s+/).length < 140, k + ": plain, short, one link, and the address in html and text");
   t(!/\b(I|I'm|I'll|I've|my)\b/.test(words.replace(/(Build|Open) my plan/g, "")) && !/\bMatthew\b|HYBRD|\u2014|\p{Extended_Pictographic}/u.test(words), k + ": written as we, no dashes or emoji");
   t(k === "reset" || (/The Mileset Team/.test(m.text) && /The Mileset Team/.test(m.html)), k + ": signed The Mileset Team");
   t(account ? !/unsubscribe/i.test(m.html + m.text) : m.html.includes(U.replace("&", "&amp;")) && m.text.includes(U), k + ": " + (account ? "an account email, no unsubscribe" : "unsubscribe link in html and text"));
@@ -40,7 +42,7 @@ for (const [k, w] of [["founding", /You're Founding Member #82\. Mileset is free
   t(w.test(mails[k].text) && w.test(mails[k].html.replace(/&#39;/g, "'")) && !/of 100/.test(mails[k].text + mails[k].html), k + ": free for life is said, with no limit");
 t(/run/i.test(mails.welcome.text.split("\n")[2]) && /lift/i.test(mails.welcome.text.split("\n")[2]) && /food/i.test(mails.welcome.text) && /WHOOP, Garmin, Apple Watch, Oura/.test(mails.welcome.text), "welcome leads with running and lifting, then food and recovery devices");
 t(mails.first.html.includes("?src=x-nudge-auto&amp;m=1#today") && mails.first.text.includes("?src=x-nudge-auto&m=1#today"), "first workout keeps its tracking tag");
-t(/Open today's workout/.test(mails.first.text) && !/today's workout/.test(firstWorkoutContent({name, when: "Friday", title: "Lift", unsub: U}).text), "the button only says today when it is today");
+t(/open today's workout/.test(mails.first.text) && !/today's workout/.test(firstWorkoutContent({name, when: "Friday", title: "Lift", unsub: U}).text), "the link only says today when it is today");
 t(mails.reset.html.includes(RESET) && mails.reset.text.includes(RESET) && !/app-\w+\.jpg/.test(mails.reset.html), "password reset: its link in both parts, and no picture");
 t(/Sunday, January 10/.test(mails.trial.subject) && /in 2 days/.test(trialEndContent({name, endsIso: "x"}).subject), "trial: names the day, or says in 2 days");
 t(!/<b>x/.test(welcomeContent({name: "<b>x", fno: null, unsub: U}).html) && !/<i>/.test(firstWorkoutContent({name, when: "Today", title: "<i>", unsub: U}).html), "names and workout titles are escaped");

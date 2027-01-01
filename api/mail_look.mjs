@@ -59,3 +59,17 @@ export function mailPage({subject, pre, inner, foot, addr, unsub, unsubLabel = "
     '<tr><td align="center" style="' + F + 'font-size:12px;line-height:1.6;color:' + MUTED + ';padding:18px 16px 0">' + esc(foot) + (addr ? '<br>' + esc(addr) + '.' : "") +
     (unsub ? '<br><a href="' + esc(unsub) + '" style="color:' + MUTED + '">' + unsubLabel + '</a>' : "") + '</td></tr></table></td></tr></table></body></html>';
 }
+
+/* The plain version, for the short one-person emails (welcome, first workout): laid out like our replies, so it reads as a note and not as
+   a promotion. White page, no card, no button, no picture but the small mark under the name. The footer keeps what the law and our rules ask for. */
+export const note = t => p(t, "font-size:15px;margin:0 0 14px;color:#333333");
+/** A paragraph with one ordinary text link: words before it, the link's own words, words after. */
+export const noteLink = (before, label, href, after = "") => note(before).replace("</p>", '<a href="' + esc(href) + '" style="color:' + RED + ';text-decoration:underline">' + esc(label) + '</a>' + esc(after) + '</p>');
+export function plainPage({subject, inner, foot, addr, unsub}){
+  const mark = '<img src="' + BRAND + 'mileset-mark-192.png' + (logoOn() ? "?v=2" : "") + '" width="32" height="32" alt="Mileset" style="display:block;border:0">';
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(subject) + '</title></head><body style="margin:0;padding:0;background:#ffffff">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="left" style="padding:24px 20px"><div style="max-width:600px">' + inner + note("Best,\nThe Mileset Team").replace("margin:0 0 14px", "margin:0 0 8px") + mark +
+    '<p style="' + F + 'font-size:12px;line-height:1.6;color:' + MUTED + ';margin:24px 0 0">' + esc(foot) + (addr ? "<br>" + esc(addr) + "." : "") + '<br><a href="' + esc(unsub) + '" style="color:' + MUTED + '">Unsubscribe from updates</a></p></div></td></tr></table></body></html>';
+}
+/** The plain text half of a plain email, with the same footer. */
+export const plainText = ({paras, foot, addr, unsub}) => paras.join("\n\n") + "\n\nBest,\nThe Mileset Team\n\n" + foot + (addr ? "\n" + addr + "." : "") + "\nUnsubscribe from updates: " + unsub;
