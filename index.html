@@ -4248,6 +4248,7 @@ button.qx-r{cursor:pointer}button.qx-r:active{background:var(--press)}
 .qx-food .fz-of > span:not(.gby){display:block}.qx-food .fz-of .gby{font-size:var(--fs-13)}.qx-rec1.fz-rec{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px}.qx-rec1.fz-rec::-webkit-scrollbar{display:none}.qx-rec1 .fz-rc{flex:none}
 .qx-food .fd-box .qx-r{border-top:.5px solid var(--line)}.qx-fn{font:600 min(var(--fs-11),2.9vw)/1 var(--f-body);font-variant-numeric:tabular-nums;color:var(--ink);min-height:1em}
 .qx-wk{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px 8px;width:100%;min-height:max(44px,2.75rem);padding:14px 16px;border:0;color:var(--ink);text-align:left;font:400 var(--fs-15)/1.3 var(--f-body)}
+.qx-why{grid-column:1/-1;color:var(--muted);font:400 var(--fs-13)/1.4 var(--f-body)}   /* Jan 1: why this week is lighter than it was. The plan changed and nothing on this page said so */
 .qx-wt{color:var(--muted);min-width:0}.qx-wt b{font:700 var(--fs-22)/1.1 var(--f-num);color:var(--ink)}.qx-wk em{font-style:normal;color:var(--muted)}
 .qx-bar{grid-column:1/-1;height:6px;border-radius:var(--r-xs);background:var(--sunk);overflow:hidden}.qx-bar i{display:block;height:100%;border-radius:var(--r-xs);background:var(--ink)}
 .qx-day{flex:none;width:2.25rem;display:grid;justify-items:center;gap:2px;font:400 var(--fs-13)/1.2 var(--f-body);color:var(--muted)}.qx-day b{font:600 var(--fs-17)/1.2 var(--f-body);color:var(--ink);font-variant-numeric:tabular-nums}
@@ -12442,7 +12443,7 @@ function qxWeek(wi){
   const W = pv6Week(wi), mi = W.plan > 0 && plan.weeks.some(w => w.miles > 0), u = uDU(); if (!W.tot) return '';
   const a = mi ? (W.future ? uDn(W.plan) : (+uDn(W.done)).toFixed(1)) : W.future ? W.tot : W.dn, b = mi ? (W.future ? u + ' planned' : 'of ' + uDn(W.plan) + ' ' + u) : W.future ? (W.tot === 1 ? 'workout' : 'workouts') + ' planned' : 'of ' + W.tot + ' workouts done';
   const c = !mi ? '' : W.future ? W.tot + (W.tot === 1 ? ' workout' : ' workouts') : W.dn + ' of ' + W.tot + ' done', pc = mi ? W.done / W.plan : W.dn / W.tot;
-  return '<section class="qx-s"><button class="qx-l qx-wk" type="button" data-hap="light" data-act="qsopen" data-k="week"><span class="qx-wt"><b>' + a + '</b> ' + b + (W.future ? '' : pcWkBy(W.w)) + '</span><em>' + c + '</em>' + D_NEXT + (W.future ? '' : '<i class="qx-bar" aria-hidden="true"><i style="width:' + Math.min(100, pc * 100).toFixed(1) + '%"></i></i>') + '</button></section>';
+  return '<section class="qx-s"><button class="qx-l qx-wk" type="button" data-hap="light" data-act="qsopen" data-k="week"><span class="qx-wt"><b>' + a + '</b> ' + b + (W.future ? '' : pcWkBy(W.w)) + '</span><em>' + c + '</em>' + D_NEXT + (W.future ? '' : '<i class="qx-bar" aria-hidden="true"><i style="width:' + Math.min(100, pc * 100).toFixed(1) + '%"></i></i>') + (W.w.start <= TODAY && wkEnd(W.w) >= TODAY && plan.adapt && plan.adapt.why ? '<small class="qx-why">' + escU(plan.adapt.why) + '</small>' : '') + '</button></section>';
 }
 function qxPlanRows(w){
   const hn = hurtNow(), ez = hn || HP.pauseOn(plan, TODAY) ? null : easyNow(), pg = plan.profile, hy = /hyrox/i.test(String(pg.goal)), n = awLive() ? awS.n : garmin.connected ? garmin.workouts : null;
