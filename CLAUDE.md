@@ -72,8 +72,8 @@ Every release that adds or changes something members can see must update the Wha
 use it, the screen "Show me" opens (or null), optional sex filter, release id], and set `NEW_ID` to that release id
 (the date, YYYY-MM-DD, plus ".2", ".3" for a second release the same day). Members see only what's new since they
 last looked; "Show me" goes to the screen with a pill to come back; More > What's new shows the whole list. Drop
-entries older than about two weeks. Bug fixes and invisible changes don't go in. Each new title also needs a line in `NEWS_UP`
-(the pop-up after an update: major things with a picture, smaller ones one tap in; docs/build13-preview.md). The ship gate checks this before merging:
+entries older than about two weeks. Bug fixes and invisible changes don't go in. Titles worth telling people about by
+themselves also get a line in `NEWS_UP` (the pop-up after an update: major ones with a picture, smaller ones one tap in; docs/build13-preview.md). The ship gate checks this before merging:
 a member-facing PR without a NEWS/NEW_ID update gets one added (or is sent back) first.
 
 **"You asked, we built it" (Matthew, Dec 30, 2026):** when a release carries something a member asked for, add one entry to `ASKED` in
