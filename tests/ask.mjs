@@ -18,6 +18,7 @@ let failed = 0, reply = {answer: "ok", actions: []};
 const seen = [];
 const ok = (cond, msg) => { console.log((cond ? "ok " : "::error::") + msg); if (!cond) failed++; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const wait = async ms => globalThis.clockSkip ? globalThis.clockSkip(ms) : sleep(ms);   // waiting out the questions-a-minute limit; the fake clock (clock_ny_evening.mjs) just moves on
 
 // stand-in AI: records what it was sent, answers with whatever the current step wants
 const mock = http.createServer((req, res) => { let b = ""; req.on("data", c => b += c); req.on("end", () => {
@@ -37,7 +38,11 @@ const iso = d => d.toISOString().slice(0, 10), addDays = (s, n) => { const d = n
 
 try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
-  const call = (token, method, path, data) => fetch(API + path, {method, headers: {Connection: "close", "Content-Type": "application/json", Origin: "http://localhost:8000", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data ? JSON.stringify(data) : undefined});
+  const send = (token, method, path, data) => fetch(API + path, {method, headers: {Connection: "close", "Content-Type": "application/json", Origin: "http://localhost:8000", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data ? JSON.stringify(data) : undefined});
+  // One account may ask 10 times a minute. From check 9 on (paced), a question waits only when 9 went out in the last minute (Jan 1: a full
+  // minute's wait before each of the coach's new checks took this step past the 40 minute limit on GitHub).
+  let paced = false; const asked = [];
+  const call = async (token, method, path, data) => { if (path === "/api/ask"){ while (paced && asked.length > 8 && Date.now() - asked[asked.length - 9] < 61000) await wait(500); asked.push(Date.now()); } return send(token, method, path, data); };
   const signup = async email => (await (await call(null, "POST", "/api/signup", {email, password: "Ask-bar-test-123!", name: "Ask Test", agree: true, adult: true})).json()).token;
   const owner = await signup(OWNER), member = await signup("member-" + Date.now() + "@example.com");
   ok(!!owner && !!member, "signed up a throwaway owner and a throwaway member");
@@ -159,7 +164,7 @@ try {
   ok(sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'ai_consent'")[0].n === 2, "AI coach: each yes or no is written to the event log");
 
   // 5. adding workouts (strength today + 3 mile easy run Saturday), saving on profile, and move/swap still work
-  await sleep(62000);   // 10 AI calls/min per account: reset the minute window before the add checks
+  await wait(62000);   // 10 AI calls/min per account: reset the minute window before the add checks
   const sat = addDays(today, (5 - dow + 7) % 7 || 7);   // the next Saturday after today (on a Saturday both adds landed on today and the check failed)
   reply = {answer: "Tap below to add those to your plan.", actions: [
     {type: "add", date: today, kind: "lift", title: "Strength · full body", min: 45, html: "<script>"},
@@ -209,7 +214,7 @@ try {
     && JSON.stringify(HP.dayOf(swapped, d2).sessions.map(s => s.title)) === JSON.stringify(HP.dayOf(basePlan, d1).sessions.map(s => s.title)),
     "swaps still trade the two days' sessions cleanly");
   // 9. (Dec 29) paces the member set themself, see 2b; a fresh minute, because one account may ask 10 times a minute
-  await sleep(61000);
+  await wait(61000); paced = true;
   const ctxWith = async over => { reply = {answer: "ok", actions: []}; await call(owner, "PUT", "/api/profile", {profile: {...profile, ...over}}); await call(owner, "POST", "/api/ask", {q: "Why are my paces what they are?"});
     return JSON.parse(seen[seen.length - 1].messages.slice(-1)[0].content).context; };
   const noRace = {heightIn: 70, age: 30, sex: "m", goal: "marathon", goalSec: 10140, weekly: 55, longest: 16, prDist: "none", prSec: null, easyPace: null, paceUnknown: true, pv: 4, built: today, start: monday};
@@ -225,6 +230,64 @@ try {
   const ez = await ctxWith({...noRace, easyPace: 540, paceUnknown: false}), guess = await ctxWith(noRace);
   ok(/usual easy pace/.test(ez.training_paces.from) && /weekly miles/.test(guess.training_paces.from), "no paces set: a typed easy pace and a guess from weekly miles are told apart");
   ok(/assumed/.test(guess.fuel_target_today.how.daily_activity), "daily activity the member never picked is marked as assumed: " + guess.fuel_target_today.how.daily_activity);
+  // 10. (Jan 1, 2027) rides, swims, classes and other sports on the same days every week: only an app that says it can show that change gets it
+  await call(owner, "PUT", "/api/profile", {profile: {...profile, classes: [{sport: "bike", days: [0, 2], min: 60, own: 1}, {sport: "swim", days: [1], min: 45}]}});
+  const rides = [{type: "plan", sports: [{sport: "ride", days: ["Mon", "Wed", "Fri"], min: 62}, {sport: "bike", days: ["Sun"], min: 900}, {sport: "swim", days: []}, {sport: "other", name: "<b>Yoga</b>", days: [3], class: true}]}];
+  reply = {answer: "Tap below.", actions: rides};
+  const jSp = await (await call(owner, "POST", "/api/ask", {q: "Add a 60 minute ride every Friday too", can: ["sports"]})).json(), sentS = seen[seen.length - 1], ctxS = JSON.parse(sentS.messages.slice(-1)[0].content).context.your_week;
+  ok(JSON.stringify(jSp.actions) === JSON.stringify([{type: "plan", sports: [{sport: "bike", days: [0, 2, 4], min: 60}, {sport: "bike", days: [6], min: 240}, {sport: "swim", days: []}, {sport: "other", name: "Yoga", days: [3], own: 0}]}]), "weekly sports come back cleaned up, and no one-day Add is put in front: " + JSON.stringify(jSp.actions));
+  ok(/"sports":/.test(sentS.system) && /Change my plan/.test(sentS.system) && ctxS.weekly_sports && ctxS.weekly_sports.length === 2 && ctxS.weekly_sports[0].on_their_own === true && !ctxS.fixed_classes, "the coach is told about them: " + JSON.stringify(ctxS.weekly_sports));
+  const jSo = await (await call(owner, "POST", "/api/ask", {q: "I ride three times a week"})).json(), sentO = seen[seen.length - 1], ctxO = JSON.parse(sentO.messages.slice(-1)[0].content).context.your_week;
+  ok(jSo.actions.length === 0 && !/"sports":/.test(sentO.system) && !/Change my plan/.test(sentO.system) && /Adjust plan > Classes/.test(ctxO.fixed_classes_note), "an app that can't show it (iPhone 1.1) is never offered it, and hears where to do it by hand");
+  ok(/every week.{0,80}Adjust plan, Classes/.test(sentO.system), "the coach knows where weekly rides are set by hand in that app");
+  // 11. one-day changes: checked against the plan, up to four, only for an app that says "day"
+  { await call(owner, "PUT", "/api/profile", {profile: {...stored, adds: []}}); const sD = [1, 2, 3, 4, 5, 6].map(n => addDays(today, n)), run = sD.find(d => HP.dayOf(basePlan, d).sessions.some(s => s.type !== "race")), one = HP.dayOf(basePlan, run).sessions[0];
+    const D = (o, x) => ({type: "day", do: o, date: run, kind: one.type, ...x});
+    reply = {answer: "Tap below.", actions: [D("delete"), D("skip", {kind: "hyrox"}), D("skip", {date: addDays(today, 900)}), D("move", {to: addDays(run, 30)}), D("replace"), D("done"), D("skip"), D("move", {to: addDays(run, 1)}), D("replace", {with: {kind: "swim", title: "<i>Easy swim</i>", min: 45, junk: 1}}), D("unskip"), D("remove")]};
+    const jd = await (await call(owner, "POST", "/api/ask", {q: "Clear that day", can: ["sports", "day"]})).json();
+    ok(JSON.stringify(jd.actions.map(a => a.do)) === '["skip","move","replace","unskip"]' && jd.actions.every(a => a.type === "day" && a.title === one.title) && JSON.stringify(jd.actions[2].with) === JSON.stringify({kind: "swim", title: "Easy swim", min: 45}), "one-day changes: cleaned, checked against the plan, four at most: " + JSON.stringify(jd.actions));
+    const jn = await (await call(owner, "POST", "/api/ask", {q: "Clear that day"})).json(); ok(!jn.actions.some(a => a.type === "day") && !/"do":/.test(seen[seen.length - 1].system.replace(/\\/g, "")), "an older app is never offered them"); }
+  // 12. logging: food in words, a workout, weight and the check-in, cleaned, only for an app that says "log"
+  { const G = (what, x) => ({type: "log", what, date: today, ...x}), say = async (acts, can = ["sports", "day", "log"]) => { reply = {answer: "Tap below.", actions: acts}; return (await (await call(owner, "POST", "/api/ask", {q: "I ran 5 miles today and weigh 180", can})).json()).actions; };
+    const g = await say([G("steps"), G("food", {text: " "}), G("food", {text: "<b>two eggs</b> and toast", meal: "breakfast", cal: 9}), G("workout", {kind: "run"}), G("workout", {kind: "run", mi: 5, min: 5}), G("workout", {kind: "tempo", mi: 5, min: 45, rpe: 6, junk: 1}), G("weight", {lb: 18}), G("weight", {kg: 81.6}), G("checkin", {sleep_h: 7, sleep_q: 4}), G("checkin", {sleep_h: 7.4, sleep_q: 4, soreness: 2, energy: 4, stress: 1})]);
+    ok(JSON.stringify(g) === JSON.stringify([{type: "log", what: "food", date: today, text: "two eggs and toast", meal: "Breakfast"}, {type: "log", what: "workout", date: today, kind: "run", mi: 5, min: 45, rpe: 6}, {type: "log", what: "weight", date: today, lb: 179.9}, {type: "log", what: "checkin", date: today, sleep_h: 7, sleep_q: 4, soreness: 2, energy: 4, stress: 1}]), "logs: cleaned, in miles and pounds, nothing half filled in: " + JSON.stringify(g));
+    const f = await say([G("weight", {lb: 180, date: addDays(today, 1)}), G("weight", {lb: 180, date: addDays(today, -40)}), G("checkin", {date: addDays(today, -1), sleep_h: 7, sleep_q: 4, soreness: 2, energy: 4, stress: 1}), G("food", {text: "oats", date: addDays(today, -1)})]); ok(f.length === 1 && f[0].text === "oats" && !f[0].meal, "logs: never ahead, at most two weeks back, check-in only today: " + JSON.stringify(f));
+    const n = await say([G("weight", {lb: 180})], ["sports", "day"]); ok(!n.some(a => a.type === "log") && !/"type":"log"/.test(seen[seen.length - 1].system), "an older app is never offered logging"); }
+  // 13. goals and plan settings: cleaned and typed, only for an app that says "setup"
+  { const race = addDays(today, 120), say = async (acts, can = ["setup"]) => { reply = {answer: "Tap below.", actions: acts}; return (await (await call(owner, "POST", "/api/ask", {q: "Change my goal", can})).json()).actions; }, Z = x => ({type: "setup", ...x});
+    const g = await say([Z({goal: "half", race_date: race, goal_time: "1:45", junk: 1}), Z({pr_dist: "5k", pr_time: "24:30"})]); ok(JSON.stringify(g) === JSON.stringify([{type: "setup", goal: "half", race_date: race, goal_time: 6300}, {type: "setup", pr_dist: "5k", pr_time: 1470}]), "setup: a goal with its time, and a recent race: " + JSON.stringify(g));
+    const h = await say([Z({goal: "ironwoman"}), Z({race_date: addDays(today, -3)}), Z({}), Z({pr_dist: "5k", pr_time: "2:00"}), Z({easy_pace: "9:30", weekly: 20, short_days: [{day: "Mon", min: 30}], gear: "db", lift_min: 45, days: ["Mon", "Wed", "Sat"]})]); ok(JSON.stringify(h) === JSON.stringify([{type: "setup", days: [0, 2, 5], weekly: 20, easy_pace: 570, short_days: [{day: 0, min: 30}], gear: "db", lift_min: 45}]), "setup: what can't be is dropped: " + JSON.stringify(h));
+    const n = await say([Z({goal: "10k"})], ["sports", "day", "log"]), c = JSON.parse(seen[seen.length - 1].messages.slice(-1)[0].content).context; ok(!n.length && !/"type":"setup"/.test(seen[seen.length - 1].system) && !c.plan_settings, "an older app is never offered it"); }
+  // 14. time off, sore or hurt, an easy week, busy days and extra races: cleaned, only for an app that says "off"
+  { const say = async (acts, can = ["off", "day"]) => { reply = {answer: "Tap below.", actions: acts}; return (await (await call(owner, "POST", "/api/ask", {q: "I need some time off", can})).json()).actions; }, Z = (what, x) => ({type: "off", what, ...x}), d = n => addDays(today, n);
+    const g = await say([Z("timeoff", {from: d(2), to: d(5), why: "travel", junk: 1}), Z("timeoff", {from: d(0), open: true, why: "nonsense"}), Z("sore"), Z("busy", {dates: [d(3), d(3), d(1), "soon"]})]); ok(JSON.stringify(g) === JSON.stringify([{type: "off", what: "timeoff", from: d(2), to: d(5), why: "travel"}, {type: "off", what: "timeoff", from: d(0), open: true}, {type: "off", what: "sore"}, {type: "off", what: "busy", dates: [d(1), d(3)]}]), "off: time off, sore and busy days: " + JSON.stringify(g));
+    const h = await say([Z("timeoff", {from: d(-9), to: d(2)}), Z("timeoff", {from: d(3), to: d(1)}), Z("timeoff", {from: d(1)}), Z("busy", {dates: [d(-1)]}), Z("race", {name: "No date"}), Z("nap"), Z("race", {date: d(30), name: "<b>Town</b> 10K"}), Z("race_off", {date: d(30)}), Z("back")]); ok(JSON.stringify(h) === JSON.stringify([{type: "off", what: "race", date: d(30), name: "Town 10K"}, {type: "off", what: "race_off", date: d(30)}, {type: "off", what: "back"}]), "off: what can't be is dropped: " + JSON.stringify(h));
+    const c0 = JSON.parse(seen[seen.length - 1].messages.slice(-1)[0].content).context; ok(c0.time_off_and_busy && Array.isArray(c0.time_off_and_busy.busy_days), "the coach knows what is set now");
+    const n = await say([Z("sore")], ["sports", "day", "log", "setup"]), c = JSON.parse(seen[seen.length - 1].messages.slice(-1)[0].content).context; ok(!n.length && !/"type":"off"/.test(seen[seen.length - 1].system) && !c.time_off_and_busy, "an older app is never offered it"); }
+  // 15. strength: swaps, a day's exercise list, sets and reps, set order and My workouts; only for an app that says "lift" (and "log")
+  { const say = async (acts, can = ["lift", "log", "day"]) => { reply = {answer: "Tap below.", actions: acts}; return (await (await call(owner, "POST", "/api/ask", {q: "About my strength", can})).json()).actions; }, E = (what, x) => ({type: "lift", what, ...x}), L = x => ({type: "log", ...x}), J = JSON.stringify, d = n => addDays(today, n);
+    await call(owner, "PUT", "/api/lifts", {date: d(-2), sets: [{ex: "Back squat", weight: 185, reps: 5, sets: 4, hit: true}]});
+    const g = await say([E("swap", {date: d(1), from: "Back squat", to: "<b>Leg press</b>"}), E("steps", {date: d(1), steps: ["Back squat 5 x 5", "", 7]}), E("order", {order: "turn"}), E("workout", {name: "Arms", ex: [{n: "Curl", s: 3, r: 12}, {n: "", s: 3}, {n: "Dips", s: 99, r: 10}]})]);
+    ok(J(g) === J([{type: "lift", what: "swap", date: d(1), from: "Back squat", to: "Leg press"}, {type: "lift", what: "steps", date: d(1), steps: ["Back squat 5 × 5"]}, {type: "lift", what: "order", order: "turn"}, {type: "lift", what: "workout", name: "Arms", ex: [{n: "Curl", s: 3, r: 12}, {n: "Dips", s: null, r: 10}]}]), "lift: cleaned: " + J(g));
+    const h = await say([L({what: "lifts", sets: [{ex: "Bench press", kg: 100, reps: 5, sets: 3}, {ex: "Row", each: [[100, 8], [110, 6]]}]}), L({what: "lifts", sets: [{ex: "Bench press", lb: 9000, reps: 5}]}), L({what: "lifts_planned", date: d(-1)}), E("swap", {date: d(-20), from: "a", to: "b"}), E("workout", {name: "", ex: []}), E("burn")]);
+    ok(J(h) === J([{type: "log", what: "lifts", date: today, sets: [{ex: "Bench press", lb: 220.5, reps: 5, sets: 3}, {ex: "Row", each: [[100, 8], [110, 6]]}]}, {type: "log", what: "lifts_planned", date: d(-1)}]), "lift: weights in pounds, nonsense dropped: " + J(h));
+    const c = JSON.parse(seen[seen.length - 1].messages.slice(-1)[0].content).context; ok(c.strength && c.strength.last_logged.some(x => x.ex === "Back squat" && x.lb === 185) && c.strength.my_workouts, "the coach knows their last weights: " + J(c.strength));
+    const n = await say([E("order", {order: "turn"})], ["sports", "day", "log", "setup", "off"]), c2 = JSON.parse(seen[seen.length - 1].messages.slice(-1)[0].content).context; ok(!n.length && !/"type":"lift"/.test(seen[seen.length - 1].system) && !c2.strength, "an older app is never offered it"); }
+  // 16. food: delete, log again, meal prep, groceries, sweat rate; only for an app that says "food"
+  { const J = JSON.stringify, d = n => addDays(today, n), F = (what, x) => ({type: "food", what, ...x}), say = async (acts, can = ["food", "day"]) => { reply = {answer: "Tap below.", actions: acts}; return (await (await call(owner, "POST", "/api/ask", {q: "About my food", can})).json()).actions; };
+    await call(owner, "POST", "/api/food", {date: today, meal: "Lunch", items: [{name: "Test burrito", cal: 700, protein: 30, carbs: 80, fat: 25}]});
+    const g = await say([F("remove", {date: today, name: "<i>Test burrito</i>", junk: 1}), F("again", {from: d(-1), meal: "lunch", date: today}), F("mealplan", {diet: "vegan", avoid: "nuts!!", time: "quick"}), F("grocery", {items: ["Rice"], on: true})]);
+    ok(J(g) === J([{type: "food", what: "remove", date: today, name: "Test burrito"}, {type: "food", what: "again", from: d(-1), date: today, meal: "Lunch"}, {type: "food", what: "mealplan", diet: "vegan", avoid: "nuts", time: "quick"}, {type: "food", what: "grocery", items: ["Rice"], on: true}]), "food: cleaned: " + J(g));
+    const h = await say([F("remove", {date: d(-40), name: "x"}), F("remove", {date: today}), F("again", {from: d(1), meal: "Lunch"}), F("grocery", {items: []}), F("sweat", {pre: 185, post: 183.5, oz: 10, min: 60}), F("sweat", {pre: 185}), F("fast")]); ok(J(h) === J([{type: "food", what: "sweat", pre: 185, post: 183.5, oz: 10, min: 60}]), "food: what can't be is dropped: " + J(h));
+    const c = JSON.parse(seen[seen.length - 1].messages.slice(-1)[0].content).context; ok(c.food && c.food.logged_last_3_days.some(x => x.meal === "Lunch" && x.cal >= 700) && !/burrito/i.test(J(c)), "the coach knows which meals are logged, never what was eaten: " + J(c.food));
+    const n = await say([F("grocery", {items: ["Rice"], on: true})], ["sports", "day", "log", "setup", "off", "lift"]), c2 = JSON.parse(seen[seen.length - 1].messages.slice(-1)[0].content).context; ok(!n.length && !/"type":"food"/.test(seen[seen.length - 1].system) && !c2.food, "an older app is never offered it"); }
+  // 17. settings and the other screens; only for an app that says "set"
+  { const J = JSON.stringify, d = n => addDays(today, n), S = (what, x) => ({type: "set", what, ...x}), say = async (acts, can = ["set", "day"]) => { reply = {answer: "Tap below.", actions: acts}; return (await (await call(owner, "POST", "/api/ask", {q: "Change my settings", can})).json()).actions; };
+    const g = await say([S("units", {to: "metric", junk: 1}), S("venue", {to: "treadmill", date: d(1)}), S("run_time", {time: "18:00"}), S("hr", {max: "190"})]); ok(J(g) === J([S("units", {to: "metric"}), S("venue", {to: "treadmill", date: d(1)}), S("run_time", {time: "18:00"}), S("hr", {max: 190})]), "settings: cleaned: " + J(g));
+    const h = await say([S("paces", {easy: "9:30", rep: "4:50", tempo: "nope"}), S("profile", {name: "<b>Lex</b>", age: 32, sex: "zz"}), S("activity", {date: d(-1), kind: "run", name: "River loop", rpe: 4, said: "blah"}), S("weeks", {a: d(7), b: d(14)})]); ok(J(h) === J([S("paces", {easy: 570, rep: 290}), S("profile", {name: "Lex", age: 32}), S("activity", {date: d(-1), kind: "run", name: "River loop", rpe: 4}), S("weeks", {a: d(7), b: d(14)})]), "settings: more, cleaned: " + J(h));
+    const i = await say([S("ai", {on: false}), S("email", {to: "a@b.c"}), S("units", {to: "stones"}), S("run_time", {time: "25:00"}), S("activity", {date: d(1), name: "x"}), S("auto", {on: "yes"}), S("sleep_src", {to: "spy"}), S("notif_on"), S("shoes", {name: "Red Boston", mi: 20})]); ok(J(i) === J([S("shoes", {name: "Red Boston", mi: 20})]), "settings: what isn't the coach's, or can't be, is dropped: " + J(i));
+    const c = JSON.parse(seen[seen.length - 1].messages.slice(-1)[0].content).context; ok(c.settings && c.settings.units && c.settings.runs_by === "pace" && !/email|token/i.test(J(c.settings)), "the coach knows what they're set to: " + J(c.settings));
+    const n = await say([S("look", {to: "light"})], ["sports", "day", "log", "setup", "off", "lift", "food"]), c2 = JSON.parse(seen[seen.length - 1].messages.slice(-1)[0].content).context; ok(!n.length && !/"type":"set"/.test(seen[seen.length - 1].system) && !c2.settings, "an older app is never offered it"); }
 } catch(e){ ok(false, "test crashed: " + (e && e.stack || e) + (e && e.cause ? " cause=" + (e.cause.stack || e.cause) : "") + "\ndevLog:\n" + devLog); }
 finally { stop(); }
 console.log(failed ? failed + " problem(s)" : "ALL PASS");

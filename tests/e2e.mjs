@@ -212,7 +212,7 @@ await check("Tab guides: the first visit to a tab shows one, Skip closes it, two
   const [me] = await Promise.all([page.waitForResponse(r => /\/api\/me$/.test(r.url()) && r.request().method() === "GET" && r.ok()), page.reload({waitUntil: "networkidle"})]);
   if (!((await me.json()).features || {}).tabtips) return "guides are switched off on this server";
   await page.waitForSelector("#tabbar:not([hidden])"); let n = 0; const at = [];
-  for (const t of ["today", "plan", "food", "training"]){ await page.click('#tabbar [data-tab="' + t + '"]');
+  for (const t of ["today", "plan", "food", "training"]){ await page.click('#tabbar [data-tab="' + t + '"]', {timeout: 6000}).catch(async e => { if (!(await page.locator(".tg .tg-c").count())) throw e; });   // Today's guide can open before the tap lands
     if (!(await page.waitForSelector(".tg .tg-c", {timeout: 4000}).then(() => true, () => false))){ if (n < 2) continue; break; }
     if (!(await page.innerText(".tg .tg-c p")).trim()) throw new Error("the guide on " + t + " has no words");
     at.push(t); await noTip(page); n++; if (n > 2) throw new Error("a guide still showed on " + t + " after two skips"); if (!(await page.isVisible("#tabbar"))) throw new Error("no tab bar after Skip"); }
@@ -649,7 +649,8 @@ await check("Ask bar stress: hostile replies, bad buttons, a burst of taps, 14 r
     reply = {answer: "Junk.", actions: [null, 7, "move", {type: "move", from: {a: 1}, to: ["x"]}]}; await say("bad buttons 3");
     reply = {answer: "Not a list.", actions: {type: "open", screen: "fuel"}}; await say("bad buttons 4");
     const offered = await page.locator(".ask-acts .btn").allInnerTexts();
-    if (offered.length) throw new Error("a button was offered for something that is not allowed: " + offered.join(" | "));
+    // "bad buttons 2" holds one good button behind three bad ones: it is the only one that may show (up to 4 buttons an answer since Jan 1, 2027)
+    if (offered.join(" | ") !== "Open Food targets") throw new Error("only Open Food targets is allowed here, offered: " + (offered.join(" | ") || "nothing"));
     step = "part 3";
     // 3. five taps on Send in a row: one question goes out
     reply = {answer: "Once.", actions: []}; const c0 = calls;
@@ -841,7 +842,7 @@ await check("Meal prep, barcode and clubs screens", async () => {
 });
 await check("What More held is in Plan, Food and Profile, an old #more link opens Profile, and FAQ", async () => {
   const has = async (sel, l) => { const t = await page.innerText(sel); const miss = l.filter(x => !t.includes(x)); if (miss.length) throw new Error(sel + " is missing " + miss.join(", ")); };
-  await tab("plan"); await noOverflow(); await has("#app", ["Change goal or start a new plan", "Find a race", "Make this week easy", "More tools"]); await page.click('[data-scr="tools"]:visible'); await page.waitForTimeout(500); await has("#app", ["My workouts", "Send to watch"]); await back();
+  await tab("plan"); await noOverflow(); await has("#app", ["Change my plan", "More tools"]); await page.click('[data-act="adjust"]:visible'); await page.waitForSelector(".scrbar >> text=Change my plan", {timeout: 5000}); await has("#app", ["Goal", "Make this week easy", "More settings"]); await page.click('[data-act="gp-back"]:visible'); await page.waitForSelector("article.pv6-day"); await page.click('[data-scr="tools"]:visible'); await page.waitForTimeout(500); await has("#app", ["My workouts", "Send to watch"]); await back();
   await tab("food"); await noOverflow(); await has("#app .fz", ["Meal prep", "Grocery list", "Food targets"]);
   await tab("today"); await page.evaluate(() => { location.hash = "more"; }); await page.waitForSelector('[data-scr="set-acct"]:visible'); await page.waitForTimeout(400); await has("#app", ["Invite a friend", "What's new", "Help and support", "Devices and apps", "Notifications", "Coaching and training", "Log out"]);
   await back(); if (await page.evaluate(() => location.hash) !== "#today") throw new Error("the old link left " + await page.evaluate(() => location.hash));

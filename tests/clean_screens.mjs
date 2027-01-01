@@ -23,6 +23,8 @@ const SCREENS = {
   profile: ["setTab('today');profileSheet()", ["set-help", "set-acct", "invites"], ["settings"]]};
 // what the simpler screens leave out on purpose: a sheet's Done, "More details" folding, the page that is now this page, a row that became another
 const GONE = new Set(["close", "menu", "scr:settings", "back", "actback"]);
+// Change my plan (Jan 1, 2027): these three rows left the bottom of Plan for its one page: Goal (with Find my race) and Make this week easy. tests/change_plan.mjs
+const MOVED = {plan: ["edit", "hurtpick", "racefind"]};
 const wide = p => p.evaluate(() => [...document.querySelectorAll("#app .pane:not(.off) *, #app > .view *, .sheet.qx-sh *")].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) && !e.closest(".fz-rec,.a6c,.strip-vp,[style*=overflow],.leaflet-container,.amap") && getComputedStyle(e).position !== "fixed"; }).slice(0, 3).map(e => e.className.baseVal ?? e.className));
 async function open(on, o = {}){ const x = await openApp(b, {me: me(on), theme: o.theme || "dark", w: o.w || 393, h: o.h || 852, dsf: 1}); const p = x.p || x.page || x; p.on("pageerror", e => errs.push(e.message)); if (o.fs) await p.evaluate(f => { document.documentElement.style.fontSize = f; }, o.fs); return p; }
 const back = p => run(p, "closeMenu();document.querySelectorAll('.back').forEach(x=>x.remove());actSel=null;scr=null;scrTrail=[];render()");
@@ -52,7 +54,7 @@ for (const [label, o] of [["393", {}], ["320, light", {w: 320, h: 568, theme: "l
     if (ks.length) t(!empty.length, label + ": " + n + ", " + ks.length + " sheets open with something in them", empty.join(", "));
     if (label !== "393") continue;
     for (const s of pages){ await back(p); await run(p, "go('" + s + "')"); await p.waitForTimeout(300); (await keys(p)).forEach(k => got.add(k)); }
-    const lost = [...had[n]].filter(k => !got.has(k) && !GONE.has(k)); t(!lost.length, n + ": every button of the usual screen is still there", lost.join(", ")); }
+    const lost = [...had[n]].filter(k => !got.has(k) && !GONE.has(k) && !(MOVED[n] || []).includes(k)); t(!lost.length, n + ": every button of the usual screen is still there", lost.join(", ")); }
   for (const s of ["t-sleep", "t-hrv", "t-rhr"]) for (const r of ["w", "m", "q"]){ await back(p); await run(p, "dpR='" + r + "';go('" + s + "')"); await p.waitForTimeout(550); const W = await wide(p), ok = await p.evaluate(() => !!document.querySelector("svg.qx-big") && document.body.innerText.includes("Garmin")); t(ok && !W.length, label + ": " + s + " " + r + " has its chart and names Garmin", W.join(" | ")); }
   // eased after yesterday's hard workout: the note and, when Garmin workouts were looked at, the word Garmin right under it
   for (const g of [true, false]){ await back(p); await run(p, "feat.hardgarmin=" + g + ";(()=>{const d=dayOf(TODAY);d.sessions=[{...plan.weeks.flatMap(w=>w.days).flatMap(d=>d.sessions).find(x=>x.type==='easy'),o:1,custom:1,was:'Tempo run · 6 mi',why:HP.HARD_EASED}]})();go('session')"); await p.waitForTimeout(400);
