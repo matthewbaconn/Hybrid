@@ -5285,63 +5285,64 @@ html.nv .ckb .ask-f.ask-f{position:relative;z-index:2;margin-top:4px;padding:3px
 @media (max-width:360px),(max-height:680px){.ckb .ask-h .cav.cav{width:40px;height:40px}.ckb .ask-h .cav.cav svg{width:22px;height:17px}.ckb .ask-h.ask-h{flex-direction:row;padding:18px 0 6px;gap:10px}.ckb .ask-h .who{justify-items:start;text-align:left}.ckb .ck-w,.ckb .ck-s{display:none}.ckb .ask-m.ask-m{font-size:var(--fs-15)}.ck-q,.ckb .ask-chips:not(:empty){display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}.ck-q button,.ckb .ask-chips button{font-size:var(--fs-15);padding:8px 10px;max-width:100%}}
 @media (prefers-reduced-motion:reduce){.ck-think .ck-gl,.ckb .ask-m.new{animation:none}}
 /* ---------- Calmer iPhone screens (Jan 1, 2027): only in the iPhone app; the web app keeps its own look. calmIOS() in the script draws the parts called ci- ---------- */
-html.native-ios #app :is(.qx-h,.sgroup>h2,.fd-h){margin:0 0 2px;padding-inline:0;font:600 var(--fs-20)/1.25 var(--f-body);letter-spacing:-.01em;color:var(--ink);text-transform:none}
-html.native-ios #app :is(.pa-seg,.cm-seg){display:flex;gap:0;padding:2px;border-radius:var(--r-pill);background:var(--sunk);min-height:38px;align-items:stretch}
-html.native-ios #app :is(.pa-seg,.cm-seg) button{position:relative;flex:1;min-height:32px;border-radius:var(--r-pill);font:600 var(--fs-13)/1 var(--f-body);color:var(--ink);background:none;box-shadow:none}
-html.native-ios #app :is(.pa-seg,.cm-seg) button::after{content:"";position:absolute;inset:-6px 0}   /* 44px to tap */
-html.native-ios #app :is(.pa-seg,.cm-seg) button:is([aria-selected="true"],[aria-pressed="true"]){background:var(--mark);color:var(--ink);box-shadow:0 1px 3px var(--shade)}
-html.native-ios[data-theme=light] #app :is(.pa-seg,.cm-seg) button:is([aria-selected="true"],[aria-pressed="true"]){background:var(--surface)}
-html.native-ios #app .srcb.srcb.srcb span{text-decoration:none}
+html.native-ios :is(#app,.still-pg) :is(.qx-h,.sgroup>h2,.fd-h){margin:0 0 2px;padding-inline:0;font:600 var(--fs-20)/1.25 var(--f-body);letter-spacing:-.01em;color:var(--ink);text-transform:none}
+html.native-ios :is(#app,.still-pg) :is(.pa-seg,.cm-seg){display:flex;gap:0;padding:2px;border-radius:var(--r-pill);background:var(--sunk);min-height:38px;align-items:stretch}
+html.native-ios :is(#app,.still-pg) :is(.pa-seg,.cm-seg) button{position:relative;flex:1;min-height:32px;border-radius:var(--r-pill);font:600 var(--fs-13)/1 var(--f-body);color:var(--ink);background:none;box-shadow:none}
+html.native-ios :is(#app,.still-pg) :is(.pa-seg,.cm-seg) button::after{content:"";position:absolute;inset:-6px 0}   /* 44px to tap */
+html.native-ios :is(#app,.still-pg) :is(.pa-seg,.cm-seg) button:is([aria-selected="true"],[aria-pressed="true"]){background:var(--mark);color:var(--ink);box-shadow:0 1px 3px var(--shade)}
+html.native-ios[data-theme=light] :is(#app,.still-pg) :is(.pa-seg,.cm-seg) button:is([aria-selected="true"],[aria-pressed="true"]){background:var(--surface)}
+html.native-ios :is(#app,.still-pg) .srcb.srcb.srcb span{text-decoration:none}
 /* Plan */
-html.native-ios .ci-wk{display:flex;align-items:center;min-height:44px;margin:0 -16px}
+/* the largest text sizes: Change my plan goes under the week, never off the edge */
+html.native-ios .ci-wk{display:flex;flex-wrap:wrap;align-items:center;min-height:44px;margin:0 -16px}
 html.native-ios .ci-wk .arrow{flex:none;width:36px;min-width:36px;height:44px;border:0;border-radius:0;background:none!important;box-shadow:none}
 html.native-ios .ci-wk .arrow:first-child{margin-left:-12px}
-html.native-ios #app .ci-wk .pv6-sub{flex:none;text-align:center;white-space:nowrap;color:var(--muted)}
+html.native-ios :is(#app,.still-pg) .ci-wk .pv6-sub{flex:none;text-align:center;white-space:nowrap;color:var(--muted)}
 html.native-ios .ci-wk .pv6-sub b{display:block;font:600 var(--fs-15)/1.2 var(--f-body);color:var(--ink)} html.native-ios .ci-wk .pv6-sub small{display:block;font:400 var(--fs-13)/1.2 var(--f-body)}
-html.native-ios .ci-sp{flex:1}
+html.native-ios .ci-sp{flex:1} @media (max-width:350px){html.native-ios .ci-wk.ci-wk>:is(.arrow,.calbtn){width:32px;min-width:32px;position:relative} html.native-ios .ci-wk>:is(.arrow,.calbtn)::after{content:"";position:absolute;inset:0 -6px}}
 html.native-ios .ci-wk .calbtn{flex:none;width:44px;min-width:44px;height:44px;border:0;background:none}
-html.native-ios.nv #app .ci-wk .pv6-adj{position:relative;flex:none;min-height:36px;margin:0 0 0 4px;padding:0 14px;border-radius:var(--r-pill);background:var(--surface);color:var(--accent-2);font:600 var(--fs-15)/1 var(--f-body)}
-html.native-ios.nv #app .ci-wk .pv6-adj.ci-l{padding:0 12px;font-size:var(--fs-13)}
+html.native-ios.nv :is(#app,.still-pg) .ci-wk .pv6-adj{position:relative;flex:none;min-height:36px;margin:0 0 0 4px;padding:0 14px;border-radius:var(--r-pill);background:var(--surface);color:var(--accent-2);font:600 var(--fs-15)/1 var(--f-body)}
+html.native-ios.nv :is(#app,.still-pg) .ci-wk .pv6-adj.ci-l{padding:0 12px;font-size:var(--fs-13)}
 html.native-ios .ci-wk .pv6-adj::after{content:"";position:absolute;inset:-4px 0}
-html.native-ios #app .pv6-head:has(.ci-wk){padding-left:0;padding-right:0;margin-top:4px}
-html.native-ios.nv #app .qx-days .pv6-day.today{outline:0!important;border-color:transparent!important;box-shadow:none!important;background:var(--surface)!important}
-html.native-ios.nv #app .qx-days .pv6-day.today::after,html.native-ios.nv #app .qx-days .pv6-day.today::before{display:none!important}
-html.native-ios.nv #app .qx-days .pv6-day.today .qx-day b{display:grid;place-items:center;width:32px;height:32px;margin:0 auto;border-radius:50%;background:var(--accent);color:var(--on-accent)}
-html.native-ios.nv #app .qx-days .pv6-day.pv6-day:not(:first-child){border-top:1px solid var(--line)!important;border-radius:0!important}
+html.native-ios :is(#app,.still-pg) .pv6-head:has(.ci-wk){padding-left:0;padding-right:0;margin-top:4px}
+html.native-ios.nv :is(#app,.still-pg) .qx-days .pv6-day.today{outline:0!important;border-color:transparent!important;box-shadow:none!important;background:var(--surface)!important}
+html.native-ios.nv :is(#app,.still-pg) .qx-days .pv6-day.today::after,html.native-ios.nv :is(#app,.still-pg) .qx-days .pv6-day.today::before{display:none!important}
+html.native-ios.nv :is(#app,.still-pg) .qx-days .pv6-day.today .qx-day b{display:grid;place-items:center;width:32px;height:32px;margin:0 auto;border-radius:50%;background:var(--accent);color:var(--on-accent)}
+html.native-ios.nv :is(#app,.still-pg) .qx-days .pv6-day.pv6-day:not(:first-child){border-top:1px solid var(--line)!important;border-radius:0!important}
 .ci-eat{margin:0 0 8px;padding-inline:16px}.ci-eat b{color:var(--ink)}
 /* what passes behind the bars fades out before the gap between them, so no half line of text shows there or beside the + */
-html.native-ios.nv body::after{background:linear-gradient(to top,var(--bg) 42%,color-mix(in srgb,var(--bg) 90%,transparent) 64%,transparent)}
+html.native-ios.nv body::after{position:fixed;z-index:28;pointer-events:none;background:linear-gradient(to top,var(--bg) 42%,color-mix(in srgb,var(--bg) 90%,transparent) 64%,transparent)}
 html.native-ios .svb{--svc:var(--accent-2)!important} html.native-ios .svb.svb-lift{--svc:var(--ink)!important}   /* red words on the page: the lighter red, which reads on black */
-html.native-ios #app :is(.zp,[id^="pz-"]){padding-inline:0!important;text-align:center!important}   /* zone and pace boxes: the whole number shows */
+html.native-ios :is(#app,.still-pg) :is(.zp,[id^="pz-"]){padding-inline:0!important;text-align:center!important}   /* zone and pace boxes: the whole number shows */
 /* Food */
-html.native-ios #app .qx-food{margin-top:12px} html.native-ios #app .qx-food>.fd-s:first-child{margin-top:8px}
-html.native-ios #app .ci-log{padding:0;overflow:hidden}
-html.native-ios #app .ci-log .fz-in{background:none;border:0;box-shadow:none;border-radius:0;min-height:54px}
-html.native-ios #app .ci-log .fz-in:has(#fz-text:placeholder-shown) .fz-go{display:none}
-html.native-ios #app .ci-log .fz-ways{display:flex;gap:0;margin:0;border-top:1px solid var(--line)}
-html.native-ios #app .ci-log .fz-way{flex:1;min-height:48px;border:0;border-radius:0;background:none;box-shadow:none}
-html.native-ios #app .ci-log .fz-way+.fz-way{border-left:1px solid var(--line)}
-html.native-ios #app .qx-food .fz-rec .fz-rc svg{color:var(--muted)}
+html.native-ios :is(#app,.still-pg) .qx-food{margin-top:12px} html.native-ios :is(#app,.still-pg) .qx-food>.fd-s:first-child{margin-top:8px}
+html.native-ios :is(#app,.still-pg) .ci-log{padding:0;overflow:hidden}
+html.native-ios :is(#app,.still-pg) .ci-log .fz-in{background:none;border:0;box-shadow:none;border-radius:0;min-height:54px}
+html.native-ios :is(#app,.still-pg) .ci-log .fz-in:has(:is(#fz-text,[data-sid="fz-text"]):placeholder-shown) .fz-go{display:none}
+html.native-ios :is(#app,.still-pg) .ci-log .fz-ways{display:flex;gap:0;margin:0;border-top:1px solid var(--line)}
+html.native-ios :is(#app,.still-pg) .ci-log .fz-way{flex:1;min-height:48px;border:0;border-radius:0;background:none;box-shadow:none}
+html.native-ios :is(#app,.still-pg) .ci-log .fz-way+.fz-way{border-left:1px solid var(--line)}
+html.native-ios :is(#app,.still-pg) .qx-food .fz-rec .fz-rc svg{color:var(--muted)}
 /* Activities and the workout page */
-html.native-ios #app .ci-fh{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-bottom:-8px}
+html.native-ios :is(#app,.still-pg) .ci-fh{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-bottom:-8px}
 html.native-ios .ci-pop{position:relative;display:flex;align-items:center;gap:6px;min-height:44px;color:var(--accent-2);font:400 var(--fs-17)/1 var(--f-body)}
 html.native-ios .ci-pop svg{width:10px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 html.native-ios .ci-pop select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:var(--fs-17)}
-html.native-ios #app .a6-ttl.qx-at{min-height:0;height:auto;margin-bottom:-6px}
-html.native-ios #app .adet-h h1{font:700 var(--fs-34)/1.15 var(--f-body);letter-spacing:-.02em}
-html.native-ios #app .astats~.amap.big{height:220px;min-height:0}
+html.native-ios :is(#app,.still-pg) .a6-ttl.qx-at{min-height:0;height:auto;margin-bottom:-6px}
+html.native-ios :is(#app,.still-pg) .adet-h h1{font:700 var(--fs-34)/1.15 var(--f-body);letter-spacing:-.02em}
+html.native-ios :is(#app,.still-pg) .astats~.amap.big{height:220px;min-height:0}
 /* Profile, Devices, Coaching and training */
-html.native-ios #app .slist.pro .srow>svg:first-child{display:none}
-html.native-ios #app .slist.pro .srow>div{border:0!important}
-html.native-ios #app .slist.pro .srow::after,html.native-ios #app .slist.pro .srow::before{display:none!important}
-html.native-ios #app .slist.pro .srow+.srow{border-top:1px solid var(--line)!important;margin-left:16px;padding-left:0!important;width:calc(100% - 16px)!important}
-html.native-ios #app .apps :is(.dvc.icard.icard.icard,.slist.slist.slist,.slist .icard.icard.icard){background:var(--surface)!important}
-html.native-ios #app .apps .arow.arow.arow>button:not(.dvm),html.native-ios #app .apps .arow.arow.arow>button:not(.dvm) *{font:600 var(--fs-15)/1 var(--f-body)!important}
-html.native-ios #app .apps .arow.arow.arow>button:not(.dvm){position:relative;min-height:34px!important;height:auto!important;padding:0 16px!important}
-html.native-ios #app .apps .arow.arow.arow>button:not(.dvm)::after{content:"";position:absolute;inset:-5px 0}
-html.native-ios #app .apps .atile img.brt-apple-health{box-shadow:0 0 0 1px var(--line);border-radius:var(--r-in)}
-html.native-ios #app .card-h:has(>.lbl){padding-left:0!important;margin-left:0!important} html.native-ios #app .card-h:has(>.lbl)>svg{display:none}
-html.native-ios #app :is(.card:has(>.tgl),.card:has(>.card-h:first-child):not(.invc))>.card-h:has(>.lbl){margin-left:-16px!important}   /* the heading sits above the box here, in line with "Your plan" */
+html.native-ios :is(#app,.still-pg) .slist.pro .srow>svg:first-child{display:none}
+html.native-ios :is(#app,.still-pg) .slist.pro .srow>div{border:0!important}
+html.native-ios :is(#app,.still-pg) .slist.pro .srow::after,html.native-ios :is(#app,.still-pg) .slist.pro .srow::before{display:none!important}
+html.native-ios :is(#app,.still-pg) .slist.pro .srow+.srow{border-top:1px solid var(--line)!important;margin-left:16px;padding-left:0!important;width:calc(100% - 16px)!important}
+html.native-ios :is(#app,.still-pg) .apps :is(.dvc.icard.icard.icard,.slist.slist.slist,.slist .icard.icard.icard){background:var(--surface)!important}
+html.native-ios :is(#app,.still-pg) .apps .arow.arow.arow>button:not(.dvm),html.native-ios :is(#app,.still-pg) .apps .arow.arow.arow>button:not(.dvm) *{font:600 var(--fs-15)/1 var(--f-body)!important}
+html.native-ios :is(#app,.still-pg) .apps .arow.arow.arow>button:not(.dvm){position:relative;min-height:34px!important;height:auto!important;padding:0 16px!important}
+html.native-ios :is(#app,.still-pg) .apps .arow.arow.arow>button:not(.dvm)::after{content:"";position:absolute;inset:-5px 0}
+html.native-ios :is(#app,.still-pg) .apps .atile img.brt-apple-health{box-shadow:0 0 0 1px var(--line);border-radius:var(--r-in)}
+html.native-ios :is(#app,.still-pg) .card-h:has(>.lbl){padding-left:0!important;margin-left:0!important} html.native-ios :is(#app,.still-pg) .card-h:has(>.lbl)>svg{display:none}
+html.native-ios :is(#app,.still-pg) :is(.card:has(>.tgl),.card:has(>.card-h:first-child):not(.invc))>.card-h:has(>.lbl){margin-left:-16px!important}   /* the heading sits above the box here, in line with "Your plan" */
 html.native-ios .sheet:is(.fadd,.fed) .fa-gh{margin:6px 0 -6px;font:600 var(--fs-17)/1.3 var(--f-body);color:var(--ink);text-transform:none;letter-spacing:-.2px}   /* Add food and Edit food: the same headings as every other iPhone screen */
 html.native-ios[data-theme="light"] .sheet:is(.fadd,.fed){background:var(--bg)!important} html.native-ios[data-theme="light"] .sheet:is(.fadd,.fed) .fa-grp{background:var(--surface)}
 /* Pop-ups: a round X at the top right closes them, as in Apple's own; the web app keeps its button at the bottom */
@@ -5349,7 +5350,7 @@ html.native-ios .sheet:has(.btn.sx){position:relative}
 html.native-ios .sheet .btn.sx.sx.sx{position:absolute;top:27px;right:16px;z-index:5;width:30px;min-width:0;height:30px;min-height:0;margin:0!important;padding:0;border:0;border-radius:50%;background:var(--sunk);color:var(--muted);font-size:0;line-height:0;overflow:visible}
 html.native-ios .sheet .btn.sx.sx.sx::before{content:"";position:absolute;inset:-7px}
 html.native-ios .sheet .btn.sx.sx.sx::after{content:"";position:absolute;inset:0;background:linear-gradient(currentColor,currentColor) center/13px 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 13px no-repeat;transform:rotate(45deg);border-radius:0}
-html.native-ios .sheet:is(.legal,.pzs,.calw,.rsearch)>.btn.sx.sx.sx{position:sticky;top:12px;order:-1;justify-self:end;margin:0 0 -30px auto!important;box-shadow:0 1px 6px var(--shade),0 0 0 1px var(--line)}   /* the long ones: it stays as they scroll */
+html.native-ios .sheet:is(.legal,.pzs,.calw,.rsearch,.chg)>.btn.sx.sx.sx{position:sticky;top:12px;order:-1;justify-self:end;margin:0 0 -30px auto!important;box-shadow:0 1px 6px var(--shade),0 0 0 1px var(--line)}   /* the long ones: it stays as they scroll */
 html.native-ios .sheet:has(.btn.sx)>:is(h2,header,.rghd):first-child{padding-right:44px}
 /* Change workout: one list with lines between, like every other list */
 html.native-ios .chg .chgtabs{padding:2px;border-radius:var(--r-pill)} html.native-ios .chg .chgtabs button{min-height:32px;border-radius:var(--r-pill);font:600 var(--fs-13)/1 var(--f-body);color:var(--ink);position:relative} html.native-ios .chg .chgtabs button::after{content:"";position:absolute;inset:-6px 0}
@@ -5359,18 +5360,20 @@ html.native-ios .chg .mvl{gap:0;border-radius:var(--r-card);background:var(--sun
 html.native-ios .chg .mvl .mvo.mvo{position:relative;border:0!important;border-radius:0;background:none!important;box-shadow:none!important;padding:12px 14px} html.native-ios .chg .mvl .mvo::before{display:none}
 html.native-ios .chg .mvl .mvo+.mvo::after{content:"";position:absolute;left:14px;right:0;top:0;height:.5px;background:var(--line)}
 html.native-ios .chg .mvo .cw-ic{background:none;color:var(--muted);width:26px;height:26px} html.native-ios .chg .mvo .ty{font:400 var(--fs-13)/1.3 var(--f-body);letter-spacing:0;text-transform:none;color:var(--muted)}
-html.native-ios #app .card-h>.lbl{margin:0!important;padding:0!important;font:600 var(--fs-20)/1.25 var(--f-body)!important;color:var(--ink)!important;text-transform:none}
+html.native-ios :is(#app,.still-pg) .card-h>.lbl{margin:0!important;padding:0!important;font:600 var(--fs-20)/1.25 var(--f-body)!important;color:var(--ink)!important;text-transform:none}
 /* Meal prep and Change my plan, calmer on iPhone */
-html.native-ios #app .mp-seg{margin:4px 0 0}
+html.native-ios :is(#app,.still-pg) .mp-seg{margin:4px 0 0}
 html.native-ios .mp-n{margin:16px 0 -6px;font:400 var(--fs-15)/1.3 var(--f-body);color:var(--muted);font-variant-numeric:tabular-nums}
-html.native-ios #app .ed-h{font:600 var(--fs-20)/1.25 var(--f-body);letter-spacing:-.01em;color:var(--ink);margin:24px 16px 8px} html.native-ios #app .mp-w :is(.ed-h,.ed-f){margin-left:0;margin-right:0}
+html.native-ios :is(#app,.still-pg) .ed-h{font:600 var(--fs-20)/1.25 var(--f-body);letter-spacing:-.01em;color:var(--ink);margin:24px 16px 8px} html.native-ios :is(#app,.still-pg) .mp-w :is(.ed-h,.ed-f){margin-left:0;margin-right:0}
 html.native-ios .mp-m{display:block;position:relative} html.native-ios .mp-m:is(div),html.native-ios .mp-m>summary{display:flex;align-items:center;gap:12px;min-height:60px;padding:9px 16px!important;list-style:none;cursor:pointer} html.native-ios .mp-m>summary::-webkit-details-marker{display:none}
 html.native-ios .mp-m span{flex:1;min-width:0;font:400 var(--fs-17)/1.3 var(--f-body);color:var(--ink);overflow-wrap:anywhere} html.native-ios .mp-m span small{display:block;font:400 var(--fs-13)/1.3 var(--f-body);color:var(--muted)}
 html.native-ios .mp-m em{flex:none;text-align:right;font:400 var(--fs-17)/1.3 var(--f-body);color:var(--ink);font-variant-numeric:tabular-nums} html.native-ios .mp-m em small{display:block;font:400 var(--fs-13)/1.3 var(--f-body);color:var(--muted)}
 html.native-ios .mp-m>p{margin:0;padding:0 16px 14px;font:400 var(--fs-15)/1.45 var(--f-body);color:var(--muted)}
 html.native-ios .mp-m + .mp-m::before{content:"";position:absolute;left:16px;right:0;top:0;height:.5px;background:var(--line)}
 html.native-ios .mp-m .rchev{transform:rotate(90deg);transition:transform .2s ease;margin:0 -6px 0 -4px} html.native-ios .mp-m[open] .rchev{transform:rotate(-90deg)} html.native-ios .mp-m:is(div) em{margin-right:18px} @media (prefers-reduced-motion:reduce){html.native-ios .mp-m .rchev{transition:none}}
-html.native-ios #app .card.form>.mp-h.mp-h{margin-left:-16px!important}
+html.native-ios :is(#app,.still-pg) .card.form>.mp-h.mp-h{margin-left:-16px!important}
+/* Activities: the day and the watch's full name on one line */
+html.native-ios .qx-ac.qx-r{gap:10px} html.native-ios .qx-ac .qx-t small{letter-spacing:-.01em} html.native-ios .qx-ac .rchev{margin-left:-6px}
 /* Forms: one line per answer, name on the left and what you typed on the right, as in Apple's own forms */
 html.native-ios .aform{gap:0;grid-template-columns:minmax(0,1fr)} html.native-ios .aform .sx-mf:not([hidden]){display:block} html.native-ios .aform .sx-mf>*{margin:0}
 html.native-ios .aform .two,html.native-ios .aform .three{display:block}
@@ -5380,14 +5383,14 @@ html.native-ios .aform :is(.two,.three)>label>input:focus{color:var(--ink);outli
 html.native-ios .aform label>input[type="date"]{flex:none!important;margin-left:auto!important} html.native-ios .aform input[type="date"]::-webkit-date-and-time-value{text-align:right} html.native-ios .aform input[list]::-webkit-calendar-picker-indicator{display:none!important}
 html.native-ios .aform .manual-measures{padding:14px 0 4px} html.native-ios .aform>.q{padding:14px 0} html.native-ios .aform>.btns{margin-top:18px}
 /* Food log: plain rows with lines between */
-html.native-ios #app .fl{gap:0} html.native-ios #app .fl li{position:relative;border-radius:0;background:none;padding:9px 0;min-height:56px}
-html.native-ios #app .fl li+li::before{content:"";position:absolute;left:0;right:0;top:0;height:.5px;background:var(--line)}
-html.native-ios #app .fl .fi b{font-weight:400;font-size:var(--fs-17)} html.native-ios #app .fl .fc{font-weight:400;font-size:var(--fs-17);font-variant-numeric:tabular-nums} html.native-ios #app .fl .x{width:44px;height:44px;margin:-4px -12px -4px -8px}
-html.native-ios #app .mealh{margin:12px 0 0;font:600 var(--fs-15)/1.3 var(--f-body);color:var(--ink)}
-html.native-ios #app .fdate{background:none;padding:0} html.native-ios #app .fdate .arrow{background:var(--sunk)}
+html.native-ios :is(#app,.still-pg) .fl{gap:0} html.native-ios :is(#app,.still-pg) .fl li{position:relative;border-radius:0;background:none;padding:9px 0;min-height:56px}
+html.native-ios :is(#app,.still-pg) .fl li+li::before{content:"";position:absolute;left:0;right:0;top:0;height:.5px;background:var(--line)}
+html.native-ios :is(#app,.still-pg) .fl .fi b{font-weight:400;font-size:var(--fs-17)} html.native-ios :is(#app,.still-pg) .fl .fc{font-weight:400;font-size:var(--fs-17);font-variant-numeric:tabular-nums} html.native-ios :is(#app,.still-pg) .fl .x{width:44px;height:44px;margin:-4px -12px -4px -8px}
+html.native-ios :is(#app,.still-pg) .mealh{margin:12px 0 0;font:600 var(--fs-15)/1.3 var(--f-body);color:var(--ink)}
+html.native-ios :is(#app,.still-pg) .fdate{background:none;padding:0} html.native-ios :is(#app,.still-pg) .fdate .arrow{background:var(--sunk)}
 html.native-ios .mp-tip{margin:0;font:400 var(--fs-15)/1.4 var(--f-body)!important;color:var(--ink)}
 html.native-ios .mp-gi{gap:12px;min-height:48px;padding:6px 16px!important;font:400 var(--fs-17)/1.3 var(--f-body)!important} html.native-ios .mp-gi span{flex:1}
-html.native-ios #app .mp-gi input{position:relative;appearance:none;-webkit-appearance:none;flex:none!important;width:24px!important;min-width:24px;height:24px!important;border-radius:50%;background:none;border:0!important;box-shadow:inset 0 0 0 1.5px var(--muted)!important} html.native-ios #app .mp-gi input:checked{background:var(--ink)!important;box-shadow:none!important} html.native-ios #app .mp-gi input:checked::after{content:"";position:absolute;left:8.5px;top:5px;width:5px;height:10px;border:solid var(--on-ink);border-width:0 2px 2px 0;transform:rotate(45deg)}
+html.native-ios :is(#app,.still-pg) .mp-gi input{position:relative;appearance:none;-webkit-appearance:none;flex:none!important;width:24px!important;min-width:24px;height:24px!important;border-radius:50%;background:none;border:0!important;box-shadow:inset 0 0 0 1.5px var(--muted)!important} html.native-ios :is(#app,.still-pg) .mp-gi input:checked{background:var(--ink)!important;box-shadow:none!important} html.native-ios :is(#app,.still-pg) .mp-gi input:checked::after{content:"";position:absolute;left:8.5px;top:5px;width:5px;height:10px;border:solid var(--on-ink);border-width:0 2px 2px 0;transform:rotate(45deg)}
 html.native-ios .ed-cw .ed-wk.ed-wk{position:relative;padding:12px 12px 10px} html.native-ios .ed-cw .ed-wk + .ed-wk::before{content:"";position:absolute;left:16px;right:0;top:0;height:.5px;background:var(--line)}
 html.native-ios .ed-cw .ed-wh{margin-bottom:4px;font-size:var(--fs-17)} html.native-ios .ed-cw .ed-wh b{font-weight:400} html.native-ios .ed-cw .ed-wh em{font-size:var(--fs-15)}
 html.native-ios .ed-cw .ed-d[aria-pressed="false"]{background:none}
@@ -13482,7 +13485,7 @@ const NV_I = {home: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.4
   meal: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>', cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   tabs: '<rect x="1.5" y="6.5" width="21" height="11" rx="5.5"/><path d="M7 12h.01M12 12h.01M17 12h.01"/>'};
 const nvSvg = k => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + NV_I[k] + '</svg>';
-const nvTiny = () => innerWidth <= 360 || screen.height <= 667 || innerHeight < 650;   // the smallest iPhones start folded on the tabs, so Start isn't covered. Jan 1: not a 6.1-inch iPhone in Safari (659 to 664 points high), where every change of tab took two taps and Start clears the bar
+const nvTiny = () => innerWidth <= 360 || screen.height <= 667 || !isNativeIOS && innerHeight < 650;   // the smallest iPhones start folded on the tabs, so Start isn't covered. Jan 1: not a 6.1-inch iPhone in Safari (659 to 664 points high), where every change of tab took two taps and Start clears the bar
 const nvOpen = () => document.body.classList.contains("nv-menu");
 function navSync(){
   if (isNav()){ if (!nv) nvOn(); apbCheck(); return; }
