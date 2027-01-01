@@ -265,7 +265,7 @@ async function afterSignup(env, ctx, id, name, email, b){
   const on = b.ios === true || b.ios === 1 ? "iphone" : "web";   // Dec 31 (Boss: "people get the app versus the webapp"): said in his notice
   const notMember = await env.DB.prepare("SELECT 1 FROM not_members WHERE user_id = ?").bind(id).first().catch(() => null);
   if (ctx && !/@example\.com$/.test(email) && !notMember){
-    ctx.waitUntil(tellOwnerSignup(env, name, src, heard, on).catch(e => console.log("signup notice", e && e.message)));
+    ctx.waitUntil(tellOwnerSignup(env, name, src, heard, on, b.heard_note, id).catch(e => console.log("signup notice", e && e.message)));
     ctx.waitUntil(welcomeMail(env, id, name, email).catch(e => console.log("welcome", e && e.message)));
     ctx.waitUntil(logEvent(env, "signup_from", true, on));   // Dec 31: iPhone app or website, a count for HQ's Launch day page
     // first-run variant (Dec 4): {variant, id} from the sign-up body. Both checked; anything else is ignored and never blocks the sign-up.
@@ -2953,20 +2953,30 @@ async function cron(env, ctx){
    and no email alert. The server sent every push, but his only phone subscription was from the old address's home-screen
    app (Nov 14), so the app.milesetapp.com app he uses never got them; he turns notifications on there once. The event log
    says how many of his devices it reached, so "sent to 0" shows up in HQ. tests/signup_alert.mjs */
-const SIGNUP_HEARD = {ad: "a Meta ad", instagram: "Instagram", tiktok: "TikTok", friend: "a friend", matthew: "you", search: "a search", gym: "their gym", club: "a run club", creator: "a creator", other: "something else"};
-function signupAlertText(name, src, heard, total, at, on){
+// Jan 1, 2027 (Boss: "I wanna be notified when anyone joins and where from in plain words and if it's the webapp or iOS"): sent the moment they join.
+// The names come from hq/srcname.js, the same ones HQ shows. Nothing known is said plainly, never guessed.
+const SIGNUP_HEARD = {ad: "an ad", instagram: "Instagram", tiktok: "TikTok", friend: "a friend", matthew: "you", search: "a search", gym: "their gym", club: "a run club", creator: "a creator"};
+function signupWhere(src, heard, note, inviter){
+  const f = globalThis.MilesetSrc.from(src, {}), d = f.detail, low = s => /^[A-Z][a-z]/.test(s) && !/comparison$/.test(s) ? s[0].toLowerCase() + s.slice(1) : s, told = SIGNUP_HEARD[heard];
+  const own = heard === "other" && String(note || "").replace(/\S*@\S*/g, "").trim().slice(0, 30), said = own ? "\"" + own + "\"" : told;
+  if (inviter || f.name === "Friend's invite") return "Invited by " + (inviter || (d ? d.replace(/^From /, "") : "a friend")) + ".";
+  if (f.name === "Direct visit") return said ? "They said they found us through " + said + "." : heard === "other" ? "We don't know where from: they picked \"Other\"." : "We don't know where from.";
+  const link = f.name === "Mileset website" ? "our website" + (d ? ", " + low(d) : "") : f.name === "Instagram" ? "our Instagram" + (d ? " " + low(d) : "") : f.name === "Meta ads" ? "our Instagram or Facebook ad"
+    : d === "Creator" || d === "Ambassador" ? "our " + low(d) + " " + f.name : d === "Run club" || d === "Gym" ? "the " + f.name + " " + low(d) : f.name === "Email" ? "one of our emails"
+    : d === "They told us" ? "" : f.name + (d && d !== "They told us" ? " (" + low(d) + ")" : "");
+  return link ? "Came from " + link + "." : "They said they found us through " + low(f.name) + "."; }
+function signupAlertText(name, src, heard, total, at, on, note, inviter){
   // Dec 17 (Matthew: "figure out why it says member on my scoreboard"): an email sign-up can leave the name blank, so the
   // alert says "New member #N" (their member number, which is the count right after they join), never "Someone" or an email.
   const first = String(name || "").replace(/[^\s@]*@\S*/g, "").trim().split(/\s+/)[0] || "New member #" + total;
   const time = new Date(at).toLocaleString("en-US", {timeZone: "America/New_York", hour: "numeric", minute: "2-digit"});
-  const said = SIGNUP_HEARD[heard], tag = String(src || "direct");
-  const from = said ? "said " + said + (tag !== "direct" ? " (link: " + tag + ")" : "") : (tag === "direct" ? "came straight to the site" : "link: " + tag);
-  return {first, title: "New sign-up: " + first, body: time + " · " + (on === "iphone" ? "iPhone app · " : on === "web" ? "web app · " : "") + from + " · " + total + " members now"};
+  return {first, title: first + " joined" + (on === "iphone" ? " on the iPhone app" : on === "web" ? " on the web app" : ""), body: signupWhere(src, heard, note, inviter) + " " + time + " · " + total + " members now"};
 }
-async function tellOwnerSignup(env, name, src, heard, on){
+async function tellOwnerSignup(env, name, src, heard, on, note, id){
   const own = await ownerId(env); if (!own) return;
   const total = (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL()).first()).n;
-  const a = signupAlertText(name, src, heard, total, Date.now(), on);
+  const by = await env.DB.prepare("SELECT r.name FROM users u JOIN users r ON r.id = u.ref WHERE u.id = ?").bind(id).first().catch(() => null), inviter = by && String(by.name || "").replace(/\S*@\S*/g, "").trim().split(/\s+/)[0];
+  const a = signupAlertText(name, src, heard, total, Date.now(), on, note, inviter);
   const n = await pushTo(env, own, {title: a.title, body: a.body, tag: ownTag("signup"), url: "./#members"}).catch(() => 0);
   await logEvent(env, "signup_notice", n > 0, "push sent to " + n + " device" + (n === 1 ? "" : "s"));
 }
