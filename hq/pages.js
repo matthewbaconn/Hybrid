@@ -185,8 +185,40 @@ function growthPage(X){ const hs = X.M.hs, V = hs && hs.visits, soc = X.M.P && X
     stat("Google clicks", g.big, g.sub.replace(/^this week · /, "")),
     stat("Instagram followers", nf(ig), ig == null ? "Not reported yet" : dF == null ? "Read a few times a day" : (dF >= 0 ? "+" : "−") + nf(Math.abs(dF)) + " in 7 days"),
     stat("Meta ads", on == null ? ad.big : on ? "On" : "Off", on == null ? ad.sub : on ? plural(on, "campaign") + " running, " + ad.big + " in all" : ad.big + " spent in all")]));
-  return h + card("lists", "Lists", lines([line("Emails", "What went out and what goes out next", "", "#growth-emails"), line("Creators and clubs", "Who to reach, and sign-ups from each one", "", "#leads"), line("Social posts", "Instagram, Facebook and how each post did", "", "#socials"),
+  h += postsCard(X);
+  return h + card("lists", "Lists", lines([line("Emails", "What went out and what goes out next", "", "#growth-emails"), line("Creators and clubs", "Who to reach, and sign-ups from each one", "", "#leads"), line("Social posts", "Every post and story, and the followers", "", "#posts"),
     line("Google search", "Which searches find Mileset", "", "growth#search"), line("Ads", "Spend, clicks and sign-ups", "", "#adscard")])); }
+
+// ---------- Posts, with the ad's numbers under them (Boss, Jan 1: "update the hq to show the posts and the ad stats with it") ----------
+// Posts and stories: Vesper's Instagram read (soc). Ads: its read of ad account ...7489 (hq2.ads). Read-only, and a number nobody sent is said, never 0.
+// Our ads are copies, so Meta doesn't say which post one came from. Boosted posts are matched by their caption; a cut of a post's video is listed here.
+const AD_OF = {launch_video_ad: ["DhpALXmh2Xh", "A 35-second cut of this video"]};
+const PIC = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/, IGL = /^https:\/\/(www\.)?instagram\.com\//, flat = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const etAt = t => new Date(toMs(t)).toLocaleString("en-US", {timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}) + " ET";
+function postList(X){ const soc = (X.M.P && X.M.P.soc) || {}, ig = soc.ig || {}, A = X.M.h2.ads || {}, C = A.card && A.card.mode === "live" ? A.card : null, src = X.M.hs && X.M.hs.sources, out = new Map((A.outside || []).map(a => [String(a.id), a])), pics = ig.ad_pics || {};
+  const rows = [...(ig.posts || []).map(p => ({...p, ads: []})), ...(ig.stories || []).map(p => ({...p, kind: "Story", ads: []}))], free = [];
+  for (const c of (C && C.campaigns) || []) for (const a of c.ads || []){ const on = a.status === "active", L = a.life || {}; if (!on && !(L.spend > 0)) continue;
+    const o = out.get(String(a.id)), tag = a.src || "", fixed = AD_OF[tag], boost = /^instagram post: (.{12,}?)(\.\.\.|…)?$/i.exec(a.name || "");
+    const ad = {id: String(a.id), name: a.name || "Ad", on, end: c.end, ran: L.impressions > 0, spend: L.spend, reach: L.reach, clicks: L.link_clicks, follows: o && o.total && o.total.follows != null ? o.total.follows : null,
+      signups: !tag ? null : src ? +((src[tag] || {}).signed_up) || 0 : a.signups, tag, pic: pics[a.id] || ""};
+    const p = rows.find(r => fixed ? String(r.url || "").includes("/" + fixed[0] + "/") : boost && flat(r.cap).startsWith(flat(boost[1])));
+    if (p) p.ads.push({...ad, how: fixed ? fixed[1] : "This post, boosted"}); else free.push({kind: "Ad", t: "", cap: ad.name.replace(/[,(\s]*\b(tagged )?[a-z0-9]+(_[a-z0-9]+)+\)?\s*$/i, ""), pic: ad.pic, ads: [ad], alone: 1}); }
+  const on = r => r.ads.some(a => a.on) ? 1 : 0, L = rows.concat(free.filter(on)).sort((a, b) => on(b) - on(a) || (toMs(b.t) || 0) - (toMs(a.t) || 0));
+  return {L, old: free.filter(r => !on(r)), at: ig.read || soc.at, every: soc.every_h || 6, adsAt: C && C.at, adsErr: !A.card ? "Vesper hasn't sent the ad numbers yet." : !C ? "The ads aren't connected, so their numbers can't be shown." : C.error ? "The last read of the ads failed, so these are the numbers from before." : "", err: ig.err, stories: Array.isArray(ig.stories), read: !!ig.posts}; }
+const cell = (v, l) => `<span><b class="num">${esc(v)}</b> ${esc(l)}</span>`;
+function adBox(a){ const n = (v, no) => v == null ? no || "Not sent" : nf(v), over = a.end && toMs(a.end) < Date.now();
+  return `<div class="po-ad"><p><span class="pill" data-h="${a.on ? "ok" : "off"}">${a.on ? "Ad running" : "Ad off"}</span> <span>${esc([a.how, a.end ? (over ? "ended " : "ends ") + etAt(a.end) : "no end date"].filter(Boolean).join(", ").replace(/^./, c => c.toUpperCase()))}</span></p>`
+    + (a.ran ? `<div class="po-n">${cell(a.spend == null ? "Not sent" : cents(Math.round(a.spend * 100)), "spent")}${cell(n(a.reach), "people reached")}${cell(n(a.clicks), +a.clicks === 1 ? "link click" : "link clicks")}${cell(n(a.follows), +a.follows === 1 ? "follow" : "follows")}${cell(n(a.signups, a.tag ? "Not sent" : "No link tag"), +a.signups === 1 ? "web sign-up" : "web sign-ups")}</div>` : none("Just started. Meta has no numbers for it yet.")) + `</div>`; }
+function postRow(r){ const N = [], put = (v, one, many) => v != null && N.push(cell(nf(v), +v === 1 ? one : many || one + "s")); if (!r.alone){ put(r.reach, "person reached", "people reached"); put(r.views, "view"); if (r.kind === "Story") put(r.replies, "reply", "replies"); else { put(r.likes, "like"); put(r.comments, "comment"); } put(r.saves, "save"); put(r.shares, "share"); }
+  const pic = PIC.test(r.pic || "") ? `<img src="${r.pic}" alt="" width="60" height="75">` : `<span class="po-x">No picture yet</span>`, url = IGL.test(r.url || "") && !(r.kind === "Story" && Date.now() - toMs(r.t) > 864e5) ? r.url : "";
+  return `<article class="po"><div class="po-p">${pic}</div><div class="po-b"><p class="po-k">${esc(r.alone ? "Ad only, not a post" : r.kind + ", " + etAt(r.t))}${url ? ` <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open</a>` : ""}</p>${r.cap || r.kind !== "Story" ? `<b class="po-c">${esc(cut(r.cap || "No caption", 80))}</b>` : ""}`
+    + (r.alone ? "" : N.length ? `<div class="po-n">${N.join("")}</div>` : none(r.kind === "Story" ? "No numbers for this story yet." : "No numbers yet.")) + r.ads.map(adBox).join("") + `</div></article>`; }
+/** Growth shows the first few; the Social posts page shows all of them */
+function postsCard(X, all){ const P = postList(X), L = all ? P.L : P.L.slice(0, 3);
+  const fresh = [P.at ? "Posts read " + etAt(P.at) + ", " + (P.every > 1 ? "every " + P.every + " hours" : "every hour") + "." : "", P.adsAt ? "Ads read " + etAt(P.adsAt) + ", every hour (follows every 3 hours)." : ""].filter(Boolean).join(" ");
+  return card("posts", "Posts and ads", (L.length ? L.map(postRow).join("") : none(locked() ? waitSay() : "Vesper hasn't sent the posts yet.")) + note(fresh) + note(P.adsErr) + note(P.err ? "The last read of Instagram failed, so these are the numbers from before." : "")
+    + (all && P.read && !P.stories ? note("Stories aren't sent to HQ yet.") : "") + (L.some(r => r.ads.length) ? note("Web sign-ups come from the ad's own link. Someone who gets the iPhone app from the App Store can't be traced back to an ad.") : "")
+    + (all && P.old.length ? `<details class="fold" data-open="posts-old"${X.C.isOpen("posts-old") ? " open" : ""}><summary><h3>${esc(plural(P.old.length, "older ad"))}</h3></summary>${P.old.map(postRow).join("")}</details>` : ""), all ? "" : P.L.length > L.length ? go("#posts", "All " + P.L.length) : ""); }
 
 // ---------- Behind the scenes ----------
 const DSTH = {stuck: "bad", warn: "warn", work: "ok"};
@@ -233,5 +265,5 @@ function homePage(X){ const hs = X.M.hs, A = hs && hs.active_today, m = month(X)
   if (A) h += `<section class="card pg-c" id="htoday" aria-label="Today so far"><header class="pg-h"><h2>Today so far</h2>${`<button type="button" class="pgo" data-quiet="today">See who${CHEV}</button>`}</header><div class="td-r">${HQ.home.today3(A)}</div>${note(HQ.home.sinceLine(A))}</section>`;
   return `<div id="home">${h}</div>`; }
 
-HQ.pages = {lookList, home: homePage, money: moneyPage, members: membersPage, app: appPage, growth: growthPage, behind: behindPage, month};
+HQ.pages = {lookList, home: homePage, money: moneyPage, members: membersPage, app: appPage, growth: growthPage, posts: X => postsCard(X, true), behind: behindPage, month};
 })();
