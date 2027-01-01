@@ -21,5 +21,15 @@ t(ids(W("g", "garmin", "07:00", 11, 1.2), W("w", "whoop", "07:00", 59, 6)) === "
 t(ids(W("g", "garmin", "07:00", 30, 0, {type: "lift"}), W("w", "whoop", "07:00", 30, 3)) === "g,w", "a run and a lift both stay");
 t(ids(W("g", "garmin", "07:00", 4, .4), W("a", "apple", "07:03", 4, .4)) === "g,a", "very short ones both stay");
 t(ids(W("g", "garmin", "07:00", 30, 3), {...W("w", "whoop", "07:00", 30, 3), start_local: null}) === "g,w", "no start time, nothing hidden");
+// Jan 1, 2027: after a trip Apple Health's copies sit whole hours from the watch's (the phone's time zone when it synced)
+const D = (d, a) => ({...a, date: d, start_local: d + a.start_local.slice(10)}), trip = [D("2026-12-25", W("a1", "apple", "04:37", 82, 0)), D("2026-12-25", W("g1", "garmin", "06:37", 82, 7.46)), D("2026-12-27", W("a2", "apple", "04:42", 23, 0, {type: "other"})), D("2026-12-27", W("w2", "whoop", "06:42", 23, 0, {type: "other"}))];
+t(ids(...trip) === "g1,w2", "two workouts the same 2 hours apart after a trip count once each; the watch's own time is shown");
+t(ids(D("2026-12-20", W("a1", "apple", "19:52", 54, 11.64)), D("2026-12-21", W("g1", "garmin", "06:52", 54, 11.64)), D("2026-12-22", W("a2", "apple", "06:35", 79, 6.96)), D("2026-12-22", W("g2", "garmin", "17:35", 79, 6.96))) === "g1,g2", "11 hours apart, across midnight too");
+t(ids(trip[0], trip[1], {...trip[2], rpe: 6}, trip[3]) === "g1,a2", "the copy the member wrote on is the one shown");
+t(ids(trip[0], trip[1]) === "a1,g1", "one such pair alone could be two workouts: both stay");
+t(ids(trip[0], trip[1], D("2027-01-05", trip[2]), D("2027-01-05", trip[3])) === "a1,g1,a2,w2", "two such pairs far apart in time: all stay");
+t(ids(trip[0], {...trip[1], start_local: "2026-12-25T06:44"}, trip[2], {...trip[3], start_local: "2026-12-27T06:49"}) === "a1,g1,a2,w2", "a gap that isn't whole half hours: all stay");
+t(ids({...trip[0], mi: 5}, trip[1], trip[2], {...trip[3], minutes: 30}) === "a1,g1,a2,w2", "another distance or length: all stay");
+t(ids(trip[0], {...trip[1], source: "manual"}, trip[2], {...trip[3], source: "manual"}) === "a1,g1,a2,w2", "typed in by hand: all stay");
 { const r = [W("w", "whoop", "05:33", 84, 7.66), W("g", "garmin", "05:33", 62, 7.46)], was = JSON.stringify(r); hideCopies(r); t(JSON.stringify(r) === was, "the rows themselves aren't changed"); }
 console.log(bad ? bad + " failed" : "all passed"); if (bad) process.exit(1);

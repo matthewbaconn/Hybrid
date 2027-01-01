@@ -47,7 +47,11 @@ try {
   if (!up) throw new Error("the local API didn't start");
   await import("../units.js"); await import("../plan.js"); const HP = globalThis.HP, add = HP.addDays, mon = HP.mondayOf(T);
   const call = async (tk, method, p, data) => { const r = await fetch(API + p, {method, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(tk ? {Authorization: "Bearer " + tk} : {})}, body: data ? JSON.stringify(data) : undefined}); return r.json().catch(() => ({})); };
-  const RUNNER = {name: "Test", goal: "half", raceDate: add(mon, 10 * 7 + 6), weekly: 24, longest: 9, prDist: "10k", prSec: 3000, days: [0, 1, 2, 3, 4, 5, 6], longDay: 6, lifts: 0, liftExp: "Some", weight: 170, age: 30, sex: "m", start: add(mon, -14), built: add(mon, -14), pv: HP.PLAN_V, rwFit: 1};
+  const mkRunner = weekly => ({name: "Test", goal: "half", raceDate: add(mon, 10 * 7 + 6), weekly, longest: 9, prDist: "10k", prSec: 3000, days: [0, 1, 2, 3, 4, 5, 6], longDay: 6, lifts: 0, liftExp: "Some", weight: 170, age: 30, sex: "m", start: add(mon, -14), built: add(mon, -14), pv: HP.PLAN_V, rwFit: 1});
+  // Jan 1, 2027: a 24-mile runner has no run planned on some days (Fridays and Saturdays of a rebuild week), so the test
+  // stopped on "reading 'mi'". Every check below needs a run planned today: take the lowest weekly mileage that has one.
+  let RUNNER = mkRunner(24);
+  for (const w of [24, 30, 36, 40, 50]) { RUNNER = mkRunner(w); if (HP.dayOf(HP.applyAuto(HP.buildPlan(RUNNER, T), [], T), T).sessions.length) break; }
   const who = {}, person = async (k, prof = {}, set = {}) => { const s = await call(null, "POST", "/api/signup", {email: k.toLowerCase() + "@right-numbers.test", password: "Right-numbers-123!", name: k, agree: true, adult: true});
     if (!s.token) throw new Error("couldn't sign up " + k + ": " + JSON.stringify(s)); who[k] = {tk: s.token};
     await call(s.token, "PUT", "/api/settings", {tz: TZ, ...set}); await call(s.token, "PUT", "/api/profile", {profile: {...RUNNER, ...prof}}); };
@@ -57,7 +61,10 @@ try {
   /* ---- the athletes ---- */
   for (const k of ["Owner", "Run", "Copy", "Tick", "Double"]) await person(k);   // the oldest account is the owner's, and is left out of the check-off cron
   await person("Metric", {}, {units_pref: "metric"});
-  await person("Swim", {goal: "swim", swimEvent: "2000", swimLevel: "ok", raceDate: add(mon, 69)});
+  // Same for the swimmer: which weekday carries the swim moves with the long day, so take the first long day that puts one on today.
+  const swimProf = ld => ({goal: "swim", swimEvent: "2000", swimLevel: "ok", raceDate: add(mon, 69), longDay: ld});
+  let swimLD = 6; for (const ld of [6, 0, 1, 2, 3, 4, 5]){ swimLD = ld; if (HP.dayOf(HP.applyAuto(HP.buildPlan({...RUNNER, ...swimProf(ld)}, T), [], T), T).sessions.some(x => /swim/.test(x.type))) break; }
+  await person("Swim", swimProf(swimLD));
   for (const u of sql("SELECT id, name FROM users")) if (who[u.name]) who[u.name].id = u.id;
   const ME = Object.keys(who).filter(k => k !== "Owner");   // each sql() starts wrangler again (2 to 3 s), so everything goes in one
   const setup = ME.map(k => `INSERT INTO garmin_links (user_id, garmin_user_id, access_token, refresh_token, expires_at, connected) VALUES ('${who[k].id}', 'g-${k}', 't', 'r', ${Math.floor(Date.now() / 1000) + 86400}, '${T}'); UPDATE users SET created = '${add(T, -13)}T12:00:00.000Z' WHERE id = '${who[k].id}';`).join("\n");
