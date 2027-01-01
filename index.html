@@ -17609,7 +17609,7 @@ function render(){
   if (API && mode !== "account" && !(mode === "sample" && sampleOk())){ plan = null; mode = "none"; return render(); }   // signed out: never the tabs (see sampleOk)
   paceSync();
   const tabWasHidden = bar.hidden;
-  bar.hidden = false; askBarShow(!scr);
+  bar.hidden = false; askBarShow(!scr || scr === "settings");   // Jan 1 (Boss): Profile keeps the coach bar, so it no longer pops in while swiping back
   const activeTab = tab === "recovery" ? "training" : tab;
   const selected = bar.querySelector('[data-tab][aria-current="page"]');
   if (selected?.dataset.tab !== activeTab){
