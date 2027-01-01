@@ -18,7 +18,6 @@ import { isD1Busy, withExportRetry, answersBusy, BUSY_RETRY_AFTER } from "./d1_b
 import {withDb, withoutDb, hold, release, takeMissed, Moving, PAUSE_RETRY} from "./db_move.mjs";   // Dec 24: which database is in use while it moves
 import { pageHeaders, isEmbedPath, accountKey } from "./security.mjs";
 import { aiGuard } from "./ai_guard.mjs";
-import { oldLook } from "./store_look.mjs";   // the homepage: does the App Store still have the old look?
 import { weeklySummary, weeklyPush } from "./weekly_push.mjs";
 import { MAX_PER_DAY } from "./member_push.mjs";   // on its own line: the claim in memberPush uses the same limit as budgetCheck
 import { weekCard, weeklyMail, WEEKLY_FROM } from "./weekly_mail.mjs";
@@ -4436,8 +4435,7 @@ async function route(req, env, path, ctx){
   { const mcr = M === "GET" && path.match(/^\/api\/creator\/([^/]+)$/);   // the creator gift page's name, photo and clip (Dec 9); active creators only
     if (mcr){ const c = await creatorGet(env, mcr[1]); if (!c) throw new HttpError(404, "Not found."); return creatorOut(c); } }
   if (M === "GET" && path === "/api/founding") return {left: await foundingLeft(env), max: FOUNDING_MAX, ends: "2027-01-01", paywall: paywallOn(env), simple: B13.open(env, "simple"), eatplan: B13.open(env, "eatplan"), longdays: B13.open(env, "longdays"), ride3: B13.open(env, "ride3"),   // simple: "I'm not running yet" at sign-up, before there is an account to ask B13 about. paywall: charging on or off: sign-up puts a "Pro" label on what only Pro has
-    members: (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL()).first()).n,   // a count only, real members
-    ...(new URL(req.url).searchParams.get("store") === "1" ? {oldlook: await oldLook(env, env.APPLE_BUNDLE_ID || APPLE_BUNDLE_ID)} : {})};   // the website's homepage: is the App Store still on 1.0?
+    members: (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL()).first()).n};   // a count only, real members
   // HQ mailbox (Matthew, Nov 20): opaque AES-256-GCM envelopes between the owner's HQ page and Vesper's server, so HQ can
   // send commands (approve, hold, focus mode, quick capture) and get confirmations without leaving the page. The Worker
   // never has the key and cannot read an envelope. A mailbox is named by a SHA-256 derived from that key, so only the
