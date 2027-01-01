@@ -50,7 +50,8 @@ async function seal(obj, aad){ const K = await keys(), iv = crypto.getRandomValu
   return {iv: b64u(iv), ct: b64u(await crypto.subtle.encrypt({name: "AES-GCM", iv, additionalData: enc.encode(aad)}, K.key, enc.encode(JSON.stringify(obj))))}; }
 
 // ---------- reading ----------
-async function get(url, opt){ const r = await fetch(url, {cache: "no-store", ...opt}); if (!r.ok) throw Object.assign(new Error("http " + r.status), {status: r.status}); return r.json(); }
+async function get(url, opt){ const r = await fetch(url, {cache: "no-store", ...(AbortSignal.timeout ? {signal: AbortSignal.timeout(30e3)} : {}), ...opt});   // a read that never ends would stop every later one (tick waits for it)
+  if (!r.ok) throw Object.assign(new Error("http " + r.status), {status: r.status}); return r.json(); }
 const bucket = s => Math.floor(Date.now() / (s * 1000));
 const rawGH = {headers: {Accept: "application/vnd.github.raw+json"}};
 async function loadPub(fresh){
@@ -129,9 +130,17 @@ const uuid = () => crypto.randomUUID ? crypto.randomUUID() : ([1e7] + -1e3 + -4e
 const FINAL = ["completed", "rejected", "failed"];
 
 // ---------- the mailbox: encrypted envelopes both ways ----------
+/** Jan 1, 2027 (Matthew: "it's just stuck on approving"): a page that had just opened read the mailbox from its first row,
+ *  50 rows a poll, oldest first. Six hours of answers were kept there (1,160, some 45 KB each), so Vesper's answer to a tap,
+ *  ready within a minute, was reached only after everything older. A new page now starts at the newest heartbeat row: every
+ *  answer to something it sends is newer than that. A command still waiting from before keeps its own place. */
+async function boxStart(){ if (S.box.started) return; if (!S.telId) await loadTel(); S.box.started = !!S.telId || S.telOn === false;   // no heartbeat this time: tried again at the next poll
+  const from = [...S.out, ...S.reads, ...S.sig].filter(r => !FINAL.includes(r.st) && Date.now() - r.at < 6 * 3600e3).map(r => r.row || r.mid).filter(n => n > 0);
+  if (S.telId) S.box.since = Math.max(S.box.since, Math.min(S.telId, ...from)); }
 async function boxPoll(){
   if (S.box.on === false && Date.now() - S.box.tried < 10 * 60e3) return;
   const K = await keys(); if (!K) return;
+  await boxStart();
   try { const j = await get(API + "/api/hq/box/" + K.box + "?since=" + S.box.since); S.box.on = true;
     for (const row of j.rows || []){ S.box.since = Math.max(S.box.since, row.id || 0);
       try { if (row.d === "state"){ const p = await unseal(row, "mileset-hq-v1"); if (!S.priv || String(p.t) >= String(S.priv.t)){ S.priv = p; S.privErr = ""; S.privLive = Date.now(); } }
@@ -175,7 +184,7 @@ async function post(rec){
     if (rec.cmd && (rec.cmd.pw !== undefined || rec.cmd.pc !== undefined)){ const {pw, pc, ...rest} = rec.cmd; rec.cmd = rest; }   // the passcode answer is gone from this page the moment it is sealed
     const r = await fetch(API + "/api/hq/box/" + K.box, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({d: "in", cid: rec.id, ...(rec.silent ? {k: "r"} : {}), ...rec.env})});
     if (r.status === 404 || r.status === 405){ S.box.on = false; S.box.tried = Date.now(); rec.st = "manual"; if (!rec.mem) copy(phrase(rec.cmd)); }
-    else if (!r.ok){ rec.code = r.status; throw new Error("http " + r.status); } else { if (rec.st === "sending" || rec.st === "offline") rec.st = "queued"; S.box.on = true; fastUntil = Date.now() + 120e3; } }
+    else if (!r.ok){ rec.code = r.status; throw new Error("http " + r.status); } else { if (rec.st === "sending" || rec.st === "offline") rec.st = "queued"; const j = await r.json().catch(() => null); if (j && j.id > 0) rec.mid = j.id; S.box.on = true; fastUntil = Date.now() + 120e3; } }
   catch(e){ rec.st = "offline"; if (!rec.code) rec.code = 0; }
   finally { if (rec.cmd && (rec.cmd.pw !== undefined || rec.cmd.pc !== undefined)){ const {pw, pc, ...rest} = rec.cmd; rec.cmd = rest; } } }
 /** Send Vesper a command. The screen updates at once (optimistic); Vesper's confirmation follows. */

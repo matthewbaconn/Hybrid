@@ -47,7 +47,7 @@ const mock = http.createServer((req, res) => {
 const dir = mkdtempSync(join(tmpdir(), "gsr-"));
 const sql = q => { let last; for (let i = 0; i < 5; i++){ try { return JSON.parse(d1exec(dir, q))[0].results; } catch(e){ last = e; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1000); } } throw last; };
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
-const dev = spawn("npx", ["wrangler", "dev", "--var", "AI_ASK_ALL:0", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--test-scheduled",
+const dev = spawn("npx", ["wrangler", "dev", "--var", "PAYWALL_ENABLED:off", "--var", "AI_ASK_ALL:0", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--test-scheduled",
   "--var", "GARMIN_API:http://127.0.0.1:" + MOCK, "--var", "OUTBOX_URL:http://127.0.0.1:" + MOCK + "/none"], {stdio: process.env.GSR_DEBUG ? "inherit" : "ignore", detached: true});
 const stopAll = () => { try { process.kill(-dev.pid); } catch(e){} mock.close(); rmSync(dir, {recursive: true, force: true}); };
 
@@ -59,10 +59,10 @@ const profile = sec => JSON.stringify({name: "T", goal: "half", start: mon, race
 
 try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
-  const names = ["A", "B", "C"], t0 = Date.now();
+  const names = ["A", "B", "C", "D"], t0 = Date.now();
   for (const n of names) await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email: "gsr-" + n + "-" + t0 + "@example.com", password: "Garmin-retry-test-123!", name: n, agree: true})});
   const uid = {}; for (const r of sql("SELECT id, name FROM users")) uid[r.name] = r.id;
-  ok(names.every(n => uid[n]), "three throwaway local members");
+  ok(names.every(n => uid[n]), "four throwaway local members");
   for (const n of names) sql(`INSERT INTO profiles (user_id, data, updated) VALUES ('${uid[n]}', '${profile(2910)}', '${day(-5)}T12:00:00.000Z');
     INSERT INTO settings (user_id, data) VALUES ('${uid[n]}', '{"tz":"${tz}"}') ON CONFLICT (user_id) DO UPDATE SET data = excluded.data;
     INSERT INTO garmin_links (user_id, garmin_user_id, access_token, refresh_token, expires_at, connected) VALUES ('${uid[n]}', 'g-${n}', 'tok-${n}', 'r', ${Math.floor(Date.now() / 1000) + 86400}, '${day(-3)}');`);
@@ -96,7 +96,7 @@ try {
   }
   ok(gaps.length === 0, "no workout was ever off the calendar before its new copy was on it" + (gaps.length ? ": " + gaps.join(", ") : ""));
 
-  // spacing: all three replaced again, one run at a time
+  // spacing: all four replaced again, one run at a time
   sql(`UPDATE profiles SET data = '${profile(sec - 60)}'; UPDATE garmin_links SET wk_due = '2026-01-01'`);
   await tick();
   ok(calls <= 80 && !idle(), "one run keeps to its share of calls (" + calls + ") and leaves the rest");

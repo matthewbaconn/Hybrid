@@ -78,7 +78,7 @@ try {
   ok(JSON.stringify(props(again, "UID")) === JSON.stringify(uids), "the same event ids on a second fetch, so calendars update instead of duplicating");
 
   // matches A's plan: 7 days back to 8 weeks ahead, A's own run time, rest days left out
-  const today = utcToday, planA = HP.buildPlan(PA, today);
+  const today = utcToday, planA = HP.applySafe(HP.buildPlan(PA, today), [], today, {});   // as the app shows it: eased after a week without runs
   const want = HP.calIcs(planA, {from: HP.addDays(today, -7), days: 63, time: "06:30", tz: "UTC", uid: "plan-"}).text;
   ok(JSON.stringify(props(want, "UID")) === JSON.stringify(uids), "the events are exactly the member's planned sessions (" + props(want, "UID").length + " expected)");
   ok(JSON.stringify(props(want, "SUMMARY")) === JSON.stringify(props(text, "SUMMARY")), "titles match the plan");
