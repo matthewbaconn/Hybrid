@@ -32,7 +32,7 @@ const act = async (p, d) => { await p.evaluate(d => { const x = document.createE
 const pl = (p, k) => p.click('#player [data-pl="' + k + '"]'), min = (p, n) => p.clock.runFor(n * 60e3).then(() => p.waitForTimeout(50)), val = (p, q) => p.inputValue(q).catch(() => null);
 const last = async p => { for (let i = 0; i < 40 && !/Last step/.test(await p.$eval("#player .pl-next", e => e.innerText).catch(() => "Last step")); i++) await pl(p, "next"); };
 const play = async o => { const x = await open(o); await act(x.p, {act: "play", key: TODAY + "-0"}); await x.p.waitForSelector("#player"); return x; };
-const finish = async p => { await pl(p, "end"); await p.clock.runFor(1200); await p.waitForTimeout(500); };
+const finish = async p => { await pl(p, "end"); await p.click('#player [data-pl="endyes"]', {timeout: 400}).catch(() => {}); await p.clock.runFor(1200); await p.waitForTimeout(500); };
 // tap a box as a finger does, then type
 const tapType = async (p, q, v) => { await p.locator(q).first().scrollIntoViewIfNeeded(); await p.tap(q); await p.clock.runFor(400); await p.keyboard.type(v); };
 
