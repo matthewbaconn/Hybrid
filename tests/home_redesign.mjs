@@ -42,7 +42,7 @@ try {
   for (const w of [390, 1280]) {
     const {ctx, p, errs} = await open(w);
     t(errs.length === 0, w + "px: no script errors (" + errs.join("; ") + ")");
-    t(await p.locator(".hero .spots").innerText() === "Join before January 1 and it's free for life." && await p.locator(".proof").isVisible() && /104/.test(await p.locator(".proof").innerText()), w + "px: with every founding spot gone the offer line stays, and the member count comes from the API");
+    t(await p.locator(".hero .lnote").innerText() === "Your plan is free, every week to race day. Pro is optional." && await p.locator(".hero .asb").isVisible() && await p.locator("#pricing").count() === 1, w + "px: the App Store badge, the free plan line and the prices");
     t(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), w + "px: nothing overflows sideways");
     if (w < 500) { await p.click("#menubtn"); t(await p.locator("#links").isVisible(), "phone menu opens"); await p.keyboard.press("Escape"); t(!(await p.locator("#links").isVisible()), "Escape closes it"); }
     await ctx.close();

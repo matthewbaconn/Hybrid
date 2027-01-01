@@ -1,18 +1,18 @@
 // The web app's iPhone buttons (Dec 31, 2026; Boss: "Yes, hold it to midnight"): the TestFlight beta until January 1, 2027, 00:00 New York
 // time, then the App Store, by the clock alone: on a fresh open, and on a page left open or asleep through
-// midnight. Nothing on screen says App Store before. The website (home/launch.js) holds the same address and the same moment.
+// midnight. Nothing on screen says App Store before. The website's pages hold the same address.
 // Mocks the API; no member data.   node tests/app_store_link.mjs   (SHOTS=<dir> also saves pictures)
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), ".."), SRC = fs.readFileSync(path.join(root, "index.html"), "utf8"), SITE = fs.readFileSync(path.join(root, "home", "launch.js"), "utf8");
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), ".."), SRC = fs.readFileSync(path.join(root, "index.html"), "utf8"), SITE = fs.readFileSync(path.join(root, "home", "get-the-app.html"), "utf8");
 const T = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2"};
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const TF = "https://testflight.apple.com/join/yDUYpv7V", CARD = "https://testflight.apple.com/join/AbC123xY";
-const appUrl = (/^const APP_STORE_URL = "([^"]*)"/m.exec(SRC) || [])[1], siteUrl = (/var APP_STORE = "([^"]*)";/.exec(SITE) || [])[1], siteOn = /var ON = true;/.test(SITE);
+const appUrl = (/^const APP_STORE_URL = "([^"]*)"/m.exec(SRC) || [])[1], siteUrl = (/class="path main" href="([^"]*)"/.exec(SITE) || [])[1], siteOn = !/testflight/i.test(SITE);
 t(appUrl !== undefined && appUrl === siteUrl, "the app and the website hold the same App Store address (" + (appUrl || "none yet") + ")");
 t(siteOn === !!siteUrl, "the website's switch is on exactly when it has the address");
 t(!appUrl || /^https:\/\/apps\.apple\.com\/[a-z]{2}\/app\/[^\/]+\/id\d{6,}$/.test(appUrl), "an address, when set, is a real App Store page address");
-t(/APP_STORE_FROM = Date\.parse\("2027-01-01T05:00:00Z"\)/.test(SRC) && /START = Date\.parse\("2027-01-01T05:00:00Z"\)/.test(SITE), "both switch at the same moment, midnight New York time");
+t(/APP_STORE_FROM = Date\.parse\("2027-01-01T05:00:00Z"\)/.test(SRC), "the web app switches at midnight New York time");
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
   if (p === "/index.html"){ r.writeHead(200, {"content-type": "text/html"}); r.end(SRC); return; }
   fs.readFile(path.join(root, p), (e, b) => { r.writeHead(e ? 404 : 200, {"content-type": T[path.extname(p)] || "application/octet-stream"}); r.end(e ? "" : b); }); }).listen(8196);
