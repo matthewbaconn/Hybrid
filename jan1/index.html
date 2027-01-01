@@ -2279,7 +2279,7 @@ html[data-theme="light"] .pw-tb::before{background:var(--sunk)}
 @media (prefers-reduced-motion:reduce){.sheet.paywall,.pw-seeall .pw-all,.pw-picked .pw-plan[aria-checked="true"] .pw-rad{animation:none}.pw-plan,.px-drag,.px-tr i{transition:none}}
 .hk-offer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;margin-bottom:12px;border-radius:var(--r-in);border:1px solid var(--line);background:var(--card)}
 html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
-#authform #gbtn{display:flex;justify-content:center;min-height:44px;width:100%}
+#authform #gbtn{color-scheme:light;display:flex;justify-content:center;min-height:44px;width:100%}
 @media (hover:hover) and (pointer:fine){#authform > .btn.primary:hover:not(:disabled){background:var(--accent-press)}}
 .view > .hello{padding-top:6px;padding-bottom:0}
 .view > .hello > .wxs,.view > .hello > .racecd{width:calc(100% + 40px);max-width:none;margin-inline:-20px;border-radius:0;border-left:0;border-right:0;padding-inline:20px}
@@ -10430,7 +10430,7 @@ if (Date.now() < APP_STORE_FROM){
 }
 const isIPhone = /iPhone/.test(ua);
 const getAppSrc = () => { try { const s = String(localStorage.getItem("hp-src") || "").trim().toLowerCase(); return s && s !== "direct" ? s : ""; } catch(e){ return ""; } };
-const shouldGateGetApp = () => !isNativeIOS && !!API && mode !== "account" && !token && !!getAppSrc();
+const shouldGateGetApp = () => !inStore() && !isNativeIOS && !!API && mode !== "account" && !token && !!getAppSrc();
 function openGetAppSignup(href, fromBeta){
   authv = {view: "signup", save: true, getapp: {href: href || iosAppUrl(), beta: !!fromBeta}};
   render();
@@ -10438,15 +10438,32 @@ function openGetAppSignup(href, fromBeta){
 }
 const showBeta = () => isIPhone && !isNativeIOS && !!API && mode === "none" && !token && !(authv && authv.getapp);   // Dec 14 fix: a saved sign-in means a member is loading (mode is "none" until /api/me answers), so the button flashed for members
 const betaBtn = () => showBeta() ? '<a class="btn primary block betabtn" href="' + iosAppUrl() + '" data-beta="1">' + ic("download") + '<span>' + iosAppLabel() + '</span></a>' : '';
-function betaGo(a){
+/* A tap on "Get the iPhone app" goes to the App Store at once (Jan 1, Boss: "it didn't open it in App Store"): no account first, and no waiting for the count.
+   The count (/api/beta-click, with the visitor's first tag) leaves by sendBeacon, which survives the page closing. */
+function betaCount(){
   let src = ""; try { src = String(new URLSearchParams(location.search).get("src") || localStorage.getItem("hp-src") || "").trim().toLowerCase(); } catch(e){}
   if (!/^[a-z0-9_-]{1,48}$/.test(src)) src = "";
   try { if (src && !localStorage.getItem("hp-src")) localStorage.setItem("hp-src", src); } catch(e){}
-  let gone = false; const go = () => { if (gone) return; gone = true; location.href = a.href; };
-  try { fetch(API + "/api/beta-click", {method: "POST", keepalive: true, headers: {"Content-Type": "application/json"}, body: JSON.stringify({src})}).then(go, go); } catch(e){}
-  setTimeout(go, 400);
+  try { const b = JSON.stringify({src}), u = API + "/api/beta-click"; if (!(navigator.sendBeacon && navigator.sendBeacon(u, b))) fetch(u, {method: "POST", keepalive: true, body: b}).catch(() => {}); } catch(e){}
 }
-document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("a[data-beta]"); if (!a) return; e.preventDefault(); if (shouldGateGetApp()){ openGetAppSignup(iosAppUrl(), true); return; } betaGo({href: iosAppUrl()}); });
+function betaGo(a){ betaCount(); storeWatch(); location.href = a.href; }
+/* Instagram's own browser on iPhone can ignore an App Store link without a word (developers' reports since July 2026). If the page is still
+   here a moment after the tap, this box shows the ways out. Never in Safari or Chrome, where the link opens. */
+let storeT = 0;
+function storeWatch(){ clearTimeout(storeT); if (inApp && isIPhone && inStore()) storeT = setTimeout(() => { if (!document.hidden) storeHelp(); }, 1500); }
+addEventListener("pagehide", () => clearTimeout(storeT)); document.addEventListener("visibilitychange", () => { if (document.hidden) clearTimeout(storeT); });
+function storeHelp(){
+  if ($(".back:not(.out) .storehelp")) return; if ($(".back:not(.out)")) closeMenu();
+  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet nask storehelp" role="dialog" aria-modal="true" aria-labelledby="sth-h"><div class="nask-i">' + ic("download") + '</div><h2 id="sth-h">App Store didn\'t open?</h2>' +
+    '<p>Some apps block it. Open it in Safari, or tap <b style="color:var(--ink)">•••</b> at the top and choose to open this page in your browser.</p>' +
+    '<a class="btn primary block" style="text-decoration:none" href="x-safari-' + APP_STORE_URL + '">Open in Safari</a><button class="btn block" type="button" data-act="storecopy">Copy the App Store link</button>' +
+    '<button class="btn block" type="button" data-act="close">Not now</button></div>';
+  document.body.appendChild(b);
+}
+document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("a[data-beta]"); if (!a) return;
+  if (shouldGateGetApp()){ e.preventDefault(); openGetAppSignup(iosAppUrl(), true); return; }
+  a.href = iosAppUrl(); betaCount(); storeWatch(); });   // the link itself opens the App Store: in-app browsers trust a tapped link more than a script
 /* Apple Health on the website (Dec 15): it connects only in the iPhone app, so Connect opens this box with the iPhone app's link. */
 function ahWebSheet(){
   if (isNativeIOS || $(".back:not(.out) .ahweb")) return;
@@ -21307,6 +21324,7 @@ document.addEventListener("click", ev => {
     openGetAppNow();
     return;
   }
+  if (act === "storecopy"){ (navigator.clipboard ? navigator.clipboard.writeText(APP_STORE_URL) : Promise.reject()).then(() => toast("Link copied. Paste it in Safari."), () => toast("Search Mileset in the App Store.")); return; }
   if (act === "getappskip"){
     const ga = authv && authv.getapp; authv = null;
     if (ga && ga.beta){ betaGo({href: iosAppUrl()}); return; }

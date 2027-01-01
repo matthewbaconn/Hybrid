@@ -685,7 +685,8 @@ await check("Ask bar stress: hostile replies, bad buttons, a burst of taps, 14 r
     await page.unroute("**/api/me", me); await page.unroute("**/api/ask", coach); await page.keyboard.press("Escape").catch(() => {}); await page.reload({waitUntil: "networkidle"}); await page.waitForSelector("#tabbar");
   }
 }, {needs: "Build a plan (4 steps)"});
-await check("Weigh-in", async () => { await tab("today"); await page.waitForSelector('#w-lb, [data-scr="weight"]');
+let runDay;   // Jan 1 fix: the day the Weigh-in is saved for, read right before it (the nightly run can cross midnight; reading it minutes later missed the crossing)
+await check("Weigh-in", async () => { runDay = new Date().toDateString(); await tab("today"); await page.waitForSelector('#w-lb, [data-scr="weight"]');
   if (await page.$(".tdy #w-lb")){ await page.fill(".tdy #w-lb", "182.4"); await page.click('.tdy [data-act="wsave"]'); await page.waitForSelector('.tdy [data-scr="weight"]'); await open("weight"); }   // Today asks each morning
   else { await open("weight"); await page.fill("#w-lb", "182.4"); await page.click('[data-act="wsave"]'); }
   await page.waitForSelector(".wrow"); const t = (await page.innerText(".wrow")).replace(/\n/g, " "); await back(); return t; });
@@ -809,11 +810,13 @@ await check("Settings: Watch", async () => {
 await check("Meal prep, barcode and clubs screens", async () => {
   await tab("today"); await open("fuel"); if (!(await page.locator("#food-barcode").count())) throw new Error("no barcode button");
   await open("meals"); const m = await page.innerText("#app"); await back(); await back();
-  if (!/Make (my|a meal prep) plan|Make a new plan/.test(m)) throw new Error(m.slice(0, 120));
+  // an account made since January 1 is on Free: it gets the Pro card here, and only then
+  const pro = await page.evaluate(async () => { const api = document.documentElement.innerHTML.match(/const API = "([^"]+)"/)[1], r = await fetch(api + "/api/me", {headers: {Authorization: "Bearer " + localStorage.getItem("hp-token")}}); return (await r.json()).limits.meal_prep === false; });
+  if (!(pro ? /Weekly meal prep[\s\S]*Meal prep & grocery list[\s\S]*Pro/ : /Make (my|a meal prep) plan|Make a new plan/).test(m) || pro === /Make my plan/.test(m)) throw new Error((pro ? "Free: " : "Pro: ") + m.replace(/\s+/g, " ").slice(0, 160));
   // clubs: inside Friends once the server has community; the Clubs row under your own workouts before that
   await tab("activities"); let c; if (await page.locator('.pane:not(.off) [data-act="cmseg"]').count()){ await page.locator('.pane:not(.off) [data-act="cmseg"][data-k="friends"]').click(); await page.waitForTimeout(600); c = await page.innerText("#app"); if (!/private until you share|club/i.test(c)) throw new Error(c.slice(0, 120)); await page.locator('.pane:not(.off) [data-act="cmseg"][data-k="you"]').click(); }
   else { await open("crews"); c = await page.innerText("#app"); await back(); if (!/nickname/i.test(c)) throw new Error(c.slice(0, 120)); }
-  if (/\bcrews?\b/i.test(c)) throw new Error("says crew"); await noOverflow(); return "meal prep form, barcode button, private clubs";
+  if (/\bcrews?\b/i.test(c)) throw new Error("says crew"); await noOverflow(); return (pro ? "meal prep's Pro card" : "meal prep form") + ", barcode button, private clubs";
 });
 await check("What More held is in Plan, Food and Profile, an old #more link opens Profile, and FAQ", async () => {
   const has = async (sel, l) => { const t = await page.innerText(sel); const miss = l.filter(x => !t.includes(x)); if (miss.length) throw new Error(sel + " is missing " + miss.join(", ")); };
@@ -1055,7 +1058,6 @@ await check("Mobile sweep: every button on every tab does something", async () =
     return [...dead]; });
   await tab("today"); if (r.length) throw new Error("buttons with no handler: " + r.join(", ")); return "6 tabs: every button has a handler, every link a real target";
 });
-const runDay = new Date().toDateString();   // Dec 30: the nightly run can cross midnight; Weigh-in was saved for the day it started on
 await check("Log out and back in (data kept)", async () => {
   await open("fuel"); const before = await page.locator(".card:has(.fdate) .fl li").count(); await back();
   // Dec 15: Log out asks first; Cancel keeps you logged in, Log out in the sheet logs out

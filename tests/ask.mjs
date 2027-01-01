@@ -28,7 +28,7 @@ const mock = http.createServer((req, res) => { let b = ""; req.on("data", c => b
 const dir = mkdtempSync(join(tmpdir(), "ask-")), WR = existsSync("node_modules/wrangler/bin/wrangler.js") ? [process.execPath, ["node_modules/wrangler/bin/wrangler.js"]] : ["npx", ["wrangler"]], wEnv = {...process.env, CI: "1", XDG_CONFIG_HOME: process.env.XDG_CONFIG_HOME || tmpdir()};
 const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 execFileSync(WR[0], [...WR[1], "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: wEnv});
-const dev = spawn(WR[0], [...WR[1], "dev", "--var", "AI_ASK_ALL:0", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir,
+const dev = spawn(WR[0], [...WR[1], "dev", "--var", "AI_ASK_ALL:0", "--var", "PAYWALL_ENABLED:0", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir,
   "--var", "ANTHROPIC_URL:http://127.0.0.1:" + MOCK, "--var", "ANTHROPIC_API_KEY:test-key", "--var", "OWNER_EMAIL:" + OWNER, "--var", "PREVIEW_ADD:ask,rough"], {stdio: ["ignore", "pipe", "pipe"], detached: process.platform !== "win32", env: wEnv});
 let devLog = ""; dev.stdout.on("data", c => { devLog = (devLog + c).slice(-2000); }); dev.stderr.on("data", c => { devLog = (devLog + c).slice(-2000); });
 const stop = () => { try { process.platform === "win32" ? execFileSync("taskkill", ["/pid", String(dev.pid), "/T", "/F"], {stdio: "ignore"}) : process.kill(-dev.pid); } catch(e){ try { dev.kill(); } catch(e2){} } mock.close(); try { rmSync(dir, {recursive: true, force: true}); } catch(e){} };
