@@ -54,7 +54,7 @@ async function recover(name){
 // opts.needs: checks this one continues from (not run if any failed). opts.needsOne: not run only if ALL of them failed.
 async function check(name, fn, opts){
   if (SMOKE && !SMOKE_ONLY.test(name)){ smokeSkipped++; return; }      // not part of the post-deploy smoke test
-  if (ONLY && !ONLY.test(name) && !/^(Site loads|Get app guide|Sample runner|Sign-up needs|Sign up|Build a plan|Tab guides)/.test(name)) return;   // E2E_ONLY="Weigh-in|Today overview": just those, after signing up
+  if (ONLY && !ONLY.test(name) && !/^(Site loads|Get app|Sample runner|Sign-up needs|Sign up|Build a plan|Tab guides)/.test(name)) return;   // E2E_ONLY="Weigh-in|Today overview": just those, after signing up
   step = name; slowApi = [];
   const dead = opts && opts.needs && [].concat(opts.needs).find(n => failedChecks.has(n));
   const allDead = opts && opts.needsOne && opts.needsOne.every(n => failedChecks.has(n)) && opts.needsOne[0];
@@ -148,8 +148,10 @@ const email = "e2e-" + Date.now() + "@example.com", pass = "Nightly-Check-" + Ma
 
 await check("Site loads", async () => { await page.goto(SITE, {waitUntil: "networkidle"}); await page.waitForSelector(".welcome h1", {timeout: 15000}); await noOverflow(); await shot("01-welcome"); return await page.title(); });
 // Build 11 (Option A): the signed-out welcome shows only Get started and "I already have an account"; Get app is in the app's header
-await check("Get app guide (iPhone)", async () => { if (!(await page.locator('[data-act="getapp"]').count())){ await page.click('[data-act="sample"]'); await page.waitForSelector(".dhero"); }
-  await page.click('[data-act="getapp"]'); await page.waitForSelector(".sheet.inst"); const t = await page.innerText(".sheet.inst"); await page.click('.sheet [data-act="close"]'); if (!/Add to Home Screen/.test(t)) throw new Error("guide text missing"); });
+await check("Get app (iPhone)", async () => { if (!(await page.locator('[data-act="getapp"]').count())){ await page.click('[data-act="sample"]'); await page.waitForSelector(".dhero"); }
+  // since January 1 it opens the App Store on an iPhone, not the Home Screen steps
+  const home = page.url(), store = /^https:\/\/apps\.apple\.com\/us\/app\/mileset-training-nutrition\/id6845660114$/; await page.route(/apps\.apple\.com\//, r => r.fulfill({contentType: "text/html", body: "App Store"}));
+  await page.click('[data-act="getapp"]'); await page.waitForURL(store, {timeout: 10000}); await page.goto(home, {waitUntil: "networkidle"}); return "opens the App Store"; });
 await check("Sample runner", async () => {
   if (!(await page.locator(".dhero").count())){ await page.click('[data-act="sample"]'); await page.waitForSelector(".dhero"); } for (const t of ["plan", "activities", "recovery", "training", "today"]){ await tab(t); await noOverflow(); }
   await page.click('[data-act="profile"]:visible'); await page.click('.pfs [data-act="menu"]'); await page.click('[data-act="authsignup"]'); await page.waitForSelector("#authform");   // logged out, Profile is still the sheet
@@ -188,12 +190,13 @@ await check("Build a plan (4 steps)", async () => {
     if (await page.locator('[data-act="next"]').count()) await page.click('[data-act="next"]'); await page.waitForTimeout(400);
   }
   await page.waitForSelector(".dhero", {timeout: 15000}); await noOverflow(); await shot("02-today");
-  const t = await page.innerText(".dhero h3");
-  if (await page.locator('.t6hero [data-scr="session"]').count()){ await open("session"); await page.waitForSelector(".hero .sess-t"); await noOverflow(); await shot("02b-session"); await back(); }
+  const t = await page.innerText(".dhero .t6t");
+  if (await page.locator('.t6hero [data-scr="session"]').count()){ await open("session"); await page.waitForSelector(".hero .sess-t, .qx-sess > .qx-h"); await noOverflow(); await shot("02b-session"); await back(); }
   return t;
 });
 await check("First workout: one tap on Today checks it off (then undone)", async () => {
-  await tab("today"); const btn = page.locator(".dhero .hcheck").first();
+  await tab("today"); if (await page.waitForSelector(".tg .tg-c", {timeout: 4000}).then(() => true, () => false)) await noTip(page);   // the guide for Today opens over the card after a moment
+  const btn = page.locator(".dhero :is(.hcheck, .t6dn2)").first();
   if (!(await btn.count())){ if (await page.locator(".t6first").count()) throw new Error("first-workout tip shown without a check-off button"); return "rest day today: no button (correct)"; }
   if (!(await page.locator(".dhero .t6first").count())) throw new Error("new member: first-workout tip missing");
   await shot("02c-first-workout"); await btn.click();
@@ -202,8 +205,8 @@ await check("First workout: one tap on Today checks it off (then undone)", async
   await page.waitForSelector(".dhero .hdone", {timeout: 5000});
   const msg = await page.innerText(".toast"); if (!/First workout checked off/.test(msg)) throw new Error("toast: " + msg);
   if (await page.locator(".dhero .t6first").count()) throw new Error("tip still shown after the check-off"); await shot("02d-first-done");
-  await open("session"); await page.click('.hero [data-act="done"] >> nth=0'); await back();   // undo: later checks expect today's workout open
-  await page.waitForSelector(".dhero .hcheck", {timeout: 5000}); return "tip + one tap + toast, undone";
+  await open("session"); await page.click(':is(.hero, .qx-sess) [data-act="done"]:visible >> nth=0'); await back();   // undo: later checks expect today's workout open
+  await page.waitForSelector(".dhero :is(.hcheck, .t6dn2)", {timeout: 5000}); return "tip + one tap + toast, undone";
 }, {needs: "Build a plan (4 steps)"});
 await check("Tab guides: the first visit to a tab shows one, Skip closes it, two skips end them", async () => {
   const [me] = await Promise.all([page.waitForResponse(r => /\/api\/me$/.test(r.url()) && r.request().method() === "GET" && r.ok()), page.reload({waitUntil: "networkidle"})]);
@@ -319,8 +322,8 @@ await check("Log weights and reps, see strength progress", async () => {
   const ex = (await page.locator(".liftlog .lrow b").first().innerText()).trim();
   await page.fill("#lw-0", "100"); await page.fill("#lr-0", "8"); await page.click('[data-act="lsave"]'); await page.waitForTimeout(800);
   await page.reload({waitUntil: "networkidle"}); await page.waitForSelector("#tabbar:not([hidden])", {timeout: 15000}); await page.waitForTimeout(300);
-  await tab("training"); await page.waitForSelector("text=Strength progress", {timeout: 5000});
-  const t = await page.locator(".pa-card:has-text('Strength progress')").innerText(); await shot("02g-strength");
+  await tab("training"); await page.waitForSelector('[data-scr="t-strength"]:visible', {timeout: 5000});
+  await open("t-strength"); const t = await page.innerText("#app"); await shot("02g-strength");
   if (!t.includes(ex) || !/100 lb × 8/.test(t)) throw new Error("progress card: " + t.replace(/\n/g, " ").slice(0, 160));
   await tab("today"); return ex + " 100 lb × 8 saved and shown";
 });
@@ -403,7 +406,7 @@ await check("Accessibility: zoom allowed, no button inside a button on Today, da
   if (/user-scalable\s*=\s*no|maximum-scale\s*=\s*1(\D|$)/.test(vp)) throw new Error("the page still switches zoom off: " + vp);
   const nested = await page.evaluate(() => [...document.querySelectorAll('#app [role="button"], #app button, body [role="button"], body button')].filter(el => el.querySelector('button, [role="button"], a[href]')).map(el => el.className).slice(0, 5));
   if (nested.length) throw new Error("a button holds another button: " + nested.join(" | "));
-  if (await page.locator(".dhero .hcheck").count() && !(await page.locator(".t6hero button.t6det").count())) throw new Error("the workout card lost its way to open the session by keyboard");
+  if (await page.locator(".dhero :is(.hcheck, .t6dn2)").count() && !(await page.locator(".t6hero :is(button.t6det, button.t6hd)").count())) throw new Error("the workout card lost its way to open the session by keyboard");
   await tab("plan"); await page.waitForSelector("article.pv6-day");
   await findDay(async () => !!(await page.locator(PDS + " .day-h .mvb").count()));   // the day sheet holds the day title and Move
   const low = await page.evaluate(() => {
@@ -517,7 +520,8 @@ await check("Ask bar: shows only when the server says so; ask, confirm a move, p
     if ((await page.locator(".sheet.asks .gsrc").count()) !== 1 || (await page.innerText(".sheet.asks .gsrc")).trim() !== "Uses Garmin data") throw new Error("the Garmin attribution line is missing or worded differently under a Garmin-based answer");
     const labels = await page.locator(".ask-acts .btn").allInnerTexts();
     if (labels.length !== 2 || !/^Move /.test(labels[0]) || !/^Open Food targets$/.test(labels[1])) throw new Error("action buttons: " + labels.join(" | "));
-    // the Coach sheet itself never fades: only its backdrop dims, so the page behind can't show through the messages
+    // the Coach sheet is solid once it has risen out of the coach bar: only its backdrop dims, so the page behind can't show through the messages
+    await page.waitForFunction(() => !document.querySelector(".back.askback.ck-mv"), null, {timeout: 5000});
     { const op = await page.evaluate(() => { const b = document.querySelector(".back.askback"), sh = b && b.querySelector(".sheet.asks"); return b && sh ? [getComputedStyle(b).opacity, getComputedStyle(sh).opacity, getComputedStyle(sh).backgroundColor] : null; });
       if (!op || op[0] !== "1" || op[1] !== "1" || /rgba\(.*,\s*0(\.\d+)?\)$/.test(op[2])) throw new Error("the Coach sheet is see-through: " + JSON.stringify(op)); }
     await page.waitForTimeout(300);   // let the backdrop's dim finish so the shot shows the settled sheet
@@ -827,11 +831,13 @@ await check("Settings: Watch", async () => {
 await check("Meal prep, barcode and clubs screens", async () => {
   await tab("food"); if (!(await page.locator('[data-act="bclive"]:visible').count())) throw new Error("no barcode button");
   await page.click('[data-act="gofood"][data-scr="meals"] >> nth=0'); await page.waitForSelector(".scrbar"); await page.waitForTimeout(400); const m = await page.innerText("#app"); await back();
-  if (!/Make (my|a meal prep) plan|Make a new plan/.test(m)) throw new Error(m.slice(0, 120));
+  // an account made since January 1 is on Free: it gets the Pro card here, and only then
+  const pro = await page.evaluate(async () => { const api = document.documentElement.innerHTML.match(/const API = "([^"]+)"/)[1], r = await fetch(api + "/api/me", {headers: {Authorization: "Bearer " + localStorage.getItem("hp-token")}}); return (await r.json()).limits.meal_prep === false; });
+  if (!(pro ? /Weekly meal prep[\s\S]*Meal prep & grocery list[\s\S]*Pro/ : /Make (my|a meal prep) plan|Make a new plan/).test(m) || pro === /Make my plan/.test(m)) throw new Error((pro ? "Free: " : "Pro: ") + m.replace(/\s+/g, " ").slice(0, 160));
   // clubs: inside Friends once the server has community; the Clubs row under your own workouts before that
   await tab("activities"); let c; if (await page.locator('.pane:not(.off) [data-act="cmseg"]').count()){ await page.locator('.pane:not(.off) [data-act="cmseg"][data-k="friends"]').click(); await page.waitForTimeout(600); c = await page.innerText("#app"); if (!/private until you share|club/i.test(c)) throw new Error(c.slice(0, 120)); await page.locator('.pane:not(.off) [data-act="cmseg"][data-k="you"]').click(); }
   else { await open("crews"); c = await page.innerText("#app"); await back(); if (!/nickname/i.test(c)) throw new Error(c.slice(0, 120)); }
-  if (/\bcrews?\b/i.test(c)) throw new Error("says crew"); await noOverflow(); return "meal prep form, barcode button, private clubs";
+  if (/\bcrews?\b/i.test(c)) throw new Error("says crew"); await noOverflow(); return (pro ? "meal prep's Pro card" : "meal prep form") + ", barcode button, private clubs";
 });
 await check("What More held is in Plan, Food and Profile, an old #more link opens Profile, and FAQ", async () => {
   const has = async (sel, l) => { const t = await page.innerText(sel); const miss = l.filter(x => !t.includes(x)); if (miss.length) throw new Error(sel + " is missing " + miss.join(", ")); };
