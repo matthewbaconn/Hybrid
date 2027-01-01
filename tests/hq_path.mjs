@@ -47,6 +47,10 @@ const day = (d, n) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOSt
   eq([step(i, "join").n, step(i, "plan").n], [4, 3], "sign-ups by California day; robots and our own accounts left out");
   eq(step(i, "train"), {k: "train", n: 2, ripe: [2, 2], young: 1}, "first workouts, and who hasn't had 3 days yet");
   eq(step(i, "paid"), {k: "paid", n: 1, ripe: [1, 3], trial: 0, free: 0}, "a test purchase isn't paying, a cancelled trial isn't running");
+  { const keep = db.prepare("SELECT value FROM app_config WHERE key = 'hq_path'").get().value, v0 = [i.nolabel, P.web.nolabel], ids = []; for (let k = 0; k < 3; k++) ids.push(user("2027-01-08T12:00:00.000Z", {dev: null}));
+    db.prepare("UPDATE app_config SET value = json_set(value, '$.at', '2027-01-01T00:00:00.000Z', '$.run', 0) WHERE key = 'hq_path'").run(); await pathRefresh(env, d, now + 2 * 36e5); const P2 = (await pathState(env)).path;
+    eq([P2.iphone.nolabel - v0[0], P2.web.nolabel - v0[1], step(P2.iphone, "join").n, P2.iphone.worst[0]], [3, 3, step(i, "join").n, null], "no iPhone or website label: counted apart, never as a loss before signing up");
+    for (const x of ids) db.prepare("DELETE FROM users WHERE id = ?").run(x); db.prepare("UPDATE app_config SET value = ? WHERE key = 'hq_path'").run(keep); }
   eq([P.web.from, P.web.to, step(P.web, "visit").n, step(P.web, "door").n, step(P.web, "join").n], ["2026-12-24", "2027-01-20", 80, 60, 2], "website: 28 full days, no visitors to the app, nothing from today");
   eq(step(P.web, "paid"), {k: "paid", n: 0, ripe: [0, 1], trial: 1, free: 1}, "free for life and a $0 row are not paying; a running trial is said");
   eq([P.all.steps.map(x => x.k), step(P.all, "join").n], [["join", "plan", "train", "paid"], 8], "everyone starts at signing up");

@@ -43,6 +43,9 @@ function joined(L, now){ const P = L.filter(r => r.plan), old = P.filter(r => r.
 export function worst(steps){ const best = L => { let b = null; for (const x of L) if (x && x[3] >= 20 && x[2] > 0 && (!b || x[2] / x[3] > b[2] / b[3])) b = x; return b; }, at = steps.findIndex(s => s.k === "join"), pairs = [];
   for (let i = 1; i < steps.length; i++){ const a = steps[i - 1], b = steps[i]; if (b.k === "paid") continue; pairs[i] = b.ripe ? [a.k, b.k, b.ripe[1] - b.ripe[0], b.ripe[1]] : a.n == null || b.n == null ? null : [a.k, b.k, a.n - b.n, a.n]; }
   return [best(pairs.slice(1, at + 1)), best(pairs.slice(at + 1))]; }
+/** People who joined before the app said which one it was (migration 0085) belong to neither tab: `nolabel` says how many. When they are
+    more than 1 in 10 of the sign-ups, no loss before signing up is named, because most of it would only be the missing label. */
+const split = (P, nolabel) => ({...P, nolabel, worst: [10 * nolabel > nolabel + P.steps.find(s => s.k === "join").n ? null : P.worst[0], P.worst[1]]});
 const path = (from, to, head, L, now, more) => { const steps = [...head, ...joined(L, now)]; return {from, to, steps, worst: worst(steps), ...more}; };
 
 /** iPhone: Apple's days (Pacific). It ends with the newest day Apple has sent, and starts the day after first opens began to be counted. */
@@ -51,7 +54,8 @@ function iphonePath(R, dl, opens, now){
   const first = opens && opens.length ? opens.map(r => r.day).sort()[0] : null, counted = !!first && add(first, 1) <= to, from = max(max(LAUNCH, add(to, 1 - SPAN)), counted ? add(first, 1) : LAUNCH);
   const inn = x => x >= from && x <= to; let missing = 0; if (on) for (let x = from; x <= to; x = add(x, 1)) if (!(x in D)) missing++;
   const head = [{k: "down", n: on && from <= to ? sum(Object.entries(D).filter(([x]) => inn(x)), x => x[1]) : null, missing}, {k: "open", n: counted ? sum(opens.filter(r => inn(r.day)), r => r.opens) : null, soon: !!first && !counted}];
-  return path(from, to, head, R.filter(r => r.dev === "iphone" && inn(pacific(r.t))), now, {source: !dl ? "off" : on ? "on" : "wait"}); }
+  const L = R.filter(r => inn(pacific(r.t)));
+  return split(path(from, to, head, L.filter(r => r.dev === "iphone"), now, {source: !dl ? "off" : on ? "on" : "wait"}), cnt(L, r => !r.dev)); }
 
 // ---------- who stays ----------
 function stays(R, now){
@@ -129,7 +133,7 @@ export async function pathRefresh(env, d, now = Date.now()){
     const [R, visits, door, opens, dlRow] = await Promise.all([joiners(env, {...d, now}), all("SELECT day, site, SUM(n) AS n FROM site_visitors WHERE day >= ? GROUP BY day, site", add(to, -NOW - BEFORE - 2)), all("SELECT day, SUM(n) AS n FROM guest_steps WHERE step = 'door' AND day >= ? GROUP BY day", from),
       all("SELECT day, opens FROM iphone_first_opens ORDER BY day"), env.DB.prepare("SELECT value FROM app_config WHERE key = 'hq_downloads'").first().catch(() => null)]);
     const dl = dlRow ? JSON.parse(dlRow.value) : null, inn = r => r.day >= from && r.day <= to, span = R.filter(inn), web = [{k: "visit", n: visits.length ? sum(visits.filter(r => r.site === "site" && inn(r)), r => r.n) : null}, {k: "door", n: door.length ? sum(door.filter(inn), r => r.n) : null}];
-    v.path = {iphone: iphonePath(R, dl, opens, now), web: path(from, to, web, span.filter(r => r.dev === "web"), now), all: path(from, to, [], span, now)};
+    v.path = {iphone: iphonePath(R, dl, opens, now), web: split(path(from, to, web, span.filter(r => r.dev === "web"), now), cnt(span, r => !r.dev)), all: path(from, to, [], span, now)};
     v.stays = stays(R, now); v.stop = await stops(env, {...d, day7: d.day7 ? await d.day7(env).catch(() => ({})) : {}, iosErrors: env.APP_ERRORS_IOS === "on"}, v.days, now);
     v.watch = watch(R, {visits, dl, opens, days: v.days}, now); v.at = iso(now); }
   await env.DB.prepare("INSERT INTO app_config (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at").bind(KEY, JSON.stringify(v), iso(now)).run();
