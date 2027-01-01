@@ -4,13 +4,13 @@
    - Add a feature: put its name in BUILD13, ask B13.ok(env, userId, "name") on the server, read me.features.name in the app.
    - Release: BUILD13_OPEN in wrangler.toml. "all" opens every feature except NOT_ALL, "autoshare" just that one. Missing or empty: all stay off. */
 import { jan1On } from "./jan1.mjs";   // from midnight on January 1, 2027 the names in JAN1_OPEN are open too
-export const BUILD13 = ["autoshare", "raceplan", "effort", "nextmeal", "weekreview", "simple", "classes", "weekswap", "dragday", "eatplan", "longdays", "weekmix", "tabtips", "calmstart", "widget", "overlays", "whyrep", "livescan", "hardnext", "hardgarmin", "setorder", "liftgap", "friendmap", "eachset", "hrpace", "offplan", "moveone", "countday", "plyo", "ride3", "clean", "depth", "nav", "nowatch", "connectask"];
-// Opened only when BUILD13_OPEN names it: not by "all", and not for the two early accounts. `hardgarmin` waits for Garmin's notice (Matthew, Dec 30)
+export const BUILD13 = ["autoshare", "raceplan", "effort", "nextmeal", "weekreview", "simple", "classes", "weekswap", "dragday", "eatplan", "longdays", "weekmix", "tabtips", "calmstart", "widget", "overlays", "whyrep", "livescan", "hardnext", "hardgarmin", "setorder", "liftgap", "friendmap", "eachset", "hrpace", "offplan", "moveone", "countday", "plyo", "ride3", "clean", "depth", "nav", "nowatch", "connectask", "easyplan", "fasting", "weekrow", "applebar"];
+// Opened only when BUILD13_OPEN names it: not by "all", and not for the two early accounts. both are named since January 1, 2027
 // `connectask`: also needs CONNECT_FROM (the release day), so it is opened on purpose, with that date, never by "all"
 export const BY_NAME = ["hardgarmin", "connectask"], REST = BUILD13.filter(k => !BY_NAME.includes(k));
-// These can show Garmin data in a way Garmin hasn't agreed to yet (its notice runs to January 29, 2027), so "all" never opens them either: name each one.
-// The two early accounts still have them, to try them out. `depth` and `friendmap` are in the notice; `nav` and `hrpace` are not (Dec 30)
-export const GARMIN_WAIT = ["depth", "friendmap", "nav", "hrpace"], NOT_ALL = [...BY_NAME, ...GARMIN_WAIT];
+// Open for every member since January 1, 2027, by name (Matthew, Dec 30: "everything should go live, including all of that, with build 13").
+// This list holds nobody back: it only keeps the shortcut "all" from opening these four, so each stays a choice made by name.
+export const GARMIN_WAIT = ["depth", "friendmap", "nav", "hrpace"], NOT_ALL = [...BY_NAME, ...GARMIN_WAIT, "weekrow", "applebar"];   // weekrow: the week row on Today (Jan 1). It waits for the iPhone build that carries it, so "all" skips it; the two early accounts have it. applebar: Apple's own tab bar in the iPhone app (iOS 26); taking its name out of BUILD13_OPEN brings our own bar back
 // nowatch: day one without a watch. connectask: one reminder to connect, a week in; off for everyone, early accounts too, until its name is in BUILD13_OPEN, and it also needs CONNECT_FROM
 export const build13 = ({ownerId}) => {
   const open = (env, k) => { if (!BUILD13.includes(k)) throw new Error("Not on the Build 13 list: " + k);   // a typo must not switch a feature on
