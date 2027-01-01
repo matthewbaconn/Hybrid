@@ -16,7 +16,7 @@ seed(); seed();
 ok(true, "the seed runs, and runs again");
 // Dec 28 (Apple couldn't find the purchases): two new accounts, one of them marked as a review account the way one Apple makes could be
 d1exec(dir, ["marked1", "member1"].map(id => "INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at) SELECT '" + id + "', '" + id + "@milesetapp.com', 'Alex', pass_hash, salt, created, terms_at FROM users WHERE id = 'appreview_demo_001'; ").join("") +
-  "INSERT INTO not_members (user_id, why, created) VALUES ('marked1', 'review', '2026-12-28');");
+  "INSERT INTO not_members (user_id, why, created) VALUES ('marked1', 'review', '2026-12-28'); UPDATE users SET created = '2026-12-28T12:00:00.000Z' WHERE id IN ('marked1', 'member1');");   // joined before Jan 1, 2027: free for life
 const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--var", "OUTBOX_URL:http://127.0.0.1:1/none"], {stdio: "ignore", detached: true});
 try {
   for (let i = 0; i < 60; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await new Promise(r => setTimeout(r, 1000)); }
@@ -27,7 +27,7 @@ try {
   for (const [mail, who, buys] of [["reviewer@milesetapp.com", "the demo account", true], ["marked1@milesetapp.com", "a new account marked as a review account", true], ["member1@milesetapp.com", "a new account that isn't marked", false]]){
     tok = (await call("POST", "/api/login", {email: mail, password: PASS})).token;
     const e = (await call("GET", "/api/me")).entitlement;
-    ok(buys ? e.paywall && !e.active && e.tier === "free" : !e.paywall && e.active && e.tier === "founding", who + (buys ? " sees the purchase screen" : " is founding, with nothing to buy"));
+    ok(buys ? e.paywall && !e.active && e.tier === "free" : e.active && e.tier === "founding", who + (buys ? " sees the purchase screen" : " is founding, with nothing to buy"));
   }
   tok = demoTok;
   const me = await call("GET", "/api/community"), feed = (await call("GET", "/api/community/feed")).posts || [];

@@ -14,7 +14,8 @@ const START = "2027-01-04";   // a Monday, like tools/seo-weeks.mjs
 // ---- the shared look: head assets (styles, icons, theme) and header from the 5K plan page, the first-touch script from the
 // fueling calculator (tests/seo_pages.mjs holds every SEO page to that exact script)
 const five = read("home/5k-plan-for-beginners.html").replace(/\r\n/g, "\n");
-const headAssets = five.slice(five.indexOf('<link rel="icon"'), five.indexOf('<link rel="stylesheet" href="/site.css">') + '<link rel="stylesheet" href="/site.css">'.length);
+const headAssets = five.slice(five.indexOf('<link rel="icon"'), five.indexOf('<link rel="stylesheet" href="/site.css">') + '<link rel="stylesheet" href="/site.css">'.length)
+  .replace('<script src="/theme.js" defer></script>', '$&\n<script src="/app-link.js" defer></script>');   // the 5K page leaves app-link.js out (its own test)
 const header = five.match(/<header class="nav">.*<\/header>/)[0];
 const firstTouch = read("home/fueling-calculator.html").replace(/\r\n/g, "\n").match(/<script>\/\* First-touch source[\s\S]*?<\/script>/)[0];
 if (!headAssets.includes("<style>") || !header.includes("?src=5k") || firstTouch.length < 100) throw new Error("template pieces not found");
