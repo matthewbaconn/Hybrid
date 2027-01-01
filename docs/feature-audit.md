@@ -83,6 +83,10 @@ first workout (below).
 - "Did you do today's Mileset lift?" (Dec 11): when a watch synced a strength workout that matches today's (or, if not answered, yesterday's) lift and no weights are logged, Today asks once: Did it as planned, Change, or Not now (hidden for that date, on the device).
 - "Want a nudge to train?" (Dec 11): asked once on Today after the plan is built while notifications are off (at most 3 a day plus a note when a workout syncs, quiet overnight): Turn on (web push, or Apple's push in the iPhone app) or Not now (saved on the account as `settings.notif_ask`); then a small card on Today asks again at most once every 7 days while they're off. On the new Today (`nav`, Build 13) both notification cards are one slim row, and its X closes it for good on that phone.
 - Not checked off: did you do it? (I did it, Move it, Skip it) for the last 3 days.
+- Rest day (Jan 1, 2027; `restNext`, tests/first_week_gaps.mjs): the rest day card names the next workout and opens it on Plan; someone who has never trained also gets Do it today there.
+- Pick up from here (Jan 1, 2027; `quietSpell`): after seven days with nothing done and three or more workouts gone by, one card replaces the Not checked off question: whether the week is lighter, what moved on its own, See this week, I did yesterday's, Got it (gone until next Monday).
+- The partner invitation after a third workout stays after the free-for-life offer ended (Jan 1, 2027): "They get their own plan, free." Asked once; the general invite card still ends with the offer.
+- Progress and Activities count workouts checked off by hand (Jan 1, 2027; `paChecked`), and the plan share is a count ("9 of 20"), never "Behind".
 - Training partner ask after the 3rd training day.
 - Day-7 question ("What almost made you quit?") with a tip card.
 - Fuel tile, morning weigh-in, Workouts, Weight and This week tiles.

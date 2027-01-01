@@ -12,7 +12,8 @@ let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + na
 let me = null, left = 83, have = 0; const pmPut = [];
 const b = await chromium.launch();
 const iso = x => x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
-const today = iso(new Date()), add = (d, n) => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + n); return iso(x); };
+const NOW = new Date("2026-12-28T10:00:00");   // while joining is free for life; after it: tests/first_week_gaps.mjs
+const today = iso(NOW), add = (d, n) => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + n); return iso(x); };
 const dw = d => (new Date(d + "T12:00:00").getDay() + 6) % 7, monday = add(today, -dw(today));
 const prof = {name: "Casey", goal: "fitness", weekly: 20, longest: 6, prDist: "none", days: [0,1,2,3,4,5,6], longDay: 6, lifts: 0, liftExp: "Some", weight: 170, start: add(monday, -7), built: add(today, -8), pv: 2};
 const base = extra => ({user: {id: "abcdef1234567890", name: "Casey Runner", email: "u1@t.test", terms_at: "2026-11-01T10:00:00Z"}, profile: prof, activities: [], done: [], features: {refreward: true},
@@ -21,6 +22,7 @@ const days = n => Array.from({length: n}, (_, i) => add(today, -1 - i) + "-0");
 async function page(share){
   const ctx = await b.newContext({viewport: {width: 390, height: 844}}), p = await ctx.newPage();
   p.on("pageerror", e => { console.log("FAIL page error: " + e.message); bad++; });
+  await p.clock.install({time: NOW});
   await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
   await p.route(/hybrid-api\.hybridapp\.workers\.dev|\/api\//, async r => {
     const u = new URL(r.request().url());

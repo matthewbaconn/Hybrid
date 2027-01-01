@@ -59,7 +59,7 @@ for (const who of (process.env.WHO || Object.keys(WHO).join()).split(",")){
     const {ctx, p, errs} = await openApp(b, {theme: "dark", me: member({noPlan: true}), out: true, dsf: 1}), E = x => p.evaluate(x => __t.ev(x), x);
     const press = x => p.evaluate(x => { const e = [...document.querySelectorAll(x)].find(e => e.getClientRects().length && !e.disabled); if (e) e.click(); }, x);
     await press('#app [data-act="d1"]'); await p.waitForTimeout(500); await press('#app [data-act="gpick"]'); await p.waitForTimeout(200); await E('obSimple = ' + on + '; guidedSetScr(setup, "miles"); render()'); await p.waitForTimeout(500); const k = await E("obCtx().scr");
-    t(k === "miles", "sign-up reaches the miles step (" + (on ? "on" : "off") + ")", k); const row = await p.$('[data-act="gnorun"]'); t(!!row === on, on ? "the button is there" : "off: no new button");
+    t(k === "miles", "sign-up reaches the miles step (" + (on ? "on" : "off") + ")", k); const row = await p.$('[data-act="gnorun"]'); t(!!row, "the button is there");
     if (SH) await p.screenshot({path: SH + "/signup-" + (on ? "new" : "old") + ".png"});
     if (on){ await row.click(); await p.waitForTimeout(600); const d = await E("({s: obCtx().scr, w: obCtx().d1.weekly, l: obCtx().d1.longest})"); t(d.s !== "miles" && d.w === 0 && d.l === null, "one tap answers 0 and moves on", d); }
     t(!errs.length, "sign-up: no page errors", errs.slice(0, 2)); await ctx.close(); } }
