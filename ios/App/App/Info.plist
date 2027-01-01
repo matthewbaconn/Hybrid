@@ -47,8 +47,13 @@
 	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+		<string>location</string>
+	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Mileset uses your location only when you ask: to show the weather where you are, and, when you turn GPS on for a run in the app, to measure distance and splits and save your route map.</string>
+	<string>Mileset uses your location only when you ask: to show the weather where you are, and, when you turn GPS on for a run in the app, to measure distance and splits and save your route map. A run keeps counting with your phone locked until it ends.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Mileset uses your camera when you take a photo of a meal, take a profile photo, or scan a food barcode.</string>
 	<key>NSHealthShareUsageDescription</key>
