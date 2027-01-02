@@ -36,6 +36,7 @@ const WORDS = new Set(`
   lift_swap lift_steps lift_order lift_workout lift_workout_off food_remove food_again food_mealplan food_grocery food_sweat
   set_units set_look set_run_by set_venue set_run_time set_place set_auto set_voice set_beep set_notif_off set_sleep_src set_hr set_paces
   set_profile set_weeks set_activity set_shoes
+  bad_email pw_short pw_simple pw_common terms used wrong bad_code provider often unclear
 `.split(/\s+/).filter(Boolean));
 // Cloudflare's own words for a database that didn't answer (dbErr below), kept apart from the codes above
 const DB_WORDS = new Set("no such table column answer network connection lost internal storage operation exceeded timeout caused object reset starting up its was updated cannot resolve due to transient issue on remote node client disconnected overloaded requests queued for too long many memory limit cpu time isolate maximum size export currently processing running perform i/o behalf of different request handler replica primary region unavailable unknown worked kept refused ago".split(" "));

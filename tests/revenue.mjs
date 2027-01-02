@@ -31,7 +31,7 @@ const sql = q => { for (let i = 0; ; i++){ try { return JSON.parse(d1exec(dir, q
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
 const V = v => ["--var", v];
 const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, ...V("AI_ASK_ALL:0"), ...V("OUTBOX_URL:http://127.0.0.1:1/none"), ...V("HQ_GITHUB:off"),
-  ...V("ALLOW_TEST_APPLE_JWS:1"), ...V("STRIPE_WEBHOOK_SECRET:" + SECRET), ...V("PAYWALL_ENABLED:1")], {stdio: process.env.REV_DEBUG ? "inherit" : "ignore", detached: true});
+  ...V("ALLOW_TEST_APPLE_JWS:1"), ...V("STRIPE_WEBHOOK_SECRET:" + SECRET), ...V("PAYWALL_ENABLED:1"), ...V("OWNER_EMAIL:owner@rev.test")], {stdio: process.env.REV_DEBUG ? "inherit" : "ignore", detached: true});
 const stop = () => { try { process.kill(-dev.pid); } catch(e){} rmSync(dir, {recursive: true, force: true}); };
 const b64 = o => Buffer.from(JSON.stringify(o)).toString("base64url"), jws = o => b64({alg: "none"}) + "." + b64(o) + ".x";
 const post = async (path, body, headers = {}) => { const r = await fetch(API + path, {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...headers}, body: typeof body === "string" ? body : JSON.stringify(body)}); return {status: r.status, j: await r.json().catch(() => null)}; };
@@ -107,6 +107,17 @@ try {
   ok(del.status === 200 && !sql(`SELECT 1 FROM subscription_status WHERE user_id = '${id.deleted}'`).length && sql("SELECT user_id FROM subscription_payments WHERE tx_id = 't17'")[0].user_id === null, "deleting an account clears its subscription record; the payment stays with no name on it");
   const text = JSON.stringify(r); ok(!Object.values(id).some(x => text.includes(x)) && !/@rev\.test/.test(text), "no member id or email in the numbers");
   ok(!J.not_connected.some(x => x.key === "mrr"), "MRR is off the not-connected list");
+  // Dec 31: failed charges, the last 7 days, his bills and who to follow up with
+  ok(r.failed_charges === 0 && Array.isArray(r.week) && r.week.length === 2 && r.week[0] > 0, "no failed charge yet, and the last 7 days sit beside the 7 before: " + JSON.stringify(r.week));
+  await apple("DID_FAIL_TO_RENEW", tx("o-monthly", "t1", "monthly", at(0), at(30)), "GRACE_PERIOD"); await stripe("invoice.payment_failed", {id: "in_9", customer: "cus_m", metadata: {user_id: id.webmonth}, amount_due: 1299, currency: "usd", created: s(NOW)});
+  await stripe("invoice.payment_failed", {id: "in_10", customer: "cus_t", metadata: {user_id: id.webtest}, amount_due: 1299, currency: "usd", created: s(NOW)}, {livemode: false});
+  ok((await hs()).revenue.failed_charges === 2, "one failed Apple renewal and one failed card count as 2; a test card doesn't: " + (await hs()).revenue.failed_charges);
+  const adm = async (method, t, body) => { const x = await fetch(API + "/api/admin/hq-money", {method, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(t ? {Authorization: "Bearer " + t} : {})}, body: body && JSON.stringify(body)}); return {status: x.status, j: await x.json().catch(() => null)}; };
+  ok((await adm("GET")).status === 401 && (await adm("GET", tok.monthly)).status === 403 && (await adm("POST", tok.monthly, {key: "codex", cents: 1, every: "month"})).status === 403, "only the owner can see who, or change a bill");
+  const fu = await adm("GET", tok.owner); ok(fu.status === 200 && fu.j.follow.filter(x => x.why === "failed").map(x => x.name).sort().join() === "monthly,webmonth" && fu.j.follow.some(x => x.name === "leaving" && x.why === "cancelled"), "the owner sees who: " + JSON.stringify((fu.j.follow || []).map(x => x.name + ":" + x.why)));
+  await apple("DID_RENEW", tx("o-monthly", "t1c", "monthly", at(0), at(30))); await stripe("invoice.paid", inv("in_9", "cus_m", id.webmonth, 1299, at(0), at(30)));
+  ok((await hs()).revenue.failed_charges === 0 && !bad.length, "once both payments work, nothing is failing" + bad.join(" | "));
+  const sv = await adm("POST", tok.owner, {key: "codex", cents: 2000, every: "month"}); ok(sv.status === 200 && (await hs()).bills.some(b => b.key === "codex" && b.cents === 2000) && (await adm("POST", tok.owner, {key: "codex", cents: -1, every: "month"})).status === 400, "a bill he types shows in HQ, and nonsense is refused");
 } catch(e){ ok(false, "crashed: " + (e && e.stack || e)); }
 finally { stop(); }
 console.log(failed ? failed + " failed" : "all passed"); process.exit(failed ? 1 : 0);

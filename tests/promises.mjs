@@ -58,6 +58,10 @@ t(/autoOn = \(\) => mode === "account" && !!plan && !!planLimits\.auto_adjust &&
   none("the race taper is free, so it is never sold as Pro", /taper included|search (and|&) taper|taper planning (is|are|require)/gi);
   none("coach questions are never called unlimited", /unlimited (AI )?coach/gi);
 
+  { const pr = read("home/pricing.html"), vs = read("home/mileset-vs-bevel.html"), has = (label, free, pro) => new RegExp("<b>" + label + "</b></td><td[^>]*>" + free + "</td><td[^>]*>" + pro).test(pr);   // Jan 1: the pricing page's table
+    t(has("Meal photo estimates", FREE_FOOD_PHOTOS_PER_DAY + " a day", "Up to " + PAID_FOOD_PHOTOS_PER_DAY + " a day") && has("Coach questions", FREE_COACH_PER_WEEK + " a week", "Up to " + PRO_COACH + " a day") && has("History", "Last " + FREE_HISTORY_DAYS + " days", "Up to the last 120 days") && has("Watches and apps", "One of [^<]*", "All of them"), "pricing page: Free and Pro limits match the server");
+    t([pr, vs].every(x => x.includes("$12.99 a month") && x.includes("$79.99 a year")) && vs.includes("with " + FREE_FOOD_PHOTOS_PER_DAY + " photo estimate a day. Up to " + PAID_FOOD_PHOTOS_PER_DAY + " with Pro"), "pricing and Bevel pages: prices and photo limits match"); }
+
   // 5. calorie rules: the words against the numbers fuel() really gives
   { const st = "2026-12-28", p = {name: "T", age: 30, sex: "m", weight: 200, heightIn: 70, goalWeight: 180, goal: "half", weekly: 15, longest: 6, days: [1, 3, 5, 6], longDay: 6, lifts: 2, pv: 4, start: st, built: st, raceDate: HP.addDays(st, 7 * 14 - 1)}, pl = HP.buildPlan(p, st);
     const w = perWeek => Object.fromEntries(Array.from({length: 70}, (_, i) => [HP.addDays(st, i - 7), 200 - perWeek * i / 7]));

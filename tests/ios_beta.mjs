@@ -49,6 +49,8 @@ const base = "http://127.0.0.1:" + srv.address().port;
 function freshDb(){
   const db = new DatabaseSync(":memory:");
   for (const m of fs.readdirSync(path.join(root, "api", "migrations")).filter(f => f.endsWith(".sql")).sort()) db.exec(fs.readFileSync(path.join(root, "api", "migrations", m), "utf8"));
+  // HQ's own App Store reading (api/hq_money.mjs) asks the same address every 3 hours: just done, so only the email can ask here
+  db.prepare("INSERT INTO app_config (key, value, updated_at) VALUES ('hq_store', '{}', ?)").run(new Date().toISOString());
   const u = db.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created) VALUES (?, ?, ?, '', '', ?)");
   u.run("owner0001", "owner@mileset.test", "Matthew B", "2026-10-01T00:00:00Z");   // first real account = owner
   u.run("garm00001", "gina@mileset.test", "Gina Runner", "2026-10-02T00:00:00Z");
