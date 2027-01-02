@@ -58,7 +58,7 @@ async function open(prof, x = {}){
 const view = p => p.evaluate(() => { const a = document.querySelector("#app"), txt = a ? a.innerText : "", has = s => !!document.querySelector(s);
   return {txt, hero: has(".tdy .dhero .t6hero:not(.t6rest)"), rest: has(".tdy .t6rest"), fwc: has(".tdy .fwc"), fwnow: has('.tdy [data-act="fwnow"]'), start: has(".tdy .t6go"), did: has(".tdy .hcheck"),
     quick: has(".tdy .t6rings"), food: has('.tdy .t6rcard [data-act="todayfood"]'), wx: has(".tdy .t6wx"), logpill: has('.tdy .t6chips [data-scr="workouts"]'), ready: has("#d-ready"), fuel: has(".tdy .t6fuel"), week: has(".tdy .t6tiles"), pause: has('.tdy [data-act="pauseopen"]'), move: has('.tdy [data-act="mvopen"]'),
-    tomorrow: has(".tdy .dtm") || [...document.querySelectorAll(".tdy .dh span")].some(e => e.textContent === "Tomorrow"), invite: has(".tdy .invc"), ai: has(".tdy .aiask"), askbar: has("#askbar:not([hidden])"), wnew: has(".sheet.wnew") }; });
+    tomorrow: has(".tdy .dtm") || [...document.querySelectorAll(".tdy .dh span")].some(e => e.textContent === "Tomorrow"), invite: has(".tdy .invc"), ai: has(".tdy .aiask"), askbar: has("#askbar:not([hidden])"), wnew: has(".back:not(.out) .npop") }; });
 
 try {
   for (const who of ["runner", "lifter", "own"]) for (const train of [true, false]) for (const theme of ["dark", "light"]){
@@ -93,7 +93,7 @@ try {
   { const {p, ctx} = await open(persona("runner", true), {newSeen: "2026-11-01"}); const v = await view(p);
     t(!v.wnew, "never trained: the What's new pop-up doesn't open"); await ctx.close(); }
   { const {p, ctx} = await open(persona("runner", true), {newSeen: "2026-11-01", done: [add(today, -1) + "-0"]}); const v = await view(p);
-    t(v.wnew, "after the first workout: the What's new pop-up opens as before"); await ctx.close(); }
+    t(v.wnew, "after the first workout: the update pop-up opens"); await ctx.close(); }
   // what More held is under the week in Plan for a day-one member too
   { const {p, ctx} = await open(persona("lifter", true));
     await p.click('#tabbar [data-tab="plan"]'); await p.waitForSelector(".pl-tools", {timeout: 4000}).catch(() => {});

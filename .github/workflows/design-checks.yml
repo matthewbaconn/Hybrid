@@ -35,6 +35,7 @@ jobs:
           node tests/weather_pace.mjs
           node tests/weather_apple.mjs   # Dec 24: the forecast from Apple, and its credit on every screen that shows it
           node tests/sheet_close_smooth.mjs
+          node tests/update_pop.mjs   # Jan 1: the pop-up after an app update, web and iPhone
           node tests/touch_no_scrollbar.mjs
           node tests/change_workout_sheet.mjs
           node tests/sheets_rounded.mjs
