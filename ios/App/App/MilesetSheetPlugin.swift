@@ -242,7 +242,7 @@ final class SheetPage: UITableViewController, UIAdaptivePresentationControllerDe
         tableView.separatorColor = UIColor.mSoft.withAlphaComponent(0.25)
         if #available(iOS 15.0, *) { tableView.sectionHeaderTopPadding = 8 }
         for (name, kind) in [("tap", UITableViewCell.self), ("bare", UITableViewCell.self), ("field", FieldCell.self), ("search", SearchCell.self), ("cols", ColsCell.self), ("trio", TrioCell.self), ("area", AreaCell.self), ("seg", SegCell.self), ("menu", MenuCell.self), ("date", DateCell.self),
-                             ("switch", SwitchCell.self), ("text", TextCell.self), ("pic", PicCell.self), ("big", BigCell.self), ("wheel", WheelCell.self), ("chips", ChipsCell.self), ("grid", GridCell.self), ("chart", ChartCell.self)] as [(String, UITableViewCell.Type)] {
+                             ("switch", SwitchCell.self), ("text", TextCell.self), ("pic", PicCell.self), ("big", BigCell.self), ("wheel", WheelCell.self), ("chips", ChipsCell.self), ("grid", GridCell.self), ("chart", ChartCell.self), ("time", TimeCell.self), ("slide", SlideCell.self), ("mark", MarkCell.self)] as [(String, UITableViewCell.Type)] {
             tableView.register(kind, forCellReuseIdentifier: name)
         }
         data = SheetData(tableView: tableView) { [weak self] table, at, id in self?.cell(table, at, id) ?? UITableViewCell() }
@@ -387,12 +387,12 @@ final class SheetPage: UITableViewController, UIAdaptivePresentationControllerDe
     // ---- rows ----
     private func cell(_ table: UITableView, _ at: IndexPath, _ id: String) -> UITableViewCell? {
         guard let row = rows[id] else { return nil }
-        let name = ["field", "search", "cols", "trio", "area", "seg", "menu", "date", "switch", "text", "pic", "big", "wheel", "chips", "grid", "chart"].contains(row.kind) ? row.kind : Self.bare(row) ? "bare" : "tap"
+        let name = ["field", "search", "cols", "trio", "area", "seg", "menu", "date", "switch", "text", "pic", "big", "wheel", "chips", "grid", "chart", "time", "slide", "mark"].contains(row.kind) ? row.kind : Self.bare(row) ? "bare" : "tap"
         let cell = table.dequeueReusableCell(withIdentifier: name, for: at)
         dress(cell, row)
         return cell
     }
-    private static func bare(_ x: SheetRow) -> Bool { ["seg", "big", "pic", "search", "chips"].contains(x.kind) || (x.kind == "say" && !x.bold && !x.plain) || x.kind == "busy" }   // no white box behind it
+    private static func bare(_ x: SheetRow) -> Bool { ["seg", "big", "pic", "search", "chips", "mark"].contains(x.kind) || (x.kind == "say" && !x.bold && !x.plain) || x.kind == "busy" }   // no white box behind it
     private func dress(_ cell: UITableViewCell, _ x: SheetRow) {
         let clear = Self.bare(x)
         if clear { cell.separatorInset = UIEdgeInsets(top: 0, left: 0, bottom: 0, right: .greatestFiniteMagnitude) }   // and no line between two of them
@@ -981,6 +981,120 @@ final class PlotView: UIView {
         if let n = now, let q = v[n] { UIColor.mCard.setFill(); let c = CGPoint(x: spot(n), y: y(q)); UIBezierPath(ovalIn: CGRect(x: c.x - 7, y: c.y - 7, width: 14, height: 14)).fill(); UIColor.mInk.setFill(); UIBezierPath(ovalIn: CGRect(x: c.x - 4.5, y: c.y - 4.5, width: 9, height: 9)).fill() }
     }
     override func traitCollectionDidChange(_ was: UITraitCollection?) { super.traitCollectionDidChange(was); setNeedsDisplay() }
+}
+
+// a length of time: one row, and Apple's timer wheel under it while it is being set
+final class TimeCell: SheetCell, UIPickerViewDataSource, UIPickerViewDelegate {
+    private let name = UILabel(), value = UIButton(type: .system), wheel = UIPickerView(), all = UIStackView()
+    private var keys: [String] = [], now = [0, 0, 0]
+    private let most = [24, 60, 60], unit = ["hr", "min", "sec"]
+    override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+        super.init(style: style, reuseIdentifier: reuseIdentifier)
+        name.font = .preferredFont(forTextStyle: .body); name.adjustsFontForContentSizeCategory = true; name.textColor = .mInk
+        value.addAction(UIAction { [weak self] _ in self?.turn() }, for: .touchUpInside)
+        value.setContentHuggingPriority(.required, for: .horizontal)
+        let line = UIStackView(arrangedSubviews: [name, value])
+        line.alignment = .center
+        line.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+        wheel.dataSource = self; wheel.delegate = self; wheel.isHidden = true
+        let high = wheel.heightAnchor.constraint(equalToConstant: 180); high.priority = .init(998); high.isActive = true
+        all.axis = .vertical; all.addArrangedSubview(line); all.addArrangedSubview(wheel)
+        pin(all, .init(top: 2, leading: 16, bottom: 2, trailing: 16))
+    }
+    required init?(coder: NSCoder) { nil }
+    override func draw(_ x: SheetRow) {
+        name.text = x.t; keys = x.lines.map { $0.k }
+        if !behind { now = x.lines.map { Int($0.s) ?? 0 }; for (c, n) in now.enumerated() where c < 3 && n < most[c] && wheel.selectedRow(inComponent: c) != n { wheel.selectRow(n, inComponent: c, animated: false) } }
+        show()
+    }
+    private func show() {
+        var c = UIButton.Configuration.gray()
+        let set = now.contains { $0 > 0 }
+        c.title = set ? (now[0] > 0 ? "\(now[0]):" + String(format: "%02d:%02d", now[1], now[2]) : String(format: "%d:%02d", now[1], now[2])) : "Set"
+        c.titleTextAttributesTransformer = .init { a in var a = a; a.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: .monospacedDigitSystemFont(ofSize: 17, weight: .regular)); return a }
+        c.baseBackgroundColor = .mDown; c.baseForegroundColor = wheel.isHidden ? .mInk : .mLink; c.cornerStyle = .capsule
+        value.configuration = c
+        value.accessibilityLabel = (name.text ?? "") + ", " + (set ? "\(now[0]) hours, \(now[1]) minutes, \(now[2]) seconds" : "not set")
+    }
+    private func turn() {
+        window?.endEditing(true)
+        var v: UIView? = self
+        while let x = v, !(x is UITableView) { v = x.superview }
+        UISelectionFeedbackGenerator().selectionChanged()
+        wheel.isHidden.toggle(); wheel.alpha = wheel.isHidden ? 0 : 1; show()
+        (v as? UITableView)?.performBatchUpdates(nil)   // the row grows in place
+    }
+    override func prepareForReuse() { super.prepareForReuse(); wheel.isHidden = true }
+    func numberOfComponents(in v: UIPickerView) -> Int { 3 }
+    func pickerView(_ v: UIPickerView, numberOfRowsInComponent c: Int) -> Int { most[c] }
+    func pickerView(_ v: UIPickerView, viewForRow r: Int, forComponent c: Int, reusing old: UIView?) -> UIView {
+        let l = old as? UILabel ?? UILabel()
+        l.text = "\(r) " + unit[c]; l.font = .monospacedDigitSystemFont(ofSize: 20, weight: .regular); l.textColor = .mInk; l.textAlignment = .center
+        return l
+    }
+    func pickerView(_ v: UIPickerView, accessibilityLabelForComponent c: Int) -> String? { ["Hours", "Minutes", "Seconds"][c] }
+    func pickerView(_ v: UIPickerView, didSelectRow r: Int, inComponent c: Int) {
+        now[c] = r; show()
+        if keys.indices.contains(c) { sayTo?(keys[c], r == 0 ? "" : String(r)) }
+    }
+}
+
+// 1 to 10 on Apple's slider: a tick at every step, and the word for it
+final class SlideCell: SheetCell {
+    private let name = UILabel(), word = UILabel(), bar = StepSlider(), low = UILabel(), high = UILabel()
+    private var keys: [SheetItem] = [], at = 0
+    override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+        super.init(style: style, reuseIdentifier: reuseIdentifier)
+        for (l, f, c) in [(name, UIFont.TextStyle.body, UIColor.mInk), (word, .body, .mSoft), (low, .footnote, .mSoft), (high, .footnote, .mSoft)] { l.font = .preferredFont(forTextStyle: f); l.adjustsFontForContentSizeCategory = true; l.textColor = c; l.numberOfLines = 0 }
+        high.textAlignment = .right; word.textAlignment = .right
+        name.setContentCompressionResistancePriority(.init(751), for: .horizontal)
+        bar.minimumTrackTintColor = .mRed; bar.minimumValue = 1; bar.maximumValue = 10
+        bar.addAction(UIAction { [weak self] _ in self?.slid() }, for: .valueChanged)
+        bar.step = { [weak self] d in guard let self = self else { return }; self.go(min(10, max(1, (self.at == 0 ? 5 : self.at) + d))) }
+        let top = UIStackView(arrangedSubviews: [name, word]), ends = UIStackView(arrangedSubviews: [low, high]), all = UIStackView(arrangedSubviews: [top, bar, ends])
+        top.spacing = 10; ends.distribution = .fillEqually; all.axis = .vertical; all.spacing = 8
+        pin(all, .init(top: 12, leading: 16, bottom: 12, trailing: 16))
+    }
+    required init?(coder: NSCoder) { nil }
+    override func draw(_ x: SheetRow) {
+        keys = x.items; name.text = x.t; low.text = x.pre; high.text = x.u
+        bar.accessibilityLabel = x.t
+        if behind { return }
+        at = Int(x.num) ?? 0; word.text = x.v
+        if !bar.isTracking { bar.setValue(Float(at == 0 ? 5 : at), animated: window != nil) }
+        bar.alpha = at == 0 ? 0.55 : 1; bar.accessibilityValue = x.v
+    }
+    private func slid() { go(Int(bar.value.rounded())); if !bar.isTracking { bar.setValue(Float(at), animated: true) } }
+    private func go(_ n: Int) {
+        guard n != at, keys.indices.contains(n - 1) else { return }
+        at = n; bar.alpha = 1; UISelectionFeedbackGenerator().selectionChanged()
+        word.text = String(n); sayTo?(keys[n - 1].k, nil)
+    }
+}
+final class StepSlider: UISlider {
+    var step: ((Int) -> Void)?
+    override func accessibilityIncrement() { step?(1) }
+    override func accessibilityDecrement() { step?(-1) }
+}
+
+// another brand's own button, exactly as that brand draws it
+final class MarkCell: SheetCell {
+    private let b = UIButton(type: .custom)
+    private var src = ""
+    override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+        super.init(style: style, reuseIdentifier: reuseIdentifier)
+        b.addAction(UIAction { [weak self] _ in self?.say?(nil) }, for: .touchUpInside)
+        b.imageView?.contentMode = .scaleAspectFit; b.contentHorizontalAlignment = .fill; b.contentVerticalAlignment = .fill
+        b.translatesAutoresizingMaskIntoConstraints = false; contentView.addSubview(b)
+        NSLayoutConstraint.activate([b.widthAnchor.constraint(equalToConstant: 237), b.heightAnchor.constraint(equalToConstant: 48), b.centerXAnchor.constraint(equalTo: contentView.centerXAnchor), b.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 6), b.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -6)])
+    }
+    required init?(coder: NSCoder) { nil }
+    override func draw(_ x: SheetRow) {
+        b.accessibilityLabel = x.t
+        guard x.src != src else { return }
+        src = x.src
+        b.setImage(src.range(of: ",").flatMap { Data(base64Encoded: String(src[$0.upperBound...])) }.flatMap { UIImage(data: $0) }, for: .normal)
+    }
 }
 
 final class BigCell: SheetCell {

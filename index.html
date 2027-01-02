@@ -5405,6 +5405,15 @@ html.native-ios .aform .manual-measures{padding:14px 0 4px} html.native-ios .afo
 html.native-ios :is(#app,.still-pg) .fl{gap:0} html.native-ios :is(#app,.still-pg) .fl li{position:relative;border-radius:0;background:none;padding:9px 0;min-height:56px}
 html.native-ios :is(#app,.still-pg) .fl li+li::before{content:"";position:absolute;left:0;right:0;top:0;height:.5px;background:var(--line)}
 html.native-ios :is(#app,.still-pg) .fl .fi b{font-weight:400;font-size:var(--fs-17)} html.native-ios :is(#app,.still-pg) .fl .fc{font-weight:400;font-size:var(--fs-17);font-variant-numeric:tabular-nums} html.native-ios :is(#app,.still-pg) .fl .x{width:44px;height:44px;margin:-4px -12px -4px -8px}
+/* small looks (Jan 1, 2027): tests/ios_small.mjs */
+html.native-ios :is(#app,.still-pg) .card.mcard.mcard.mcard>.card-h:has(>.lbl){margin-left:0!important;margin-bottom:0}
+html.native-ios :is(.card,.cm-card,.fd-box,.qx-l) .skc .sk{background:color-mix(in srgb,var(--ink) 12%,transparent)}   /* the placeholder bars were the card's own colour: an empty box */
+html.native-ios .pa-stats{gap:0} html.native-ios .pa-stats div{padding:4px 12px;border-radius:0;background:none} html.native-ios .pa-stats div:first-child{padding-left:0} html.native-ios .pa-stats div+div{border-left:1px solid var(--line)}
+html.native-ios .pa-stats span{font-size:var(--fs-13)} html.native-ios .pa-stats b{font-size:var(--fs-20)}
+html.native-ios .ob-dimmed{filter:none} html.native-ios .ob-sheet-back{background:var(--scrim)}   /* dimmed once, like every slide-up */
+html.native-ios .ob-unit-seg.ob-unit-seg{gap:0;padding:2px;border:0;border-radius:var(--r-pill);background:var(--sunk)}
+html.native-ios .ob-unit-seg.ob-unit-seg button{position:relative;min-height:34px;border-radius:var(--r-pill);color:var(--ink);background:none} html.native-ios .ob-unit-seg.ob-unit-seg button::after{content:"";position:absolute;inset:-5px 0}
+html.native-ios .ob-unit-seg.ob-unit-seg button[aria-checked="true"]{background:var(--mark);color:var(--ink);box-shadow:0 1px 3px var(--shade)}
 /* plain rows (Jan 1, 2027): race predictions, the food log on Food targets, the invite link. tests/ios_rows.mjs */
 html.native-ios :is(#app,.still-pg) .preds{display:block;margin-block:-8px}
 html.native-ios :is(#app,.still-pg) .preds>div{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:8px 0;border-radius:0;background:none;box-shadow:none}
@@ -5415,6 +5424,18 @@ html.native-ios :is(#app,.still-pg) .preds+.sub{margin-top:16px;padding-top:12px
 .fuel-log,.inv-l{display:grid;gap:12px;min-width:0} .inv-l .sub{margin:0}
 html.native-ios :is(#app,.still-pg) .mealh{margin:12px 0 0;font:600 var(--fs-15)/1.3 var(--f-body);color:var(--ink)}
 html.native-ios :is(#app,.still-pg) .fdate{background:none;padding:0} html.native-ios :is(#app,.still-pg) .fdate .arrow{background:var(--sunk)}
+/* Edit workout (Jan 2, 2027): Save at the top, effort on a slider, one row each for type, tag and shoes. tests/edit_workout_ios.mjs */
+html.native-ios .ios-sl{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;margin:0;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;touch-action:pan-y}
+html.native-ios .ios-sl::-webkit-slider-runnable-track{height:5px;border-radius:var(--r-pill);background:linear-gradient(to right,var(--accent) calc(14px + (100% - 28px)*var(--p)),var(--mark) 0)}
+html.native-ios .ios-sl::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-11.5px;border:0;border-radius:50%;background:var(--white);box-shadow:0 1px 4px var(--shade),0 0 0 .5px var(--line)}
+html.native-ios .ios-sl[data-off]::-webkit-slider-runnable-track{background:var(--mark)}
+html.native-ios .apls .svb-bar{grid-template-columns:44px minmax(0,1fr) auto} html.native-ios .apls .svb-bar .svb-save{min-height:36px;margin:0;padding:0 18px;position:relative;font:600 var(--fs-17)/1 var(--f-body)} html.native-ios .apls .svb-bar .svb-save::after{content:"";position:absolute;inset:-4px 0}
+html.native-ios .apls .apl-mb{gap:0;padding-bottom:0} html.native-ios .apls .apl-mb>*{border:0!important;border-top:.5px solid var(--line)!important;border-radius:0!important;background:none!important;box-shadow:none!important;margin:0}
+html.native-ios .apls .apl-mb :is(textarea,.manual-measures input){background:none!important;border:0!important;box-shadow:none!important;border-radius:0;padding-inline:0;font:400 var(--fs-17)/1.35 var(--f-body)} html.native-ios .apls .apl-mb .apl-note textarea{padding-left:32px} html.native-ios .apls .apl-note svg{left:0}
+html.native-ios .apls .apl-row{min-height:48px;padding:0;gap:12px;font:400 var(--fs-17)/1.3 var(--f-body);color:var(--ink)} html.native-ios .apls .apl-row span{flex:none} html.native-ios .apls .apl-row select{-webkit-appearance:none;appearance:none;min-height:48px;padding:0 20px 0 8px;font:400 var(--fs-17)/1.3 var(--f-body);color:var(--muted);text-align:right;text-align-last:right;background:no-repeat right center/12px 18px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 18' fill='none' stroke='%23918b82' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.5L6 3l3.5 3.5M2.5 11.5L6 15l3.5-3.5'/%3E%3C/svg%3E")!important}
+html.native-ios .apls .apl-add{width:100%;min-height:48px;padding:0;justify-content:flex-start;font:400 var(--fs-17)/1.3 var(--f-body);color:var(--accent-2)} html.native-ios .apls .apl-shoe{padding:8px 0}
+html.native-ios .apls .apl-more summary span,html.native-ios .apls .apl-fh span{font-size:var(--fs-17)} html.native-ios .apls .apl-fh b{font:400 var(--fs-15)/1.3 var(--f-body)}
+html.native-ios .apls .apl-ask .apl-g button{border-color:transparent;background:var(--sunk);color:var(--ink);font-weight:500;font-size:var(--fs-15)} html.native-ios .apls .apl-ask .apl-g button[aria-pressed="true"]{background:var(--ink);color:var(--on-ink)}
 html.native-ios .mp-tip{margin:0;font:400 var(--fs-15)/1.4 var(--f-body)!important;color:var(--ink)}
 html.native-ios .mp-gi{gap:12px;min-height:48px;padding:6px 16px!important;font:400 var(--fs-17)/1.3 var(--f-body)!important} html.native-ios .mp-gi span{flex:1}
 html.native-ios :is(#app,.still-pg) .mp-gi input{position:relative;appearance:none;-webkit-appearance:none;flex:none!important;width:24px!important;min-width:24px;height:24px!important;border-radius:50%;background:none;border:0!important;box-shadow:inset 0 0 0 1.5px var(--muted)!important} html.native-ios :is(#app,.still-pg) .mp-gi input:checked{background:var(--ink)!important;box-shadow:none!important} html.native-ios :is(#app,.still-pg) .mp-gi input:checked::after{content:"";position:absolute;left:8.5px;top:5px;width:5px;height:10px;border:solid var(--on-ink);border-width:0 2px 2px 0;transform:rotate(45deg)}
@@ -7827,9 +7848,11 @@ function aplAsk(a, f){
   return '<section class="svb-card apl-ask" aria-labelledby="apl-ah"><h3 class="svb-h" id="apl-ah">What was this?</h3>' + (apl.last && f.said ? '<p class="svb-fine apl-last">Filled in from last time. Tap another if this one was different.</p>' : '') +
     '<div class="apl-g" role="group" aria-labelledby="apl-ah">' + HP.SAID.map(([key, l]) => '<button type="button" data-act="aplsaid" data-k="' + key + '" aria-pressed="' + (f.said === key) + '">' + l + '</button>').join("") + '</div><p class="apl-say" role="status">' + say + '</p></section>';
 }
+document.addEventListener("input", e => { const r = e.target; if (r.id !== "apl-r" || !apl) return; const n = +r.value; r.style.setProperty("--p", (n - 1) / 9); if (apl.f.rpe === n && !r.dataset.off) return; delete r.dataset.off; apl.f.rpe = n; haptic("selection"); r.setAttribute("aria-valuetext", n + " of 10, " + FEEL[n]); const w = $(".apls .apl-fh b"); if (w) w.textContent = n + "/10 · " + FEEL[n]; });
+document.addEventListener("click", e => { const r = e.target; if (r.id === "apl-r" && r.dataset.off) r.dispatchEvent(new Event("input", {bubbles: true})); });   // a tap on the middle means 5
 function aplKeep(){   // copy what's typed into the open sheet before it's redrawn
   if (!apl) return; const v = id => { const e = document.getElementById(id); return e ? e.value : null; };
-  for (const [id, k] of [["apl-mi", "dist"], ["apl-date", "date"], ["apl-hour", "hour"], ["apl-min", "min"], ["apl-sec", "sec"], ["apl-q", "name"], ["apl-d", "descr"], ["apl-n", "note"], ["apl-t", "type"], ["apl-g", "gear_id"]]){ const x = v(id); if (x != null) apl.f[k] = x; }
+  for (const [id, k] of [["apl-mi", "dist"], ["apl-date", "date"], ["apl-hour", "hour"], ["apl-min", "min"], ["apl-sec", "sec"], ["apl-q", "name"], ["apl-d", "descr"], ["apl-n", "note"], ["apl-t", "type"], ["apl-g", "gear_id"], ["apl-tg", "tag"]]){ const x = v(id); if (x != null) apl.f[k] = x; }
   if (apl.addShoe){ const n = v("apl-sn"), m = v("apl-sm"); if (n != null) apl.addShoe.name = n; if (m != null) apl.addShoe.mi = m; }
 }
 /* Run complete (Save run B, Dec 21, 2026, Build 11; Matthew: "Run complete screen; replaces the save-run sheet"). The same editor
@@ -7974,10 +7997,10 @@ function aplDraw(a){
   if (a.elev_ft > 0) S.push(["Climb", uE(a.elev_ft)]); if (a.cal > 0) S.push(["Calories", comma(a.cal)]);
   const tone = lift ? "var(--ink)" : a.type === "run" ? "var(--accent)" : "var(--accent-2)";
   const tile = (act, icn, label, aria) => '<button type="button" class="svb-t" data-act="' + act + '" aria-label="' + aria + '">' + ic(icn) + '<span>' + label + '</span></button>';
-  const sh = shoes.find(g => g.id === f.gear_id);
+  const sh = shoes.find(g => g.id === f.gear_id), ni = isNativeIOS, save = '<button class="btn primary svb-save" type="button" data-act="aplsave"' + (apl.busy ? ' disabled aria-busy="true"' : '') + '>' + (apl.busy ? 'Saving…' : 'Save') + '</button>';   // ni, the iPhone app (Jan 2, 2027): Save at the top, effort on a slider, one row each for type, tag and shoes
   b.innerHTML = '<div class="sheet apls svb' + (fresh ? ' fresh' : '') + (lift ? ' svb-lift' : '') + '" role="dialog" aria-modal="true" aria-labelledby="apl-h" style="--svc:' + tone + '">' +
     '<div class="svb-bar"><button class="apl-x svb-x" type="button" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
-      '<p class="svb-when">' + esc(whenTxt(a)) + ' · ' + esc(srcName(a.source, "Logged")) + '</p></div>' +
+      '<p class="svb-when">' + esc(whenTxt(a)) + ' · ' + esc(srcName(a.source, "Logged")) + '</p>' + (ni ? save : '') + '</div>' +
     '<form id="apl-form" class="apl-f">' +
     '<header class="svb-hero"><p class="apl-k svb-k" id="apl-h">' + (fresh ? '<span class="apl-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span>' : '') + '<span>' + (fresh ? kind + ' complete' : 'Edit workout') + '</span></p>' +
       (big ? '<p class="svb-big" aria-label="' + esc(big[0] + ' ' + big[1]) + '"><b>' + esc(big[0]) + '</b>' + (big[1] ? '<small>' + esc(big[1]) + '</small>' : '') + '</p>' : '') +
@@ -7992,23 +8015,22 @@ function aplDraw(a){
     (apl.acts ? '<div class="svb-tiles svb-more" id="svb-more" role="group" aria-label="More actions">' + (lift ? '' : tile("svbshoe", "run", "Shoes", "Pick shoes")) +
       (D.cmp ? tile("svbcmp", "bars", "Compare", "Compare with your last runs like this") : '') + tile("aplopen", "watch", lift ? "Full session" : "Full " + kind.toLowerCase(), "See the full workout") + '</div>' : '') +
     (lift ? svbStrength(a, D) : svbCards(a, D, f)) +
-    '<div class="apl-feel svb-card"><div class="apl-fh"><span>How did it feel?</span><b>' + (f.rpe ? f.rpe + '/10 · ' + FEEL[f.rpe] : '') + '</b></div><div class="apl-scale" role="group" aria-label="How hard it felt, 1 to 10">' +
-      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => '<button type="button" class="' + zt(n) + (f.rpe && n <= f.rpe ? ' fill' : '') + '" data-act="aplrpe" data-n="' + n + '" aria-pressed="' + (f.rpe === n) + '" aria-label="' + n + ' of 10, ' + FEEL[n] + '">' + n + '</button>').join("") + '</div>' +
+    '<div class="apl-feel svb-card"><div class="apl-fh"><span>How did it feel?</span><b>' + (f.rpe ? f.rpe + '/10 · ' + FEEL[f.rpe] : ni ? 'Not set' : '') + '</b></div>' + (ni ? '<input id="apl-r" class="ios-sl" type="range" min="1" max="10" step="1" value="' + (f.rpe || 5) + '"' + (f.rpe ? '' : ' data-off="1"') + ' style="--p:' + ((f.rpe || 5) - 1) / 9 + '" aria-label="How hard it felt, 1 to 10" aria-valuetext="' + (f.rpe ? f.rpe + ' of 10, ' + FEEL[f.rpe] : 'Not set') + '">' : '<div class="apl-scale" role="group" aria-label="How hard it felt, 1 to 10">' +
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => '<button type="button" class="' + zt(n) + (f.rpe && n <= f.rpe ? ' fill' : '') + '" data-act="aplrpe" data-n="' + n + '" aria-pressed="' + (f.rpe === n) + '" aria-label="' + n + ' of 10, ' + FEEL[n] + '">' + n + '</button>').join("") + '</div>') +
       '<div class="apl-ends"><span>Very easy</span><span>All-out</span></div></div>' +
     (sh ? svbCard("svb-shoe", "Shoes", '<div class="svb-kv"><span><b>' + esc(sh.name) + '</b><small>' + (sh.retired ? 'Retired' : 'In rotation') + '</small></span><em>' + comma(Math.round(uDn(sh.mi, 0))) + ' ' + uDU() + '</em></div>') : '') +
     (f.note ? svbCard("svb-nt", "Notes", '<p class="svb-l">' + esc(f.note) + '</p><p class="svb-fine">Only you can see these.</p>') : '') +
     '<details class="apl-more svb-card"' + (more ? ' open' : '') + '><summary><span>Edit details</span><small>' + (a.source === "manual" ? 'Distance, time, date, notes, shoes' : 'Description, type, tag, notes, shoes') + '</small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><div class="apl-mb">' +
     (a.source === "manual" ? '<div class="manual-measures"><label>' + uDC() + '<input class="apl-in" id="apl-mi" inputmode="decimal" placeholder="0" value="' + esc(f.dist) + '"></label><label>Date<input class="apl-in" id="apl-date" type="date" max="' + TODAY + '" value="' + esc(f.date) + '"></label>' + manualFields("apl", f) + '</div>' : '') +
     '<textarea id="apl-d" class="apl-in" rows="3" maxlength="600" placeholder="How\'d it go? Share more about your workout." aria-label="Description">' + esc(f.descr) + '</textarea>' +
-    '<label class="apl-row">' + ic(ACT_IC[f.type] || "watch") + '<select id="apl-t" aria-label="Workout type">' + TYPES.map(([k, l]) => '<option value="' + k + '"' + (f.type === k ? ' selected' : '') + '>' + l + '</option>').join("") + '</select></label>' +
-    '<div class="apl-g" role="group" aria-label="Tag">' + TAGS.map(([k, l]) => '<button type="button" data-act="apltag" data-k="' + k + '" aria-pressed="' + (f.tag === k) + '">' + l + '</button>').join("") + '</div>' +
+    '<label class="apl-row">' + ic(ACT_IC[f.type] || "watch") + (ni ? '<span>Type</span>' : '') + '<select id="apl-t" aria-label="Workout type">' + TYPES.map(([k, l]) => '<option value="' + k + '"' + (f.type === k ? ' selected' : '') + '>' + l + '</option>').join("") + '</select></label>' +
+    (ni ? '<label class="apl-row">' + ic("flag") + '<span>Tag</span><select id="apl-tg" aria-label="Tag"><option value="">None</option>' + TAGS.map(([k, l]) => '<option value="' + k + '"' + (f.tag === k ? ' selected' : '') + '>' + l + '</option>').join("") + '</select></label>' : '<div class="apl-g" role="group" aria-label="Tag">' + TAGS.map(([k, l]) => '<button type="button" data-act="apltag" data-k="' + k + '" aria-pressed="' + (f.tag === k) + '">' + l + '</button>').join("") + '</div>') +
     '<label class="apl-note"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><textarea id="apl-n" class="apl-in" rows="2" maxlength="600" placeholder="Private notes. Only you can see these." aria-label="Private notes">' + esc(f.note) + '</textarea></label>' +
-    '<label class="apl-row">' + ic("run") + '<select id="apl-g" aria-label="Shoes"><option value="">' + (shoes.length ? 'No shoes' : 'Shoes: none added yet') + '</option>' + shoes.map(g => '<option value="' + esc(g.id) + '"' + (f.gear_id === g.id ? ' selected' : '') + '>' + esc(g.name) + ' · ' + comma(Math.round(uDn(g.mi, 0))) + ' ' + uDU() + '</option>').join("") + '</select></label>' +
+    '<label class="apl-row">' + ic("run") + (ni ? '<span>Shoes</span>' : '') + '<select id="apl-g" aria-label="Shoes"><option value="">' + (ni ? 'None' : shoes.length ? 'No shoes' : 'Shoes: none added yet') + '</option>' + shoes.map(g => '<option value="' + esc(g.id) + '"' + (f.gear_id === g.id ? ' selected' : '') + '>' + esc(g.name) + ' · ' + comma(Math.round(uDn(g.mi, 0))) + ' ' + uDU() + '</option>').join("") + '</select></label>' +
     (apl.addShoe ? '<div class="apl-shoe"><input id="apl-sn" class="apl-in" type="text" maxlength="40" placeholder="Shoe name, e.g. Pegasus 41" aria-label="Shoe name" value="' + esc(apl.addShoe.name) + '"><input id="apl-sm" class="apl-in" type="number" inputmode="decimal" min="0" max="3000" placeholder="' + uDC() + ' on them" aria-label="' + uDC() + ' already on them" value="' + esc(apl.addShoe.mi) + '"><button class="btn" type="button" data-act="aplshoeadd">Add</button></div>'
       : '<button class="btn block apl-add" type="button" data-act="aplshoe">+ Add new shoes</button>') + '</div></details>' +
     (apl.err ? '<p class="err" role="alert">' + esc(apl.err) + '</p>' : '') + '</form>' +
-    '<div class="svb-foot"><button class="btn svb-share" type="button" data-act="aplshare" aria-label="Share workout">' + ic("share") + '<span>Share</span></button>' +
-      '<button class="btn primary svb-save" type="button" data-act="aplsave"' + (apl.busy ? ' disabled aria-busy="true"' : '') + '>' + (apl.busy ? 'Saving…' : 'Save') + '</button></div></div>';
+    (ni ? '' : '<div class="svb-foot"><button class="btn svb-share" type="button" data-act="aplshare" aria-label="Share workout">' + ic("share") + '<span>Share</span></button>' + save + '</div>') + '</div>';
   { const d = b.querySelector(".apl-more"); if (d) d.addEventListener("toggle", () => { if (apl) apl.more = d.open; }); }
   if (fresh && !apl.played){ apl.played = true; const bd = b.querySelector(".apl-badge"); if (bd && !reduceMotion) bd.classList.add("play"); if (D.rec) haptic("finish"); }
   const nm = b.querySelector(".apl-map[data-map]");
@@ -15789,6 +15811,17 @@ function obHtStart(d){ const w = obHtW = obHtCols(d.heightIn);
    started far too low. The wheel fills the profile's own weekly and longest, so plan.js is unchanged. Skip keeps 15 and 6, as before.
    The longest run stays between a quarter and half of the week (never under 2 miles): outside that the long run jumps or starts too low;
    not given, it's 30% of the week, as in Settings. tests/signup_miles_plans.mjs. */
+// the iPhone app (Jan 1, 2027): the birthday turns on the same wheel as the height, instead of a box that opens a second picker. tests/ios_small.mjs
+let obBdW = null;
+const obBdVal = w => { const [m, day, y] = w.map(c => c.v[c.at][0]); return y + "-" + pad(m) + "-" + pad(Math.min(day, new Date(y, m, 0).getDate())); };
+function obBdStart(d){
+  const v = d.bday || ((TODAY.slice(0, 4) - 30) + TODAY.slice(4)).replace("-02-29", "-02-28"), [y, m, day] = v.split("-").map(Number);
+  const w = obBdW = [edCol(["Month"], MONTHS.map((x, i) => [i + 1, x]), m), edCol(["Day"], edRange(1, 31, 1, x => [x, String(x)]), day), edCol(["Year"], edRange(1920, +OB_BIRTH_MAX().slice(0, 4), 1, x => [x, String(x)]), y)];
+  queueMicrotask(() => { const sh = document.querySelector(".ob-psheet"); if (!sh || w !== obBdW) return; let settle = 0;
+    edWheelStart(sh, w, () => { const x = obBdVal(w), i = document.getElementById("g-bday"); if (i) i.value = x; if (x <= OB_BIRTH_MAX()){ d.bday = x; d.age = obAge(x); }
+      clearTimeout(settle); settle = setTimeout(() => { if (w === obBdW && sh.isConnected && w[1].v[w[1].at][0] !== +x.slice(8)) w[1].go(+x.slice(8) - 1); }, 260); }); });   // February 31 turns back to the month's last day, as Apple's does
+  return '<input type="hidden" id="g-bday" value="' + v + '">' + edWheels(w);
+}
 const OB_MI_MAX = 80;
 const obRunSave = d => d.weekly == null ? {} : {weekly: d.weekly, longest: d.longest == null ? Math.max(2, Math.round(d.weekly * .3)) : Math.max(2, Math.round(Math.min(d.weekly * .5, Math.max(d.weekly * .25, d.longest)) * 10) / 10)};
 const obLongRange = w => [Math.max(2, w * .25), w * .5], obLongAsk = w => { const [a, b] = obLongRange(w); return b - a >= 1.5; };   // from 6 miles a week there's something to choose
@@ -15879,7 +15912,7 @@ function renderObScreen(c){
     const ht = obHt(d.heightIn), ds = d.days || [];
     const sexL = {m: "Male", f: "Female", x: "Prefer not to say"}[d.sex] || "";
     const bdEd = '<input id="g-bday" type="date" max="' + OB_BIRTH_MAX() + '" min="1920-01-01" value="' + esc(d.bday || ((TODAY.slice(0, 4) - 30) + TODAY.slice(4)).replace("-02-29", "-02-28")) + '" aria-label="Birthday">';   /* Dec 21 (simulator): an empty birthday opens 30 years back, not on this month */
-    if (OB_SHEET_ROWS[g.open]) sheet = obPickSheet(g.open, g.open === "height" ? obHtStart(d) : bdEd, g.err);
+    if (OB_SHEET_ROWS[g.open]) sheet = obPickSheet(g.open, g.open === "height" ? obHtStart(d) : isNativeIOS ? obBdStart(d) : bdEd, g.err);
     body = obHead("A bit about you", "Sets your heart rate zones and daily calories.") +
       '<div class="ob-list ob-about">' +
       obAboutRow(c, "height", "Height", ht) +
@@ -16108,7 +16141,7 @@ function renderObSheet(a){
   const showNativeG = isNativeIOS && !!GSI.iosCid, showWebG = !isNativeIOS && !!GSI.cid;
   // Dec 21 polish (version A): the plan as one summary row, the free-for-life line, then Apple's order of buttons
   const sd = (ps && ps.d1) || {}, picks = (ps && (ps.picks || (ps.g && ps.g.picks))) || [], gi = OB_GOAL_IC[picks[0]] || ["spark", "stone"];
-  const nd = (sd.days || []).length, sub = picks.slice(0, 2).map(v => (PICK_A.find(x => x[0] === v) || [, ""])[1]).filter(Boolean).concat(nd ? [nd + ' days a week' + (sd.lifts ? ', lift ' + sd.lifts : '')] : []).join(' · ');
+  const nd = (sd.days || []).length, sub = picks.slice(0, 2).map(v => (PICK_A.find(x => x[0] === v) || [, ""])[1]).filter(Boolean).concat(nd ? [nd + ' days a week' + (sd.lifts ? ', lift\u00a0' + sd.lifts : '')] : []).join(' · ');
   return '<div class="ob-dimmed" aria-hidden="true" inert>' + bg + '</div>' +
     '<div class="ob-sheet-back" aria-hidden="true"></div>' +
     '<form class="ob-sheet lg-glass" id="authform" novalidate role="dialog" aria-modal="true" aria-labelledby="obs-h"><span class="ob-grab" aria-hidden="true"></span>' +
@@ -20872,7 +20905,7 @@ function shPay(s, refs){   // Mileset Pro: the top, the two plans, the button th
   return F.title && F.right ? F : null;
 }
 const shPics = new Map();   // a logo in full colour -> its picture, "" while it's being made
-function shPic(i){ const k = i.src; if (!shPics.has(k)){ shPics.set(k, ""); const im = new Image(); im.src = k; im.decode().then(() => { const c = document.createElement("canvas"); c.width = c.height = 132; c.getContext("2d").drawImage(im, 0, 0, 132, 132); shPics.set(k, c.toDataURL("image/png")); shSoon(); pgSoon(); }).catch(() => {}); } return shPics.get(k); }
+function shPic(i, w, h){ const k = i.src; if (!shPics.has(k)){ shPics.set(k, ""); const im = new Image(); im.src = k; im.decode().then(() => { const c = document.createElement("canvas"); c.width = w || 132; c.height = h || 132; c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); shPics.set(k, c.toDataURL("image/png")); shSoon(); pgSoon(); }).catch(() => {}); } return shPics.get(k); }
 function shMap(s, refs, page){
   if (s.matches(".asks")) return shChat(s, refs);
   if (s.matches(".paywall")) return shPay(s, refs);
@@ -20896,7 +20929,16 @@ function shMap(s, refs, page){
   /* a whole page (Settings and what's inside it): the same rows, and a few shapes only pages have */
   const runs = e => { const out = []; e.childNodes.forEach(n => { const t = n.textContent.replace(/\s+/g, " "); if (t) out.push({k: n.nodeName === "A" || n.nodeName === "BUTTON" ? key(n) : "", t, on: n.nodeName === "B"}); }); return out; }, foot = t => { const l = parts[parts.length - 1]; if (l && !l.loose && !head){ l.foot += (l.foot ? "\n\n" : "") + t; part = null; } else add({kind: "say", t}, true); };
   const tile = e => { const i = e && e.querySelector("img"), m = e && e.querySelector(".mono"), v = e && e.querySelector("svg"); return i ? {pic: shPic(i), face: " "} : m ? {face: say(m)} : v ? {icon: shIcon(v)} : {}; };
+  /* how hard it was, 1 to 10: Apple's slider with a tick at every step, and its word */
+  const slide = (e, t, w) => { const B = [...e.querySelectorAll("button")], n = B.filter(b => b.matches(".fill") || b.getAttribute("aria-pressed") === "true").length && Math.max(...B.map((b, i) => b.matches(".fill") || b.getAttribute("aria-pressed") === "true" ? i + 1 : 0)); open("", {}); part.rows.push({id: "slide:" + t, kind: "slide", t, v: n ? n + " · " + (B[n - 1].getAttribute("aria-label") || "").replace(/^\d+( of 10,)? /, "") : "Not set", num: String(n), pre: w[0], u: w[1], items: B.map(b => ({k: key(b), t: b.getAttribute("aria-label") || say(b)}))}); part = null; };
   const walkPage = (e, T) => {
+    if (e.matches(".manual-time")){ const q = [...e.querySelectorAll("input")], plain = q.every(i => /^\d*$/.test(i.value)); if (plain) add({id: "time", kind: "time", t: "Time", lines: q.map(i => ({k: key(i), t: say(i.parentNode), s: i.value}))}); else q.forEach(i => add(box(i, say(i.parentNode)))); return 1; }   // Apple's timer wheel, opened from its row
+    if (e.matches(".rpe")){ slide(e, "How hard was it?", ["Could do it all day", "All-out"]); return 1; }
+    if (e.matches(".rpe-w, .ql") || (T === "DIV" && e.matches(".stv") && !e.querySelector(".stbtn, .btn, p"))) return 1;
+    if (e.matches(".stbtn")){ const i = e.querySelector("img"); part = null; add({kind: "mark", k: key(e), t: i.alt, src: shPic(i, 711, 144)}, true); part = null; return 1; }   // Strava's own button, as Strava drew it
+    if (e.matches("[data-act=amore]")){ part = null; add({kind: "tap", k: key(e), t: say(e.querySelector("b")), fold: aw.more ? "open" : "shut"}); return 1; }
+    if (e.matches(".fbtns")){ const x = e.querySelector("[data-act=asave]"); if (x){ F.right = {k: key(x), t: "Save", s: say(x), off: !!x.disabled, strong: true}; return 1; } }   // Back is Cancel, as on every page
+    if (e.matches(".fl")){ part = null; for (const l of e.children){ const x = l.querySelector("button.x"); add({kind: "say", plain: true, id: "act:" + parts.length + say(l.querySelector("b")) + [...e.children].indexOf(l), t: say(l.querySelector("b")), s: [say(l.querySelector("b + span")), say(l.querySelector(".src"))].filter(Boolean).join("\n"), items: x ? [{k: key(x), t: "Remove", s: x.getAttribute("aria-label")}] : []}); } part = null; return 1; }
     if (e.matches(".ibar")){ for (const b of e.querySelectorAll("button, a")) if (b.matches(".ibar-back")) F.left = {k: key(b), t: b.querySelector("span").dataset.full || say(b)}; else F.right = {k: key(b), t: say(b) || b.getAttribute("aria-label") || ""}; return 1; }
     if (e.matches(".ibar-lt")) return 1;
     if (e.matches(".legal, .about")){ const txt = l => add({kind: "text", id: "tx" + parts.length + "." + (part && !head ? part.rows.length : 0), lines: l});
@@ -21049,10 +21091,10 @@ function shEv(e){
    Apple's navigation: the slide, the swipe back, the large title. Our bar, the + and the coach's line show through openings in it and
    work as before. Anything of ours that comes up over the page (a sheet Apple doesn't draw) brings our own page back for as long.
    A screen that isn't in PG_OWN, an older build and the web app are unchanged. tests/own_pages.mjs */
-const PG_OWN = /^(settings|set-(?!reports$|health$).+|faq)$/;
+const PG_OWN = /^(settings|set-(?!reports$|health$).+|faq|workouts)$/;   // workouts: only while its form is open
 let pg = null;   // {key, refs, up, sent, n, ob, tm, edit}
 const pgCan = () => isNativeIOS && !!capPlugin("MilesetPages"), pgView = () => document.querySelector("#app .pane:not(.off) > .view, #app > .view");
-function pgMap(refs){ if (!scr || !PG_OWN.test(scr) || loading || authv || setup || obPost) return null; const v = pgView(); if (!v || v.querySelector("canvas, video, iframe")) return null;
+function pgMap(refs){ if (!scr || !PG_OWN.test(scr) || (scr === "workouts" && !aw.open) || loading || authv || setup || obPost) return null; const v = pgView(); if (!v || v.querySelector("canvas, video, iframe")) return null;
   const was = sh; sh = sh || {n: 0}; let F = null; try { F = shMap(v, refs, {fresh: false, side: ""}); } catch(e){ console.error("page", e); } finally { sh = was; }
   if (!F || !F.left || !F.parts.length) return null; F.title = scrTitle(scr); F.key = scr; F.n = pg ? pg.n : 0; F.view = scr; const ts = $(".toast:not(.has-undo)"); F.flash = ts ? ts.textContent : "";
   F.holes = ["#tabbar", ".nv-add", ".nv-s", ".nv-m", ".askbar", ".toast.has-undo"].map(q => { const e = $(q), c = e && getComputedStyle(e); if (!e || e.hidden || c.display === "none" || c.visibility === "hidden" || +c.opacity < .05) return null; const b = e.getBoundingClientRect(); return b.width && b.top < innerHeight ? {x: b.left, y: b.top, w: b.width, h: b.height, r: Math.min(b.height / 2, parseFloat(c.borderTopLeftRadius) || 0)} : null; }).filter(Boolean);
