@@ -12,13 +12,15 @@ import { pixelId, pixelTag, capiReady, capiWarnOnce, capiSignupEvent, capiMatcha
 import { track, reportError, trackFirstRun, linkFirstRun, FR_VARIANTS, FR_STEP_NAMES } from "./growth_tools.mjs";
 import { appError, APP_ERRORS_DAY } from "./growth_tools.mjs";
 import { hqState, ID_ONLY } from "./hq_state.mjs";
-import { launchState, fromApp, refusedDetail } from "./hq_launch.mjs";
+import { launchState, fromApp, refusedDetail, noteDoor } from "./hq_launch.mjs";
+import { billsState, followUps, noteCharge, saveBill, storeRefresh } from "./hq_money.mjs";
+import { downloadsRefresh } from "./hq_downloads.mjs";
+import { saveActive, activeState, activeMembers } from "./active_today.mjs";
 import { paidCheck, noteApplePurchase } from "./paid_check.mjs";   // everyone who pays has Pro (Dec 24, migration 0080)
 import { isD1Busy, withExportRetry, answersBusy, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
 import {withDb, withoutDb, hold, release, takeMissed, Moving, PAUSE_RETRY} from "./db_move.mjs";   // Dec 24: which database is in use while it moves
 import { pageHeaders, isEmbedPath, accountKey } from "./security.mjs";
 import { aiGuard } from "./ai_guard.mjs";
-import { oldLook } from "./store_look.mjs";   // the homepage: does the App Store still have the old look?
 import { weeklySummary, weeklyPush } from "./weekly_push.mjs";
 import { MAX_PER_DAY } from "./member_push.mjs";   // on its own line: the claim in memberPush uses the same limit as budgetCheck
 import { weekCard, weeklyMail, WEEKLY_FROM } from "./weekly_mail.mjs";
@@ -159,7 +161,8 @@ async function body(req){
     while (rd){ const {done, value} = await rd.read(); if (done) break; n += value.length; if (n > max){ rd.cancel().catch(() => {}); throw big(); } raw += dec.decode(value, {stream: true}); }
     raw += dec.decode(); }
   catch(e){ if (e instanceof HttpError) throw e; throw new HttpError(400, "Bad request."); }
-  try { return JSON.parse(raw); } catch { throw new HttpError(400, "Bad request."); }
+  let out; try { out = JSON.parse(raw); } catch { throw new HttpError(400, "Bad request."); }
+  noteDoor(req, new URL(req.url).pathname.replace(/\/+$/, ""), out); return out;   // Dec 31: our own test accounts aren't counted as turned away
 }
 /* Dec 7 security review: text people type for others to see (names, crew names, nicknames) is NFKC-normalised, and
    invisible, direction-changing and control characters are taken out, so two names can't differ only by look. */
@@ -261,11 +264,13 @@ async function afterSignup(env, ctx, id, name, email, b){
   }
   // Creator referrals (iOS build 2): the free month comes only from creatorSignup above, so only a real, switched-on
   // creator code counts; an unknown or made-up ?ref_code= stores nothing (Dec 10 review).
+  const on = b.ios === true || b.ios === 1 ? "iphone" : "web";   // Dec 31 (Boss: "people get the app versus the webapp"): kept with the account, and in his notice
+  try { await env.DB.prepare("UPDATE users SET joined_on = ? WHERE id = ?").bind(on, id).run(); } catch(e){ console.log("joined_on", e && e.message); }
   const notMember = await env.DB.prepare("SELECT 1 FROM not_members WHERE user_id = ?").bind(id).first().catch(() => null);
   if (ctx && !/@example\.com$/.test(email) && !notMember){
-    ctx.waitUntil(tellOwnerSignup(env, name, src, heard).catch(e => console.log("signup notice", e && e.message)));
+    ctx.waitUntil(tellOwnerSignup(env, name, src, heard, on).catch(e => console.log("signup notice", e && e.message)));
     ctx.waitUntil(welcomeMail(env, id, name, email).catch(e => console.log("welcome", e && e.message)));
-    ctx.waitUntil(logEvent(env, "signup_from", true, b.ios === true || b.ios === 1 ? "iphone" : "web"));   // Dec 31: iPhone app or website, a count for HQ's Launch day page
+    ctx.waitUntil(logEvent(env, "signup_from", true, on));   // Dec 31: iPhone app or website, a count for HQ's Launch day page
     // first-run variant (Dec 4): {variant, id} from the sign-up body. Both checked; anything else is ignored and never blocks the sign-up.
     const fr = b.fr && typeof b.fr === "object" && FR_VARIANTS.includes(b.fr.variant) && /^[a-f0-9]{32}$/.test(String(b.fr.id || "")) ? b.fr : null;
     ctx.waitUntil(track(env, "signed_up", id, {src, variant: fr && fr.variant}));   // PostHog, off until POSTHOG_KEY is set (api/growth_tools.mjs)
@@ -348,7 +353,7 @@ async function auth(req, env){
   ).bind(await sha256(m[1])).first();
   if (!row || row.expires < now()) throw new HttpError(401, "Your session ended. Please log in again.");
   // Build 13: the iPhone sent last night's sleep by itself. Nobody opened the app, so it isn't a visit (HQ's active members, quiet-member emails)
-  if (req.headers.get("X-Mileset-Background") !== "1") await touchSeen(env, row.id);
+  if (req.headers.get("X-Mileset-Background") !== "1") await touchSeen(env, row.id, fromApp(req) ? "iphone_at" : /^https?:/.test(req.headers.get("Origin") || "") ? "web_at" : "");
   return row;
 }
 /* Source question (funnel question 1, Matthew Nov 17 1:35pm; product/log.md queued priority). The answer goes in
@@ -374,11 +379,12 @@ async function askSource(env, user){
 /* When the app last saw each member (Nov 17: "last active" only knew the last log-in, so anyone who stayed logged in
    looked inactive). One write per member per 10 minutes per worker; never blocks or breaks a request. */
 const seenAt = new Map();
-async function touchSeen(env, id){
-  const t = Date.now();
-  if (t - (seenAt.get(id) || 0) < 600000) return;
-  seenAt.set(id, t);
-  try { await env.DB.prepare("UPDATE users SET last_seen = ? WHERE id = ?").bind(now(), id).run(); } catch(e){}
+async function touchSeen(env, id, col){   // col (Dec 31): iphone_at or web_at, which app this was, for HQ's member list; empty when the request doesn't say
+  const t = Date.now(), k = col + id, at = now();
+  if (t - (seenAt.get(k) || 0) < 600000) return;
+  seenAt.set(k, t);
+  try { await env.DB.prepare("UPDATE users SET last_seen = ?1" + (col ? ", " + col + " = ?1" : "") + " WHERE id = ?2").bind(at, id).run(); }
+  catch(e){ if (col) try { await env.DB.prepare("UPDATE users SET last_seen = ? WHERE id = ?").bind(at, id).run(); } catch(x){} }   // before migration 0085 runs
 }
 const userOut = u => ({id: u.id, email: u.email, name: u.name});
 /* The app's owner sees problem reports. OWNER_EMAIL (a secret) wins; otherwise it's the oldest real account. */
@@ -2822,6 +2828,8 @@ async function cron(env, ctx){
   await softMails(env).catch(e => logEvent(env, "soft_mail", false, "cron " + whyOf(e)));
   await trialEndReminders(env).catch(e => logEvent(env, "trial_end", false, "cron " + whyOf(e)));
   await paidCheck(env, {ownerId, pushTo, ownTag, foundingNo, logEvent, paywallOn}).catch(e => logEvent(env, "paid_check", false, "cron " + whyOf(e)));   // Dec 24: tells the owner if someone paid and has no Pro
+  await storeRefresh(env, env.APPLE_BUNDLE_ID || APPLE_BUNDLE_ID).catch(e => console.log("hq_store", e && e.message));   // Dec 31: App Store rating and reviews for HQ, every 3 hours
+  await downloadsRefresh(env).catch(e => console.log("hq_downloads", e && e.message));   // Dec 31: App Store downloads for HQ, Apple's daily report (api/hq_downloads.mjs)
   await fillStrava(env).then(y => y ? logEvent(env, "strava_cache", true, "strava activities first") : null)
     .catch(e => logEvent(env, "strava_cache", false, "first " + errName(e)));   // once, after migration 0070
   await expireStrava(env).then(r => r.rows || r.notes || r.links ? logEvent(env, "strava_cache", true, r.rows + " activities removed, " + r.links + " link removed") : null)   // Dec 21: copies under 7 days only
@@ -2829,6 +2837,7 @@ async function cron(env, ctx){
   await stravaWaitNudges(env).catch(e => logEvent(env, "strava_wait", false, "cron " + whyOf(e)));
   await saveFunnelDaily(env).catch(e => logEvent(env, "funnel_daily", false, "cron " + whyOf(e)));
   await saveMemberTrained(env).catch(e => logEvent(env, "funnel_daily", false, "member_trained " + errName(e)));
+  await saveActive(env, REAL).catch(e => logEvent(env, "funnel_daily", false, "active " + errName(e)));   // Dec 30: active members so far today, totals only (HQ)
   // HQ mailbox housekeeping: commands and confirmations are kept six hours (the latest "state" row stays). Dec 4: two days
   // was too long. Normal use is about 100 rows an hour per kind, so the box hit its 2,000 ceiling within a day and every
   // approval came back "didn't reach Vesper". The confirmations are up to 48 KB each, so 4,000 of them were also ~80 MB
@@ -2951,19 +2960,19 @@ async function cron(env, ctx){
    app (Nov 14), so the app.milesetapp.com app he uses never got them; he turns notifications on there once. The event log
    says how many of his devices it reached, so "sent to 0" shows up in HQ. tests/signup_alert.mjs */
 const SIGNUP_HEARD = {ad: "a Meta ad", instagram: "Instagram", tiktok: "TikTok", friend: "a friend", matthew: "you", search: "a search", gym: "their gym", club: "a run club", creator: "a creator", other: "something else"};
-function signupAlertText(name, src, heard, total, at){
+function signupAlertText(name, src, heard, total, at, on){
   // Dec 17 (Matthew: "figure out why it says member on my scoreboard"): an email sign-up can leave the name blank, so the
   // alert says "New member #N" (their member number, which is the count right after they join), never "Someone" or an email.
   const first = String(name || "").replace(/[^\s@]*@\S*/g, "").trim().split(/\s+/)[0] || "New member #" + total;
   const time = new Date(at).toLocaleString("en-US", {timeZone: "America/New_York", hour: "numeric", minute: "2-digit"});
   const said = SIGNUP_HEARD[heard], tag = String(src || "direct");
   const from = said ? "said " + said + (tag !== "direct" ? " (link: " + tag + ")" : "") : (tag === "direct" ? "came straight to the site" : "link: " + tag);
-  return {first, title: "New sign-up: " + first, body: time + " · " + from + " · " + total + " members now"};
+  return {first, title: "New sign-up: " + first, body: time + " · " + (on === "iphone" ? "iPhone app · " : on === "web" ? "web app · " : "") + from + " · " + total + " members now"};
 }
-async function tellOwnerSignup(env, name, src, heard){
+async function tellOwnerSignup(env, name, src, heard, on){
   const own = await ownerId(env); if (!own) return;
   const total = (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL()).first()).n;
-  const a = signupAlertText(name, src, heard, total, Date.now());
+  const a = signupAlertText(name, src, heard, total, Date.now(), on);
   const n = await pushTo(env, own, {title: a.title, body: a.body, tag: ownTag("signup"), url: "./#members"}).catch(() => 0);
   await logEvent(env, "signup_notice", n > 0, "push sent to " + n + " device" + (n === 1 ? "" : "s"));
 }
@@ -3908,6 +3917,8 @@ async function route(req, env, path, ctx){
           }
         }
         // HQ Revenue: when the trial runs and when renewal was turned off or on (DID_CHANGE_RENEWAL_STATUS changes no access)
+        if (kind === "DID_FAIL_TO_RENEW") await noteCharge(env, "apple", origId, new Date(outer.signedDate || Date.now()).toISOString());   // Dec 31: HQ Money's failed charges
+        else if (["SUBSCRIBED", "DID_RENEW", "OFFER_REDEEMED"].includes(kind)) await noteCharge(env, "apple", origId, null);
         const at = new Date(outer.signedDate || Date.now()).toISOString(), offNow = kind === "DID_CHANGE_RENEWAL_STATUS" && outer.subtype === "AUTO_RENEW_DISABLED";
         const over = ["EXPIRED", "GRACE_PERIOD_EXPIRED", "REVOKE", "REFUND"].includes(kind);
         const onNow = ["SUBSCRIBED", "DID_RENEW", "OFFER_REDEEMED"].includes(kind) || (kind === "DID_CHANGE_RENEWAL_STATUS" && outer.subtype === "AUTO_RENEW_ENABLED");
@@ -3952,6 +3963,9 @@ async function route(req, env, path, ctx){
             .bind(active ? "paid" : "free", expIso, st === "trialing" ? 1 : 0, custId, u.id).run();
           const off = obj.cancel_at_period_end || obj.cancel_at || st === "canceled" || st === "unpaid" || st === "incomplete_expired";
           await noteSubscription(env, {subId: custId, userId: u.id, source: "stripe", test, trialStarted: iso(obj.trial_start), trialEnds: iso(obj.trial_end), cancelledAt: off ? iso(obj.canceled_at) || evAt : null});
+          if (st === "past_due" || st === "unpaid") await noteCharge(env, "stripe", custId, evAt); else if (active) await noteCharge(env, "stripe", custId, null);
+        } else if (type === "invoice.payment_failed"){
+          await noteCharge(env, "stripe", custId, evAt);
         } else if (type === "customer.subscription.deleted"){
           await env.DB.prepare("UPDATE users SET plan = 'free', trial = 0 WHERE id = ?").bind(u.id).run();
           await noteSubscription(env, {subId: custId, userId: u.id, source: "stripe", test, cancelledAt: iso(obj.canceled_at) || evAt});
@@ -3961,6 +3975,7 @@ async function route(req, env, path, ctx){
           if (pEnd && gross > 0){   // the free trial's own $0 invoice says nothing new: it used to clear the trial mark
             await env.DB.prepare("UPDATE users SET plan = 'paid', source = 'stripe', expires_at = ?, trial = 0 WHERE id = ?")
               .bind(pEnd, u.id).run();
+            await noteCharge(env, "stripe", custId, null);
           }
           await recordSubscriptionPayment(env, {
             id: rand(12), user: u, txId: String(obj.id || ev.id), source: "stripe", productId: pId,
@@ -4246,8 +4261,7 @@ async function route(req, env, path, ctx){
   { const mcr = M === "GET" && path.match(/^\/api\/creator\/([^/]+)$/);   // the creator gift page's name, photo and clip (Dec 9); active creators only
     if (mcr){ const c = await creatorGet(env, mcr[1]); if (!c) throw new HttpError(404, "Not found."); return creatorOut(c); } }
   if (M === "GET" && path === "/api/founding") return {left: await foundingLeft(env), max: FOUNDING_MAX, ends: "2027-01-01", paywall: paywallOn(env), simple: B13.open(env, "simple"), eatplan: B13.open(env, "eatplan"), longdays: B13.open(env, "longdays"), ride3: B13.open(env, "ride3"),   // simple: "I'm not running yet" at sign-up, before there is an account to ask B13 about. paywall: charging on or off: sign-up puts a "Pro" label on what only Pro has
-    members: (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL()).first()).n,   // a count only, real members
-    ...(new URL(req.url).searchParams.get("store") === "1" ? {oldlook: await oldLook(env, env.APPLE_BUNDLE_ID || APPLE_BUNDLE_ID)} : {})};   // the website's homepage: is the App Store still on 1.0?
+    members: (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL()).first()).n};   // a count only, real members
   // HQ mailbox (Matthew, Nov 20): opaque AES-256-GCM envelopes between the owner's HQ page and Vesper's server, so HQ can
   // send commands (approve, hold, focus mode, quick capture) and get confirmations without leaving the page. The Worker
   // never has the key and cannot read an envelope. A mailbox is named by a SHA-256 derived from that key, so only the
@@ -5730,6 +5744,12 @@ async function route(req, env, path, ctx){
       .bind(code, name, photo, clip, active, now(), now()).run();
     return {creators: await creatorStats(env)};
   }
+  if ((M === "GET" || M === "POST") && path === "/api/admin/hq-money"){   // Dec 31: HQ > Money. GET: who to follow up with. POST: what one bill costs. Owner only (api/hq_money.mjs)
+    if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
+    if (M === "GET") return {follow: await followUps(env, {REAL, FOUNDING_END})};
+    const err = await saveBill(env, await body(req)); if (err) throw new HttpError(400, err);
+    return {bills: await billsState(env)};
+  }
   if (M === "GET" && path === "/api/admin/funnel"){   // activation funnel, real members only, read-only counts
     if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
     let q7 = {}; try { q7 = await q7Counts(env); } catch(e){}
@@ -5774,31 +5794,37 @@ async function route(req, env, path, ctx){
     try { rows = (await q("u.last_seen")).results; } catch(e){ rows = (await q("NULL")).results; }   // before migration 0028 runs
     // Dec 7: linked apps, training (the ONE definition, api/trained.mjs) and setup per member. Owner only; nothing here goes to Vesper.
     const all = async sql => { try { return (await env.DB.prepare(sql).all()).results || []; } catch(e){ return []; } };
-    const [strava, waitlist, garmin, apple, devices, train, totals, bulk] = await Promise.all([
+    const [strava, waitlist, garmin, apple, devices, apps, train, totals, bulk, active, here] = await Promise.all([
       all("SELECT user_id, last_sync, status FROM strava_links"), all("SELECT user_id FROM strava_waitlist"), all("SELECT user_id, connected, last_push FROM garmin_links"),
       all("SELECT user_id, created, last_used FROM import_keys"), all("SELECT user_id, provider, connected, last_sync, last_try, status FROM device_links"),
+      // Dec 31: iPhone app or web app. A phone with notifications on shows which one a member has, from before 0085 too
+      all("SELECT u.id, u.joined_on, u.iphone_at, u.web_at, EXISTS(SELECT 1 FROM push_ios i WHERE i.user_id = u.id) AS ios_push, EXISTS(SELECT 1 FROM push_subs s WHERE s.user_id = u.id) AS web_push FROM users u"),
       memberTraining(env, REAL), trainedCounts(env, REAL),
       // the last email that went to every subscribed member: the weekly email or a one-off from mail/outbox.json
-      all("SELECT MAX(t) AS t FROM (SELECT MAX(send_after) AS t FROM weekly_drafts WHERE status = 'sent' UNION ALL SELECT MAX(sent_at) FROM mail_sent WHERE sent > 0)")]);
+      all("SELECT MAX(t) AS t FROM (SELECT MAX(send_after) AS t FROM weekly_drafts WHERE status = 'sent' UNION ALL SELECT MAX(sent_at) FROM mail_sent WHERE sent > 0)"),
+      // Dec 30 (Boss: "whos active today"): the totals and who, counted at the same moment (api/active_today.mjs)
+      activeState(env, REAL).catch(() => null), activeMembers(env, REAL).then(a => new Map(a.members.map(({id, name, email, ...m}) => [id, m]))).catch(() => new Map())]);
     const links = linksByMember({strava, waitlist, garmin, apple, devices}, Object.fromEntries(DEVICE_IDS.map(d => [d, DEVICES[d].name])));
+    const appOf = new Map(apps.map(a => [a.id, a]));
     const lastBulk = bulk[0] && bulk[0].t || null;
     // Founding number: place among real members by sign-up time (the same count foundingNo makes for one member)
     const fno = {}; rows.slice().sort((x, y) => x.created < y.created ? -1 : x.created > y.created ? 1 : 0).forEach((r, i) => { if (r.created < FOUNDING_END && i < FOUNDING_MAX) fno[r.id] = i + 1; });
     const SPORT_OF = g => !g ? null : /^tri_/.test(g) ? "Triathlon" : g === "hyrox" ? "HYROX" : g === "swim" ? "Swim" : g === "bike" ? "Cycling" : g === "everyday" ? "Everyday fitness" : g === "fitness" ? "General fitness" : "Run";
-    return {totals: {members: rows.length, trained_ever: totals.trained_ever, trained_7d: totals.trained_7d, workouts_7d: totals.workouts_7d},
+    return {totals: {members: rows.length, trained_ever: totals.trained_ever, trained_7d: totals.trained_7d, workouts_7d: totals.workouts_7d}, active_today: active,
       members: rows.map(r => { let pr = null; try { pr = r.profile ? JSON.parse(r.profile) : null; } catch(e){}
       const t = train.get(r.id) || null, L = links[r.id] || [], mails = [r.last_mail, !r.no_mail && lastBulk && lastBulk > r.created ? lastBulk : null].filter(Boolean).sort();
       // Dec 22 (HQ's member list): the id, where they came from in plain words, and what access they have now (the same rule the app uses)
       const ent = entitlementOf(env, r, fno[r.id] || (r.created < FOUNDING_END ? 0 : null)), access = {tier: ent.tier, source: ent.source, expires_at: ent.expires_at, trial: !!ent.trial, note: ent.tier === "comp" && r.comp_note || null};
       const from = globalThis.MilesetSrc.from(r.src, {ref: r.ref_name, creator: r.creator, said: r.src_answer, note: r.src_note}), said = r.src_answer && r.src_answer !== "skip" ? globalThis.MilesetSrc.SAID[r.src_answer] || null : null;
-      return {id: r.id, from, said, access, name: r.name, email: r.email, created: r.created, founding: r.created < FOUNDING_END, founding_no: fno[r.id] || null, no_mail: !!r.no_mail,
+      const ap = appOf.get(r.id) || {}, iph = ap.joined_on === "iphone" || !!ap.iphone_at || !!ap.ios_push, web = ap.joined_on === "web" || !!ap.web_at || !!ap.web_push;
+      return {id: r.id, apps: [iph && "iphone", web && "web"].filter(Boolean), joined_on: ap.joined_on || null, from, said, access, name: r.name, email: r.email, created: r.created, founding: r.created < FOUNDING_END, founding_no: fno[r.id] || null, no_mail: !!r.no_mail,
         strava: L.some(l => l.app === "strava" && l.health !== "waitlist"), garmin: L.some(l => l.app === "garmin"),
         ref_name: r.ref_name || null, src: r.src || null, invited: r.invited || 0, review: r.review || null, review_note: r.review_note || null,
         goal: pr ? HP.raceName(pr) : null, sport: pr ? SPORT_OF(pr.goal) : null, race_name: pr && pr.raceName || null, race_date: pr && pr.raceDate || null,
         plan: !!pr, plan_at: r.first_plan_at || null, food_days: r.food_days || 0, checkins: r.checkins || 0, last_checkin: r.last_checkin || null,
         signin: "Email and password",   // the only way to sign in today
         last_email: mails.pop() || null, links: L,
-        trained: !!(t && t.days), first_workout: t ? t.first : null, workouts_7d: t ? t.days_7d : 0, workouts_total: t ? t.days : 0, last_workout: t ? t.last : null,
+        trained: !!(t && t.days), first_workout: t ? t.first : null, workouts_7d: t ? t.days_7d : 0, workouts_total: t ? t.days : 0, last_workout: t ? t.last : null, today: here.get(r.id) || null,
         // last_seen: a UTC time (the app last saw them, or their last log-in); last_day: their last logged meal or workout day
         last_seen: [r.seen_at, r.last_login].filter(Boolean).sort().pop() || null,
         last_day: [r.last_food, r.last_act, r.last_lift].filter(Boolean).map(d => String(d).slice(0, 10)).sort().pop() || null}; })};
@@ -5879,7 +5905,7 @@ export default {
         const smoke = e instanceof HttpError && new URL(req.url).searchParams.get("key") === SMOKE_LINK;
         ctx.waitUntil((smoke ? logEvent(env, "health_import_test", true, "HTTP " + e.status) : logEvent(env, HEALTH_REFUSALS[path], false, refusalWhy(e))).catch(() => {}));
       }
-      if (e instanceof HttpError){ const no = refusedDetail(req.method, path, e.status, routeOf(path)); if (no) ctx.waitUntil(logEvent(env, "auth_refused", true, no)); }   // Dec 31: turned-away sign-ups and log-ins, counted for HQ
+      if (e instanceof HttpError){ const no = refusedDetail(req.method, path, e.status, routeOf(path), Date.now(), e.message, req); if (no) ctx.waitUntil(logEvent(env, "auth_refused", true, no)); }   // Dec 31: turned-away sign-ups and log-ins, counted for HQ
       if (e instanceof HttpError) return reply(e.retry_after ? {...h, "Retry-After": String(e.retry_after)} : h, {error: e.message, ...(e.code ? {code: e.code} : {}), ...(e.feature ? {feature: e.feature} : {}), ...(e.retry_after ? {retry_after: e.retry_after} : {})}, e.status);
       // Dec 2: the nightly backup's export is running (api/d1_busy.mjs). Busy, not broken: 503 + Retry-After, no Sentry.
       // Other routes keep their existing error response and report once after exhaustion.

@@ -1,21 +1,23 @@
 # Mileset
 
-Run and lift training plans built around your goals. Answer a few questions (race, current running,
-lifting days, schedule) and get a week-by-week plan with paces, strength days and daily fuel targets.
+Mileset plans running and lifting together and tracks food in the same app. Answer a few questions (race or goal,
+current running, lifting days, schedule) and get a week-by-week plan with paces, strength days and food targets that
+rise on training days. It also plans HYROX, triathlon, swim and cycling events, and general fitness.
 
-**Open the app:** https://app.milesetapp.com/
+- **iPhone:** [Mileset Training & Nutrition in the App Store](https://apps.apple.com/us/app/mileset-training-nutrition/id6845660114)
+- **Android or a computer:** https://app.milesetapp.com/ (runs in the browser; there is no Google Play app)
+- **Website:** https://milesetapp.com/
+- **Prices:** a free plan, or Mileset Pro at $12.99 a month or $79.99 a year. What each one has: https://milesetapp.com/pricing
+- **Watches and apps:** Garmin, Apple Health, WHOOP and Oura connect now. Strava has a waitlist. Details: https://milesetapp.com/devices
 
-On iPhone, open it in Safari, tap Share → Add to Home Screen, and it runs full screen like an app.
-On Android, Chrome offers "Install app".
-
-This is an early demo. Plans come from fixed training rules, and answers are saved only on your own
-device. Connecting Strava and Garmin is planned.
+Current as of January 1, 2027. Older pull requests in this repo describe offers and limits that no longer apply, and
+many describe ideas that never shipped. The website is the source for what Mileset does and costs today.
 
 ## Tracking
 
 - **Morning check-in:** five taps (sleep, sleep quality, soreness, energy, stress) give a readiness score.
   Green trains as planned, amber trims the session, red makes the day easy and moves the workout.
-- **Workouts:** connect Strava (Garmin, COROS and Apple Watch can upload to Strava) or log them by hand.
+- **Workouts:** connect Garmin, Apple Health, WHOOP or Oura (Strava has a waitlist), or log them by hand.
   A logged workout checks off the planned session and adds its calories to the day.
 - **Calories:** base target from the 7-day average weight (about 13 cal/lb, minus 400 when cutting) plus
   logged training (75% of it when cutting). Food can be logged for any of the last 30 days.
@@ -36,8 +38,8 @@ device. Connecting Strava and Garmin is planned.
 
 ## Connect Strava
 
-The Strava app currently allows 10 connected athletes (raise it on strava.com/settings/api; past that,
-Strava's review form). The Worker keeps the same number in `STRAVA_CAP` (wrangler.toml); keep the two in step. Members past it join a waitlist and are pushed once when a spot opens. To switch the button on: set the Strava app's Authorization Callback Domain to
+Strava limits how many athletes a new app can connect, so new members join a waitlist. The Worker keeps the limit in
+`STRAVA_CAP` (wrangler.toml); keep it in step with strava.com/settings/api. To switch the button on: set the Strava app's Authorization Callback Domain to
 `hybrid-api.hybridapp.workers.dev`, add repository secrets `STRAVA_CLIENT_ID` and `STRAVA_CLIENT_SECRET`,
 then run "Deploy API".
 
@@ -45,7 +47,7 @@ then run "Deploy API".
 
 People sign up with email and password. Their plan, checked-off sessions and food log are saved on the
 server, so they follow them to any phone. Food photos and descriptions are read by AI on the server;
-the AI key never reaches the app. Each person gets 30 food reads a day.
+the AI key never reaches the app. The free plan has 1 meal photo estimate a day, and Pro has up to 30.
 
 The backend is in `api/`: a Cloudflare Worker with a D1 database (`api/migrations/`). The
 "Deploy API" workflow deploys it from three repository secrets: `CLOUDFLARE_API_TOKEN`,

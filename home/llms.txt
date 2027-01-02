@@ -16,6 +16,8 @@
 - [Home](https://milesetapp.com/): what Mileset does and how it works
 - [How it works](https://milesetapp.com/how-it-works): the week, the readiness score and food targets that move with training
 - [Get the app](https://milesetapp.com/get-the-app): iPhone or any phone browser, and answers to common questions
+- [Pricing](https://milesetapp.com/pricing): what the free plan has and what Mileset Pro adds, side by side
+- [Watches and apps](https://milesetapp.com/devices): what connects now, what has a waitlist, what is coming soon and what each one brings in
 - [Founder](https://milesetapp.com/founder): who built Mileset and why
 - [Support](https://milesetapp.com/support): connecting devices, plans and prices, accounts
 - [Train together](https://milesetapp.com/train-together): start a plan with one friend
@@ -40,6 +42,7 @@
 - [Triathlon training plan](https://milesetapp.com/triathlon-training-plan)
 
 ## Compare
+- [Mileset and Bevel](https://milesetapp.com/mileset-vs-bevel): prices and features side by side, and where each one fits better
 - [Runna alternative with food tracking](https://milesetapp.com/runna-alternative-with-food-tracking)
 - [Strava plus nutrition](https://milesetapp.com/strava-plus-nutrition)
 - [Training app with food tracking](https://milesetapp.com/training-app-with-food-tracking)
@@ -56,3 +59,4 @@
 - Sustain Health Magazine, Dec 23, 2026, by editor Andy Devaney: https://sustainhealth.fit/lifestyle/mileset-app/
 - the5krunner, Dec 5, 2026, written by Mileset's founder and edited by the5krunner: https://the5krunner.com/2026/12/05/mileset-run-lift-training-plan-garmin/
 - Newer than the5krunner article: strength, bike and swim workouts now go to a Garmin watch as well as runs, and the iPhone app brings in Apple Health workouts directly.
+- Both articles were written before January 1, 2027. Since then Mileset is in the App Store, and the prices are the ones on https://milesetapp.com/pricing.

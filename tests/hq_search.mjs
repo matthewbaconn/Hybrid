@@ -1,7 +1,7 @@
 // HQ "Search on Google" (hq/search.js on the Growth tab): node tests/hq_search.mjs   (no network; SHOTS=dir saves screenshots)
 // Fakes /api/hq-state with a sealed office that carries Vesper's `srch` block (status/search-rank.json, built by the daily
-// search worker), then checks on a phone and a desktop: one card per site with its Google page in plain words, visits from
-// HQ's own counter, what people searched, the worker's title idea as a before/after Google result, a site that Search
+// search worker), then checks on a phone and a desktop: the one sentence, chart, suggestions and short list about the last 7 days,
+// and everything else folded; an address Search
 // Console can't read says so (no fake zeros), no raw dates or underscores, no sideways scroll and no console errors.
 // Everything below is a TEST-ONLY fixture, encrypted with a throwaway key; it is never published.
 import { chromium } from "playwright";
@@ -52,37 +52,39 @@ async function run(name, ctxOpt, withData){
   const shot = n => SHOTS ? page.locator("#search").screenshot({path: `${SHOTS}/${name}-${n}.png`}).catch(() => null) : null;
 
   await page.goto(BASE); await page.waitForSelector("#tabs [data-tab=growth]");
-  await page.click("#tabs [data-tab=growth]"); await page.click("#subtabBar [data-subtab=search]"); await page.waitForTimeout(200);
+  await page.click("#tabs [data-tab=growth]"); await page.click("#t-growth [data-go=\"growth#search\"]"); await page.waitForTimeout(200);
   const lockedTxt = await txt("main");
   check(!/hyrox calculator|Station Splits/.test(lockedTxt), T("locked: no search terms or ideas without the key"));
 
   await page.goto(BASE + "#k=" + KEY); await page.reload();
-  await page.waitForSelector("#tabs [data-tab=growth]"); await page.click("#tabs [data-tab=growth]"); await page.click("#subtabBar [data-subtab=search]");
-  await page.waitForFunction(w => { const s = document.querySelector("#search"); return s && (w ? /Page 6/.test(s.innerText) : /first run/.test(s.innerText)); }, withData, {timeout: 9000}).catch(() => {});
+  await page.waitForSelector("#tabs [data-tab=growth]"); await page.click("#tabs [data-tab=growth]"); await page.click("#t-growth [data-go=\"growth#search\"]");
+  await page.waitForFunction(w => { const s = document.querySelector("#search"); return s && (w ? /this week/.test(s.innerText) : /first run/.test(s.innerText)); }, withData, {timeout: 9000}).catch(() => {});
   const s = await txt("#search");
   if (!withData){
     check(/Search on Google/.test(s) && /Waiting for the search worker's first run/.test(s), T("before the first run the section says it's waiting, not zeros"));
     check(!cErr.length, T("no console errors" + (cErr.length ? ": " + cErr.slice(0, 3).join(" | ") : "")));
     await browser.close(); return; }
-  check(await page.locator("#search .srch-site").count() === 4, T("one card for each of the 4 sites"));
-  check(/milesetapp\.com/.test(s) && /Page 6/.test(s) && /about result #51/.test(s), T("milesetapp.com shows Google page 6, about result #51"));
-  check(/hybrdrunning\.com/.test(s) && /Page 4/.test(s) && /sends people to the same page on milesetapp\.com/.test(s), T("the old site shows page 4 and that Google is moving it over"));
-  check(/app\.hybrdrunning\.com/.test(s) && /Not tracked/.test(s) && /Not in Google Search Console yet/.test(s), T("a site Search Console can't read says so instead of showing zeros"));
-  check(/Not showing yet/.test(s), T("a tracked site with no Google showings says not showing yet"));
-  const m = await txt("#search .srch-site:first-of-type");
-  check(/86/.test(m) && /\b2\b/.test(m) && /41/.test(m), T("website card: shown on Google 86, clicks 2, and 41 visits this week from HQ's own counter"));
-  check(/hyrox calculator/.test(m), T("what people searched is open on the website card"));
-  check(await page.locator("#search .srch-site:first-of-type svg rect").count() > 0, T("daily chart drawn"));
-  check(/HYROX Calculator: Race Time, Run Pace and Station Splits/.test(s) && await page.locator("#search .srch-g").count() >= 2, T("the worker's title idea shows as a before and after Google result"));
-  check(/What it tried/.test(s) && /better/i.test(s), T("experiments show their verdict"));
-  const bad = s.match(/\b\w+_\w+\b|\b\d{4}-\d\d-\d\d\b/g);
+  check(/Google showed Mileset 84 times this week, up from 2\. It was clicked 2 times, up from 0\./.test(s) && /compared with/.test(s) && /newest day can still go up/.test(s), T("one sentence says this week against the week before, with its days"));
+  check(await page.locator("#search .srch-plot rect").count() === 10 && await page.locator("#search .srch-plot rect.new").count() === 7 && /This week\s*Before/.test(s), T("one chart: this week's 7 days bright, the days before pale, and a key"));
+  check(await page.evaluate(() => { const c = q => getComputedStyle(document.querySelector("#search " + q)); return c(".srch-key i.new").backgroundColor === c("rect.new").fill && c(".srch-key i:not(.new)").backgroundColor === c("rect:not(.new)").fill; }), T("the key uses the chart's own colors"));
+  const li = await page.locator("#search .srch-l li").allInnerTexts(), has = (q, w) => li.some(x => x.startsWith(q + "\n") && w.test(x));
+  check(has("mileset", /1st place · seen 9 times · 2 clicks\s+Doing well/) && has("hyrox calculator", /About 50th place · seen 19 times · 0 clicks\s+Too far down/) && has("race pace calculator", /8th place[^]*Seen, but no clicks/), T("each search says its place, how many saw it, clicks and one plain word"));
+  check(has("running workout plan", /Was 8th, now about 60th/) && has("old search", /Not seen this week\s+Was 7th, not shown this week/), T("a search that dropped says so"));
+  const lk = await page.locator("#search .srch-look > div").allInnerTexts();
+  check(lk.length === 2 && /^Best chance to grow\n+"Run or lift first"/.test(lk[0]) && /^Dropped\n+"running workout plan"/.test(lk[1]), T("the daily check's two suggestions: the chance first, and the dropped search only as a drop"));
+  check(!/hybrdrunning|Station Splits/.test(s) && await page.locator("#search details[open]").count() === 0, T("old addresses and the search worker are folded away"));
+  await shot("search");
+  for (const q of ["others", "worker"]) await page.click(`#search details[data-q=${q}] summary`);
+  const o = await txt("#search");
+  check(/app\.milesetapp\.com/.test(o) && /Not seen on Google in the last 30 days/.test(o) && /hybrdrunning\.com/.test(o) && /seen 63 times, 2 clicks/.test(o) && /app\.hybrdrunning\.com[^]*aren't connected/.test(o), T("every other address is still there, one line each, and an unread one isn't shown as zero"));
+  check(/HYROX Calculator: Race Time, Run Pace and Station Splits/.test(o) && await page.locator("#search .srch-g").count() >= 2 && /What it tried/.test(o) && /better/i.test(o), T("the worker's ideas and tries are kept, folded"));
+  const bad = o.match(/\b\w+_\w+\b|\b\d{4}-\d\d-\d\d\b/g);
   check(!bad, T("no underscores or raw dates" + (bad ? " (" + bad.slice(0, 4).join(", ") + ")" : "")));
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), T("no sideways scroll"));
-  await shot("search");
-  await page.locator("#search .srch-site:first-of-type details summary").first().click(); await page.waitForTimeout(100);
-  const closed = await page.evaluate(() => !document.querySelector("#search details[data-q]").open);
-  await page.click("#tabs [data-tab=overview]"); await page.waitForTimeout(150); await page.click("#tabs [data-tab=growth]"); await page.click("#subtabBar [data-subtab=search]"); await page.waitForTimeout(150);
-  check(closed && await page.evaluate(() => !document.querySelector("#search details[data-q]").open), T("a list he closed stays closed when the tab redraws"));
+  await page.click("#search details[data-q=others] summary"); await page.waitForTimeout(100);
+  const closed = await page.evaluate(() => !document.querySelector("#search details[data-q=others]").open && document.querySelector("#search details[data-q=worker]").open);
+  await page.click("#tabs [data-tab=overview]"); await page.waitForTimeout(150); await page.click("#tabs [data-tab=growth]"); await page.click("#t-growth [data-go=\"growth#search\"]"); await page.waitForTimeout(150);
+  check(closed && await page.evaluate(() => !document.querySelector("#search details[data-q=others]").open && document.querySelector("#search details[data-q=worker]").open), T("what he folds or opens stays that way when the page redraws"));
   check(!cErr.length, T("no console errors" + (cErr.length ? ": " + cErr.slice(0, 3).join(" | ") : "")));
   await browser.close();
 }
@@ -100,5 +102,5 @@ await run("desktop", {viewport: {width: 1366, height: 900}, deviceScaleFactor: 1
 await run("phone-empty", PHONE, false);
 console.log(ok.length + " passed, " + errs.length + " failed");
 if (errs.length){ console.log("FAILED:\n- " + errs.join("\n- ")); process.exit(1); }
-console.log("HQ search OK: a card per site with its Google page, visits, searches, the worker's ideas, phone + desktop");
+console.log("HQ search OK: this week in one sentence, one chart, two suggestions, a short list, the rest folded; phone + desktop");
 process.exit(0);

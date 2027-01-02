@@ -243,8 +243,7 @@ async function runSuite(name, ctxOpt){
   // 5. Email Reply: Reply in Gmail removed; staging sends {t:"reply"} via HQ.send() onto Approvals;
   //    ZERO email sends until approved on Approvals with owner passcode!
   await page.click("#tabs [data-tab=growth]");
-  await page.waitForSelector("#subtabBar [data-subtab=emails]");
-  await page.click("#subtabBar [data-subtab=emails]");
+  await page.click('#t-growth [data-go="#growth-emails"]');
   await page.evaluate(() => HQ.inbox && HQ.inbox.load(true));
   const emLoaded = await syncPoll(() => HQ.inbox && HQ.inbox.badge().ready && !!document.querySelector("#growth-emails [data-mail-open='th1']"), 10000);
   check(emLoaded, T("Emails tab loads threads from Vesper"));
@@ -275,9 +274,9 @@ async function runSuite(name, ctxOpt){
     T("Email reply sends from hello@milesetapp.com ONLY after valid owner passcode on Approvals"));
 
   // 6. Retry ({t:"retry"}): rate-limited to max 1 per item per hour, rejects unsafe kinds
-  await page.click("#tabs [data-tab=overview]");
-  await page.waitForSelector("#hbroken [data-retry-kind]");
-  const rtBtn = page.locator("#hbroken [data-retry-kind]").first();
+  await page.evaluate(() => HQ.v2.goTo("#incidents"));
+  await page.waitForSelector("#incidents [data-retry-kind]");
+  const rtBtn = page.locator("#incidents [data-retry-kind]").first();
   const rKind = await rtBtn.getAttribute("data-retry-kind"), rId = await rtBtn.getAttribute("data-retry-id");
   const retryCountBefore = cmds.filter(c => c.t === "retry").length;
   await rtBtn.click();
@@ -297,7 +296,7 @@ async function runSuite(name, ctxOpt){
   check(secondTry && cmds.filter(c => c.t === "retry").length === retryCountBefore + 1,
     T("Retry blocks repeats within 1 hour and refuses ship/reply/ad kinds"));
 
-  const acts = await page.$$eval("#hbroken li", L => L.map(li => li.innerText.replace(/\s+/g, " ")));
+  const acts = await page.$$eval("#incidents tbody tr", L => L.map(li => li.innerText.replace(/\s+/g, " ")));
   check(acts.some(t => /TEST broken cron/.test(t)) && acts.filter(t => /Live smoke check|failed today/.test(t)).every(t => /Open/.test(t) && !/Retry/.test(t)) && acts.length === 3,
     T("GitHub checks and the app's own jobs only open, never retry (" + acts.join(" / ") + ")"));
 
@@ -305,7 +304,7 @@ async function runSuite(name, ctxOpt){
     check(/data-retry-id="audit"/.test(b.ok) && !b.mail && !b.gate, T("A run Vesper never repeats (the member email, the ship gate) gets no Retry button")); }
 
   // 6b. An older Vesper that doesn't know Reply or Retry: neither control shows, and calling them sends nothing
-  can = undefined; await syncPoll(() => !HQ.v2.can("retry") && !document.querySelector("#hbroken [data-retry-kind]"));
+  can = undefined; await syncPoll(() => !HQ.v2.can("retry") && !document.querySelector("#incidents [data-retry-kind]"));
   const n6 = cmds.filter(c => c.t === "retry" || c.t === "reply").length, off = await page.evaluate(async () => { localStorage.removeItem("hq-retry-at"); const x = await HQ.v2.retry("incident", "inc1", "x");
     HQ.inbox.open(); HQ.inbox.thread("th1"); await new Promise(r => setTimeout(r, 200));
     const s = document.querySelector("#mi-sheet"), o = {x, box: !!s.querySelector("[data-mi-reply-input], [data-mi-send]"), note: /turns on with Vesper/.test(s.innerText), btn: !!document.querySelector("[data-retry-kind]")}; HQ.inbox.close(); return o; });

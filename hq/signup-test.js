@@ -65,5 +65,6 @@
   }
 
   root.HQ_SIGNUP_TEST = () => { refresh(); return signupAlerts(st, Date.now()); };
+  root.HQ_SIGNUP_TEST.last = () => { refresh(); return st && st.run ? {st: st.run.c, at: st.run.at} : null; };   // the newest finished run, for the App page
   root.HQ_SIGNUP_TEST.signupAlerts = signupAlerts;
 })(typeof window !== "undefined" ? window : globalThis);

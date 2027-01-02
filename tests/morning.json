@@ -35,6 +35,7 @@
   {"name": "plan_daily", "area": "plans"},
   {"name": "plan_real_runners", "area": "plans"},
   {"name": "plan_steps_add_up", "area": "plans"},
+  {"name": "walk_run_time", "area": "plans"},
   {"name": "plan_sports", "area": "plans"},
   {"name": "plan_strength", "area": "plans"},
   {"name": "plan_multi_adapt", "area": "plans"},

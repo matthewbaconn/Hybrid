@@ -22,10 +22,19 @@ export const fromApp = (req, b) => !!b && (b.ios === true || b.ios === 1) || Str
 // alarm treats a wrong password as a failure. At most 60 a minute per copy of the Worker: a robot guessing can't fill the log.
 const DOORS = new Set(["/api/signup", "/api/login", "/api/login/2fa", "/api/auth/google", "/api/auth/apple"]);
 let minute = 0, inMinute = 0;
-export function refusedDetail(method, path, status, route, t = Date.now()){
-  if (method !== "POST" || !DOORS.has(path) || !(status >= 400 && status < 500)) return null;
+// Boss, Dec 31 ("investigate and fix these"): "3 not accepted" were our own live tests, and the page couldn't say so or why. Every
+// robot account ends in @example.com (nobody can own one), so those are left out; the rest carry one fixed word for the reason,
+// read from our own answer. The words are in events_safe.mjs; the email and password are never written down.
+const ours = new WeakSet();
+export const noteDoor = (req, path, b) => { if (DOORS.has(path) && b && /@example\.com\s*$/i.test(String(b.email || ""))) ours.add(req); };
+const WHY = [[/^Enter a valid email/, "bad_email"], [/at least 10 characters/, "pw_short"], [/capital letter|special character/, "pw_simple"], [/too common|email address|password.*(guess|contain)/i, "pw_common"], [/18 or older/, "terms"],
+  [/already/, "used"], [/^Email or password is wrong/, "wrong"], [/code/, "bad_code"], [/^(Google|Apple) sign-in|share an email/, "provider"]];
+export const refusedWhy = (status, msg) => status === 429 ? "often" : (WHY.find(([re]) => re.test(String(msg || ""))) || [0, "unclear"])[1];
+export function refusedDetail(method, path, status, route, t = Date.now(), msg = "", req = null){
+  if (method !== "POST" || !DOORS.has(path) || !(status >= 400 && status < 500) || req && ours.has(req)) return null;
+  if (/Tick the 18\+/.test(msg)) return null;   // Google or Apple with a new address: the app asks for the terms box next, nobody was turned away
   const m = Math.floor(t / 6e4); if (m !== minute){ minute = m; inMinute = 0; }
-  return ++inMinute > 60 ? null : "POST " + route + " HTTP " + status;
+  return ++inMinute > 60 ? null : "POST " + route + " HTTP " + status + " " + refusedWhy(status, msg);
 }
 
 const n = v => +v || 0;
@@ -35,14 +44,14 @@ export function healthBlock(rows){
   const sum = (f, c = "failed") => rows.filter(f).reduce((t, r) => t + n(r[c]), 0), K = (...k) => r => k.includes(r.kind);
   const mail = r => /_mail$/.test(r.kind) || r.detail === "mail" || r.kind === "weekly_auto", err = K("server_error"), door = r => DOOR.test(r.detail || "");
   const routes = {}; for (const r of rows.filter(err)){ const m = /^[A-Z]+ (\/api[a-z0-9_:/-]*)/.exec(r.detail || ""), k = m ? m[1] : "other"; routes[k] = (routes[k] || 0) + n(r.failed); }
-  const no = {signup: {}, login: {}}; for (const r of rows.filter(K("auth_refused"))){ const m = /^POST (\S+) HTTP (\d+)$/.exec(r.detail || ""); if (!m) continue;
-    const o = m[1] === "/api/signup" ? no.signup : no.login; o[m[2]] = (o[m[2]] || 0) + n(r.ok); }
+  const no = {signup: {}, login: {}}, why = {signup: {}, login: {}}; for (const r of rows.filter(K("auth_refused"))){ const m = /^POST (\S+) HTTP (\d+)(?: ([a-z_]+))?$/.exec(r.detail || ""); if (!m) continue;
+    const w = m[1] === "/api/signup" ? "signup" : "login", y = m[3] || "unclear"; no[w][m[2]] = (no[w][m[2]] || 0) + n(r.ok); why[w][y] = (why[w][y] || 0) + n(r.ok); }
   // someone who pressed Cancel on the watch's own page didn't fail to connect
   const link = r => /^(garmin|strava|device)_connect$/.test(r.kind) && !/^cancelled/.test(r.detail || ""), links = {};
   for (const r of rows.filter(link)) if (n(r.failed)){ const k = r.kind === "device_connect" ? String(r.detail || "").split(" ")[0] : r.kind.split("_")[0]; links[k] = (links[k] || 0) + n(r.failed); }
   return {server_errors: sum(err), server_errors_hour: sum(err, "failed_hour"), routes: Object.entries(routes).sort((a, b) => b[1] - a[1]).slice(0, 3),
     door_errors: sum(r => err(r) && door(r)), door_slow: sum(r => r.kind === "slow_answer" && door(r)), slow: sum(K("slow_answer")), db_busy: sum(K("db_busy")),
-    refused: no, app_errors_web: sum(r => r.kind === "app_error" && /^web /.test(r.detail || "")), app_errors_iphone: sum(r => r.kind === "app_error" && /^iphone /.test(r.detail || "")),
+    refused: no, refused_why: why, app_errors_web: sum(r => r.kind === "app_error" && /^web /.test(r.detail || "")), app_errors_iphone: sum(r => r.kind === "app_error" && /^iphone /.test(r.detail || "")),
     links, links_ok: sum(K("garmin_connect", "device_connect"), "ok"),
     mail_failed: sum(mail), welcome_ok: sum(K("welcome_mail"), "ok"), welcome_failed: sum(K("welcome_mail")), reset_failed: sum(K("pw_reset_mail")),
     push_failed: sum(K("push", "push_ios"))};

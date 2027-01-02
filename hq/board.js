@@ -123,6 +123,13 @@ const setAttr = (el, k, v) => { if (!el) return; if (v == null || v === false) {
 const rowHTML = it => `<span class="av" aria-hidden="true">${esc(it.agent ? init(it.agent) : "!")}</span><span class="bt"><b>${esc(it.title)}</b><span>${esc(it.text)}</span></span>${it.time ? `<time>${esc(it.time)}</time>` : ""}`;
 const chipHTML = k => `<i class="dot" data-h="${esc(k.dh)}"></i><b>${esc(k.name)}</b><span>${esc(k.word)}</span>${k.fails ? `<em class="pill" data-h="warn">${esc(k.fails)}</em>` : ""}`;
 
+// The day sheet makes itself, so "Open" works on pages without the live board.
+function sheetShell(){
+  if (!$("#lb-sheet")){ const sh = document.createElement("div"); sh.id = "lb-sheet"; sh.hidden = true;
+    sh.innerHTML = `<div class="lbs-bg" data-lb-close></div><div class="lbs" role="dialog" aria-modal="true" aria-labelledby="lbs-name"><div class="lbs-h"><span class="av lg" aria-hidden="true"></span><div><b id="lbs-name"></b><span class="lbs-job"></span></div><button type="button" class="lbs-x" data-lb-close aria-label="Close">×</button></div>
+      <div class="lbs-st"></div><div class="lbs-fail"></div><h3>Today</h3><ul class="bl" data-list="sheet"></ul><p class="l0 lbs-0">Nothing logged today yet.</p></div>`;
+    document.body.appendChild(sh); } }
+
 function shell(host){
   host.innerHTML = `<section class="card" id="live" aria-label="Live board">
     <div class="lv-h"><h2>Live board</h2><span class="lv-st" data-h="off" role="status" aria-live="polite"><i class="dot"></i><span class="lv-say"></span></span></div>
@@ -136,10 +143,7 @@ function shell(host){
     </div>
     <h3 class="tm">Your team</h3><ul class="chips" data-list="team" aria-label="Tap someone for their day"></ul>
   </section>`;
-  if (!$("#lb-sheet")){ const sh = document.createElement("div"); sh.id = "lb-sheet"; sh.hidden = true;
-    sh.innerHTML = `<div class="lbs-bg" data-lb-close></div><div class="lbs" role="dialog" aria-modal="true" aria-labelledby="lbs-name"><div class="lbs-h"><span class="av lg" aria-hidden="true"></span><div><b id="lbs-name"></b><span class="lbs-job"></span></div><button type="button" class="lbs-x" data-lb-close aria-label="Close">×</button></div>
-      <div class="lbs-st"></div><div class="lbs-fail"></div><h3>Today</h3><ul class="bl" data-list="sheet"></ul><p class="l0 lbs-0">Nothing logged today yet.</p></div>`;
-    document.body.appendChild(sh); }
+  sheetShell();
   host.dataset.built = "1"; }
 
 function draw(host, ctx){ if (!host) return; C = ctx; if (!host.dataset.built) shell(host);
@@ -187,7 +191,7 @@ function sheet(id, E){ const el = $("#lb-sheet"), k = C.desks.find(d => d.id ===
   patch($("[data-list=sheet]", el), rows, it => `<span class="bt"><b>${esc(it.title)}</b><span>${esc(it.text)}</span></span>`);
   $(".lbs-0", el).hidden = !!rows.length; }
 
-function open(id, from){ UI.sheet = id; UI.lastFocus = from || document.activeElement; const el = $("#lb-sheet"); $("[data-list=sheet]", el)._ready = false;
+function open(id, from, ctx){ if (ctx) C = ctx; if (!C) return; sheetShell(); UI.sheet = id; UI.lastFocus = from || document.activeElement; const el = $("#lb-sheet"); $("[data-list=sheet]", el)._ready = false;
   sheet(id); el.hidden = false; document.documentElement.classList.add("lb-lock"); raf2(() => el.classList.add("in")); setTimeout(() => { const x = $(".lbs-x", el); if (x) x.focus({preventScroll: true}); }, 30); }
 function close(){ const el = $("#lb-sheet"); if (!el || el.hidden) { UI.sheet = ""; return; } UI.sheet = ""; el.classList.remove("in"); document.documentElement.classList.remove("lb-lock");
   setTimeout(() => { if (!UI.sheet) el.hidden = true; }, calm.matches ? 0 : 260); if (UI.lastFocus && UI.lastFocus.isConnected) UI.lastFocus.focus({preventScroll: true}); }
