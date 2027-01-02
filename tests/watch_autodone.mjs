@@ -69,7 +69,8 @@ ok(!pendingKinds("19:00", {}, [], "Tue").includes("evening"), "after 18:15 the e
 // copy, against a real plan
 const mon0 = HP.mondayOf(day(0)), start = HP.addDays(mon0, -14);
 const profile = {name: "T", goal: "half", start, raceDate: day(70), goalSec: 6240, weekly: 20, longest: 8, prDist: "10k", prSec: 2910, weight: 178, goalWeight: 172, lifts: 3, liftExp: "Some", days: [0, 1, 2, 3, 4, 5, 6], longDay: 6};
-const T = day(0), plan = HP.applyAuto(HP.buildPlan(profile, T), [], T), s0 = HP.dayOf(plan, T).sessions[0];
+// today, or the next day with a workout when the plan rests today (Sat, Jan 2, 2027)
+const near = HP.buildPlan(profile, day(0)), T = [0, 1, 2].map(day).find(d => ((HP.dayOf(near, d) || {}).sessions || []).length), plan = HP.applyAuto(HP.buildPlan(profile, T), [], T), s0 = HP.dayOf(plan, T).sessions[0];
 ok(sessionPhrase({title: "Easy run · 3 mi"}) === "easy 3 mi run" && sessionPhrase({title: "Easy run · 3 mi"}, "metric") === "easy 4.8 km run", "session phrase: easy 3 mi run (metric: km)");
 ok(sessionPhrase({title: "Strength · lower body · light"}) === "light lower body strength session", "session phrase: lifts");
 let ev = eveningCopy(plan, [], T, new Set(), "imperial");
