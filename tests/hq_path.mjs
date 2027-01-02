@@ -27,7 +27,7 @@ const day = (d, n) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOSt
 { // the path
   const {db, env, user, did, d} = fresh(), now = Date.parse("2027-01-21T12:00:00Z");
   put(db, "hq_downloads", {days: {"2026-12-31": 9, "2027-01-05": 30, "2027-01-06": 20, "2027-01-08": 10, "2027-01-19": 5}});
-  db.exec("CREATE TABLE iphone_first_opens (day TEXT PRIMARY KEY, opens INTEGER, signups INTEGER, logins INTEGER); INSERT INTO iphone_first_opens VALUES ('2027-01-04', 99, 0, 0), ('2027-01-05', 25, 0, 0), ('2027-01-08', 15, 0, 0), ('2027-01-20', 40, 0, 0)");
+  db.exec("INSERT INTO iphone_first_opens (day, opens, signups, logins) VALUES ('2027-01-04', 99, 0, 0), ('2027-01-05', 25, 0, 0), ('2027-01-08', 15, 0, 0), ('2027-01-20', 40, 0, 0)");
   for (const [x, n] of [["2027-01-10", 50], ["2027-01-20", 30], ["2027-01-21", 7]]) db.prepare("INSERT INTO site_visitors (day, site, src, n) VALUES (?, 'site', 'none', ?)").run(x, n);
   db.exec("INSERT INTO site_visitors (day, site, src, n) VALUES ('2027-01-10', 'app', 'none', 500); INSERT INTO guest_steps (day, src, step, n) VALUES ('2027-01-10', 'x', 'door', 60), ('2027-01-21', 'x', 'door', 9), ('2027-01-10', 'x', 'form', 20)");
   const a = user("2027-01-06T20:00:00.000Z"), b = user("2027-01-06T21:00:00.000Z"); user("2027-01-09T21:00:00.000Z", {plan: 0}); did(a, "2027-01-12"); did(b, "2027-01-07");

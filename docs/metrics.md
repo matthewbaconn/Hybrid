@@ -110,7 +110,7 @@ the page reads it from `/api/hq-state` (`path`), and Vesper's daily HQ check rea
 
 - The path: the last 28 full days. iPhone: downloads (Apple, Pacific days, one day late), first opens (`iphone_first_opens`), sign-ups,
   plans, first workout (trained, as defined above), paying. Website: visitors and opens of the sign-up page instead of the first two.
-  First opens include app reviewers and reinstalls. Opens of the sign-up page include test robots until #1119 is live.
+  First opens are counted since January 1, 2027, 11:56 PM ET (#1120) and include app reviewers and reinstalls. Earlier days show as not counted. Opens of the sign-up page include test robots until #1119 is live.
 - Who stays: of plan holders, who trained in days 0 to 6, 7 to 13, 14 to 20 and 21 to 27 after joining. Only people who have had the whole week.
 - Planned workouts done, missed and skipped: added up once a night, for people who used Mileset in the last 2 weeks, without anyone who has
   Strava connected.
