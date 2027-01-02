@@ -88,8 +88,9 @@ move `START` in `tests/fuel_size.mjs` too.
 
 ### The pop-up after an update (Jan 1, 2027)
 An existing member sees `NEWS` by itself only through this pop-up: up to three big things with a picture, everything else under "smaller updates".
-The full list stays in Profile. For each new `NEWS` title add a line to `NEWS_UP` (index.html): short title, one short line, picture name, and for
-a smaller thing Apple's symbol instead of a picture. Never a fix. A release with only small things shows no pop-up; they come along with the next one.
+The full list stays in Profile. For each title that deserves a place, add a line to `NEWS_UP` (index.html): short title (24 letters at most), one short line, picture name
+if it's one of the big ones, and Apple's symbol. Keep the smaller ones to about eight; a title without a line shows only in Profile. Never a fix. A
+release with only small things shows no pop-up; they come along with the next one.
 - Pictures: `node tools/update-pop-pic.mjs` (usage at the top of the file) makes `brand/up-<name>-light.webp` and `-dark.webp` from two screenshots.
   The ones from Jan 1 were taken on Linux, so their letters are Inter. Retake them on a Mac before the release that first shows the pop-up.
 - The iPhone app draws its own (`ios/App/App/MilesetUpdatePlugin.swift`), so a new look for it needs a new iPhone build. Words and pictures come with the page.

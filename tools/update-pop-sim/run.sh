@@ -9,13 +9,21 @@ xcodegen -q && xcodebuild build-for-testing -project PopTest.xcodeproj -scheme P
 go(){ # name, phone, light|dark, text size
   D=$(xcrun simctl create PopTest "$2" "$IOS") || { X=1; return; }; xcrun simctl boot $D; xcrun simctl bootstatus $D > /dev/null
   xcrun simctl status_bar $D override --time 9:41 --batteryState discharging --batteryLevel 100 --cellularMode active --cellularBars 4 --wifiBars 3; xcrun simctl ui $D appearance $3; xcrun simctl ui $D content_size $4
-  cp page.html "$A/public/index.html"; node ../feel-sim/inject.mjs "$A/public/index.html" $3; python3 - "$A/public/index.html" <<'P'
+  cp page.html "$A/public/index.html"; xcrun simctl install $D "$A"; xcrun simctl launch $D com.milesetapp.app > /dev/null; sleep 40; xcrun simctl terminate $D com.milesetapp.app   # the first start of a new simulator is far slower than a phone
+  node ../feel-sim/inject.mjs "$A/public/index.html" $3; python3 - "$A/public/index.html" <<'P'
 import sys; p = sys.argv[1]; s = open(p).read(); a = s.index("</script>"); m = s[:a]
-for x, y in (('"hy-nonew": "1", "hy-new": "9999"', '"hy-new": localStorage.getItem("hy-new") || "2026-12-31"'), ('addEventListener("load", async', 'addEventListener("no-scenes", async')): assert x in m, x; m = m.replace(x, y)
-open(p, "w").write(m + s[a:])
+for x, y in (('"hy-nonew": "1", "hy-new": "9999"', '"hy-new": localStorage.getItem("pop-sim") ? localStorage.getItem("hy-new") : "2026-12-31", "pop-sim": "1"'), ('addEventListener("load", async', 'addEventListener("no-scenes", async')): assert x in m, x; m = m.replace(x, y)
+b = s[a:]; why = 'const npWhy = t => { let e = document.getElementById("np-why"); if (!e){ e = document.createElement("div"); e.id = "np-why"; e.setAttribute("role", "img"); e.style.cssText = "position:fixed;left:50%;top:2px;width:4px;height:4px;z-index:9999;pointer-events:none"; document.body.append(e); } e.setAttribute("aria-label", "why " + (e.getAttribute("aria-label") || "").slice(4) + " | " + t); };\n'
+for x, y in (('function whatsNew(force){', why + 'function whatsNew(force){ npWhy("asked " + [mvDue(), nlDue(), !!plan, mode, !!setup, !!onb, document.querySelectorAll(".back:not(.out)").length, localStorage.getItem("hy-new"), trainedYet()]);'),
+             ('!used && !npopClear(); n++)', '!used && !npopClear(); n++, npWhy([!!plan, loading, !!setup, !!authv, needsConsent(), !!daysAsk, !!obPost, !!onb, !!PL, !!GT, !!iosUp, !!actSel, !!tg, document.visibilityState, [...document.querySelectorAll(".back:not(.out)")].map(e => e.className)]))'),
+             ('if (P && await npopNative(P, B, S)) return;', 'npWhy("show " + !!P); if (P && await npopNative(P, B, S)) return; npWhy("native said no");')):
+    assert b.count(x) == 1, x; b = b.replace(x, y)
+calls = ';(() => { const C = window.Capacitor; if (!C || !C.toNative) return; const t0 = Date.now(), L = window.__calls = {}, a = C.toNative, f = C.fromNative, put = () => { let e = document.getElementById("np-calls"); if (!e && document.body){ e = document.createElement("div"); e.id = "np-calls"; e.setAttribute("role", "img"); e.style.cssText = "position:fixed;left:40%;top:2px;width:4px;height:4px;z-index:9999;pointer-events:none"; document.body.append(e); } if (e) e.setAttribute("aria-label", "calls " + Object.values(L).join(" ; ")); }; C.toNative = function(p, m){ if (p === "LocalNotifications" && m === "cancel") return "0"; const id = a.apply(this, arguments); L[id] = p + "." + m + " " + (Date.now() - t0) + " asked"; put(); return id; }; C.fromNative = function(r){ if (r && L[r.callbackId]) L[r.callbackId] = L[r.callbackId].replace("asked", "answered " + (Date.now() - t0)); put(); return f.apply(this, arguments); }; setInterval(put, 2000); })();\n'
+open(p, "w").write(m + calls + b)
 P
   xcrun simctl install $D "$A"; xcrun simctl io $D recordVideo --codec h264 --force "out/$1.mov" > /dev/null 2>&1 & V=$!
+  ( for n in 1 2 3; do sleep 35; P=$(pgrep -x App | tail -1); [ -z "$P" ] || sample $P 2 -file "out/$1-sample$n.txt" > /dev/null 2>&1; done ) & W=$!
   TEST_RUNNER_OUT="$O/$1" xcodebuild test-without-building -project PopTest.xcodeproj -scheme PopTest -destination "id=$D" -derivedDataPath ddt -parallel-testing-enabled NO > "out/$1.log" 2>&1 || X=1
-  kill -INT $V; wait $V; echo "== $1"; grep -E "^RESULT|error:" "out/$1.log" | cut -c1-200 | tee -a out/results.txt; xcrun simctl delete $D; }
-go light "iPhone 17" light large; go dark "iPhone 17" dark large; go text "iPhone 17" light accessibility-large; go small "iPhone SE (3rd generation)" dark large
+  kill $W 2> /dev/null; kill -INT $V; wait $V; xcrun simctl spawn $D log show --last 6m --style compact --predicate 'process == "App"' 2>/dev/null | grep -E "MilesetUpdate|JS Eval|\[error\]|rror:" | cut -c1-400 | tail -60 > "out/$1-app.txt"; echo "== $1"; grep -E "^RESULT|error:" "out/$1.log" | cut -c1-200 | tee -a out/results.txt; xcrun simctl delete $D; }
+go light "iPhone 17" light large; [ $X = 0 ] || exit 1; go dark "iPhone 17" dark large; go text "iPhone 17" light accessibility-large; go small "iPhone SE (3rd generation)" dark large
 rm -f page.html; ls out; exit $X

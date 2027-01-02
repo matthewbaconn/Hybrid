@@ -41,7 +41,12 @@ public class MilesetUpdatePlugin: CAPPlugin, CAPBridgedPlugin {
                 if let host = host, host.presentingViewController != nil { host.dismiss(animated: false, completion: answer) } else { answer() }
             }
             self.model = model
-            page.present(host, animated: false)
+            page.present(host, animated: false) { model.open() }
+            // Apple never put it on screen: give the turn back, and the page draws its own
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self, weak host] in
+                guard !model.opened, model.closed != nil else { return }
+                model.closed = nil; self?.model = nil; host?.dismiss(animated: false); call.reject("not shown")
+            }
         }
     }
 
@@ -66,6 +71,7 @@ final class UpdateModel: ObservableObject {
     @Published var page = 0
     @Published var inner = false
     @Published var forward = true
+    private(set) var opened = false
     var closed: ((Int?) -> Void)?
 
     init(big: [UpdateBig], small: [UpdateSmall]) { self.big = big; self.small = small }
@@ -74,6 +80,8 @@ final class UpdateModel: ObservableObject {
     private var turn: Animation { still ? .easeInOut(duration: 0.2) : .spring(response: 0.4, dampingFraction: 0.92) }
 
     func open() {
+        guard !opened, closed != nil else { return }
+        opened = true
         UIImpactFeedbackGenerator(style: .soft).impactOccurred()
         withAnimation(still ? .easeOut(duration: 0.2) : .spring(response: 0.44, dampingFraction: 0.76)) { up = true }
     }
@@ -108,6 +116,7 @@ private extension Color {
     }
     static let popRed = look((168, 31, 35), (168, 31, 35))      // --accent
     static let popLink = look((168, 31, 35), (240, 78, 83))     // --accent-2
+    static let popSub = look((94, 89, 82), (185, 179, 170))      // --muted: Apple's own grey is too faint on white
     static let popCard = look((255, 255, 255), (37, 37, 40))    // clear of the dimmed page behind it
     static let popPage = look((246, 242, 235), (9, 10, 13))     // --bg, the pictures' own background
 }
@@ -116,10 +125,12 @@ struct UpdatePopUp: View {
     @ObservedObject var model: UpdateModel
     @Environment(\.colorScheme) private var look
     @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.dynamicTypeSize) private var size
     @State private var listHeight: CGFloat = 0
 
     var body: some View {
         ZStack {
+            Color.clear
             if model.up {
                 ZStack { Rectangle().fill(.ultraThinMaterial); Color.black.opacity(look == .dark ? 0.55 : 0.16) }
                     .ignoresSafeArea()
@@ -131,8 +142,8 @@ struct UpdatePopUp: View {
                     .transition(still ? .opacity : .asymmetric(insertion: .scale(scale: 0.82).combined(with: .opacity), removal: .scale(scale: 0.92).combined(with: .opacity)))
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-        .onAppear { model.open() }
     }
 
     private var card: some View {
@@ -141,6 +152,9 @@ struct UpdatePopUp: View {
             if model.inner { smaller.transition(slide(.trailing)) } else { main.transition(slide(.leading)) }
         }
         .frame(maxWidth: 380)
+        // measured before it's asked for, so the card grows straight to the list's height
+        .background(alignment: .top) { rows.fixedSize(horizontal: false, vertical: true).background(GeometryReader { g in Color.clear.preference(key: ListHeight.self, value: g.size.height) }).hidden() }
+        .onPreferenceChange(ListHeight.self) { listHeight = $0 }
         .background(Color.popCard)
         .clipShape(shape)
         .overlay(shape.strokeBorder(Color.white.opacity(look == .dark ? 0.1 : 0), lineWidth: 0.5))
@@ -182,7 +196,7 @@ struct UpdatePopUp: View {
                     }
                     .font(.subheadline).foregroundColor(.popLink).frame(minHeight: 44).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain).padding(.top, 4)
+                .buttonStyle(.plain).padding(.top, size.isAccessibilitySize ? 8 : 4).padding(.bottom, size.isAccessibilitySize ? 8 : 0)
             }
             big(model.page + 1 < model.big.count ? "Next" : "Done") { model.next() }.padding(.horizontal, 20).padding(.bottom, 20)
         }
@@ -194,7 +208,7 @@ struct UpdatePopUp: View {
                 .background(Color.popPage).clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .padding(.bottom, 12).accessibilityHidden(true)
             Text(x.title).font(.title3.bold()).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-            Text(x.line).font(.subheadline).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text(x.line).font(.subheadline).foregroundColor(.popSub).fixedSize(horizontal: false, vertical: true)
         }
         .multilineTextAlignment(.center).padding(.horizontal, 16).padding(.top, 16)
         .accessibilityElement(children: .combine)
@@ -204,7 +218,7 @@ struct UpdatePopUp: View {
     private var smaller: some View {
         VStack(spacing: 0) {
             ZStack {
-                Text("Smaller Updates").font(.headline).accessibilityAddTraits(.isHeader)
+                Text("Smaller Updates").font(.headline).lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 48).accessibilityAddTraits(.isHeader)
                 HStack {
                     Button { model.showSmall(false) } label: { Image(systemName: "chevron.left").font(.body.weight(.semibold)).frame(width: 22, height: 26) }
                         .modifier(RoundButton()).tint(.primary).accessibilityLabel("Back")
@@ -212,18 +226,17 @@ struct UpdatePopUp: View {
                 }
             }
             .padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 6)
-            ScrollView {
-                VStack(spacing: 0) {
-                    ForEach(model.small.indices, id: \.self) { i in
-                        if i > 0 { Divider().padding(.leading, 66).padding(.trailing, 24) }
-                        if model.small[i].go { Button { model.close(go: i) } label: { row(model.small[i]) }.buttonStyle(.plain) } else { row(model.small[i]) }
-                    }
-                }
-                .background(GeometryReader { g in Color.clear.preference(key: ListHeight.self, value: g.size.height) })
-            }
-            .frame(maxHeight: listHeight > 0 ? listHeight : nil)
-            .onPreferenceChange(ListHeight.self) { listHeight = $0 }
+            ScrollView { rows }.frame(maxHeight: listHeight > 0 ? listHeight : nil)
             big("Done") { model.close() }.padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 20)
+        }
+    }
+
+    private var rows: some View {
+        VStack(spacing: 0) {
+            ForEach(model.small.indices, id: \.self) { i in
+                if i > 0 { Divider().padding(.leading, 66).padding(.trailing, 24) }
+                if model.small[i].go { Button { model.close(go: i) } label: { row(model.small[i]) }.buttonStyle(.plain) } else { row(model.small[i]) }
+            }
         }
     }
 
@@ -232,7 +245,7 @@ struct UpdatePopUp: View {
             Image(systemName: UIImage(systemName: x.symbol) == nil ? "sparkles" : x.symbol).font(.system(size: 20)).frame(width: 28).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) { Text(x.title).font(.body.weight(.medium)); if x.pro { Text("Pro").font(.caption.weight(.semibold)).foregroundColor(.popLink) } }
-                Text(x.line).font(.subheadline).foregroundColor(.secondary)
+                Text(x.line).font(.subheadline).foregroundColor(.popSub)
             }
             .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 4)

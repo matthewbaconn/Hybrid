@@ -7,7 +7,7 @@ final class PopUITests: XCTestCase {
     func gone(_ why: String) { sleep(1); let ok = !app.buttons["Next"].exists && !app.buttons["Done"].exists; print("RESULT \(ok ? "ok" : "FAIL") \(why)"); XCTAssertTrue(ok, why) }
     func test_pop() {
         continueAfterFailure = true; app.launch()
-        let up = app.buttons["Next"].waitForExistence(timeout: 60); print("RESULT \(up ? "ok" : "FAIL") the pop-up opens"); if !up { shot("none"); return XCTFail("no pop-up") }
+        let up = app.buttons["Next"].waitForExistence(timeout: 60); print("RESULT \(up ? "ok" : "FAIL") the pop-up opens"); if !up { shot("none"); try? app.debugDescription.write(toFile: "\(out)-none.txt", atomically: true, encoding: .utf8); return XCTFail("no pop-up") }
         sleep(1); shot("1"); app.buttons["Next"].tap(); sleep(1); shot("2")
         let more = app.buttons.matching(NSPredicate(format: "label CONTAINS 'smaller update'")).firstMatch; XCTAssertTrue(more.exists); more.tap(); sleep(1); shot("smaller")
         see("Back", "smaller updates open"); app.buttons["Back"].tap(); see("Next", "back to the same picture")
