@@ -93,6 +93,8 @@ const SUBTESTS = (process.env.WEBHOOKS_NO_SUBS === "1" ? [] : [
   ["src_persist.mjs", "visit source and invite credit test failed", true, [8795, 8098], 70],
   // An answer that never comes (Dec 23): logging in and loading the account are asked once more, never a screen that hangs.
   ["slow_answer.mjs", "slow answer test failed", false, [8817], 65],
+  // Pro's 120 days of everything saved, Free's 30 (Dec 31).
+  ["history_days.mjs", "120 days of history test failed", false, [], 5],
   // The iPhone beta invite (Dec 11): waits for the TestFlight link in app_config, sends once with it, card off in the iPhone app.
   ["ios_beta.mjs", "iPhone beta invite test failed", true, [], 5],
   // The Garmin backfill test (Nov 23, incident fail-other), on its own local API.

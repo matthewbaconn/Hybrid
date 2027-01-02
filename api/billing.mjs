@@ -11,6 +11,7 @@ export const FREE_FOOD_PHOTOS_PER_DAY = 1;
 export const PAID_FOOD_PHOTOS_PER_DAY = 30;
 export const FREE_COACH_PER_WEEK = 3;
 export const FREE_HISTORY_DAYS = 30;
+export const PRO_HISTORY_DAYS = 120;   // what the Pro screen promises ("Pro shows the last 120"): workouts, weight, lifts, food, check-ins, sleep
 export const FREE_MAX_DEVICES = 1;
 export const REFERRAL_FREE_DAYS = 30;
 export const CREATOR_COMMISSION_RATE = 0.30;

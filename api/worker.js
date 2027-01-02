@@ -34,7 +34,7 @@ import { withRange } from "./range.mjs";   // parts of a video, for iPhone Safar
 import { normalize as appleNormalize, dayNumbers as appleDay, SYNC_DAYS as APPLE_DAYS, sameHealthKitWorkout, sameAppleCopy, hideCopies } from "./apple_health.mjs";
 import {
   APPLE_BUNDLE_ID, APPLE_PRODUCTS, FREE_FOOD_PHOTOS_PER_DAY, PAID_FOOD_PHOTOS_PER_DAY,
-  FREE_COACH_PER_WEEK, FREE_HISTORY_DAYS, FREE_MAX_DEVICES, connectedDevicesFor, paywallOn, verifyAppleJws,
+  FREE_COACH_PER_WEEK, FREE_HISTORY_DAYS, PRO_HISTORY_DAYS, FREE_MAX_DEVICES, connectedDevicesFor, paywallOn, verifyAppleJws,
   entitlementOf, compNow, recordSubscriptionPayment, recordSubscriptionRefund, noteSubscription, isTestTx, txGrossCents, verifyAppleIdToken,
   verifyStripeSignature, stripePost, stripeSubEnd, stripeInvoiceLine, stripeRunning, stripeRefundPart, exchangeAppleAuthCode, revokeAppleToken
 } from "./billing.mjs";
@@ -4643,15 +4643,11 @@ async function route(req, env, path, ctx){
     await env.DB.prepare("UPDATE users SET src_answer = ?, src_note = ? WHERE id = ? AND src_answer IS NULL").bind(a, srcNote(a, b && b.note), user.id).run();
     return {ok: true};
   }
-  // Build 13 "depth": the nights before the 60 days /api/me sends, for the 3 months view of Sleep, HRV and Resting heart rate. A read
-  // of the member's own rows, with the tracker they picked for sleep. Free keeps its 30 days, so it gets nothing here.
+  // Build 13 "depth": the nights before the ones /api/me sends, for the 3 months view of Sleep, HRV and Resting heart rate. /api/me sends
+  // all 120 days now (history of 120 days, Pro), so there are none left. Kept for the iPhone app 1.1, which still asks.
   if (M === "GET" && path === "/api/nights"){
     if (!(await B13.ok(env, user.id, "depth"))) throw new HttpError(404, "Not found.");
-    const ent = entitlementOf(env, user, await foundingNo(env, user.id));
-    if (paywallOn(env) && !ent.active) return {nights: []};
-    const day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10), from = day(93), to = day(60);   // to: the first day /api/me already has
-    const rows = (await env.DB.prepare("SELECT date, sleep_h, rhr, hrv, sleep_score, source FROM health_daily WHERE user_id = ? AND date >= ? AND date < ? ORDER BY date").bind(user.id, from, to).all()).results;
-    return {nights: await sleepPick(env, user.id, rows, (await settingsOf(env, user.id)).sleep_src, from, false)};
+    return {nights: []};
   }
   if (M === "GET" && path === "/api/me"){
     /* Dec 24: these used to be asked one after another, 23 questions or more in a row. Each one is a trip to the database, so far
@@ -4669,24 +4665,23 @@ async function route(req, env, path, ctx){
     const [ownId, founding] = await Promise.all([ownerId(env), foundingNo(env, user.id), stravaReload(env, user.id, ctx).catch(e => console.log("strava reload", e && e.message))]);   // a workout Strava just gave us is in what is read below
     const owner = ownId === user.id;
     const ent = entitlementOf(env, user, founding), limited = paywallOn(env) && !ent.active;
-    const histDays = limited ? FREE_HISTORY_DAYS : 60, actDays = limited ? FREE_HISTORY_DAYS : 120;
+    const histDays = limited ? FREE_HISTORY_DAYS : PRO_HISTORY_DAYS;   // one number for everything the member saved: food, check-ins and nights stopped at 60 while Pro promised 120
     const since = new Date(Date.now() - histDays * 864e5).toISOString().slice(0, 10);
-    const since120 = new Date(Date.now() - actDays * 864e5).toISOString().slice(0, 10);
     const strava60 = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10), sinceStrava = new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10);   // Strava (policy 5.8): the same for every member, never cut by the Free plan
     const askedAll = soon(env.DB.batch([   // one trip for all sixteen lists
       env.DB.prepare("SELECT data FROM profiles WHERE user_id = ?").bind(user.id),
       env.DB.prepare("SELECT key FROM done WHERE user_id = ?").bind(user.id),
       env.DB.prepare("SELECT id, date, meal, name, cal, protein, carbs, fat FROM food WHERE user_id = ? AND date >= ? ORDER BY created").bind(user.id, since),
       env.DB.prepare("SELECT date, sleep_h, sleep_q, soreness, energy, stress FROM checkins WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since),
-      env.DB.prepare("SELECT date, lb FROM weights WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since120),
-      env.DB.prepare("SELECT id, source, ext_id, date, COALESCE(type_set, type) AS type, CASE WHEN type_set IS NOT NULL THEN type END AS src_type, COALESCE(title, name) AS name, CASE WHEN title IS NOT NULL THEN name END AS src_name, descr, tag, note, gear_id, said, said_auto, mi, minutes, " + manualSecondsSQL + ", cal, avg_hr, work_pace, CASE WHEN date >= ?1 OR (source = 'strava' AND date >= ?4) THEN laps END AS laps, CASE WHEN date >= ?1 OR (source = 'strava' AND date >= ?4) THEN poly END AS poly, start_local, elev_ft, sport, max_hr, rpe, venue, wear, origin, CASE WHEN track IS NOT NULL THEN 1 END AS trk, CASE WHEN source != 'manual' AND stats IS NOT NULL THEN 1 END AS st, CASE WHEN source = 'garmin' AND json_valid(stats) THEN json_extract(stats, '$.dev') END AS dev, EXISTS (SELECT 1 FROM reviews r WHERE r.activity_id = activities.id) AS noted, " + SWIM_X + " FROM activities WHERE user_id = ?2 AND (date >= ?3 OR (source = 'strava' AND date >= ?5)) ORDER BY date, created").bind(since, user.id, since120, strava60, sinceStrava),
+      env.DB.prepare("SELECT date, lb FROM weights WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since),
+      env.DB.prepare("SELECT id, source, ext_id, date, COALESCE(type_set, type) AS type, CASE WHEN type_set IS NOT NULL THEN type END AS src_type, COALESCE(title, name) AS name, CASE WHEN title IS NOT NULL THEN name END AS src_name, descr, tag, note, gear_id, said, said_auto, mi, minutes, " + manualSecondsSQL + ", cal, avg_hr, work_pace, CASE WHEN date >= ?1 OR (source = 'strava' AND date >= ?4) THEN laps END AS laps, CASE WHEN date >= ?1 OR (source = 'strava' AND date >= ?4) THEN poly END AS poly, start_local, elev_ft, sport, max_hr, rpe, venue, wear, origin, CASE WHEN track IS NOT NULL THEN 1 END AS trk, CASE WHEN source != 'manual' AND stats IS NOT NULL THEN 1 END AS st, CASE WHEN source = 'garmin' AND json_valid(stats) THEN json_extract(stats, '$.dev') END AS dev, EXISTS (SELECT 1 FROM reviews r WHERE r.activity_id = activities.id) AS noted, " + SWIM_X + " FROM activities WHERE user_id = ?2 AND (date >= ?3 OR (source = 'strava' AND date >= ?5)) ORDER BY date, created").bind(since, user.id, since, strava60, sinceStrava),
       env.DB.prepare("SELECT athlete_name, last_sync, apple_on, apple_seen, status FROM strava_links WHERE user_id = ?").bind(user.id),
       env.DB.prepare("SELECT activity_id, data FROM reviews WHERE user_id = ? AND date >= ?").bind(user.id, since),
       env.DB.prepare("SELECT date, kind, data FROM coach_notes WHERE user_id = ? AND date >= ?").bind(user.id, new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10)),
       env.DB.prepare("SELECT COUNT(*) AS n FROM push_subs WHERE user_id = ?").bind(user.id),
       env.DB.prepare("SELECT last_used, v2_last, last_err FROM import_keys WHERE user_id = ?").bind(user.id),
       env.DB.prepare("SELECT date, sleep_h, rhr, hrv, steps, active_cal, sleep_score, bb, stress, recovery, source FROM health_daily WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since),
-      env.DB.prepare("SELECT date, ex, weight, hit, reps, sets, each FROM lift_logs WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since120),
+      env.DB.prepare("SELECT date, ex, weight, hit, reps, sets, each FROM lift_logs WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since),
       env.DB.prepare("SELECT data FROM meal_plans WHERE user_id = ?").bind(user.id),
       env.DB.prepare("SELECT connected, last_push, permissions, (SELECT COUNT(*) FROM garmin_workouts w WHERE w.user_id = garmin_links.user_id AND w.date >= date('now', '-1 day') AND w.schedule_id IS NOT NULL) AS wk FROM garmin_links WHERE user_id = ?").bind(user.id),
       env.DB.prepare("SELECT provider, last_sync, status FROM device_links WHERE user_id = ?").bind(user.id)
