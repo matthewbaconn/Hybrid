@@ -56,7 +56,7 @@ try {
   const PHONE = {viewport: {width: 390, height: 844}, deviceScaleFactor: 2, isMobile: true, hasTouch: true}, DESK = {viewport: {width: 1440, height: 900}, deviceScaleFactor: 2};
   const fits = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && ![...document.querySelectorAll("#problems *")].some(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || parseFloat(getComputedStyle(e).fontSize) < 12); }));
   const shot = (page, n) => SHOTS && page.screenshot({path: join(SHOTS, n + ".png")});
-  const go = async (page, key) => { await page.goto(HQURL + (key ? "#k=" + KEY : "")); await page.click('#tabs [data-tab="members"]'); await page.click('#subtabBar [data-subtab="problems"]'); };
+  const go = async (page, key) => { await page.goto(HQURL + (key ? "#k=" + KEY : "")); await page.click('#tabs [data-tab="members"]'); await page.evaluate(() => HQ.v2.goTo("#problems")); };
   { const {ctx, page} = await mk(PHONE, ownTok); await go(page, false); await sleep(300); ok(!/food photo/.test(await page.innerText("#t-members")), "without the HQ key no report shows"); await ctx.close(); }
   { const {ctx, page} = await mk(PHONE); await go(page, true); await page.waitForSelector("#mb-login"); await page.fill("#ap-mb-email", "owner@hq.test"); await page.fill("#ap-mb-pw", PW); await page.click("#mb-login button");
     await page.waitForSelector(".pr-l li"); ok(true, "signing in on Problems opens the list right there"); await ctx.close(); }

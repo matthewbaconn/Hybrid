@@ -138,7 +138,7 @@ async function run(){
 
   // 1. unlock; an older Vesper (no approvals in its heartbeat) never gets the new read
   await page.goto(BASE + "#k=" + KEY); await page.reload(); await page.waitForSelector("#tabs [data-tab=approvals]");
-  check(await page.locator("#tabs [role=tab]").count() === 8, "eight tabs, Approvals among them");
+  check(await page.locator("#tabs [role=tab]").count() === 6, "six tabs, Approvals among them");
   await page.click("#tabs [data-tab=approvals]"); await page.waitForTimeout(1500);
   check(/turns on once the Vesper upgrade/.test(await txt("#t-approvals")) && apReads() === 0, "older Vesper: the tab says what it waits for and sends Vesper nothing new");
 
@@ -169,17 +169,21 @@ async function run(){
     const stored = await page.evaluate(() => JSON.stringify(Object.assign({}, localStorage)));
     check(!/data:image\/jpeg/.test(stored), "the preview pictures are never stored on the device"); }
   { const ap = await page.innerText("#t-approvals");
-    check(/Passcode set/.test(await txt("#pcstate")) && !/Face ID|passkey|Windows Hello|QR code|Set up|Add this/i.test(ap) && await page.locator("#faceid, [data-ap=enroll], [data-ap=enroll2], [data-aprm], #ap-dev").count() === 0,
-      "the Approvals tab shows only a 'Passcode set' status line: no Face ID card, passkey list, QR flow or setup button");
+    check(await page.locator("#pcstate").count() === 0 && !/Face ID|passkey|Windows Hello|QR code|Set up|Add this/i.test(ap) && await page.locator("#faceid, [data-ap=enroll], [data-ap=enroll2], [data-aprm], #ap-dev").count() === 0,
+      "Approvals is only the list once a passcode is set: no passcode card, Face ID card, passkey list, QR flow or setup button");
     check(!(await page.isDisabled("[data-ap=all]")) && /Approve all 6? ?with passcode|Approve all \d+ with passcode/.test(await txt("[data-ap=all]")), "Approve all is on when a passcode is set"); }
   check(await page.locator("[data-apsel='card:cd34']").count() === 0 && await page.locator("[data-apsel='install:367']").count() === 1, "the money card has no checkbox (never in a batch)");
   await shot("1-list");
   { check(await page.locator("#t-approvals #inbox").count() === 0, "Approvals is only the list to approve: Vesper's messages are not repeated there");
     await page.click("#tabs [data-tab=overview]"); await page.waitForTimeout(200);
-    { const ib = await page.textContent("#t-overview #inbox").catch(() => "")   /* Dec 9: in the collapsed Activity log */, raw = await page.innerHTML("#t-overview #inbox").catch(() => "");
+    check(/Vesper: TEST budget stop <b>bold<\/b>/.test(await txt("#hlook")) && !/<b>bold/.test(await page.innerHTML("#hlook")), "an urgent new message from Vesper shows in Home's Needs a look");
+    await page.evaluate(() => HQ.v2.goTo("#passcode")); await page.waitForSelector("#pcstate"); check(/Passcode set/.test(await txt("#pcstate")), "Behind the scenes says a passcode is set");
+    await page.evaluate(() => HQ.v2.goTo("#inbox")); await page.waitForSelector("#t-system #inbox");
+    { const ib = await page.textContent("#t-system #inbox").catch(() => "")   /* Dec 31: on the Activity log page */, raw = await page.innerHTML("#t-system #inbox").catch(() => "");
       check(/From Vesper/.test(ib) && /TEST budget stop <b>bold<\/b>/.test(ib) && !/<b>bold/.test(raw) && /Urgent/.test(ib) && /New/.test(ib) && /TEST installed #360/.test(ib),
-        "From Vesper: Vesper's messages show on Home, urgent and new marked, text never run as HTML"); }
+        "From Vesper: Vesper's messages show on the Activity log page, urgent and new marked, text never run as HTML"); }
     check(await page.evaluate(() => !Object.keys(localStorage).some(k => /TEST budget stop/.test(localStorage.getItem(k) || ""))), "From Vesper is never written to this device's storage");
+    await page.click("#tabs [data-tab=overview]"); await page.waitForTimeout(200); check(!/TEST budget stop/.test(await txt("#hlook")), "once he has read it, Home stops pointing at it");
     await page.click("#tabs [data-tab=approvals]"); await page.waitForTimeout(200); }
 
   // 3. one Approve: the prompt appears; cancelling sends nothing; a wrong passcode is said plainly and nothing runs
@@ -265,6 +269,7 @@ async function run(){
 
   // 6. add a key (Dec 6: no prompt here; Vesper puts it on the Approvals list, where the passcode is asked); the value
   // leaves the screen at once and never stays on the device
+  await page.evaluate(() => HQ.v2.goTo("#addkey")); await page.waitForSelector("#ap-kname");       // Dec 31: on Behind the scenes, Passcode and keys
   await page.fill("#ap-kname", "meta_ads_token"); await page.fill("#ap-kval", KEYVAL);
   await page.click("[data-ap=addkey]"); check(!(await prompt()), "saving a key doesn't ask for the passcode here (only Approvals does)");
   check(await page.inputValue("#ap-kval") === "" && !(await page.evaluate(() => document.documentElement.outerHTML)).includes("TEST-value-123"), "the key's value is off the screen once it's sent");
@@ -274,6 +279,7 @@ async function run(){
       "Add a key: the name goes upper-case, the sealed command carries the value and no passcode, and it waits on the Approvals list instead of being saved");
     check(await clean("key", KEYVAL, PASS), "the key's value is never kept on the device");
     check(!(await page.evaluate(() => HQ.S.out.some(r => /approve|addkey|decline/.test(r.cmd && r.cmd.t)))), "approvals never enter the offline queue"); }
+  await page.click("#tabs [data-tab=approvals]"); await page.waitForTimeout(300);
 
   // 7. Dec 6 (Matthew: "the only thing that needs my passcode in the hq is the approvals, nothing else"): outside the
   // Approvals list nothing asks: SHIP IT, a hold release, a greenlight, a member action, raising the cap and an approval
@@ -336,7 +342,7 @@ async function run(){
   await page.reload(); await page.waitForSelector("#tabs [data-tab=approvals]"); await page.click("#tabs [data-tab=approvals]");
   await wait(() => /short list/i.test(document.querySelector("#t-approvals").textContent), null, 30000);
   { const tl = await txt("#t-approvals");
-    check(/short list/i.test(tl) && /Vesper upgrade #391/i.test(tl) && !/TEST secret title|TEST card words/.test(tl) && /Passcode set/.test(tl), "full list missing: an upgrade HQ has no name for shows by number, a card's words never show, and it still shows the passcode status");
+    check(/short list/i.test(tl) && /Vesper upgrade #391/i.test(tl) && !/TEST secret title|TEST card words/.test(tl) && !/Not set: set it over SSH/.test(tl), "full list missing: an upgrade HQ has no name for shows by number, a card's words never show, and it never claims the passcode is missing");
     // Dec 24 (Matthew's phone showed only numbers): a card shows its name when HQ already holds it, and always its link
     const card = id => page.evaluate(i => { const e = document.querySelector("[data-apid='" + i + "']"), a = e && e.querySelector("a"); return e ? {t: e.querySelector(".t").textContent.trim(), url: a ? a.href : ""} : {}; }, id);
     const c392 = await card("install:392"), c386 = await card("install:386"), c227 = await card("ship:227");
@@ -368,8 +374,9 @@ async function run(){
   await settle(() => /locked until/i.test((document.querySelector("#apres") || {}).textContent || ""));
   check(/Too many wrong tries: locked until \d\d:\d\d/.test(await txt("#apres")), "the fifth wrong passcode: HQ shows Vesper's plain 'locked until' words");
   await page.evaluate(() => HQ.v2.refreshApprovals()); await settle(() => /Locked until/.test((document.querySelector("#pcstate") || {}).textContent || ""));
-  check(new RegExp("Locked until " + hhmm(PC.locked)).test(await txt("#pcstate")) && await page.isDisabled("[data-apyes='ship:230']") && await page.isDisabled("[data-ap=all]") && await page.isDisabled("[data-ap=addkey]") && await page.isDisabled("[data-apno='ship:230']"),
-    "locked: the status line says 'Locked until HH:MM', Approve / Approve all / Save / Decline are off (Dec 4: declining needs the passcode too)");
+  check(new RegExp("Locked until " + hhmm(PC.locked)).test(await txt("#pcstate")) && await page.isDisabled("[data-apyes='ship:230']") && await page.isDisabled("[data-ap=all]") && await page.isDisabled("[data-apno='ship:230']"),
+    "locked: the status line says 'Locked until HH:MM', Approve / Approve all / Decline are off (Dec 4: declining needs the passcode too)");
+  await page.evaluate(() => HQ.v2.goTo("#addkey")); await page.waitForSelector("[data-ap=addkey]"); check(await page.isDisabled("[data-ap=addkey]"), "locked: saving a key is off too"); await page.click("#tabs [data-tab=approvals]"); await page.waitForTimeout(300);
   PC.locked = 0; PC.set = false; await page.evaluate(() => HQ.v2.refreshApprovals()); await settle(() => /Not set/.test((document.querySelector("#pcstate") || {}).textContent || ""));
   check(/Not set: set it over SSH, see docs/.test(await txt("#pcstate")) && await page.isDisabled("[data-ap=all]") && await page.isDisabled("[data-apyes='ship:230']"), "not set: the status line says to set it over SSH, and nothing can be approved");
   await shot("5-notset"); PC.set = true;
@@ -388,13 +395,14 @@ async function run(){
               {k: "backlog", n: "backlog 4", tag: "backlog 4", title: "TEST backlog item", url: "", why: "Decide or reply"}];
     noList = false; await page.evaluate(() => HQ.v2.refreshApprovals());
     await settle(() => { const L = HQ.v2.approvals(); return !!L && !L.items.some(i => i.st === "waiting") && L.items.some(i => i.id === "ship:192" && i.st === "approved"); });
-    await page.click("#tabs [data-tab=overview]"); await settle(() => /Nothing needs you/.test((document.querySelector("#hneeds") || {}).textContent || "") && !!document.querySelector("#hgoing"));
+    await page.click("#tabs [data-tab=approvals]"); await settle(() => /#192/.test((document.querySelector("#ap-approved") || {}).textContent || "")); const going = await page.innerText("#ap-approved").catch(() => "");   // Dec 31: what's going live shows on Approvals
+    await page.click("#tabs [data-tab=overview]"); await settle(() => /Nothing needs you/.test((document.querySelector("#hneeds") || {}).textContent || ""));
     const z = await needsN();
     check(z.list === 0 && z.home === z.list && z.core === z.list, `Needs you count == the Approvals list (read_waiting) when nothing waits (home ${z.home}, core ${z.core}, list ${z.list})`);
     check(/Nothing needs you/.test(await txt("#hneeds")) && !/needs? you\.|wait only for your OK|waits only for your OK/.test((await txt("#home")).replace(/Nothing needs you\./, "")),
       "with nothing waiting, Home says \"Nothing needs you\" and nothing else on Home claims he's needed");
-    check(/Approved, going live #192/.test(await page.textContent("#hgoing").catch(() => "")) && /waiting for the ship gate|in line|Next to go live|Re-testing|Sent back/.test(await page.textContent("#hgoing").catch(() => "")) && !/#192/.test(await txt("#hneeds")),
-      "the change he already approved shows in the Ship gate box as \"Approved, going live\" with its state, never in Needs you");
+    check(/Going live/.test(going) && /#192/.test(going) && /waiting for the ship gate|in line|Next to go live|Re-testing|Sent back/.test(going) && !/#192/.test(await txt("#hneeds")),
+      "the change he already approved shows on Approvals under \"Going live\" with its state, never in Needs you: " + going.slice(0, 500));
     items["install:470"] = {id: "install:470", kind: "install", n: 470, sha: "nnn470", title: "TEST one real ask", st: "waiting", at: now() - 5};
     await page.evaluate(() => HQ.v2.refreshApprovals());
     await settle(() => (HQ.v2.approvals() || {items: []}).items.some(i => i.id === "install:470" && i.st === "waiting" && i.title) && /1 item waiting/.test((document.querySelector("#hneeds") || {}).textContent || ""));
@@ -403,7 +411,7 @@ async function run(){
     items = before; PRIV.a = []; await page.evaluate(() => HQ.v2.refreshApprovals()); }
 
   // 10. layout, and the passcode never travelled in the clear
-  await page.evaluate(() => HQ.v2.refreshApprovals()); await settle(() => /Passcode set/.test((document.querySelector("#pcstate") || {}).textContent || ""));
+  await page.evaluate(() => HQ.v2.refreshApprovals());
   await page.click("#tabs [data-tab=approvals]"); await page.waitForTimeout(300);
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Approvals: no sideways scroll on a phone");
   check(await page.evaluate(() => { const b = document.querySelector("#apv .bulk"), g = document.querySelector("#apv .gate"); if (!b || !g) return false; const clear = () => { const r = b.getBoundingClientRect(); return [...g.querySelectorAll(".item")].every(i => { const q = i.getBoundingClientRect(); return q.top >= r.bottom - 1 || q.bottom <= r.top + 1; }); };
@@ -430,18 +438,17 @@ async function run(){
   // 9a. Dec 2, 5:54 PM (Matthew: "every time I scroll on the app it just moves me and refreshes"): HQ redraws as its
   // numbers change ("seen 12s ago" changes every second). On the phone, a redraw must patch the page in place: the same
   // elements stay, the page stays where he scrolled it, and the swiped strip of status dots at the top stays put.
-  for (const tab of ["overview", "approvals"]){
-    await page.click(`#tabs [data-tab=${tab}]`); await page.waitForTimeout(400);
+  for (const tab of ["system", "approvals"]){                 // Behind the scenes holds the lines that change every second
+    await page.evaluate(t => HQ.v2.setTab(t, t === "system" ? "main" : "queue"), tab); await page.waitForTimeout(400);
     const r = await page.evaluate(async t => { document.body.style.paddingBottom = "3000px"; scrollTo(0, 300); await new Promise(z => setTimeout(z, 50));
-      const pane = document.querySelector("#t-" + t), els = [...pane.querySelectorAll("*")], b = document.querySelector("#beats"), bk = [...b.children];
-      b.style.maxWidth = "160px"; b.scrollLeft = 40; const bl = b.scrollLeft, y0 = scrollY, h0 = pane.innerHTML, bh0 = b.innerHTML;
+      const pane = document.querySelector("#t-" + t), els = [...pane.querySelectorAll("*")], y0 = scrollY, h0 = pane.innerHTML;
       const id0 = HQ.S.telId; HQ.S.telId = 1e9;              // hold this heartbeat, and age it: "seen Ns ago" changes on every redraw
       for (let k = 0; k < 6; k++){ HQ.S.tel.at -= 7; await HQ.syncNow(); await new Promise(z => setTimeout(z, 1100)); }
       HQ.S.telId = id0;
-      const out = {kept: els.filter(e => e.isConnected).length, total: els.length, y0, y: scrollY, redrawn: pane.innerHTML !== h0 || b.innerHTML !== bh0, beats: bk.every(e => e.isConnected), bl, bl2: b.scrollLeft};
-      document.body.style.paddingBottom = ""; b.style.maxWidth = ""; scrollTo(0, 0); return out; }, tab);
-    check(r.redrawn && r.total > 5 && r.kept >= 0.9 * r.total && Math.abs(r.y - r.y0) < 2 && r.y0 > 0 && r.beats && r.bl2 === r.bl,
-      `${tab}: on a phone, a redraw keeps the page where he scrolled it and its elements in place (${r.kept}/${r.total} kept, scroll ${r.y0}→${r.y}, dots strip ${r.bl}→${r.bl2}${r.redrawn ? "" : ", nothing redrew"})`); }
+      const out = {kept: els.filter(e => e.isConnected).length, total: els.length, y0, y: scrollY, redrawn: pane.innerHTML !== h0};
+      document.body.style.paddingBottom = ""; scrollTo(0, 0); return out; }, tab);
+    check(r.redrawn && r.total > 5 && r.kept >= 0.9 * r.total && Math.abs(r.y - r.y0) < 2 && r.y0 > 0,
+      `${tab}: on a phone, a redraw keeps the page where he scrolled it and its elements in place (${r.kept}/${r.total} kept, scroll ${r.y0}→${r.y}, ${r.redrawn ? "" : ", nothing redrew"})`); }
   { const sent = JSON.stringify(cmds) + bodies.join("") + urls.join("");
     check(cmds.some(c => c.pc) && !sent.includes(PASS) && !sent.includes(BAD) && !cmds.some(c => "pw" in c),
       "the passcode never leaves the page: no command Vesper received, request body or URL holds it, right or wrong"); }
