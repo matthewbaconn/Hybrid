@@ -31,7 +31,7 @@ import { logoOn, logoPath, logoHtml } from "./logo_switch.mjs";   // Jan 1: the 
 import { SITE_HOSTS, isStoreHook, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW, sharedRoot, repoInternal } from "./domains.mjs";
 import { weekSleepAvg } from "./sleep_week.mjs";
 import { withRange } from "./range.mjs";   // parts of a video, for iPhone Safari
-import { normalize as appleNormalize, dayNumbers as appleDay, SYNC_DAYS as APPLE_DAYS, sameHealthKitWorkout, sameAppleCopy, hideCopies } from "./apple_health.mjs";
+import { normalize as appleNormalize, healthDigits, dayNumbers as appleDay, SYNC_DAYS as APPLE_DAYS, sameHealthKitWorkout, sameAppleCopy, hideCopies } from "./apple_health.mjs";
 import {
   APPLE_BUNDLE_ID, APPLE_PRODUCTS, FREE_FOOD_PHOTOS_PER_DAY, PAID_FOOD_PHOTOS_PER_DAY,
   FREE_COACH_PER_WEEK, FREE_HISTORY_DAYS, PRO_HISTORY_DAYS, FREE_MAX_DEVICES, connectedDevicesFor, paywallOn, verifyAppleJws,
@@ -4097,7 +4097,9 @@ async function route(req, env, path, ctx){
     // iPhone Shortcut (Apple Health — Apple Watch, or Garmin/scales that write to Apple Health):
     //   .../api/import?key=…&weight=195.2 lb&sleep=7 hr 25 min&rhr=52&hrv=61 ms&steps=12,034&active=640 kcal
     // Every value is optional. Lists (one value per line) are added up or averaged.
-    const q = new URL(req.url).searchParams, b = M === "POST" ? await body(req).catch(() => ({})) : {};
+    const q = new URL(req.url).searchParams;
+    // Query-only Shortcuts can POST an empty body. Preserve the size refusal for a large upload.
+    const b = M === "POST" ? await body(req).catch(e => { if (e.status === 413) throw e; return {}; }) || {} : {};
     const key = String(q.get("key") || b.key || "");
     await limit(env, "import:" + (req.headers.get("CF-Connecting-IP") || "x"));
     const kh = key.length > 20 ? await sha256(key) : null;
@@ -4108,9 +4110,13 @@ async function route(req, env, path, ctx){
       if (u && await isDevicePaused(env, u, "apple")) throw new HttpError(402, "Apple Health sync is paused on the Free plan. Upgrade to Mileset to sync multiple devices.", {code: "PAYWALL", feature: "devices"});
     }
     const src = row.kind === "garmin" ? "garmin" : "apple";
-    const get = k => { const v = q.get(k) ?? b[k]; return v == null ? "" : String(v).slice(0, 4000).trim(); };   // Dec 7: a field is a few lines of numbers, never more
+    const get = k => {
+      const v = q.get(k) ?? b[k];
+      const scalar = x => typeof x === "string" || typeof x === "number" ? String(x) : "";
+      return healthDigits((Array.isArray(v) ? v.map(scalar).join("\n") : scalar(v)).slice(0, 4000).trim());
+    };
     const nums = raw => raw.split(/[\n;|]+/).map(t => t.replace(/(\d),(\d{3})(?!\d)/g, "$1$2").replace(",", ".")).map(t => { const m = t.match(/-?\d+(\.\d+)?/); return m ? Number(m[0]) : NaN; }).filter(x => !isNaN(x));
-    const sum = a => a.reduce((x, y) => x + y, 0), mean = a => a.length ? sum(a) / a.length : NaN;
+    const sum = a => a.length ? a.reduce((x, y) => x + y, 0) : NaN, mean = a => a.length ? sum(a) / a.length : NaN;
     const hours = raw => {
       const parts = raw.split(/[\n;|]+/).filter(t => /\d/.test(t)); let tot = 0;
       for (const t of parts){
@@ -4986,8 +4992,9 @@ async function route(req, env, path, ctx){
     for (const d of (Array.isArray(b.days) ? b.days.slice(0, 35) : [])){
       if (!isDate(d && d.date)) continue;
       const cur = daysMap[d.date] || (daysMap[d.date] = {});
-      const steps = Math.round(Number(d.steps));
-      const ac = Math.round(Number(d.active_cal));
+      const total = v => typeof v === "number" || (typeof v === "string" && v.trim()) ? Math.round(Number(v)) : NaN;
+      const steps = total(d.steps);
+      const ac = total(d.active_cal);
       if (steps >= 0 && steps <= 250000) cur.steps = steps;
       if (ac >= 0 && ac <= 20000) cur.active_cal = ac;
     }

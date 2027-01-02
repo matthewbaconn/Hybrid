@@ -36,17 +36,29 @@ function fromWall(y, mo, d, h, mi, s, tz){
   return {ms: guess - off * 60000, off};
 }
 /* one date as the Shortcut sends it -> {ms, off} (off = minutes east of UTC at that moment, from the phone when it says) */
+// Normalize digits only in measurement and time fields. Leave identifiers untouched.
+export function healthDigits(s){
+  return s.replace(/[\u0660-\u0669\u06f0-\u06f9\u0966-\u096f\uff10-\uff19]/g, c => {
+    const n = c.charCodeAt(0);
+    return String(n >= 0x966 && n <= 0x96f ? n - 0x966 : n % 16);
+  }).replace(/\u066b/g, ".").replace(/\u066c/g, ",");
+}
+function validTime(y, mo, d, h, m, sec){
+  return mo >= 0 && mo < 12 && d >= 1 && d <= new Date(Date.UTC(y, mo + 1, 0)).getUTCDate() && h < 24 && m < 60 && sec < 60;
+}
 export function parseWhen(raw, tz){
-  const s = String(raw == null ? "" : raw).trim().replace(/ | /g, " ");
+  const s = healthDigits(String(raw == null ? "" : raw)).trim().replace(/ | /g, " ");
   if (!s || s.length > 60) return null;
   let m = s.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*(Z|[+-]\d{2}:?\d{2})?$/i);
   if (m){
     const [, y, mo, d, h, mi, se, z] = m;
+    if (!validTime(+y, +mo - 1, +d, +h, +mi, +(se || 0))) return null;
     /* Dec 22: "...Z" is a moment in UTC, not a member who lives there: the iPhone app writes every time that way. Read as an offset
        of 0 it saved a 10:09 AM ride as 3:09 PM and put evening workouts on the next day, so the same ride from the ring was a second
        workout. The day and clock time come from the member's time zone at that moment (daylight saving included). */
     if (/^z$/i.test(z || "")){ const ms = Date.UTC(+y, +mo - 1, +d, +h, +mi, +(se || 0)); return isFinite(ms) ? {ms, off: tzOffset(tz, ms)} : null; }
     if (z){
+      if (+z.slice(1, 3) > 23 || +z.slice(-2) > 59) return null;
       const off = (z[0] === "-" ? -1 : 1) * (+z.slice(1, 3) * 60 + +z.slice(-2));
       const ms = Date.UTC(+y, +mo - 1, +d, +h, +mi, +(se || 0)) - off * 60000;
       return isFinite(ms) ? {ms, off} : null;
@@ -57,6 +69,7 @@ export function parseWhen(raw, tz){
   m = s.match(/^([A-Za-z]{3,9})\.? (\d{1,2}),? (\d{4})(?:,| at)? (\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?$/i);
   if (m){
     const mo = MON[m[1].slice(0, 4).toLowerCase()] ?? MON[m[1].slice(0, 3).toLowerCase()]; if (mo == null) return null;
+    if (!validTime(+m[3], mo, +m[2], +m[4], +m[5], +(m[6] || 0)) || (m[7] && (+m[4] < 1 || +m[4] > 12))) return null;
     let h = +m[4]; if (m[7]){ h = h % 12 + (/pm/i.test(m[7]) ? 12 : 0); }
     const r = fromWall(+m[3], mo, +m[2], h, +m[5], +(m[6] || 0), tz); return isFinite(r.ms) ? r : null;
   }
@@ -69,12 +82,12 @@ export const localStamp = w => new Date(w.ms + w.off * 60000).toISOString().slic
 
 // "61 ms" -> 61, "52 count/min" -> 52, "5,2 km" -> 5.2, "12,034" -> 12034
 export function num(raw){
-  const t = String(raw == null ? "" : raw).replace(/(\d),(\d{3})(?!\d)/g, "$1$2").replace(",", ".");
+  const t = healthDigits(String(raw == null ? "" : raw)).replace(/(\d),(\d{3})(?!\d)/g, "$1$2").replace(",", ".");
   const m = t.match(/-?\d+(\.\d+)?/); return m ? Number(m[0]) : NaN;
 }
 // duration text -> minutes ("1:02:03", "45 min", "1 hr 5 min", "3725" seconds when large)
 export function minutesOf(raw){
-  const s = String(raw == null ? "" : raw).trim(); if (!s) return NaN;
+  const s = healthDigits(String(raw == null ? "" : raw)).trim(); if (!s) return NaN;
   const c = s.match(/^(\d+):(\d{2})(?::(\d{2}))?$/); if (c) return c[3] ? +c[1] * 60 + +c[2] + +c[3] / 60 : +c[1] + +c[2] / 60;
   const h = s.match(/(\d+(?:[.,]\d+)?)\s*(?:h|hr|hrs|hour|hours)\b/i), m = s.match(/(\d+(?:[.,]\d+)?)\s*(?:m|min|mins|minute|minutes)\b/i), sec = s.match(/(\d+(?:[.,]\d+)?)\s*(?:s|sec|secs|second|seconds)\b/i);
   const n = x => Number(x[1].replace(",", "."));
@@ -83,21 +96,22 @@ export function minutesOf(raw){
 }
 // distance text -> miles
 export function milesOf(raw){
-  const s = String(raw == null ? "" : raw), v = num(s); if (isNaN(v)) return NaN;
+  const s = healthDigits(String(raw == null ? "" : raw)), v = num(s); if (isNaN(v)) return NaN;
   return /\bkm\b|kilomet/i.test(s) ? v / 1.609344 : /\bm\b|met(er|re)s?\b/i.test(s) && !/mi/i.test(s) ? v / 1609.344 : /yd|yard/i.test(s) ? v / 1760 : v;
 }
 // a kind's items in either shape -> list of plain objects
+const field = v => typeof v === "string" || typeof v === "number" ? String(v) : "";
 function rows(x){
   if (!x) return [];
   if (Array.isArray(x)) return x.slice(0, MAX_ITEMS).map(r => r && typeof r === "object" ? r : {value: r});
   if (typeof x !== "object") return [];
   const keys = Object.keys(x).slice(0, 20), cols = {}; let n = 0;
-  for (const k of keys){ const v = x[k]; cols[k] = Array.isArray(v) ? v.map(String) : String(v == null ? "" : v).split(/\r?\n/); n = Math.max(n, cols[k].length); }
+  for (const k of keys){ const v = x[k]; cols[k] = Array.isArray(v) ? v.map(field) : field(v).split(/\r?\n/); n = Math.max(n, cols[k].length); }
   /* a line that is blank in every column is no item at all (Dec 9): a 6-hour window with no samples sends each column as an
      empty string, and reading that as one unreadable item made the post "not ok" and stopped the Shortcut's loop */
-  const out = []; for (let i = 0; i < Math.min(n, MAX_ITEMS); i++){ const r = {}; for (const k of keys) r[k] = cols[k][i] ?? ""; if (keys.some(k => String(r[k]).trim() !== "")) out.push(r); } return out;
+  const out = []; for (let i = 0; i < Math.min(n, MAX_ITEMS); i++){ const r = {}; for (const k of keys) r[k] = cols[k][i] ?? ""; if (keys.some(k => field(r[k]).trim() !== "")) out.push(r); } return out;
 }
-const pick = (r, ...ks) => { for (const k of ks){ if (r[k] != null && String(r[k]).trim() !== "") return String(r[k]).trim(); } return ""; };
+const pick = (r, ...ks) => { for (const k of ks){ if (r[k] != null && field(r[k]).trim() !== "") return field(r[k]).trim(); } return ""; };
 async function sha(s){ return [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 32); }
 // Apple's UUID when sent (exactly 36 chars, hex and dashes), else a stable hash of what makes the sample itself
 async function uidOf(kind, r, parts){
@@ -117,7 +131,7 @@ export async function normalize(b, tz){
     if (z.ms <= a.ms || z.ms - a.ms > 16 * 36e5){ skip("sleep", "times out of order"); continue; }
     if (!inRange(z)){ skip("sleep", "older than 400 days"); continue; }
     const stage = pick(r, "value", "stage", "Value").replace(/^HKCategoryValueSleepAnalysis/i, "");
-    const kind = ASLEEP.test(stage) ? "asleep" : INBED.test(stage) || !stage ? "inbed" : /awake/i.test(stage) ? null : "asleep";
+    const kind = ASLEEP.test(stage) ? "asleep" : INBED.test(stage) || !stage ? "inbed" : stage === "2" || /awake/i.test(stage) ? null : "asleep";
     if (!kind){ skip("sleep", "awake time"); continue; }
     // the night counts for the morning it ended (an end before 6 PM is that day; later, the next day)
     samples.push({uid: await uidOf("sleep", r, [a.ms, z.ms, stage, pick(r, "source")]), kind: "sleep", date: localDay(z, 6 * 36e5), t0: new Date(a.ms).toISOString(), t1: new Date(z.ms).toISOString(), value: null, stage: kind});
@@ -139,11 +153,11 @@ export async function normalize(b, tz){
     if (!(min > 0 && min <= 24 * 60)){ skip("workouts", "no duration"); continue; }
     const type = pick(r, "type", "Type", "activity", "name");
     const mi = milesOf(pick(r, "distance", "Distance")), cal = num(pick(r, "energy", "calories", "Energy", "active_energy")), hr = num(pick(r, "hr", "avg_hr", "heart_rate"));
-    const mhr = num(pick(r, "max_hr", "maxHr", "hr_max"));
+    const mhr = num(pick(r, "max_hr", "maxHr", "hr_max")), up = Number(field(r.up));
     workouts.push({uid: await uidOf("workout", r, [a.ms, Math.round(min), type]), date: localDay(a), start_local: localStamp(a), utc: new Date(a.ms).toISOString().slice(0, 16), type: wType(type), name: wName(type),
       mi: mi > 0 && mi < 400 ? Math.round(mi * 100) / 100 : 0, minutes: Math.round(min), cal: cal > 0 && cal < 20000 ? Math.round(/kj/i.test(pick(r, "energy", "calories")) ? cal / 4.184 : cal) : 0,
       avg_hr: hr >= 30 && hr <= 230 ? Math.round(hr) : 0, max_hr: mhr >= 30 && mhr <= 230 ? Math.round(mhr) : 0, sport: type.slice(0, 30), origin: originOf([pick(r, "source_id"), pick(r, "source", "Source")].join(" ")), via_strava: /strava/i.test(String(pick(r, "source") || "")),
-      elev_ft: Number(r.up) > 0 && Number(r.up) < 9000 ? Math.round(Number(r.up) * 3.281) : 0, stats: appleStats(r, min),   // Dec 22: climb, pool length, heart rate over time (api/act_stats.mjs)
+      elev_ft: up > 0 && up < 9000 ? Math.round(up * 3.281) : 0, stats: appleStats({...r, dev: field(r.dev)}, min),   // Dec 22: climb, pool length, heart rate over time (api/act_stats.mjs)
       route: Array.isArray(r.route) ? r.route : null});   // Dec 21: the workout's own points, checked by api/track.mjs before anything is stored
   }
   return {samples, workouts, skipped};
