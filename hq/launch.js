@@ -1,5 +1,5 @@
 "use strict";
-/* HQ > Home > Launch day (Boss, Dec 31, 2026: "can we add something in the hq for stuff for the app from the app that any
+/* HQ > Home > Today, called Launch day until after January 1 (Boss, Dec 31, 2026: "can we add something in the hq for stuff for the app from the app that any
    developer would wanna see on launch day"). Today so far: people, money, health, limits and versions, from one read of our own
    database (/api/hq/launch, api/hq_launch.mjs), read again every minute while the page is open. Counts only. A number that
    couldn't be read shows as "Unknown", never as zero, and what nobody sends us is named at the bottom. tests/hq_launch.mjs */
@@ -15,6 +15,9 @@ async function load(){ if (D.busy || Date.now() - D.tried < EVERY - 5e3) return;
   catch(e){ D.err = e.status === 404 || e.status === 400 ? "The server doesn't send these numbers yet." : e.status === 429 ? "Asked too often. It tries again in a minute." : "Mileset's server didn't answer. It tries again in a minute."; }
   D.busy = false; if (HQ.v2) HQ.v2.redraw(); }
 
+// Why a sign-up or log-in was refused: the fixed words from refusedWhy() in api/hq_launch.mjs. Our own tests are left out there.
+const NOT_IN = {bad_email: "Not a valid email", pw_short: "Password too short", pw_simple: "Password needs a capital letter or a symbol", pw_common: "Password too easy to guess", terms: "18+ and terms box not ticked", used: "Email already has an account",
+  wrong: "Wrong email or password", bad_code: "Wrong or old sign-in code", provider: "Google or Apple sign-in didn't finish", often: "Too many tries", unclear: "Reason not known"};
 const LINK = {garmin: "Garmin", strava: "Strava", oura: "Oura", whoop: "WHOOP", polar: "Polar", suunto: "Suunto", wahoo: "Wahoo", coros: "COROS"};
 /** What needs a look now, worst first: [how bad, words]. Nothing in here is a guess: each line is one of the counts below. */
 function look(d){ const L = [], h = d.health, m = d.money, a = d.ai, add = (k, t) => L.push([k, t]);
@@ -45,9 +48,9 @@ function view(){
   const src = p && p.sources && HQ.v2 && globalThis.MilesetSrc ? Object.entries(Object.entries(p.sources).reduce((o, [k, n]) => { const s = MilesetSrc.from(k).name; o[s] = (o[s] || 0) + n; return o; }, {})).sort((x, z) => z[1] - x[1]) : null;
   const top = src && src.slice(0, 4).map(([k, n]) => k + " " + n).join(", ") + (src.length > 4 ? ", other " + src.slice(4).reduce((t, x) => t + x[1], 0) : "");
   const unk = p && known(p.iphone) && known(p.web) ? Math.max(0, p.signups - p.iphone - p.web) : 0;
-  const no = h && h.refused, noNote = (o, w) => [[w === "in" ? "wrong email or password" : "not accepted", (o[400] || 0) + (o[401] || 0) + (o[403] || 0)], ["address already used", o[409] || 0], ["too many tries", o[429] || 0]].filter(x => x[1]).map(x => x[1] + " " + x[0]).join(", ");
+  const no = h && h.refused, noNote = o => Object.entries(o || {}).sort((x, z) => z[1] - x[1]).map(([k, n]) => (NOT_IN[k] || NOT_IN.unclear) + " " + n).join(", ");
   const of = (n, t) => t ? Math.round(n / t * 100) + "% of today's sign-ups" : "";
-  return css + `<section class="card" id="launch"><h2 style="margin:0 0 6px">Launch day</h2>${
+  return css + `<section class="card" id="launch"><h2 style="margin:0 0 6px">Needs a look</h2>${
       L.length ? L.map(([k, t]) => `<p class="ld-s" data-h="${k}"><i></i><span>${esc(t)}</span></p>`).join("") : `<p class="ld-s" data-h="ok"><i></i><span>Nothing needs a look right now.</span></p>`}
       <p class="ld-at">Since midnight Eastern, read at ${esc(clock(d.now))}. Updates every minute.${D.err ? " " + esc(D.err) : ""}</p></section>
     <div class="ld-k">${HQ.home.kpis([
@@ -61,16 +64,18 @@ function view(){
     }${card("ld-money", "Money", [row("Free weeks started", m.trials && m.trials.n, m.trials && split(m.trials)), row("Payments", m.paid && m.paid.n, m.paid && m.paid.n ? usd(m.paid.cents) + " before fees, " + split(m.paid) : ""),
       m.paid && m.paid.refunds ? row("Refunds", m.paid.refunds) : "", row("Paid without Pro", m.no_pro, m.checked ? "Last checked " + clock(m.checked) : "Not checked with Stripe yet", m.no_pro ? "bad" : "")])
     }${card("ld-health", "Health", h ? [row("Server errors", h.server_errors, h.routes.map(([k, n]) => k + " " + n).join(", "), h.server_errors ? "warn" : ""),
-      row("Server speed", D.ms == null ? null : D.ms + " ms", "This page's own read, there and back. The database took " + d.db_ms + " ms."), row("Slow sign-ups, log-ins or app opens", h.slow, h.slow ? "Took over 6 seconds" : "", h.slow ? "warn" : ""),
+      row("This page's load time", D.ms == null ? null : D.ms + " ms", "How long this page took to load its numbers on your phone or computer. Distance and signal count. Our database took " + d.db_ms + " ms."), row("Slow sign-ups, log-ins or app opens", h.slow, h.slow ? "Took over 6 seconds" : "", h.slow ? "warn" : ""),
       row("App errors on the website", h.app_errors_web, "", h.app_errors_web ? "warn" : ""), h.iphone_errors_on ? row("App errors on iPhone", h.app_errors_iphone, "Not crashes", h.app_errors_iphone ? "warn" : "") : "",
-      row("Sign-ups turned away", sum(no.signup), noNote(no.signup, "up")), row("Log-ins turned away", sum(no.login), noNote(no.login, "in")),
+      row("Sign-ups turned away", sum(no.signup), noNote(h.refused_why && h.refused_why.signup)), row("Log-ins turned away", sum(no.login), noNote(h.refused_why && h.refused_why.login)),
       row("Watch connections that failed", sum(h.links), Object.entries(h.links).map(([k, n]) => (LINK[k] || k) + " " + n).join(", ") || (h.links_ok ? h.links_ok + " worked" : ""), sum(h.links) ? "warn" : ""),
       row("Emails that didn't send", h.mail_failed, h.welcome_ok + " welcome emails sent", h.mail_failed ? "warn" : ""), row("Notifications that didn't send", h.push_failed, "", h.push_failed ? "warn" : "")] : [row("Server errors", null)])
     }${card("ld-limits", "Limits", a ? [row("AI allowance", usd(a.today_usd * 100) + " of " + usd(a.cap_usd * 100), "Our own estimate. Starts again at 7 PM Eastern.", pctA >= 100 ? "bad" : pctA >= 80 ? "warn" : ""),
       a.stopped ? row("AI answers refused", a.stopped.cap + a.stopped.person + a.stopped.busy, [[a.stopped.cap, "the day's limit"], [a.stopped.person, "one person's own limit"], [a.stopped.busy, "too many at once"]].filter(x => x[0]).map(x => x[0] + " " + x[1]).join(", "), a.stopped.cap ? "bad" : "") : row("AI answers refused", null),
       h ? row("Database too busy", h.db_busy, "", h.db_busy ? "warn" : "") : ""] : [row("AI allowance", null)])
     }${card("ld-version", "iPhone and website", p ? [row("Signed up in the iPhone app", p.iphone), row("Signed up on the website", p.web), unk ? row("Not recorded", unk, "Signed up before this page started counting") : ""] : [row("Signed up in the iPhone app", null)])
-    }<section class="card" id="ld-missing"><h2 style="margin:0 0 8px">Not tracked here</h2><p>App Store downloads, iPhone crashes and how many people are on each iPhone version are only in App Store Connect, and arrive there late.</p><p>Failed charges are only in Stripe and App Store Connect. A free week that starts today is first charged seven days later.</p></section></div>`; }
-setInterval(() => { if (document.visibilityState === "visible" && document.getElementById("launch")) load(); }, 5e3);
-HQ.launch = {view, load};
+    }<section class="card" id="ld-missing"><h2 style="margin:0 0 8px">Not tracked here</h2><p>iPhone crashes and how many people are on each iPhone version are only in App Store Connect, and arrive there late. App Store downloads come a day late, so they're on the App page.</p><p>Failed charges are on Money, once Stripe or Apple tells us. A free week that starts today is first charged seven days later.</p></section></div>`; }
+setInterval(() => { if (document.visibilityState === "visible" && document.querySelector("#launch,#hlook")) load(); }, 5e3);
+/** For Home (Boss, Dec 31): what needs a look now, and today's sign-ups and first workouts. null until the first read lands. */
+const looks = () => { if (HQ.keyStr()) setTimeout(load, 0); return D.d ? look(D.d) : null; }, today = () => D.d && D.d.people;
+HQ.launch = {view, load, looks, today};
 })();
