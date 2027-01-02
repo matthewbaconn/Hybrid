@@ -20773,7 +20773,7 @@ if (typeof MutationObserver === "function") new MutationObserver(recs => {
    As above, for whole sheets: shMap reads what is on the page's sheet, the iPhone draws it with Apple's parts (MilesetSheetPlugin.swift), and
    every tap or letter comes back as {k, v} and is done to the page's own button or box. After that, and whenever the page changes its sheet,
    the new one goes over. A part Apple can't draw (the live camera) makes shMap answer null, and ours shows for as long. tests/own_sheets.mjs */
-const OWN_SHEET = ".fadd, .fed, .asks:not(.nask), .chg:not(.cnt), .rsearch, .myws";
+const OWN_SHEET = ".fadd, .fed, .asks:not(.nask), .chg:not(.cnt), .rsearch, .myws, .back > .paywall:not(.pw-web)";
 let sh = null;   // {b: the .back, refs: key -> element, up, sent, ob, tm, typed}
 const shIcons = new Map();   // the icon's drawing -> its picture, "" while it's being made
 function shIcon(v){ if (!v) return ""; const k = v.innerHTML; if (!shIcons.has(k)){ shIcons.set(k, ""); svgPic(v).then(p => { shIcons.set(k, p); shSoon(); }, () => {}); } return shIcons.get(k); }
@@ -20791,8 +20791,39 @@ function shChat(s, refs){   // the coach: its messages, cards and questions, in 
   return {chat: true, title: say(s.querySelector(".who b")), sub: say(s.querySelector(".ask-caption")), logo: shIcon(s.querySelector(".ask-h .cav svg")), err: say(s.querySelector(".err")), busy: go.disabled, left: {k: "x", t: "x"}, right: {k: "send", t: "Send", off: go.disabled},
     input: {id: "q", kind: "area", k: "#ask-q", v: q.value, ph: q.placeholder, s: q.getAttribute("aria-label")}, parts: [{id: "talk", rows}], n: sh.n};
 }
+/* a small drawing of ours, as it is, for the iPhone to show inside Apple's page: its markup and only the style rules it uses */
+function shDraw(e){
+  // read from the style text itself: the browser's own copy of a rule can lose a font that is set with a variable
+  const all = [document.documentElement, e, ...e.querySelectorAll("*")], hit = q => { q = q.replace(/::[\w-]+(\([^)]*\))?/g, "").replace(/(^|[\s>+~,])(?=,|$)/g, "$1*"); try { return all.some(x => x.matches(q)); } catch(_){ return false; } };
+  const keep = T => { let out = "", i = 0; while (i < T.length){ const o = T.indexOf("{", i); if (o < 0) break; let n = 1, j = o + 1; for (; j < T.length && n; j++) n += T[j] === "{" ? 1 : T[j] === "}" ? -1 : 0; const h = T.slice(i, o).replace(/^[\s;]+/, "").trim(), w = T.slice(o + 1, j - 1); i = j;
+    if (/^@(font-face|keyframes|-webkit-keyframes)/.test(h)) out += h + "{" + w + "}\n"; else if (/^@(media|supports|layer)/.test(h)){ const y = keep(w); if (y) out += h + "{" + y + "}\n"; } else if (h[0] !== "@" && hit(h)) out += h + "{" + w + "}\n"; } return out; };
+  const css = [...document.querySelectorAll("style")].map(x => keep(x.textContent.replace(/\/\*[\s\S]*?\*\//g, ""))).join("\n"), d = document.documentElement, c = getComputedStyle(e), at = [...d.attributes].filter(a => /^(class|lang|data-)/.test(a.name)).map(a => a.name + '="' + esc(a.value) + '"').join(" ");
+  const bare = ["margin", "padding", "min-height"].map(k => k + ":0").join(";") + ";background:none;height:auto;overflow:hidden";
+  return "<!doctype html><html " + at + ' style="' + bare + '"><head>' + document.querySelector("meta[name=viewport]").outerHTML + "<style>" + css + "</style></head><body class=\"" + esc(document.body.className) + '" style="' + bare + "\"><div class=\"" + esc(e.closest(".sheet").className) + "\" style=\"all:unset;display:block;" + ["font-family", "font-size", "line-height", "letter-spacing", "color"].map(k => k + ":" + esc(c.getPropertyValue(k))).join(";") + "\"><div class=\"" + esc(e.parentNode.className) + '" style="all:unset;display:block">' + e.outerHTML.replace(/^<div /, '<div style="margin:0" ') + "</div></div></body></html>";
+}
+function shPay(s, refs){   // Mileset Pro: the top, the two plans, the button that stays in reach (MilesetPayPage.swift)
+  const say = e => e ? e.textContent.replace(/\s+/g, " ").trim() : "", q = x => s.querySelector(x), key = (k, e) => { refs.set(k, e); return k; }, btn = (k, e) => e ? {k: key(k, e), t: say(e), off: !!e.disabled} : null;
+  const hero = q(".pw-hero"), see = s.classList.contains("pw-seeall"), rows = [], put = (kind, o) => rows.push({id: kind + rows.length, kind, ...o}), no = q("[data-act=close], .pw-keep"), foot = hero ? q(".pw-links") : q(".pw-foot");
+  const F = {pay: true, full: true, view: see ? "all" : "", title: say(q("#pw-h")), sub: say(q(".pw-hero p, .px-p")), parts: [{id: "pay", rows}], n: sh.n};
+  if (hero) F.over = say(q(".pw-brand")); else {
+    const v = q(".px-v"), road = v && v.querySelector(".px-road");
+    if (road){ const l = [...v.querySelectorAll(".px-rl2 span")]; put("road", {s: road.getAttribute("aria-label"), items: [...road.children].map(i => ({k: "", t: String(parseFloat(i.style.height)), s: i.className})), lines: l.map(x => ({k: x.style.marginLeft ? String(parseFloat(x.style.marginLeft)) : "", t: say(x)}))}); }
+    else if (v && v.querySelector(".px-sl")){ sh.rec = sh.rec || (() => { const D = pwDay(), V = pwRecView(D); return {D, V, t: document.createElement("i")}; })(); const {D, V, t} = sh.rec, txt = h => { t.innerHTML = h; return say(t); };
+      put("score", {v: String(D.real || Math.max(5, Math.min(69, 38))), on: !!D.real, o: D.when + (D.example ? " · Example" : ""), u: V.u, t: say(v.querySelector(".px-drag")), s: say(v.querySelector(".px-src")), items: V.v.map((n, i) => ({k: String(n), t: txt(V.k[i]), s: txt(V.sub[i]), ph: V.say[i]}))}); }
+    else if (v) { const h = v.innerHTML; if (sh.draw !== h){ sh.draw = h; sh.drawn = shDraw(v); sh.tall = v.offsetHeight; } put("draw", {src: sh.drawn, v: String(sh.tall)}); }
+    s.querySelectorAll(".pw-ck li").forEach(l => put("tick", {t: say(l)}));
+    const plans = [...s.querySelectorAll(".pw-plan")]; if (plans.length) put("plans", {t: q(".pw-plans").getAttribute("aria-label"), items: plans.map(b => ({k: key("plan:" + b.dataset.id, b), t: say(b.querySelector(".pw-n")), ph: [b.querySelector("strong").firstChild, b.querySelector("strong small")].map(say).filter(Boolean).join("\n"), s: say(b.querySelector(".pw-s")), on: b.getAttribute("aria-checked") === "true"}))});
+    const er = q(".pw-err"); if (er) put("fail", {t: say(er.querySelector("span")), items: [btn("again", er.querySelector("button"))]});
+    put("more", btn("see", q(".pw-see")));
+  }
+  F.all = {id: "all", rows: hero ? [] : [...s.querySelectorAll(".pw-tb > div")].map((d, i) => ({id: "vs" + i, kind: "vs", t: say(d.children[0]), bold: !i, items: [1, 2].map(n => { const v = d.children[n].querySelector("svg"); return {k: v ? v.getAttribute("aria-label") : "", t: v ? "" : say(d.children[n])}; })})), foot: say(q(".pw-also")), head: say(q(".pw-bar b"))};
+  F.back = btn("back", q(".pw-bar button")); F.right = hero ? btn("go", q(".btn.primary")) : btn("go", q(".pw-dock .btn")); F.left = hero ? null : btn("no", no); F.sum = say(q(".pw-sum")); F.sumb = say(q(".pw-sum b")); F.busy = !!F.right && (q(".pw-dock .btn, .btn.primary").getAttribute("aria-busy") === "true" || /^Loading/.test(F.right.t));
+  F.foot = foot ? [...foot.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(" ").replace(/\s*·\s*/g, " ").trim() : ""; F.links = foot ? [...foot.querySelectorAll("button, a")].map((b, i) => btn("link" + i, b)) : [];
+  return F.title && F.right ? F : null;
+}
 function shMap(s, refs){
   if (s.matches(".asks")) return shChat(s, refs);
+  if (s.matches(".paywall")) return shPay(s, refs);
   if (s.querySelector("video, .bcam")) return null;
   const say = e => e ? e.textContent.replace(/\s+/g, " ").trim() : "", seen = {}, parts = [], F = {title: "", sub: "", parts, full: false, view: "", focus: ""};
   const own = e => [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join("").replace(/\s+/g, " ").trim();

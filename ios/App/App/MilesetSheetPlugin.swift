@@ -30,7 +30,7 @@ public class MilesetSheetPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         host.view.endEditing(true)
-        let page: FacePage = face.chat ? ChatPage(face: face) : face.menu ? MenuPage(face: face) : SheetPage(face: face)
+        let page: FacePage = face.chat ? ChatPage(face: face) : face.menu ? MenuPage(face: face) : face.pay ? PayPage(face: face, web: bridge?.webView) : SheetPage(face: face)
         page.tell = { [weak self, weak page] k, v in
             page?.sent += 1
             var d: [String: Any] = ["k": k, "n": page?.sent ?? 0]
@@ -44,7 +44,7 @@ public class MilesetSheetPlugin: CAPPlugin, CAPBridgedPlugin {
             self.notifyListeners("ev", data: ["k": "close"])
         }
         let nav = UINavigationController(rootViewController: page)
-        nav.isNavigationBarHidden = face.chat || face.menu   // the coach has a header of its own, the + has none
+        nav.isNavigationBarHidden = face.chat || face.menu || face.pay   // the coach has a header of its own, the + and Mileset Pro have none
         nav.modalPresentationStyle = .pageSheet
         nav.overrideUserInterfaceStyle = host.traitCollection.userInterfaceStyle
         nav.presentationController?.delegate = page
@@ -134,6 +134,7 @@ struct SheetButton: Equatable {
 struct SheetFace {
     let flash: String, n: Int
     let menu: Bool   // the + (MilesetMenuPage.swift)
+    let pay: Bool, over: String, all: SheetPart?, back: SheetButton?, sum: String, sumb: String, foot: String, links: [SheetItem]   // Mileset Pro (MilesetPayPage.swift)
     let chat: Bool, busy: Bool, logo: String, err: String, input: SheetRow?   // the coach (MilesetChatPage.swift)
     let title: String, sub: String, left: SheetButton?, right: SheetButton?, full: Bool, view: String, focus: String, names: [String], parts: [SheetPart]
     init?(_ o: JSObject) {
@@ -141,6 +142,8 @@ struct SheetFace {
         self.title = title; sub = o["sub"] as? String ?? ""
         left = SheetButton(o["left"] as? JSObject); right = SheetButton(o["right"] as? JSObject)
         menu = o["menu"] as? Bool ?? false
+        pay = o["pay"] as? Bool ?? false; over = o["over"] as? String ?? ""; all = (o["all"] as? JSObject).flatMap { SheetPart($0) }; back = SheetButton(o["back"] as? JSObject)
+        sum = o["sum"] as? String ?? ""; sumb = o["sumb"] as? String ?? ""; foot = o["foot"] as? String ?? ""; links = (o["links"] as? [JSValue] ?? []).compactMap { ($0 as? JSObject).flatMap { SheetItem($0) } }
         chat = o["chat"] as? Bool ?? false; busy = o["busy"] as? Bool ?? false; logo = o["logo"] as? String ?? ""; err = o["err"] as? String ?? ""
         input = (o["input"] as? JSObject).flatMap { SheetRow($0) }
         flash = o["flash"] as? String ?? ""; n = (o["n"] as? NSNumber)?.intValue ?? 0
@@ -166,6 +169,23 @@ extension UIColor {
     static let mSoft = mile((94, 89, 82), (185, 179, 170))    // --muted
     static let mLink = mile((168, 31, 35), (240, 78, 83))     // --accent-2
     static let mRed = mile((168, 31, 35), (168, 31, 35))      // --accent
+}
+
+extension UIViewController {
+    // the page's short message, which would otherwise show behind the sheet
+    func flash(_ text: String) {
+        guard let over = navigationController?.view else { return }
+        let l = UILabel(), box = UIView()
+        l.text = text; l.font = .preferredFont(forTextStyle: .subheadline); l.textColor = .mPage; l.numberOfLines = 0; l.textAlignment = .center
+        box.backgroundColor = .mInk; box.layer.cornerRadius = 20; box.layer.cornerCurve = .continuous; box.alpha = 0
+        for v in [box, l] { v.translatesAutoresizingMaskIntoConstraints = false }
+        box.addSubview(l); over.addSubview(box)
+        NSLayoutConstraint.activate([l.topAnchor.constraint(equalTo: box.topAnchor, constant: 11), l.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -11), l.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 18), l.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -18),
+                                     box.centerXAnchor.constraint(equalTo: over.centerXAnchor), box.widthAnchor.constraint(lessThanOrEqualTo: over.widthAnchor, constant: -40), box.bottomAnchor.constraint(equalTo: over.keyboardLayoutGuide.topAnchor, constant: -16)])
+        UIAccessibility.post(notification: .announcement, argument: text)
+        UIView.animate(withDuration: 0.2) { box.alpha = 1 }
+        UIView.animate(withDuration: 0.25, delay: 3, options: []) { box.alpha = 0 } completion: { _ in box.removeFromSuperview() }
+    }
 }
 
 // ---- the sheet ----
@@ -246,21 +266,6 @@ final class SheetPage: UITableViewController, UIAdaptivePresentationControllerDe
         if viewIfLoaded?.window != nil { focus() }
         if !next.flash.isEmpty, next.flash != was.flash { flash(next.flash) }
         view.setNeedsLayout()
-    }
-
-    // the page's short message, which would otherwise show behind the sheet
-    private func flash(_ text: String) {
-        guard let over = navigationController?.view else { return }
-        let l = UILabel(), box = UIView()
-        l.text = text; l.font = .preferredFont(forTextStyle: .subheadline); l.textColor = .mPage; l.numberOfLines = 0; l.textAlignment = .center
-        box.backgroundColor = .mInk; box.layer.cornerRadius = 20; box.layer.cornerCurve = .continuous; box.alpha = 0
-        for v in [box, l] { v.translatesAutoresizingMaskIntoConstraints = false }
-        box.addSubview(l); over.addSubview(box)
-        NSLayoutConstraint.activate([l.topAnchor.constraint(equalTo: box.topAnchor, constant: 11), l.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -11), l.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 18), l.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -18),
-                                     box.centerXAnchor.constraint(equalTo: over.centerXAnchor), box.widthAnchor.constraint(lessThanOrEqualTo: over.widthAnchor, constant: -40), box.bottomAnchor.constraint(equalTo: over.keyboardLayoutGuide.topAnchor, constant: -16)])
-        UIAccessibility.post(notification: .announcement, argument: text)
-        UIView.animate(withDuration: 0.2) { box.alpha = 1 }
-        UIView.animate(withDuration: 0.25, delay: 3, options: []) { box.alpha = 0 } completion: { _ in box.removeFromSuperview() }
     }
 
     override func viewDidAppear(_ animated: Bool) {
