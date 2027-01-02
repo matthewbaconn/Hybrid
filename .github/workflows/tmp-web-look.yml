@@ -15,3 +15,4 @@ jobs:
         run: |
           rm -f tools/tmp-weblook/out/{app,sync,build}.log
           git config user.name Claude; git config user.email noreply@anthropic.com; git add -f tools/tmp-weblook/out && git commit -qm "Temporary: pictures [skip ci]" && git push -q origin HEAD:claude/project-thread-7oxk0g
+# second try: also opens slide-ups directly

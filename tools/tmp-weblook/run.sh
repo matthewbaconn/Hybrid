@@ -13,6 +13,6 @@ go(){ D=$2; xcrun simctl bootstatus $D > /dev/null; xcrun simctl status_bar $D o
   cp page.html "$A/public/index.html"; node inject.mjs "$A/public/index.html" $1 $3 || exit 1; xcrun simctl install $D "$A"
   node server.mjs $D "$O" & S=$!; sleep 1
   xcodebuild test-without-building -project WebLook.xcodeproj -scheme WebLook -destination "id=$D" -derivedDataPath ddt -parallel-testing-enabled NO > "out/test-$1.log" 2>&1; grep -E "error:|\*\* " "out/test-$1.log" | sort -u | cut -c1-300; kill $S; xcrun simctl shutdown $D; }
-go light $DL ${LIGHT:-pages,sheets,flows,feel,out}; DD=$(mk dark); xcrun simctl boot $DD; go dark $DD ${DARK:-pages,sheets,flows,out}
+go light $DL ${LIGHT:-pages,direct,flows,feel,sheets,out}; DD=$(mk dark); xcrun simctl boot $DD; go dark $DD ${DARK:-pages,direct,flows,out}
 rm -f page.html; for f in out/*.mov; do [ -f "$f" ] && { avconvert -s "$f" -o "${f%.mov}.mp4" -p Preset960x540 --replace > /dev/null 2>&1 && rm "$f"; }; done
 for f in out/*.png; do sips -Z 1311 -s format jpeg -s formatOptions 80 "$f" --out "${f%.png}.jpg" > /dev/null && rm "$f"; done; du -sh out; ls out | wc -l; exit 0
