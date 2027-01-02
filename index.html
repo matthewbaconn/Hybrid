@@ -644,8 +644,8 @@ html[data-theme="light"] .shs-seg button[aria-pressed="true"]{background:var(--s
 .npop{display:flex;flex-direction:column;width:100%;max-width:380px;max-height:100%;overflow:hidden;outline:none;background:var(--sunk);border-radius:var(--r-sheet);box-shadow:0 16px 60px var(--shade);animation:npop-in .46s cubic-bezier(.3,1.35,.5,1) both}html[data-theme="light"] .npop{background:var(--surface)}
 .back.npop-back.out .npop{animation:npop-out .2s ease-in both}
 .npop-car{flex:none;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;touch-action:pan-x;scrollbar-width:none}.npop-car::-webkit-scrollbar{display:none}
-.npop-s{flex:none;width:100%;box-sizing:border-box;padding:16px 16px 0;scroll-snap-align:center;scroll-snap-stop:always;text-align:center}
-.npop-s img{display:block;width:100%;aspect-ratio:786/880;max-height:max(120px,calc(100dvh - 17.5rem - var(--sat) - env(safe-area-inset-bottom,0px)));object-fit:contain;background:var(--bg);border-radius:var(--r-sheet)}
+.npop-s{flex:none;width:100%;box-sizing:border-box;padding:4px 16px 0;scroll-snap-align:center;scroll-snap-stop:always;text-align:center}
+.npop-s img{display:block;width:100%;aspect-ratio:786/880;max-height:max(120px,calc(100dvh - 17.5rem - 50px - var(--sat) - env(safe-area-inset-bottom,0px)));object-fit:contain;background:var(--bg);border-radius:var(--r-sheet)}
 .npop h2{margin:16px 0 0;padding:0;text-transform:none;font:700 var(--fs-20)/1.25 var(--f-body);letter-spacing:-.4px;color:var(--ink);text-wrap:balance}
 .npop p{margin:4px 0 0;font:400 var(--fs-15)/1.38 var(--f-body);color:var(--muted);text-wrap:balance}
 .npop-d{flex:none;display:flex;justify-content:center;gap:8px;padding:16px 0 0}.npop-d i{width:7px;height:7px;border-radius:50%;background:var(--mark);transition:background-color .2s ease}.npop-d i.on{background:var(--ink)}
@@ -653,7 +653,7 @@ html[data-theme="light"] .shs-seg button[aria-pressed="true"]{background:var(--s
 .npop-more{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;margin:0;padding:0;border:0;background:none;color:var(--accent-2);font:500 var(--fs-15)/1.2 var(--f-body)}
 .npop svg.npop-v{flex:none;width:8px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .npop-gap{display:block;height:10px}.npop-main,.npop-small{display:flex;flex-direction:column;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}.npop-main[hidden],.npop-small[hidden]{display:none}.npop-pg{animation:npop-pg .3s var(--sheet-ease) both}
-.npop-nav{flex:none;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;padding:14px 14px 4px}.npop .npop-nav h2{margin:0;font-size:var(--fs-17)}.npop-nav button{width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--press);color:var(--ink);display:grid;place-items:center}.npop-nav svg.npop-v{transform:scaleX(-1)}
+.npop-nav{flex:none;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;padding:12px 12px 4px}.npop .npop-nav h2{grid-column:2;margin:0;font-size:var(--fs-17)}.npop-nav button{width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--press);color:var(--ink);display:grid;place-items:center}.npop-nav svg.npop-v{transform:scaleX(-1)}.npop-nav svg.npop-x{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .npop-l{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;list-style:none;margin:0;padding:0 24px}.npop-l li+li{border-top:1px solid var(--line)}
 .npop-r{display:grid;grid-template-columns:24px 1fr 8px;gap:14px;align-items:center;width:100%;margin:0;padding:13px 0;border:0;background:none;color:var(--ink);text-align:left}.npop-r>svg:first-child{width:24px;height:24px}.npop-r b{display:block;font:600 var(--fs-17)/1.3 var(--f-body);letter-spacing:-.3px}.npop-r .npop-t{display:block;margin-top:2px;font:400 var(--fs-15)/1.35 var(--f-body);color:var(--muted)}.npop-r svg.npop-v{color:var(--hint)}
 .npop-small .npop-f{padding-top:12px}
@@ -19534,14 +19534,15 @@ async function npopNative(P, B, S){
   const s = S[r.go]; if (mine){ if (s && s.go) wnGo(s.go); else closeMenu(); }   // not mine: something else (a tapped notification) closed it and is already on its way
   return true;
 }
+const NPOP_X = '<button type="button" data-act="npshut" aria-label="Close"><svg class="npop-x" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1l12 12M13 1L1 13"/></svg></button>';   // a way out on every page (Boss, Jan 1, 2027: "you should be able to exit the update pop up")
 const NPOP_V = '<svg class="npop-v" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg>', npopMany = n => n + " smaller update" + (n === 1 ? "" : "s");
 function npopWeb(B, S){
   const b = document.createElement("div"); b.className = "back npop-back"; b.dataset.close = "1";
-  b.innerHTML = '<div class="npop" role="dialog" aria-modal="true" aria-label="New in Mileset" tabindex="-1"><div class="npop-main"><div class="npop-car" role="group" aria-label="What\'s new">' +
+  b.innerHTML = '<div class="npop" role="dialog" aria-modal="true" aria-label="New in Mileset" tabindex="-1"><div class="npop-main"><div class="npop-nav"><h2>What\'s new</h2>' + NPOP_X + '</div><div class="npop-car" role="group" aria-label="What\'s new">' +
     B.map((x, i) => '<section class="npop-s"' + (B.length > 1 ? ' aria-label="' + (i + 1) + ' of ' + B.length + '"' : '') + '><img src="' + x.pic + '" alt="" draggable="false"><h2>' + uX(x.t) + '</h2><p>' + uX(x.l) + '</p></section>').join("") + '</div>' +
     (B.length > 1 ? '<div class="npop-d" aria-hidden="true">' + B.map((x, i) => '<i' + (i ? '' : ' class="on"') + '></i>').join("") + '</div>' : '') +
     '<div class="npop-f">' + (S.length ? '<button class="npop-more" type="button" data-act="npmore">' + npopMany(S.length) + NPOP_V + '</button>' : '<i class="npop-gap"></i>') + '<button class="btn primary block" type="button" data-act="npnext">' + (B.length > 1 ? 'Next' : 'Done') + '</button></div></div>' +
-    (S.length ? '<div class="npop-small" hidden><div class="npop-nav"><button type="button" data-act="npmain" aria-label="Back">' + NPOP_V + '</button><h2>Smaller updates</h2></div><ul class="npop-l">' +
+    (S.length ? '<div class="npop-small" hidden><div class="npop-nav"><button type="button" data-act="npmain" aria-label="Back">' + NPOP_V + '</button><h2>Smaller updates</h2>' + NPOP_X + '</div><ul class="npop-l">' +
       S.map(x => { const t = ic(x.icon) + '<span><b>' + uX(x.t) + (x.pro ? proTag() : '') + '</b><span class="npop-t">' + uX(x.l) + '</span></span>'; return '<li>' + (x.go ? '<button class="npop-r" type="button" data-act="wngo" data-to="' + x.go + '">' + t + NPOP_V + '</button>' : '<div class="npop-r">' + t + '</div>') + '</li>'; }).join("") +
       '</ul><div class="npop-f"><button class="btn primary block" type="button" data-act="wndone">Done</button></div></div>' : '') + '</div>';
   const car = b.querySelector(".npop-car"); car.addEventListener("scroll", () => npopSync(b), {passive: true});
@@ -19559,7 +19560,7 @@ function npopNext(a){
 function npopFlip(a, small){
   const c = a.closest(".npop"), m = c.querySelector(".npop-main"), s = c.querySelector(".npop-small"), car = c.querySelector(".npop-car"), on = small ? s : m;
   if (small) c.npopLeft = car.scrollLeft; m.hidden = small; s.hidden = !small; if (!small) car.scrollTo({left: c.npopLeft || 0, behavior: "instant"});
-  on.style.setProperty("--from", small ? "24px" : "-24px"); on.classList.add("npop-pg"); on.querySelector("button").focus({preventScroll: true});
+  on.style.setProperty("--from", small ? "24px" : "-24px"); on.classList.add("npop-pg"); on.querySelector(small ? '[data-act="npmain"]' : '[data-act="npmore"]').focus({preventScroll: true});
 }
 addEventListener("keydown", e => { if (e.key === "Escape" && $(".back.npop-back:not(.out)")) closeMenu(); });
 function wnGo(where){
@@ -22291,6 +22292,7 @@ document.addEventListener("click", ev => {
   if (act === "nlnext"){ nlNext(a); return; }
   if (act === "wndone"){ wnSeen(); wnPill(false); return; }
   if (act === "wngo"){ wnGo(a.dataset.to); return; }
+  if (act === "npshut"){ closeMenu(); return; }
   if (act === "npnext"){ npopNext(a); return; }
   if (act === "npmore" || act === "npmain"){ npopFlip(a, act === "npmore"); return; }
   if (act === "wnback" || act === "wnopen"){ wnPill(false); whatsNew(true); return; }

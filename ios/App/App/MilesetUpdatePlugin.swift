@@ -168,6 +168,7 @@ struct UpdatePopUp: View {
 
     private var main: some View {
         VStack(spacing: 0) {
+            bar("What’s New", back: false)
             ZStack {
                 ForEach(model.big.indices, id: \.self) { i in
                     if i == model.page {
@@ -202,6 +203,23 @@ struct UpdatePopUp: View {
         }
     }
 
+    // The top of every page: its name, the way back from the smaller ones, and Apple's X, which closes it for good like Done
+    private func bar(_ title: String, back: Bool) -> some View {
+        ZStack {
+            Text(title).font(.headline).lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 48).accessibilityAddTraits(.isHeader)
+            HStack {
+                if back { round("chevron.left", "Back") { model.showSmall(false) } }
+                Spacer()
+                round("xmark", "Close") { model.close() }
+            }
+        }
+        .padding(.horizontal, 14).padding(.top, 14).padding(.bottom, 6)
+    }
+    private func round(_ symbol: String, _ name: String, _ act: @escaping () -> Void) -> some View {
+        Button(action: act) { Image(systemName: symbol).font(.system(size: 16, weight: .semibold)).frame(width: 22, height: 26) }
+            .modifier(RoundButton()).tint(.primary).accessibilityLabel(name)
+    }
+
     private func page(_ x: UpdateBig, _ i: Int) -> some View {
         VStack(spacing: 4) {
             Image(uiImage: x.image).resizable().aspectRatio(contentMode: .fit).frame(maxWidth: .infinity)
@@ -210,22 +228,14 @@ struct UpdatePopUp: View {
             Text(x.title).font(.title3.bold()).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
             Text(x.line).font(.subheadline).foregroundColor(.popSub).fixedSize(horizontal: false, vertical: true)
         }
-        .multilineTextAlignment(.center).padding(.horizontal, 16).padding(.top, 16)
+        .multilineTextAlignment(.center).padding(.horizontal, 16).padding(.top, 4)
         .accessibilityElement(children: .combine)
         .accessibilityValue(model.big.count > 1 ? "\(i + 1) of \(model.big.count)" : "")
     }
 
     private var smaller: some View {
         VStack(spacing: 0) {
-            ZStack {
-                Text("Smaller Updates").font(.headline).lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 48).accessibilityAddTraits(.isHeader)
-                HStack {
-                    Button { model.showSmall(false) } label: { Image(systemName: "chevron.left").font(.body.weight(.semibold)).frame(width: 22, height: 26) }
-                        .modifier(RoundButton()).tint(.primary).accessibilityLabel("Back")
-                    Spacer()
-                }
-            }
-            .padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 6)
+            bar("Smaller Updates", back: true)
             ScrollView { rows }.frame(maxHeight: listHeight > 0 ? listHeight : nil)
             big("Done") { model.close() }.padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 20)
         }

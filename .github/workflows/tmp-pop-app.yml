@@ -1,0 +1,17 @@
+name: tmp update pop-up in the real iPhone app  # X
+on: {push: {branches: [claude/project-thread-l2iza7], paths: [.github/workflows/tmp-pop-app.yml]}}
+permissions: {contents: write}
+concurrency: {group: tmp-pop-app, cancel-in-progress: true}
+jobs:
+  sim:
+    runs-on: xcode-27
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - run: which xcodegen || brew install -q xcodegen; xcodebuild -version
+      - run: tools/update-pop-sim/run.sh
+      - if: always()
+        run: |
+          cd tools/update-pop-sim/out && rm -f app.log sync.log build.log; ls -la
+          git config user.name Claude; git config user.email noreply@anthropic.com; cd ../../..
+          git add -f tools/update-pop-sim/out && git commit -qm "Temporary: pictures of the pop-up in the app [skip ci]" && git pull -q --rebase origin claude/project-thread-l2iza7 && git push -q origin HEAD:claude/project-thread-l2iza7

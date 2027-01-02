@@ -16,4 +16,12 @@ final class PopUITests: XCTestCase {
         see("Done", "a swipe goes to the last picture"); sleep(1); shot("3"); app.buttons["Done"].tap(); gone("Done closes it"); shot("after")
         app.terminate(); app.launch(); sleep(12); gone("it doesn't come back on the next open")
     }
+    // The same member before the update again, closed with the X instead
+    func test_x() {
+        continueAfterFailure = true; app.launch()
+        let up = app.buttons["Next"].waitForExistence(timeout: 60); print("RESULT \(up ? "ok" : "FAIL") X: the pop-up opens"); guard up else { return XCTFail("no pop-up") }
+        sleep(1); let small = ProcessInfo.processInfo.environment["X_FROM"] == "small"
+        if small { app.buttons.matching(NSPredicate(format: "label CONTAINS 'smaller update'")).firstMatch.tap(); sleep(1) }
+        see("Close", "X: it's there"); app.buttons["Close"].firstMatch.tap(); gone("X closes it"); app.terminate(); app.launch(); sleep(12); gone("X: it stays closed on the next open")
+    }
 }
