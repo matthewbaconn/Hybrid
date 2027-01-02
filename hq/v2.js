@@ -83,7 +83,7 @@ const WHERE = {launch: ["overview", "launch"], incidents: ["overview", "incident
   revenue: ["money", "main"], pnl: ["money", "main"], costs: ["money", "main"], follow: ["money", "follow"], bills: ["money", "bills"],
   "member-funnel": ["members", "all"], quiet: ["members", "all"], pulse: ["members", "all"], people: ["members", "people"], "active-today": ["members", "people"], problems: ["members", "problems"],
   "app-now": ["app", "main"], appstore: ["app", "main"], server: ["app", "checks"], syncs: ["app", "checks"], "app-ai": ["app", "ai"], "app-shipped": ["app", "shipped"],
-  sources: ["growth", "sources"], "growth-emails": ["growth", "emails"], leads: ["growth", "creators"], partners: ["growth", "creators"], creators: ["growth", "creators"], socials: ["growth", "social"], channels: ["growth", "social"],
+  sources: ["growth", "sources"], "growth-emails": ["growth", "emails"], leads: ["growth", "creators"], partners: ["growth", "creators"], creators: ["growth", "creators"], socials: ["growth", "social"], posts: ["growth", "social"], channels: ["growth", "social"],
   search: ["growth", "search"], adscard: ["growth", "ads"], pixel: ["growth", "ads"],
   "team-ops": ["system", "agents"], live: ["system", "agents"], ao: ["system", "agents"], office: ["system", "agents"], score: ["system", "workers"], directive: ["system", "workers"], usage: ["system", "usage"],
   money: ["system", "budgets"], devices: ["system", "devices"], mailbox: ["system", "devices"], passcode: ["system", "keys"], addkey: ["system", "keys"], missing: ["system", "missing"], "ads-setup": ["system", "missing"], tools: ["system", "main"], daily: ["system", "main"], history: ["system", "logs"], rawfeed: ["system", "logs"], inbox: ["system", "logs"]};
@@ -592,7 +592,7 @@ function socPosts(L, kind){ if (!L || !L.length) return empty("No posts read yet
 function socSide(x, name, sub, stats, posts, kind){ const off = !x || (!x.ok && x.followers == null);
   const warn = x && !x.ok && x.err ? `<p class="nc"><span class="pill" data-h="warn">Couldn't refresh</span> ${esc(cut(x.err, 120))}${x.followers != null ? ". Showing the last numbers read." : ""}</p>` : "";
   return `<div class="pc soc" data-soc="${kind.toLowerCase()}"><h3>${esc(name)}</h3><p class="xs mut">${esc(sub)}</p>${off && !warn ? empty(name + " numbers haven't been read yet.") :
-    `<p class="big num">${esc(nf(x.followers))}</p><p class="xs mut" style="margin-top:-4px">followers</p>${warn}<h4>Last 7 days</h4>${socStats(stats)}<h4>Recent posts</h4>${socPosts(x.posts, kind)}`}</div>`; }
+    `<p class="big num">${esc(nf(x.followers))}</p><p class="xs mut" style="margin-top:-4px">followers</p>${warn}<h4>Last 7 days</h4>${socStats(stats)}${kind === "Instagram" ? `<p class="xs mut" style="margin-top:12px">Each post is in Posts and ads, above.</p>` : `<h4>Recent posts</h4>${socPosts(x.posts, kind)}`}`}</div>`; }
 function vSocialSec(){ const soc = M.P && M.P.soc;
   const head = `<h2>Social media</h2><p class="sub">Mileset's Instagram, Facebook and TikTok: followers, the last 7 days and recent posts.`;
   if (!soc) return `<section class="card" id="socials">${head}</p>${empty("Vesper hasn't sent the social numbers yet. They arrive with its next update, within 6 hours.")}</section>`;
@@ -642,7 +642,7 @@ function vEmails(){
 
 function vGrowth(){ const sub = activeSub("growth");
   if (sub === "sources") return vSources();
-  if (sub === "social") return vSocialSec() + vChannels();
+  if (sub === "social") return page("posts") + vSocialSec() + vChannels();
   if (sub === "creators") return (HQ.leads ? HQ.leads.view() : "") + vPartners() + vCreators();
   if (sub === "search") return HQ.search ? HQ.search.html() : empty("Waiting for the search worker's first run.");
   if (sub === "emails") return (HQ.emails ? HQ.emails.view() : "") + vEmails();   // hq/emails.js (Dec 25): going out and sent, then the conversations
