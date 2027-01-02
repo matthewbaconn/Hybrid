@@ -242,7 +242,7 @@ final class SheetPage: UITableViewController, UIAdaptivePresentationControllerDe
         tableView.separatorColor = UIColor.mSoft.withAlphaComponent(0.25)
         if #available(iOS 15.0, *) { tableView.sectionHeaderTopPadding = 8 }
         for (name, kind) in [("tap", UITableViewCell.self), ("bare", UITableViewCell.self), ("field", FieldCell.self), ("search", SearchCell.self), ("cols", ColsCell.self), ("trio", TrioCell.self), ("area", AreaCell.self), ("seg", SegCell.self), ("menu", MenuCell.self), ("date", DateCell.self),
-                             ("switch", SwitchCell.self), ("text", TextCell.self), ("pic", PicCell.self), ("big", BigCell.self), ("wheel", WheelCell.self), ("chips", ChipsCell.self), ("grid", GridCell.self)] as [(String, UITableViewCell.Type)] {
+                             ("switch", SwitchCell.self), ("text", TextCell.self), ("pic", PicCell.self), ("big", BigCell.self), ("wheel", WheelCell.self), ("chips", ChipsCell.self), ("grid", GridCell.self), ("chart", ChartCell.self)] as [(String, UITableViewCell.Type)] {
             tableView.register(kind, forCellReuseIdentifier: name)
         }
         data = SheetData(tableView: tableView) { [weak self] table, at, id in self?.cell(table, at, id) ?? UITableViewCell() }
@@ -387,7 +387,7 @@ final class SheetPage: UITableViewController, UIAdaptivePresentationControllerDe
     // ---- rows ----
     private func cell(_ table: UITableView, _ at: IndexPath, _ id: String) -> UITableViewCell? {
         guard let row = rows[id] else { return nil }
-        let name = ["field", "search", "cols", "trio", "area", "seg", "menu", "date", "switch", "text", "pic", "big", "wheel", "chips", "grid"].contains(row.kind) ? row.kind : Self.bare(row) ? "bare" : "tap"
+        let name = ["field", "search", "cols", "trio", "area", "seg", "menu", "date", "switch", "text", "pic", "big", "wheel", "chips", "grid", "chart"].contains(row.kind) ? row.kind : Self.bare(row) ? "bare" : "tap"
         let cell = table.dequeueReusableCell(withIdentifier: name, for: at)
         dress(cell, row)
         return cell
@@ -913,6 +913,74 @@ final class DayView: UIControl {
         accessibilityLabel = i.s.isEmpty ? i.t : i.s
         accessibilityTraits = i.off ? [.button, .notEnabled] : i.on ? [.button, .selected] : .button
     }
+}
+
+// one number over time. A finger on it reads each day, with a tick per day, as in Apple's Health
+final class ChartCell: SheetCell, UIGestureRecognizerDelegate {
+    private let num = UILabel(), day = UILabel(), plot = PlotView()
+    private var x: SheetRow?, at: Int?
+    override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+        super.init(style: style, reuseIdentifier: reuseIdentifier)
+        for (l, f) in [(num, UIFontMetrics(forTextStyle: .title1).scaledFont(for: .monospacedDigitSystemFont(ofSize: 28, weight: .bold))), (day, UIFont.preferredFont(forTextStyle: .subheadline))] { l.font = f; l.adjustsFontForContentSizeCategory = true }
+        num.textColor = .mInk; day.textColor = .mSoft
+        let all = UIStackView(arrangedSubviews: [num, day, plot])
+        all.axis = .vertical; all.setCustomSpacing(14, after: day)
+        pin(all, .init(top: 14, leading: 16, bottom: 14, trailing: 16))
+        plot.heightAnchor.constraint(equalToConstant: 170).isActive = true
+        let hold = UILongPressGestureRecognizer(target: self, action: #selector(read(_:)))
+        hold.minimumPressDuration = 0.08; hold.allowableMovement = 12; hold.delegate = self
+        plot.addGestureRecognizer(hold)
+        isAccessibilityElement = true
+    }
+    required init?(coder: NSCoder) { nil }
+    override func draw(_ x: SheetRow) { let new = self.x?.items != x.items; self.x = x; if new { at = nil; plot.take(x.items.map { Double($0.ph) }, x.mode == "bars") }; say() }
+    private var last: Int? { x?.items.lastIndex { !$0.ph.isEmpty } }
+    private func say() {
+        guard let x = x, let n = at ?? last else { return }
+        num.text = x.items[n].s.isEmpty ? "No reading" : x.items[n].s; day.text = x.items[n].t
+        plot.pick = at; plot.end = last
+        let got = x.items.filter { !$0.ph.isEmpty }
+        accessibilityLabel = x.t + ", " + got.suffix(7).map { $0.t + " " + $0.s }.joined(separator: ", ")
+    }
+    @objc private func read(_ g: UIGestureRecognizer) {
+        guard let x = x, x.items.count > 1 else { return }
+        if g.state == .ended || g.state == .cancelled || g.state == .failed { at = nil; say(); return }
+        let n = plot.day(g.location(in: plot).x)
+        if n != at { at = n; UISelectionFeedbackGenerator().selectionChanged(); say() }
+    }
+}
+final class PlotView: UIView {
+    private var v: [Double?] = [], bars = false
+    var pick: Int? { didSet { if pick != oldValue { setNeedsDisplay() } } }
+    var end: Int? { didSet { if end != oldValue { setNeedsDisplay() } } }
+    override init(frame: CGRect) { super.init(frame: frame); isOpaque = false; backgroundColor = .clear; contentMode = .redraw }
+    required init?(coder: NSCoder) { nil }
+    func take(_ v: [Double?], _ bars: Bool) { self.v = v; self.bars = bars; setNeedsDisplay() }
+    private func spot(_ n: Int) -> CGFloat { bars ? (CGFloat(n) + 0.5) * bounds.width / CGFloat(v.count) : 6 + CGFloat(n) * (bounds.width - 12) / CGFloat(max(1, v.count - 1)) }
+    func day(_ x: CGFloat) -> Int { let n = bars ? Int(x / bounds.width * CGFloat(v.count)) : Int(((x - 6) / max(1, bounds.width - 12) * CGFloat(v.count - 1)).rounded()); return min(max(n, 0), v.count - 1) }
+    override func draw(_ r: CGRect) {
+        let got = v.compactMap { $0 }
+        guard let hi = got.max(), let least = got.min() else { return }
+        let pad = max(hi - least, hi * 0.04) * 0.25, lo = bars ? 0 : least - pad, top = bars ? hi : hi + pad, high = bounds.height
+        func y(_ q: Double) -> CGFloat { top > lo ? high - 2 - CGFloat((q - lo) / (top - lo)) * (high - 8) : high / 2 }
+        UIColor.mSoft.withAlphaComponent(0.18).setFill()
+        for k in 0...3 { UIRectFill(CGRect(x: 0, y: min(high - 0.5, CGFloat(k) * (high - 0.5) / 3), width: bounds.width, height: 0.5)) }
+        let now = pick ?? end
+        if bars {
+            let w = min(34, bounds.width / CGFloat(v.count) * 0.68)
+            for (n, q) in v.enumerated() { guard let q = q else { continue }
+                (n == now ? UIColor.mInk : UIColor.mMark).setFill()
+                UIBezierPath(roundedRect: CGRect(x: spot(n) - w / 2, y: y(q), width: w, height: high - y(q)), byRoundingCorners: [.topLeft, .topRight], cornerRadii: CGSize(width: min(6, w / 3), height: min(6, w / 3))).fill() }
+            return
+        }
+        if let p = pick { UIColor.mSoft.withAlphaComponent(0.5).setFill(); UIRectFill(CGRect(x: spot(p) - 0.5, y: 0, width: 1, height: high)) }
+        let line = UIBezierPath()
+        line.lineWidth = 2.5; line.lineJoinStyle = .round; line.lineCapStyle = .round
+        for (n, q) in v.enumerated() { if let q = q { let c = CGPoint(x: spot(n), y: y(q)); if line.isEmpty { line.move(to: c) } else { line.addLine(to: c) } } }
+        UIColor.mInk.setStroke(); line.stroke()
+        if let n = now, let q = v[n] { UIColor.mCard.setFill(); let c = CGPoint(x: spot(n), y: y(q)); UIBezierPath(ovalIn: CGRect(x: c.x - 7, y: c.y - 7, width: 14, height: 14)).fill(); UIColor.mInk.setFill(); UIBezierPath(ovalIn: CGRect(x: c.x - 4.5, y: c.y - 4.5, width: 9, height: 9)).fill() }
+    }
+    override func traitCollectionDidChange(_ was: UITraitCollection?) { super.traitCollectionDidChange(was); setNeedsDisplay() }
 }
 
 final class BigCell: SheetCell {

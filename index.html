@@ -1639,7 +1639,7 @@ html.native-ios .pl-next{display:flex;align-items:center;justify-content:center;
 #player .pl-rnd button{display:grid;justify-items:center;gap:8px;min-width:72px;min-height:0;padding:0;border:0;border-radius:0;background:none;color:var(--ink);font:600 min(var(--fs-13),5vw)/1.2 var(--f-body)}
 .pl-rnd i{width:72px;height:72px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);transition:transform .12s ease}.pl-rnd i svg{width:30px;height:30px;fill:currentColor}
 .pl-rnd .pl-mid i{width:104px;height:104px;border-color:var(--ink);background:var(--ink);color:var(--bg)}.pl-rnd .pl-mid svg{width:44px;height:44px}
-.pl-rnd .pl-end i{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}.pl-rnd button:active i{transform:scale(.94)}
+.pl-rnd .pl-end i{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}.pl-rnd button:active:where(:not(.np)) i{transform:scale(.94)}
 html.native-ios .pl-opts{margin-top:16px}html.native-ios .pl-opts button{min-height:44px}
 @media (max-height:600px){.pl-rnd i{width:56px;height:56px}.pl-rnd .pl-mid i{width:76px;height:76px}}
 /* guided timer for lift and class days (Dec 7): the phone coach's full-screen look, with 44px controls and one big number */
@@ -5298,11 +5298,14 @@ html.nv .ckb .ask-f.ask-f{position:relative;z-index:2;margin-top:4px;padding:3px
 @media (prefers-reduced-motion:reduce){.ck-think .ck-gl,.ckb .ask-m.new{animation:none}}
 /* ---------- Calmer iPhone screens (Jan 1, 2027): only in the iPhone app; the web app keeps its own look. calmIOS() in the script draws the parts called ci- ---------- */
 html.native-ios :is(#app,.still-pg) :is(.qx-h,.sgroup>h2,.fd-h){margin:0 0 2px;padding-inline:0;font:600 var(--fs-20)/1.25 var(--f-body);letter-spacing:-.01em;color:var(--ink);text-transform:none}
-html.native-ios :is(#app,.still-pg) :is(.pa-seg,.cm-seg){display:flex;gap:0;padding:2px;border-radius:var(--r-pill);background:var(--sunk);min-height:38px;align-items:stretch}
-html.native-ios :is(#app,.still-pg) :is(.pa-seg,.cm-seg) button{position:relative;flex:1;min-height:32px;border-radius:var(--r-pill);font:600 var(--fs-13)/1 var(--f-body);color:var(--ink);background:none;box-shadow:none}
-html.native-ios :is(#app,.still-pg) :is(.pa-seg,.cm-seg) button::after{content:"";position:absolute;inset:-6px 0}   /* 44px to tap */
-html.native-ios :is(#app,.still-pg) :is(.pa-seg,.cm-seg) button:is([aria-selected="true"],[aria-pressed="true"]){background:var(--mark);color:var(--ink);box-shadow:0 1px 3px var(--shade)}
-html.native-ios[data-theme=light] :is(#app,.still-pg) :is(.pa-seg,.cm-seg) button:is([aria-selected="true"],[aria-pressed="true"]){background:var(--surface)}
+html.native-ios :is(#app,.still-pg) :is(.pa-seg,.cm-seg,.seg:not(.axw),.mseg:not(.axw),.segsw:not(.axw),.wrng,.wt-range){display:flex;gap:0;padding:2px;border-radius:var(--r-pill);background:var(--sunk);min-height:38px;align-items:stretch}
+html.native-ios :is(#app,.still-pg) :is(.pa-seg,.cm-seg,.seg:not(.axw),.mseg:not(.axw),.segsw:not(.axw),.wrng,.wt-range) button{position:relative;flex:1;min-height:32px;border-radius:var(--r-pill);font:600 var(--fs-13)/1 var(--f-body);color:var(--ink);background:none;box-shadow:none}
+html.native-ios :is(#app,.still-pg) :is(.pa-seg,.cm-seg,.seg:not(.axw),.mseg:not(.axw),.segsw:not(.axw),.wrng,.wt-range) button::after{content:"";position:absolute;inset:-6px 0}   /* 44px to tap */
+html.native-ios :is(#app,.still-pg) :is(.pa-seg,.cm-seg,.seg:not(.axw),.mseg:not(.axw),.segsw:not(.axw),.wrng,.wt-range) button:is([aria-selected="true"],[aria-pressed="true"]){background:var(--mark);color:var(--ink);box-shadow:0 1px 3px var(--shade)}
+html.native-ios[data-theme=light] :is(#app,.still-pg) :is(.pa-seg,.cm-seg,.seg:not(.axw),.mseg:not(.axw),.segsw:not(.axw),.wrng,.wt-range) button:is([aria-selected="true"],[aria-pressed="true"]){background:var(--surface)}
+html.native-ios :is(#app,.still-pg) .wrng{min-width:132px} html.native-ios :is(#app,.still-pg) .wt-range{margin-block:14px}   /* one switch bar in the whole app (Jan 2, 2027) */
+html.native-ios :is(#app,.still-pg) :is(.pa-seg,.cm-seg,.seg:not(.axw),.mseg:not(.axw),.segsw:not(.axw),.wrng,.wt-range) button{border:0;padding-inline:6px;transition:none}
+html.native-ios :is(#app,.still-pg) .phr-at{min-height:44px} html.native-ios :is(#app,.still-pg) .phr-at span{font:400 var(--fs-17)/1.3 var(--f-body);color:var(--ink)} html.native-ios :is(#app,.still-pg) .phr-at select{appearance:none;-webkit-appearance:none;border:0;box-shadow:none;font:400 var(--fs-17)/1.3 var(--f-body);color:var(--muted);text-align:right;text-align-last:right;padding:0 20px 0 8px;background:no-repeat right center/12px 18px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 18' fill='none' stroke='%23918b82' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.5L6 3l3.5 3.5M2.5 11.5L6 15l3.5-3.5'/%3E%3C/svg%3E")}   /* Apple's pop-up button: the choice and two small arrows; the list it opens is Apple's already */
 html.native-ios :is(#app,.still-pg) .srcb.srcb.srcb span{text-decoration:none}
 /* Plan */
 /* the largest text sizes: Change my plan goes under the week, never off the edge */
@@ -5402,6 +5405,14 @@ html.native-ios .aform .manual-measures{padding:14px 0 4px} html.native-ios .afo
 html.native-ios :is(#app,.still-pg) .fl{gap:0} html.native-ios :is(#app,.still-pg) .fl li{position:relative;border-radius:0;background:none;padding:9px 0;min-height:56px}
 html.native-ios :is(#app,.still-pg) .fl li+li::before{content:"";position:absolute;left:0;right:0;top:0;height:.5px;background:var(--line)}
 html.native-ios :is(#app,.still-pg) .fl .fi b{font-weight:400;font-size:var(--fs-17)} html.native-ios :is(#app,.still-pg) .fl .fc{font-weight:400;font-size:var(--fs-17);font-variant-numeric:tabular-nums} html.native-ios :is(#app,.still-pg) .fl .x{width:44px;height:44px;margin:-4px -12px -4px -8px}
+/* plain rows (Jan 1, 2027): race predictions, the food log on Food targets, the invite link. tests/ios_rows.mjs */
+html.native-ios :is(#app,.still-pg) .preds{display:block;margin-block:-8px}
+html.native-ios :is(#app,.still-pg) .preds>div{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:8px 0;border-radius:0;background:none;box-shadow:none}
+html.native-ios :is(#app,.still-pg) .preds>div+div::before{content:"";position:absolute;inset:0 0 auto;height:.5px;background:var(--line)}
+html.native-ios :is(#app,.still-pg) .preds span{font-size:var(--fs-17);color:var(--ink)} html.native-ios :is(#app,.still-pg) .preds b{font:400 var(--fs-17)/1.3 var(--f-body);letter-spacing:0;font-variant-numeric:tabular-nums} html.native-ios :is(#app,.still-pg) .preds .goal :is(span,b){font-weight:600}
+html.native-ios :is(#app,.still-pg) .preds+.sub{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.fuel-log .fd-box>.qx-r{border-top:1px solid var(--line)} .inv-l .rchev{display:none}
+.fuel-log,.inv-l{display:grid;gap:12px;min-width:0} .inv-l .sub{margin:0}
 html.native-ios :is(#app,.still-pg) .mealh{margin:12px 0 0;font:600 var(--fs-15)/1.3 var(--f-body);color:var(--ink)}
 html.native-ios :is(#app,.still-pg) .fdate{background:none;padding:0} html.native-ios :is(#app,.still-pg) .fdate .arrow{background:var(--sunk)}
 html.native-ios .mp-tip{margin:0;font:400 var(--fs-15)/1.4 var(--f-body)!important;color:var(--ink)}
@@ -8101,11 +8112,11 @@ function aplFlush(){
     const now = performance.now(); pts.push([now, dy]); while (pts.length > 2 && now - pts[0][0] > 100) pts.shift();
     paint();   // in this event, so the sheet is drawn with the finger's newest spot (a frame sooner than waiting for the next one)
   }, {passive: false});
-  const end = () => {
+  const end = e => {
     if (y0 == null || !sh){ y0 = null; return; } y0 = null; if (raf){ cancelAnimationFrame(raf); raf = 0; }
     const s = sh; if (!on) return; on = false; paint();
     const b = s.parentElement, q1 = pts[pts.length - 1] || [0, dy], q0 = pts.find(q => q1[0] - q[0] <= 100) || q1, v = performance.now() - q1[0] < 60 && q1[0] - q0[0] > 8 ? (q1[1] - q0[1]) / (q1[0] - q0[0]) : 0;   // px/ms over the last ~0.1 s of the finger
-    if ((dy > Math.min(140, s.offsetHeight * .25) && v > -.2) || (v > .4 && dy > 24)){
+    if (e.type !== "touchcancel" && ((dy > Math.min(140, s.offsetHeight * .25) && v > -.2) || (v > .4 && dy > 24))){
       if (isNativeIOS) haptic("soft");
       const a = document.activeElement; if (a && s.contains(a) && a.blur) a.blur();   // the keyboard goes down with the sheet, not after it
       if (reduceMotion){ closeMenu(); return; }
@@ -8570,7 +8581,7 @@ for (const e of ["touchend", "touchcancel"]) addEventListener(e, () => { const u
     const dim = under && under.firstChild; if (dim) dim.style.setProperty("transition", tr.replace("transform", "opacity"), "important");
     dx = to; if (raf){ cancelAnimationFrame(raf); raf = 0; } paint(); };
   const end = cancelled => {
-    if (x0 == null) return; x0 = null; if (!on){ drop(); return; } on = false; dx = pts[pts.length - 1][1];
+    if (x0 == null) return; x0 = null; if (!on){ drop(); return; } on = false; dx = pts[pts.length - 1][1]; if (performance.now() - lastT > 80) v = 0;   // it rested before letting go
     const w = innerWidth, fast = dx > 40 && v > .45;
     if (!cancelled && (dx > w * .33 || fast) && v > -.2){
       busy = true; if (!past && isNativeIOS) haptic("soft"); const left = w - dx, ms = Math.round(Math.max(140, Math.min(300, 1.5 * left / Math.max(v, .9))));   // 1.5: the curve starts faster than it averages, so this leaves at the finger's own speed
@@ -8587,10 +8598,13 @@ for (const e of ["touchend", "touchcancel"]) addEventListener(e, () => { const u
   addEventListener("touchend", () => end(false)); addEventListener("touchcancel", () => end(true));
 })();
 
+/* how fast the finger is going as it lets go, in px per ms: its last tenth of a second only, and 0 once it has rested (Jan 2, 2027: a slow drag, a pause or a cancelled touch turned the page as a flick would) */
+function fingerLog(){ let p = []; return {at(x){ const n = performance.now(); p.push([n, x]); while (p.length > 2 && n - p[0][0] > 100) p.shift(); }, v(){ const a = p[0], z = p[p.length - 1]; return p.length < 2 || performance.now() - z[0] > 60 || z[0] - a[0] < 8 ? 0 : (z[1] - a[1]) / (z[0] - a[0]); }}; }
+
 /* pull down from the top to refresh: reloads your data, Strava and the forecast */
 (function(){
   const ptr = document.getElementById("ptr"), appEl = document.getElementById("app"), MAX = 120, GO = 72;
-  let y0 = null, d = 0, busy = false;
+  let y0 = null, x0 = 0, d = 0, busy = false, way = 0, fl = null;   // way: 1 once this touch is a pull
   const blocked = () => !plan || setup || authv || loading || $(".back:not(#ptr):not(.out)") || $(".sheet") || window.scrollY > 0;
   const inner = t => { for (let n = t; n && n !== document.body; n = n.parentElement){ if (n.nodeType !== 1) continue; if (n.matches(".pv6-cw,.pv6-grab,.leaflet-container,.amap,input,textarea,select,[contenteditable]")) return true; if (n.scrollTop > 0 && n.scrollHeight > n.clientHeight + 1) return true; } return false; };
   const show = (dist, spin) => { const p = Math.min(1, dist / GO); ptr.style.opacity = p; ptr.style.transform = "translateY(" + (Math.min(dist, MAX) * .6 - 50 + 50 * p) + "px) rotate(" + dist * 3 + "deg)"; appEl.style.transform = dist ? "translateY(" + Math.min(dist, MAX) * .4 + "px)" : ""; if (spin) ptr.classList.add("go"); };
@@ -8609,18 +8623,20 @@ for (const e of ["touchend", "touchcancel"]) addEventListener(e, () => { const u
   document.addEventListener("hy-out", () => { if (busy){ busy = false; reset(); } });   // a refresh still running at log out is dropped (dropLate)
   window.__nativeRefresh = async () => { if (busy || !plan || setup || authv || loading || $(".back:not(.out)")) return; busy = true;
     try { await reload(); } catch(e){ toast(e.message); } busy = false; };
-  addEventListener("touchstart", e => { if (busy || blocked() || e.touches.length !== 1 || e.touches[0].clientX <= 28 || inner(e.target)) { y0 = null; return; } y0 = e.touches[0].clientY; d = 0; appEl.classList.add("pulling"); }, {passive: true});
+  addEventListener("touchstart", e => { if (busy || blocked() || e.touches.length !== 1 || e.touches[0].clientX <= 28 || inner(e.target)) { y0 = null; return; } y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; d = 0; way = 0; fl = fingerLog(); appEl.classList.add("pulling"); }, {passive: true});
   addEventListener("touchmove", e => {
     if (y0 == null) return;
     const dy = e.touches[0].clientY - y0;
-    if (dy <= 0 || window.scrollY > 0){ if (d) show(0); d = 0; return; }
+    if (!way){ const dx = Math.abs(e.touches[0].clientX - x0); if (dx > 8 && dx > Math.abs(dy)){ y0 = null; appEl.classList.remove("pulling"); return; } if (dy > 8 || (dy > 2 && dy > 2 * dx)) way = 1; }   // a sideways swipe stays one: the page doesn't sink under it
+    fl.at(e.touches[0].clientY);
+    if (dy <= 0 || window.scrollY > 0){ if (d) show(0); d = 0; if (way && e.cancelable && window.scrollY <= 0) e.preventDefault(); return; }
     const was = d; d = dy * .55; show(d); if (was < GO && d >= GO) haptic("soft");
     if (e.cancelable) e.preventDefault();
   }, {passive: false});
   addEventListener("touchcancel", () => { if (y0 == null) return; y0 = null; d = 0; appEl.classList.remove("pulling"); if (!busy) reset(); });
   addEventListener("touchend", async () => {
     if (y0 == null) return; y0 = null; appEl.classList.remove("pulling");
-    if (d < GO){ reset(); return; }
+    if (d < GO || fl.v() < -.2){ reset(); return; }   // on its way back up: changed their mind
     busy = true; show(GO, true);
     try { await reload(); } catch(e){ toast(e.message); }
     busy = false; reset();
@@ -9233,11 +9249,19 @@ function fuelCard(f, extra){
       (extra || '') +
       '<p class="fine">Estimates for healthy adults, not medical or nutrition advice. Check with your doctor before changing how you eat. <button class="linkbtn inl" type="button" data-act="doc" data-k="health">Health and safety</button></p></section>';
 }
+// one meal's foods as the Food tab shows them: tap to change, swipe or x to remove
+const foodMealRows = (m, xs) => { return '<div class="fz-mt"><span>' + MEAL_H[m] + '</span><span>' + comma(xs.reduce((t, x) => t + n0(x.cal), 0)) + ' cal</span></div>' + xs.map(x => '<div class="fd-r' + (foodNew && foodNew.has(x.id) ? ' fd-new' : '') + '" data-fid="' + esc(x.id) + '" data-act="fedit" data-id="' + esc(x.id) + '"><button class="fd-n" type="button" data-act="fedit" data-id="' + esc(x.id) + '"><b>' + esc(x.name) + '</b><span>P ' + n0(x.protein) + ' · C ' + n0(x.carbs) + ' · F ' + n0(x.fat) + '</span></button><span class="fd-c">' + comma(n0(x.cal)) + '</span><button class="fd-x" type="button" data-act="fdel" data-id="' + esc(x.id) + '" aria-label="Remove ' + esc(x.name) + '">' + D_X + '</button></div>').join(""); };
+// the iPhone app (Jan 1, 2027): Food targets lists the day like the Food tab does, and adding goes through its Add food slide-up. tests/ios_rows.mjs
+function fuelLogIOS(list, nav, back){
+  const rows = MEALS.map(m => { const xs = list.filter(x => x.meal === m); return xs.length ? foodMealRows(m, xs) : ''; }).join("");
+  return '<section class="fuel-log"><h3 class="qx-h">Food log</h3>' + nav + '<div class="fd-box">' + (rows || '<div class="fz-none">' + ic("fork") + '<span>Nothing logged ' + (back ? 'this day' : 'yet today') + '</span></div>') + qxRow({i: "plus", t: "Add food", a: 'data-act="faddopen"'}) + '</div></section>';
+}
 function foodCard(inner){
   const list = food[fdate] || [], ai = aiOn(), meal = fs.meal || mealNow();
   const back = daysBetween(fdate, TODAY), dayLbl = back === 0 ? "Today" : back === 1 ? "Yesterday" : DAYF[dow(fdate)] + ", " + fmtD(fdate);
   const e = eaten(fdate), tgt = plan ? fuelFor(plan.profile, dayOf(fdate), fdate).cal : 0;
   const nav = '<div class="fdate"><button class="arrow" type="button" data-act="fday" data-dir="-1" aria-label="Previous day"' + (back >= 30 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div><b>' + dayLbl + '</b><span>' + comma(e.cal) + ' of ' + comma(tgt) + ' cal</span></div><button class="arrow" type="button" data-act="fday" data-dir="1" aria-label="Next day"' + (back <= 0 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>';
+  if (isNativeIOS && !inner) return fuelLogIOS(list, nav, back);
   let rows = '';
   MEALS.forEach(m => { const xs = list.filter(x => x.meal === m); if (!xs.length) return;
     rows += '<div class="mealh">' + (MEAL_H[m] || m) + '</div><ul class="fl">' + xs.map(x => '<li><button class="fi" type="button" data-act="fedit" data-id="' + esc(x.id) + '"><b>' + esc(x.name) + '</b><span>P ' + n0(x.protein) + ' · C ' + n0(x.carbs) + ' · F ' + n0(x.fat) + '</span></button><span class="fc">' + comma(n0(x.cal)) + '</span><button class="x" type="button" data-act="fdel" data-id="' + esc(x.id) + '" aria-label="Remove ' + esc(x.name) + '">✕</button></li>').join("") + '</ul>'; });
@@ -9357,7 +9381,7 @@ function renderFood(){
   else {
     let rows = '';
     MEALS.forEach(m => { const xs = list.filter(x => x.meal === m); if (!xs.length){ if (cps.length < 2 && !(sel === TODAY && faOn())) rows += fzCopyRow(sel, m); return; }
-      rows += '<div class="fz-mt"><span>' + MEAL_H[m] + '</span><span>' + comma(xs.reduce((t, x) => t + n0(x.cal), 0)) + ' cal</span></div>' + xs.map(x => '<div class="fd-r' + (foodNew && foodNew.has(x.id) ? ' fd-new' : '') + '" data-fid="' + esc(x.id) + '" data-act="fedit" data-id="' + esc(x.id) + '"><button class="fd-n" type="button" data-act="fedit" data-id="' + esc(x.id) + '"><b>' + esc(x.name) + '</b><span>P ' + n0(x.protein) + ' · C ' + n0(x.carbs) + ' · F ' + n0(x.fat) + '</span></button><span class="fd-c">' + comma(n0(x.cal)) + '</span><button class="fd-x" type="button" data-act="fdel" data-id="' + esc(x.id) + '" aria-label="Remove ' + esc(x.name) + '">' + D_X + '</button></div>').join(""); });
+      rows += foodMealRows(m, xs); });
     if (!list.length && rows) rows = '<div class="fz-none">' + ic("fork") + '<span>Nothing logged ' + (sel === TODAY ? 'yet today' : 'this day') + '</span></div>' + rows;
     meals = '<div class="fd-box">' + (rows || '<div class="fz-none">' + ic("fork") + '<span>Nothing logged ' + (sel === TODAY ? 'yet today' : 'this day') + '</span></div>') + (cl ? '' : addRow) + (cps.length > 1 ? qxRow({i: "plus", t: 'Copy a meal from ' + (sel === TODAY ? 'yesterday' : 'the day before'), a: 'data-act="qsopen" data-k="copy"'}) : '') + '</div>' + (list.length && !localStorage.getItem("hy-fedit") ? '<p class="fd-fine fed-tip">Tap a food to change it.</p>' : '');   // until the first time
   }
@@ -10488,7 +10512,8 @@ function cmPersonHtml(){
 }
 function cmMedalsHtml(){
   const own = cmOn() && cmWho === cm.me.handle, ms = own ? cm.medals : (cm.person[cmWho] || {}).medals; if (own) cmMedals();
-  return !ms || !ms.length ? '<p class="sub">No medals yet.</p>' : '<section class="cm-card">' + cmShelf(ms) + '</section>';
+  if (isNativeIOS && own && cm.medalsP && !cm.medals){ cm.medalsP.then(() => { if (scr === "medals") render(); }); return '<section class="card">' + skBox("Loading your medals", 3) + '</section>'; }   // "No medals yet" is only said once that's known
+  return !ms || !ms.length ? isNativeIOS ? emptyState("star", "No medals yet", own || !cmWho ? "Your first 5K, first 10K, big lifts and first race show up here." : "") : '<p class="sub">No medals yet.</p>' : '<section class="cm-card">' + cmShelf(ms) + '</section>';
 }
 function cmPeopleHtml(){
   cmLoad(); cmFeed(); let f = cm.fr;
@@ -10632,7 +10657,7 @@ function cmTalk(sid){
 function cmTalkSend(){
   const s = cms, q = $("#cm-cq"); if (!s || s.kind !== "talk" || !q || s.busy) return; const text = q.value.trim(); if (!text) return;
   const b = s.el.querySelector("#cm-cf .btn"), er = s.el.querySelector(".cm-cwe"); s.busy = true; b.disabled = true; er.innerHTML = "";
-  cmApi("/comment", {sid: s.sid, text}).then(j => { haptic("soft"); s.busy = false; cmTalkSync(j); if (!cmsLive(s)) return; s.j = j; if (q.value.trim() === text){ q.value = ""; sizeCoachInput(q); } b.disabled = !q.value.trim(); s.el.querySelector(".cm-talk").innerHTML = cmTalkList(s); cmTalkEnd(s); })
+  haptic("light"); cmApi("/comment", {sid: s.sid, text}).then(j => { s.busy = false; cmTalkSync(j); if (!cmsLive(s)) return; s.j = j; if (q.value.trim() === text){ q.value = ""; sizeCoachInput(q); } b.disabled = !q.value.trim(); s.el.querySelector(".cm-talk").innerHTML = cmTalkList(s); cmTalkEnd(s); })
     .catch(e => { s.busy = false; if (!cmsLive(s)) return toast(e.message); b.disabled = false; er.innerHTML = '<p class="err" role="alert">' + esc(e.message) + '</p>'; });
 }
 const cmReport = (t, x) => cmSheet("report", {t, title: "Report " + esc(x.title), sub: x.sub, photo: x.photo});
@@ -12782,17 +12807,17 @@ function calSlide(dir, dx){   // glide the three months by one, then show that m
 }
 function calBack(dx){ const t = calTrk(); if (!t || !dx) return; const at = +t.dataset.at, W = t.parentNode.clientWidth;
   t.style.transform = "translateX(" + (-at * W + dx) + "px)"; t.animate([{transform: t.style.transform}, {transform: "translateX(" + (-at * W) + "px)"}], {duration: 220, easing: WK_EASE}); t.style.transform = "translateX(" + (-100 * at) + "%)"; }
-{ let sx = null, sy = 0, st = 0, lock = null, dx = 0, t = null;
+{ let sx = null, sy = 0, fl = null, lock = null, dx = 0, t = null;
   document.addEventListener("touchstart", e => { const c = e.target.closest && e.target.closest(".cal-vp"); t = c && !calBusy && e.touches.length === 1 && (scr === "cal" || (tab === "plan" && !scr && planCal)) && e.touches[0].clientX > 32 ? c.firstElementChild : null;   // the left 32px edge stays swipe back's (same EDGE), so one swipe never changes the month and goes back
-    lock = null; dx = 0; sx = t ? e.touches[0].clientX : null; sy = t ? e.touches[0].clientY : 0; st = performance.now(); }, {passive: true});
+    lock = null; dx = 0; sx = t ? e.touches[0].clientX : null; sy = t ? e.touches[0].clientY : 0; fl = fingerLog(); }, {passive: true});
   document.addEventListener("touchmove", e => { if (sx == null) return; const x = e.touches[0].clientX - sx, y = e.touches[0].clientY - sy;
     if (!lock){ if (Math.abs(x) < 8 && Math.abs(y) < 8) return; lock = Math.abs(x) > Math.abs(y) ? "x" : "y"; if (lock === "y"){ sx = null; return; } sx += x > 0 ? 8 : -8; }
-    e.preventDefault(); const at = +t.dataset.at, n = t.children.length, W = t.parentNode.clientWidth; dx = e.touches[0].clientX - sx;
+    e.preventDefault(); const at = +t.dataset.at, n = t.children.length, W = t.parentNode.clientWidth; dx = e.touches[0].clientX - sx; fl.at(e.touches[0].clientX);
     if ((dx > 0 && at === 0) || (dx < 0 && at === n - 1)) dx *= .3;
     t.style.transform = "translateX(" + (-at * W + dx) + "px)"; }, {passive: false});
-  const end = () => { if (sx == null) return; sx = null; if (lock !== "x") return; wkNoClick = performance.now();
-    const W = t.parentNode.clientWidth, v = Math.abs(dx) / Math.max(1, performance.now() - st), dir = dx < 0 ? 1 : -1;
-    if (Math.abs(dx) > W * .25 || (v > .45 && Math.abs(dx) > 30)) calSlide(dir, dx); else calBack(dx); };
+  const end = e => { if (sx == null) return; sx = null; if (lock !== "x") return; wkNoClick = performance.now();
+    const W = t.parentNode.clientWidth, dir = dx < 0 ? 1 : -1, v = -dir * fl.v(), off = e.type === "touchcancel";
+    if (!off && v > -.2 && (Math.abs(dx) > W * .25 || (v > .45 && Math.abs(dx) > 20))) calSlide(dir, dx); else calBack(dx); };
   document.addEventListener("touchend", end, {passive: true}); document.addEventListener("touchcancel", end, {passive: true}); }
 function calGoDay(date){   // leave the calendar for that day's week on Plan, scrolled to the day
   const wi = weekOf(date); if (wi < 0) return;
@@ -13192,7 +13217,7 @@ function pcToggle(){ if (pcBusy) return; if (reduceMotion && !planCal) mcal = nu
       g = pcStage(); if (!g){ live = false; return; } on = true; p0 = g.p; y0 = y; }
     if (e.cancelable) e.preventDefault(); const n = performance.now(); if (n > lt) v = (y - ly) / (n - lt); ly = y; lt = n;
     pcPose(g, Math.max(0, Math.min(1, p0 + (y - y0) / Math.max(1, g.h1 - g.h0)))); }, {passive: false});
-  const end = () => { if (!live) return; live = false; if (!on) return; wkNoClick = performance.now();
+  const end = e => { if (!live) return; live = false; if (!on) return; wkNoClick = performance.now(); if (e.type === "touchcancel"){ pcSettle(g, planCal); return; } if (performance.now() - lt > 60) v = 0;   // it rested first: where it is decides
     pcSettle(g, Math.abs(v) > .35 ? v > 0 : planCal ? g.p > .75 : g.p > .25); };
   document.addEventListener("touchend", end, {passive: true}); document.addEventListener("touchcancel", end, {passive: true}); }
 function renderPlan(){
@@ -14887,7 +14912,8 @@ const fdSwiping = () => !!(fdSw && fdSw.on);
     let x = fdSw.base + dx; if (x > 0) x = x / 4; const wd = fdSw.row.offsetWidth;
     fdSw.dx = x; fdSw.row.style.setProperty("--sx", x + "px"); fdSw.row.classList.toggle("swfull", -x > wd * .6);
   }, {passive: false});
-  const end = () => { if (!fdSw) return; const {row, on, dx} = fdSw; fdSw = null; if (!on) return; row.classList.remove("swg");
+  const end = e => { if (!fdSw) return; const {row, on, dx, base} = fdSw; fdSw = null; if (!on) return; row.classList.remove("swg");
+    if (e.type === "touchcancel"){ row.classList.remove("swfull"); if (base) row.style.setProperty("--sx", base + "px"); else close(row, true); return; }   // the phone took the touch away (a call, a banner): never a delete
     if (-dx > row.offsetWidth * .6){ row.classList.add("swd"); row.style.setProperty("--sx", -row.offsetWidth + "px"); const id = row.dataset.fid;
       setTimeout(() => { const b = document.createElement("button"); b.dataset.act = "fdel"; b.dataset.id = id; b.hidden = true; document.body.append(b); b.click(); b.remove(); }, 180); return; }
     if (-dx > W / 2){ row.classList.add("swo"); row.style.setProperty("--sx", -W + "px"); haptic("soft"); } else close(row, true); };
@@ -20463,7 +20489,9 @@ document.addEventListener("click", e => {
   if (sv && /save$/.test(sv.dataset.act) && !sv.disabled) saveTapAt = performance.now();
   /* Dec 22: something you tapped that didn't work gives iPhone's error haptic: a message under a form right after the tap, or (api) the call it made failing */
   if (e.isTrusted && e.target.closest && e.target.closest("button, [data-act], input")){ tapAt = performance.now(); const er = () => qa('.err[role="alert"]').map(x => x.textContent).join(""), was = er(); setTimeout(() => { const n = er(); if (n && n !== was) haptic("error"); }, 60); }
-  if (isNativeIOS && e.target.closest){ hapTapAt = performance.now(); const el = e.target.closest("[data-act]"), k = el && !el.disabled && !(el.getAttribute("role") === "radio" && el.getAttribute("aria-checked") === "true") && HAP_ACT[el.dataset.act]; if (k) haptic(k); }
+  if (isNativeIOS && e.target.closest){ hapTapAt = performance.now(); const el = e.target.closest("[data-act]"), k = el && !el.disabled && !(el.getAttribute("role") === "radio" && el.getAttribute("aria-checked") === "true") && HAP_ACT[el.dataset.act]; if (k) haptic(k);
+    else { const p = e.target.closest('button[aria-pressed], [role="radio"], [role="checkbox"], [role="tab"], button[aria-selected], input[type="checkbox"], input[type="radio"]'); if (p && !p.disabled && !(p.matches('[role="radio"][aria-checked="true"], [role="tab"][aria-selected="true"]'))) haptic("selection"); } }   // anything you pick or switch ticks with the finger, also when it isn't in the list
+
   const t = e.target && e.target.closest ? e.target.closest('.btn.primary, .hbtn.pri, .tgl input, .np-sw input, input[role="switch"], .seg button, .mseg button, .pseg button, .zseg button, .fa-seg button, .segsw button, [role="tab"]') : null;
   if (!t || t.disabled || !(isNativeIOS || isIOS || navigator.vibrate)) return;
   const at = performance.now(); setTimeout(() => { if (hapAt < at) haptic(t.matches('.btn, .hbtn') ? "light" : "selection"); }, 0);
@@ -20794,7 +20822,7 @@ if (typeof MutationObserver === "function") new MutationObserver(recs => {
    As above, for whole sheets: shMap reads what is on the page's sheet, the iPhone draws it with Apple's parts (MilesetSheetPlugin.swift), and
    every tap or letter comes back as {k, v} and is done to the page's own button or box. After that, and whenever the page changes its sheet,
    the new one goes over. A part Apple can't draw (the live camera) makes shMap answer null, and ours shows for as long. tests/own_sheets.mjs */
-const OWN_SHEET = ".fadd, .fed, .asks:not(.nask), .chg:not(.cnt), .rsearch, .myws, .back > .paywall:not(.pw-web), .hpk, .cals, .pzs, .dhs:not(.skp), .mvs:not(.chg), .del-sheet, .legal, .dvs, .qx-sh, .ldone, .cms";
+const OWN_SHEET = ".fadd, .fed, .asks:not(.nask), .chg:not(.cnt), .rsearch, .myws, .back > .paywall:not(.pw-web), .hpk, .cals, .pzs, .dhs:not(.skp), .mvs:not(.chg), .del-sheet, .legal, .dvs, .qx-sh, .ldone, .cms, .pa-sh";
 const SH_GO = {"Join the club": "Join", "Start the club": "Start", "Start time off": "Start", "Pick a friend": "Invite", "One moment…": "…"};   // a form's button, short enough for the title bar
 let sh = null;   // {b: the .back, refs: key -> element, up, sent, ob, tm, typed}
 const shIcons = new Map();   // the icon's drawing -> its picture, "" while it's being made
@@ -20897,7 +20925,7 @@ function shMap(s, refs, page){
     return 0;
   };
   /* the slide-ups made of plain words, rows and buttons: the calendar's, time off, moving, a race, Friends and clubs, an app, a document */
-  const neo = !page && s.matches(".hpk, .cals, .pzs, .dhs, .mvs:not(.chg), .del-sheet, .legal, .dvs, .qx-sh, .ldone, .cms"), form = neo && !s.matches(".hpk, .ldone, .up-sh, .mvs") && !!s.querySelector(".btn.primary") && !!s.querySelector("input:not([type=file]), select, textarea, .bz-g, [role=radio], .pzch");
+  const neo = !page && s.matches(".hpk, .cals, .pzs, .dhs, .mvs:not(.chg), .del-sheet, .legal, .dvs, .qx-sh, .ldone, .cms, .pa-sh"), form = neo && !s.matches(".hpk, .ldone, .up-sh, .mvs") && !!s.querySelector(".btn.primary") && !!s.querySelector("input:not([type=file]), select, textarea, .bz-g, [role=radio], .pzch");
   const row = r => { if (part && part.loose || head) part = null; add({id: "w:" + r.t + "~" + parts.length + "." + (part ? part.rows.length : 0), kind: "say", plain: true, ...r}); }, para = t => { part = null; add({kind: "say", id: "w:" + parts.length, t}, true); part = null; }, links = e => e.querySelectorAll("button, a").forEach(x => { part = null; add({kind: "tap", k: key(x), t: say(x), link: true}); part = null; });
   const RED = /^(Delete|Remove|Stop|Leave|Disconnect|Block|Skip this workout|Cancel this plan|I can't make it|Turn off my)/, rgb = e => { const m = e && /rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/.exec(getComputedStyle(e).backgroundColor); return m && m[4] !== "0" ? m.slice(1, 4).join() : ""; };
   const walkNeo = (e, T) => {
@@ -20919,6 +20947,11 @@ function shMap(s, refs, page){
     if (e.matches(".eds-seg")){ const t = e.getAttribute("aria-label"); open("", {}); part.rows.push({id: "seg:" + t, kind: "seg", t, items: [...e.querySelectorAll("button")].map(x => ({k: key(x), t: say(x), on: x.getAttribute("aria-pressed") === "true"}))}); part = null; return 1; }
     if (e.matches(".ed-ds, .cm-wd, .mvcal, .bz-g")){ const heads = e.matches(".mvcal") ? [...e.querySelectorAll(".dh")] : e.matches(".bz-g") ? [...s.querySelectorAll(".bz-wd span")] : []; open("", {}); part.rows.push({id: "grid:" + (e.getAttribute("aria-label") || ""), kind: "grid", lines: heads.map(x => ({k: "", t: say(x)})), items: [...e.querySelectorAll("button")].map(x => ({k: key(x), t: say(x.querySelector("b")) || say(x), ph: say(x.querySelector("small")), s: x.getAttribute("aria-label") || "", on: /true/.test(x.getAttribute("aria-pressed") + x.getAttribute("aria-checked")), off: !!x.disabled, c: rgb(x.querySelector("i"))}))}); part = null; return 1; }
     if (e.matches(".bz-wd")) return 1;
+    /* one number over time: the switch bar, the chart (a finger on it reads each day), then low, high and average */
+    if (e.matches(".pa-rng")){ open("", {}); part.rows.push({id: "seg:range", kind: "seg", t: "Range", items: [...e.querySelectorAll("button")].map(x => ({k: key(x), t: say(x), on: x.getAttribute("aria-pressed") === "true"}))}); part = null; return 1; }
+    if (T === "svg" && s.matches(".pa-sh") && paRange){ const {k, n} = paRange, D = paDays(n), V = paVals(k, D), u = k === "hrv" ? " ms" : k === "rhr" ? " bpm" : ""; open("", {}); part.rows.push({id: "chart", kind: "chart", t: F.title, mode: k === "sleep" ? "bars" : "line", items: V.map((x, i) => ({k: "", t: D[i] === TODAY ? "Today" : DAYF[dow(D[i])].slice(0, 3) + ", " + fmtD(D[i]), ph: paN(x) ? String(x) : "", s: paN(x) ? k === "sleep" ? hm(x) : Math.round(x) + u : ""}))}); part = null; return 1; }
+    if (e.matches(".pa-stats")){ open("", {}); for (const x of e.children) row({t: say(x.querySelector("span")), v: say(x.querySelector("b"))}); return 1; }
+    if (e.matches(".pa-hint") && parts.length){ foot(say(e)); part = null; return 1; }
     if (e.matches(".eds-n, .eds-e, #eds-e, .bz-n, .pzramp, .mvhint")){ part = null; if (say(e)) add({kind: "say", id: "n:" + e.className, t: say(e), ...(e.id === "eds-e" ? {bold: true, red: true} : {})}, true); part = null; return 1; }
     if (e.matches(".pzf") && e.querySelector(".pzch")){ const B = [...e.querySelectorAll(".pzch button")], t = say(e.querySelector(":scope > span")), x = B.find(b => b.getAttribute("aria-pressed") === "true"); add({id: "pz:" + t, kind: "menu", mode: "tap", t, v: x ? say(x) : "Choose", items: B.map(b => ({k: key(b), t: say(b), on: b === x}))}); for (const c of e.children) if (!c.matches("span, .pzch")) walk(c); return 1; }
     if (e.matches(".cw-r")){ const b = e.querySelector("b"), now = e.matches(".now"); row({t: own(b) + (now ? " · " + say(b.querySelector("em")) : ""), s: say(e.querySelector("b + span")) + "\n" + say(e.querySelector(".cw-n span")), v: say(e.querySelector(".cw-n b"))}); if (now) F.at = part.rows[part.rows.length - 1].id; return 1; }
@@ -22067,9 +22100,21 @@ function rewardHtml(r){
    invite link > Share), invite-copy (the link shown and copied there), invite-crew (crew invite). ref-week1 stays on the
    partner ask. The API still files a bare ?ref= (older links) as src=invite. */
 function inviteUrl(tag){ return (isNativeIOS ? "https://app.milesetapp.com/" : location.origin + location.pathname) + "?" + (me && me.id ? "ref=" + me.id.slice(0, 8) + "&" : "") + "src=" + (tag || "invite-copy"); }
+// the iPhone app (Jan 1, 2027): the same words and numbers as plain rows, and the address itself stays out of sight. tests/ios_rows.mjs
+function invitesIOS(d){
+  const row = (t, v, w) => qxRow({t, v: String(v), w});
+  const h = '<section class="inv-l"><p class="sub">Anyone who signs up from this link counts as joined through you.</p><button class="btn primary block" type="button" data-act="invite" data-from="page">' + ic("share") + 'Share</button>' + qxList([qxRow({i: "link", t: "Copy link", a: 'data-act="invcopy"'})]) + '</section>';
+  if (inv && inv.err && !d) return h + '<p class="sub">Couldn\'t load your invite stats right now. Your link above still works.</p>';
+  if (!d) return h + '<section class="card">' + skBox("Loading your stats", 3) + '</section>';
+  return h + (d.reward ? '<section class="card" style="--tone:var(--accent-2)"><div class="card-h"><span class="lbl">Your plan review</span></div>' + rewardHtml(d.reward) + '</section>' : '') +
+    qxList([row("Joined", d.joined), row("Last 7 days", d.week), row("Built a plan", d.plan)], "Joined through your link") +
+    (d.weeks.length ? qxList(d.weeks.map(w => row("Week of " + fmtD(w.start), w.n, "joined"))) : '<p class="sub">No one yet. Share your link to get started.</p>') +
+    '<p class="sub">To keep everyone\'s account private, you see counts only, never names or emails.</p>';
+}
 function invitesHtml(){
   if (!inv || inv.stale){ if (!inv || !inv.busy){ inv = {busy: true, d: inv && inv.d}; api("GET", "/api/invites").then(j => { inv = {d: j}; if (scr === "invites") render(); }).catch(e => { inv = {err: e.message}; if (scr === "invites") render(); }); } }
   const d = inv && inv.d;
+  if (isNativeIOS) return invitesIOS(d);
   let h = '<section class="card" style="--tone:var(--accent-2)"><div class="card-h">' + ic("share") + '<span class="lbl">Your link</span></div>' +
     '<p class="sub">Anyone who signs up from this link counts as joined through you.</p><div class="code invurl">' + esc(inviteUrl("invite-copy")) + '</div>' +
     '<div class="row2"><button class="btn primary" type="button" data-act="invite" data-from="page">' + ic("share") + 'Share</button><button class="btn" type="button" data-act="invcopy">Copy link</button></div></section>';
@@ -22240,17 +22285,17 @@ function wkSlide(dir, dx){   // glide the row from dx px to the neighbouring wee
 }
 function wkBack(dx){ const t = wkTrack(); if (!t || !dx) return; const at = +t.dataset.at, W = t.parentNode.clientWidth;
   t.style.transform = "translateX(" + (-at * W + dx) + "px)"; t.animate([{transform: t.style.transform}, {transform: "translateX(" + (-at * W) + "px)"}], {duration: 220, easing: WK_EASE}); t.style.transform = "translateX(" + (-100 * at) + "%)"; }
-{ let sx = null, sy = 0, st = 0, lock = null, dx = 0, t = null;
+{ let sx = null, sy = 0, fl = null, lock = null, dx = 0, t = null;
   document.addEventListener("touchstart", e => { const c = e.target.closest && e.target.closest(".weekhead-card"); t = c && !wkBusy && e.touches.length === 1 && tab === "plan" && !scr ? wkTrack() : null;
-    lock = null; dx = 0; sx = t ? e.touches[0].clientX : null; sy = t ? e.touches[0].clientY : 0; st = performance.now(); }, {passive: true});
+    lock = null; dx = 0; sx = t ? e.touches[0].clientX : null; sy = t ? e.touches[0].clientY : 0; fl = fingerLog(); }, {passive: true});
   document.addEventListener("touchmove", e => { if (sx == null) return; const x = e.touches[0].clientX - sx, y = e.touches[0].clientY - sy;
     if (!lock){ if (Math.abs(x) < 8 && Math.abs(y) < 8) return; lock = Math.abs(x) > Math.abs(y) ? "x" : "y"; if (lock === "y"){ sx = null; return; } sx += x > 0 ? 8 : -8; }
-    e.preventDefault(); const at = +t.dataset.at, n = t.children.length, W = t.parentNode.clientWidth; dx = e.touches[0].clientX - sx;
+    e.preventDefault(); const at = +t.dataset.at, n = t.children.length, W = t.parentNode.clientWidth; dx = e.touches[0].clientX - sx; fl.at(e.touches[0].clientX);
     if ((dx > 0 && at === 0) || (dx < 0 && at === n - 1)) dx *= .3;   // nothing further: give a little
     t.style.transform = "translateX(" + (-at * W + dx) + "px)"; }, {passive: false});
-  const end = () => { if (sx == null) return; sx = null; if (lock !== "x") return; wkNoClick = performance.now();
-    const W = t.parentNode.clientWidth, v = Math.abs(dx) / Math.max(1, performance.now() - st), dir = dx < 0 ? 1 : -1;
-    if (Math.abs(dx) > W * .33 || (v > .45 && Math.abs(dx) > 30)) wkSlide(dir, dx); else wkBack(dx); };
+  const end = e => { if (sx == null) return; sx = null; if (lock !== "x") return; wkNoClick = performance.now();
+    const W = t.parentNode.clientWidth, dir = dx < 0 ? 1 : -1, v = -dir * fl.v(), off = e.type === "touchcancel";
+    if (!off && v > -.2 && (Math.abs(dx) > W * .33 || (v > .45 && Math.abs(dx) > 20))) wkSlide(dir, dx); else wkBack(dx); };
   document.addEventListener("touchend", end, {passive: true}); document.addEventListener("touchcancel", end, {passive: true}); }
 
 document.addEventListener("keydown", ev => { if ((ev.key === "Enter" || ev.key === " ") && ev.target.getAttribute && ev.target.getAttribute("role") === "button" && ev.target.dataset.act){ ev.preventDefault(); ev.target.click(); } });
@@ -23334,9 +23379,11 @@ app.addEventListener("scroll", ev => {
   app.addEventListener("touchstart", ev => { const h = ev.target.closest && ev.target.closest(".ob-grab, .ob-psheet-hd"); sh = h && h.closest(".ob-psheet"); sy = sh ? ev.touches[0].clientY : null; }, {passive: true});
   app.addEventListener("touchmove", ev => { if (sy == null || !sh) return; const dy = Math.max(0, ev.touches[0].clientY - sy); sh.style.transform = dy ? "translateY(" + dy + "px)" : ""; }, {passive: true});
   app.addEventListener("touchend", ev => { if (sy == null || !sh) return; const dy = ev.changedTouches[0].clientY - sy, s = sh; sy = null; sh = null; if (dy > 80){ if (isNativeIOS) haptic("soft"); cancel(); } else s.style.transform = ""; }, {passive: true});
+  app.addEventListener("touchcancel", () => { if (sh) sh.style.transform = ""; sy = null; sh = null; }, {passive: true});
   document.addEventListener("keydown", ev => { if (ev.key === "Escape" && document.querySelector(".ob-psheet")) cancel(); });
 })();
 document.addEventListener("change", ev => {
+  if (isNativeIOS && ev.isTrusted && ev.target.tagName === "SELECT") haptic("selection");
   if (ev.target.id === "phr-at"){   // Progress: the heart rate pace is compared at
     const was = uset.phr_at, v = +ev.target.value || null; uset = {...uset, phr_at: v}; render(); const q = qa("#phr-at").find(e => !e.closest(".pane.off")); if (q) q.focus({preventScroll: true});
     api("PUT", "/api/settings", {phr_at: v}).then(j => { uset = j.settings || uset; }).catch(e => { uset = {...uset, phr_at: was}; render(); toast(e.message); });
