@@ -29,7 +29,7 @@ const keep = ["3 seen, 1 new", "3 seen, 1 new, 1 already reviewed from Garmin", 
   "move,open", "57", "expired subscription removed (410)", "morning-2026-11-17", "run-3f9a2c41b7d0", "mail-2026-11-17-weekly", "error TypeError",
   "outbox TypeError", "cron error", "test 1 sent, 0 failed", "12 sent, 0 failed", "token HTTP 400", "user id HTTP 500", "activityDetails 400",
   "stopped after 412, permissions 2", "apple 5 types", "activity create", "athlete update", "sent", "signed in", "not signed in", "3 found",
-  "api 529 overloaded_error", "GET /api/food TypeError", "POST /api/:id error", "GET /api/food/:id TypeError", "photo", "bad json", "photo 3214 ms", "text 812 ms, 529 overloaded_error", "photo 2950 ms, 0 found", "400 invalid_request_error", "push", "mail", "unreadable reply 151 chars"];
+  "api 529 overloaded_error", "GET /api/food TypeError", "POST /api/:id error", "GET /api/food/:id TypeError", "photo", "bad json", "photo 3214 ms", "text 812 ms, 529 overloaded_error", "photo 2950 ms, 0 found", "400 invalid_request_error", "push", "mail", "unreadable reply 151 chars", "log_food,day_skip,food_mealplan", "bad,setup", "none"];
 for (const d of keep) ok(safeDetail(d) === d, "keeps a safe code: " + JSON.stringify(d));
 const hostile = [
   "unreadable: Jane Doe had 2 eggs and toast at Lake Park cafe",                         // an AI reply (old ai_food path)

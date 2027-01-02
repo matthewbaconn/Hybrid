@@ -30,6 +30,12 @@ const WORDS = new Set(`
   api_error overloaded_error billing_error timeout_error
   invalid paused large load takeoff bad_method
   web iphone plan food progress
+  none sports add setup log_workout log_food log_weight log_checkin log_lifts log_lifts_planned
+  unskip remove replace undone day_skip day_unskip day_remove day_move day_replace day_done day_undone
+  off_timeoff off_back off_sore off_easy off_run off_lift off_busy off_free off_race off_race_off
+  lift_swap lift_steps lift_order lift_workout lift_workout_off food_remove food_again food_mealplan food_grocery food_sweat
+  set_units set_look set_run_by set_venue set_run_time set_place set_auto set_voice set_beep set_notif_off set_sleep_src set_hr set_paces
+  set_profile set_weeks set_activity set_shoes
   bad_email pw_short pw_simple pw_common terms used wrong bad_code provider often unclear
 `.split(/\s+/).filter(Boolean));
 // Cloudflare's own words for a database that didn't answer (dbErr below), kept apart from the codes above
