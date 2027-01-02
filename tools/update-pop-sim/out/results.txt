@@ -1,0 +1,24 @@
+RESULT ok the pop-up opens
+RESULT ok smaller updates open
+RESULT ok back to the same picture
+RESULT ok a swipe goes to the last picture
+RESULT ok Done closes it
+RESULT ok it doesn't come back on the next open
+RESULT ok the pop-up opens
+RESULT ok smaller updates open
+RESULT ok back to the same picture
+RESULT ok a swipe goes to the last picture
+RESULT ok Done closes it
+RESULT ok it doesn't come back on the next open
+RESULT ok the pop-up opens
+RESULT ok smaller updates open
+RESULT ok back to the same picture
+RESULT ok a swipe goes to the last picture
+RESULT ok Done closes it
+RESULT ok it doesn't come back on the next open
+RESULT ok the pop-up opens
+RESULT ok smaller updates open
+RESULT ok back to the same picture
+RESULT ok a swipe goes to the last picture
+RESULT ok Done closes it
+RESULT ok it doesn't come back on the next open
