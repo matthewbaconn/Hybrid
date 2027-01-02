@@ -90,7 +90,7 @@ const WHY = {failed: ["warn", "Charge failed"], cancelled: ["off", "Cancelled"],
 function follow(){
   if (locked()) return card("follow", "Who to follow up with", none(waitSay())); if (!signedIn()) return HQ.members ? HQ.members.signIn("who to follow up with") : "";
   setTimeout(loadFollow, 0);
-  return card("follow", "Who to follow up with", F.list ? (F.list.length ? lines(F.list.map(x => line(x.name || x.email, [x.name ? x.email : "", x.source === "apple" ? "iPhone app" : "Website", HQ.when(toMs(x.at))].filter(Boolean).join(" · "), pill(...(WHY[x.why] || WHY.cancelled))))) : none("Nobody right now. A failed charge or a cancellation in the last 30 days shows here."))
+  return card("follow", "Who to follow up with", F.list ? (F.list.length ? lines(F.list.map(x => line(x.name || x.email, [x.name ? x.email : "", x.source === "apple" ? "iPhone app" : "Website", HQ.when(toMs(x.at))].filter(Boolean).join(" · "), pill(...(WHY[x.why] || WHY.cancelled)), "", ` data-mb-mail="${esc(x.email)}"`))) : none("Nobody right now. A failed charge or a cancellation in the last 30 days shows here."))
     : none(F.err || "Loading…")); }
 
 const draftOf = x => B.draft[x.key] || {amt: x.b ? String(x.b.cents / 100) : "", every: x.b ? x.b.every : /apple|domain/.test(x.key) ? "year" : "month"};

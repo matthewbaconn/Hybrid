@@ -9,7 +9,8 @@
 //   - 60 days without opening the app: nothing but the monthly surprise
 //   - race week goes first (api/race_mail.mjs): with that email due within a week, other one-person emails to that member wait
 //   - nobody who turned emails off, ever
-// The record: lifecycle_mail has one row per member per email (kind; Vesper's are "v:<tag>"; via 'push' = a notification, which
+// The record: lifecycle_mail has one row per member per email (kind; Vesper's are "v:<tag>"; one Boss wrote in HQ is "h:<id>", which
+// counts for the waiting but not as one of the two automatic tries; via 'push' = a notification, which
 // doesn't count) and mail_sent has one row per email to everyone, counted only for members who had joined by then.
 // Not counted and never held back: the welcome, password resets, direct replies and the trial-ending notice (FREE_KINDS).
 // An email Matthew asks for himself skips the waiting limits (Dec 26, 2026: "Fix the email", after one he asked for was held for
@@ -47,7 +48,7 @@ export async function mailsOf(env, id, created){
     env.DB.prepare("SELECT kind, sent_at FROM lifecycle_mail WHERE user_id = ? AND " + COUNTS).bind(id),
     env.DB.prepare("SELECT sent_at FROM mail_sent WHERE sent > 0 AND sent_at >= ? ORDER BY sent_at DESC LIMIT 20").bind(String(created || ""))]);
   const ms = r => (r.results || []).map(x => Date.parse(x.sent_at)).filter(Number.isFinite);
-  return {mails: [...ms(o), ...ms(b)], own: (o.results || []).filter(x => !/^u:/.test(x.kind)).length};
+  return {mails: [...ms(o), ...ms(b)], own: (o.results || []).filter(x => !/^[uh]:/.test(x.kind)).length};
 }
 /** Members the Friday email leaves out this week: joined or emailed in the last day, already at two this week, or gone quiet for 60
     days (they get only the monthly surprise). Returns a Set of ids. */
@@ -113,7 +114,7 @@ export async function claimForVesper(env, {uids, tag, untilTrained, weekday, ask
 /* ---------- what goes out today ----------
    Names, times and counts only: never a member's name, address or id. */
 export const MAIL_NAMES = {nudge7: "No plan yet, a week after joining", first_workout: "First workout reminder", first_workout2: "A smaller first workout", comeback: "Comeback", lull: "A small next workout, after a few quiet days", race: "Race week", trial_end: "Trial ending notice"};
-export const mailName = kind => MAIL_NAMES[kind.replace(/^(comeback|race)_.*/, "$1")] || (/^v:/.test(kind) ? "Vesper: " + kind.slice(2) : /^u:/.test(kind) ? "An update, a day later for members emailed that day" : kind);
+export const mailName = kind => MAIL_NAMES[kind.replace(/^(comeback|race)_.*/, "$1")] || (/^v:/.test(kind) ? "Vesper: " + kind.slice(2) : /^h:/.test(kind) ? "An email you wrote in HQ" : /^u:/.test(kind) ? "An update, a day later for members emailed that day" : kind);
 /** Already sent on this day (from..to in ms), from the record. */
 export async function sentToday(env, from, to){
   const a = (await env.DB.prepare("SELECT kind, COUNT(*) AS n, MIN(sent_at) AS first FROM lifecycle_mail WHERE via = 'mail' AND kind <> 'welcome' AND (ok = 1 OR kind LIKE 'v:%') AND sent_at >= ? AND sent_at < ? GROUP BY kind").bind(iso(from), iso(to)).all()).results || [];

@@ -9,10 +9,11 @@ const {plain} = HQ;
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c]);
 const $ = (s, r = document) => r.querySelector(s);
 const TOK = "hp-token", DAY = 864e5, PAGE = 40;
-const D = {list: null, at: 0, busy: false, err: "", need: false, f: "all", s: "", src: "", q: "", n: PAGE, active: null};   // the list and what's picked on it
+const D = {list: null, at: 0, busy: false, err: "", need: false, p: "", f: "all", s: "", src: "", q: "", n: PAGE, active: null};   // the list and what's picked on it
 const L = {busy: false, err: "", cid: ""};                                                               // the sign-in card
-const T = {id: "", step: "", mode: "lifetime", until: "", note: "", busy: false, err: ""};      // the open member
+const T = {id: "", step: "", mode: "lifetime", until: "", note: "", busy: false, err: "", mail: null, mailErr: ""};      // the open member, and the emails only they got
 const R = {list: null, at: 0, busy: false, err: "", ask: "", saving: false, bad: ""};                    // problem reports, and the one being marked done
+const W = {ids: [], name: ""};                                                                          // who the list shows now: "Email these"
 const token = () => { try { return localStorage.getItem(TOK) || ""; } catch(e){ return ""; } };
 const redraw = () => HQ.v2 && HQ.v2.redraw();
 async function api(method, path, body, tok){
@@ -47,25 +48,29 @@ const plural = (n, w) => n + " " + w + (+n === 1 ? "" : "s");
 const name = m => m.name || String(m.email || "").split("@")[0] || "Member", first = m => name(m).trim().split(/\s+/)[0];
 const from = m => m.from || {name: "Direct visit", detail: ""};
 const lastDay = iso => day(String(iso).slice(0, 10));   // an end date is saved as 11:59 PM UTC of the day he picked: show that day
-/** [badge words, badge color, one full sentence] for what this member can use now */
-function access(m){ const a = m.access || {tier: "free"}, web = a.source === "stripe";
-  if (a.tier === "founding") return ["Founding 100", "green", "Free for life as a Founding 100 member."];
-  if (a.source === "early") return ["Free for life", "green", "Free for life because they joined before January 1, 2027."];
-  if (a.tier === "comp") return a.expires_at ? ["Free until " + lastDay(a.expires_at), "green", "Free access until " + lastDay(a.expires_at) + "."] : ["Free for life", "green", "Free access for life."];
-  if (a.tier === "paid" && a.trial) return ["Trial", "blue", "On a free trial" + (a.expires_at ? " until " + day(a.expires_at) : "") + (web ? ", through the website." : ", through Apple.")];
-  if (a.tier === "paid") return ["Pays for Pro", "blue", "Pays for Pro through " + (web ? "the website." : "Apple.")];
-  if (a.tier === "referral") return ["Free month", "green", "Free month from a creator's page, until " + day(a.expires_at) + "."];
-  return ["Standard", "dim", "Standard account, with no free access added."]; }
+/** [badge words, badge color, one full sentence] for what this member has now. Four groups (Jan 1, api/hq_mail.mjs payOf): on a trial,
+    paying, Pro for free, or Free. Someone who was given Pro, or joined before January 1, never shows as paying. */
+const pay = m => m.pay || {group: ""}, PAY = [["trial", "Trial"], ["paying", "Paying"], ["pro", "Pro for free"], ["free", "Free"]];
+function access(m){ const a = m.access || {tier: "free"}, p = pay(m), via = p.via === "web" ? "the website" : "Apple", to = p.ends ? " " + day(p.ends) : "";
+  if (p.group === "trial") return [p.stops ? "Trial, stops" + to : "Trial to" + to, p.stops ? "amber" : "blue", "On a free trial through " + via + "." + (to ? p.stops ? " They turned off renewal, so it ends" + to + " and they won't pay." : " It ends" + to + ", then they start paying." : "")];
+  if (p.group === "paying") return [p.failed ? "Card failed" : "Paying, " + (p.via === "web" ? "web" : "Apple"), p.failed || p.stops ? "amber" : "green", "Pays for Pro through " + via + "." + (p.failed ? " Their last charge didn't go through." : "") + (p.stops ? " They turned off renewal, so Pro ends" + to + "." : to && !p.failed ? " Renews" + to + "." : "")];
+  if (p.test) return ["Pro for free", "dim", "Pro from a test purchase. No money was paid."];
+  if (a.tier === "founding") return ["Pro for free", "dim", "Free for life as a Founding 100 member."];
+  if (a.source === "early") return ["Pro for free", "dim", "Free for life because they joined before January 1, 2027."];
+  if (a.tier === "comp") return [a.expires_at ? "Free to " + lastDay(a.expires_at) : "Pro for free", "dim", a.expires_at ? "Free access until " + lastDay(a.expires_at) + "." : "Free access for life."];
+  if (a.tier === "referral") return ["Free to " + day(a.expires_at), "dim", "Free month from a creator's page, until " + day(a.expires_at) + "."];
+  return ["Free", "dim", "On the free version." + (p.was === "paid" ? " They used to pay for Pro." : p.was === "trial" ? " Their free trial ended " + day(p.at) + "." : "")]; }
 /** iPhone app or web app (Dec 31), from where they joined and what has opened since; unknown stays unknown */
 const has = (m, k) => (m.apps || []).includes(k), appSay = m => has(m, "iphone") ? has(m, "web") ? "iPhone + web" : "iPhone app" : has(m, "web") ? "Web app" : "App unknown";
 const F = [["all", "All", () => true], ["today", "Active today", m => !!m.today], ["new", "New this week", m => Date.parse(m.created) > Date.now() - 7 * DAY], ["active", "Trained this week", m => m.workouts_7d > 0], ["none", "No workout yet", m => !m.trained], ["free", "Free access given", m => (m.access || {}).tier === "comp" && m.access.source !== "early"],
   ["iphone", "iPhone app", m => has(m, "iphone")], ["web", "Web app only", m => has(m, "web") && !has(m, "iphone")], ["noapp", "App unknown", m => !(m.apps || []).length]];
 // Dec 30 (Boss: "allow me to filter and organize the members from newest and whos active today, etc"). No pick: newest first, or the latest visit on Active today
 const born = m => Date.parse(m.created) || 0, visit = m => D.f === "today" ? Date.parse((m.today || {}).at || "") || 0 : Math.max(Date.parse(m.last_seen || "") || 0, m.last_day ? Date.parse(m.last_day + "T00:00:00") || 0 : 0);   // a day with no time (a watch sync) goes below that day's visits
-const SORT = [["new", "Newest first", (a, b) => born(b) - born(a)], ["seen", "Recently active", (a, b) => visit(b) - visit(a)], ["most", "Most workouts", (a, b) => b.workouts_total - a.workouts_total], ["name", "Name, A to Z", (a, b) => name(a).localeCompare(name(b), "en", {sensitivity: "base"})], ["old", "Oldest first", (a, b) => born(a) - born(b)]];
-const sortKey = () => D.s || (D.f === "today" ? "seen" : "new");
+const ends = m => Date.parse(pay(m).ends || "") || Infinity;
+const SORT = [["new", "Newest first", (a, b) => born(b) - born(a)], ["seen", "Recently active", (a, b) => visit(b) - visit(a)], ["most", "Most workouts", (a, b) => b.workouts_total - a.workouts_total], ["name", "Name, A to Z", (a, b) => name(a).localeCompare(name(b), "en", {sensitivity: "base"})], ["old", "Oldest first", (a, b) => born(a) - born(b)], ["ends", "Trial ends first", (a, b) => ends(a) - ends(b) || 0]];
+const sortKey = () => D.s || (D.p === "trial" ? "ends" : D.f === "today" ? "seen" : "new");
 function shown(){ const q = D.q.trim().toLowerCase(), f = (F.find(x => x[0] === D.f) || F[0])[2];
-  return D.list.filter(m => f(m) && (!D.src || from(m).name === D.src) && (!q || (name(m) + " " + m.email + " " + from(m).name + " " + from(m).detail).toLowerCase().includes(q))).sort((a, b) => SORT.find(x => x[0] === sortKey())[2](a, b) || born(b) - born(a)); }
+  return D.list.filter(m => f(m) && (!D.p || pay(m).group === D.p) && (!D.src || from(m).name === D.src) && (!q || (name(m) + " " + m.email + " " + from(m).name + " " + from(m).detail).toLowerCase().includes(q))).sort((a, b) => SORT.find(x => x[0] === sortKey())[2](a, b) || born(b) - born(a)); }
 
 // ---------- the page ----------
 function signIn(what){ return `<section class="card" id="people"><h2>Sign in to see ${what || "your members"}</h2><p class="sub">Use your own Mileset account, the one that owns the app. Names and emails only open for that account, and this device stays signed in.</p>
@@ -81,12 +86,16 @@ function view(A, chart, more){
   if (!D.list) return top0 + `<section class="card" id="people"><p class="sub">${D.err ? esc(D.err) : "Loading your members…"}</p>${D.err ? `<button type="button" class="row-btn" data-mb-again>Try again</button>` : ""}</section>`;
   const all = D.list, S = new Map(); for (const m of all) S.set(from(m).name, (S.get(from(m).name) || 0) + 1);
   if (D.src && !S.has(D.src)) D.src = "";
-  const srcs = [...S].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])), R = shown(), top = R.slice(0, D.n);
+  const inP = m => !D.p || pay(m).group === D.p, picked = [D.p && PAY.find(x => x[0] === D.p)[1], D.f !== "all" && F.find(x => x[0] === D.f)[1], D.src && "From " + D.src, D.q.trim() && "Search: " + D.q.trim()].filter(Boolean);
+  W.ids = []; W.name = picked.join(", ") || "Every member";
+  const srcs = [...S].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])), R = shown(), top = R.slice(0, D.n); W.ids = R.map(m => m.id);
   return top0 + `<section class="card" id="people"><div class="card-hd"><h2>${T0 ? esc(plural(all.filter(m => m.today).length, "member")) + " active today" : esc(plural(all.length, "member"))}</h2><button type="button" class="row-btn" data-mb-again>Refresh</button></div>${D.err ? `<p class="mb-err" role="alert">${esc(D.err)}</p>` : ""}
     <div class="mb-tools"><input id="ap-mb-q" type="search" autocomplete="off" placeholder="Search a name or email" aria-label="Search members" value="${esc(D.q)}">
       <label class="mb-sel"><span>Came from</span><select id="mb-src"><option value="">Anywhere</option>${srcs.map(([k, n]) => `<option value="${esc(k)}"${D.src === k ? " selected" : ""}>${esc(k)} (${n})</option>`).join("")}</select></label>
       <label class="mb-sel"><span>Sort by</span><select id="mb-sort">${SORT.map(([k, l]) => `<option value="${k}"${sortKey() === k ? " selected" : ""}>${l}</option>`).join("")}</select></label></div>
-    <div class="mb-f" role="group" aria-label="Show">${F.map(([k, l, fn]) => `<button type="button" data-mb-f="${k}" aria-pressed="${D.f === k}">${l} <span class="num">${all.filter(fn).length}</span></button>`).join("")}</div>
+    <div class="mb-f mb-pay" role="group" aria-label="Trial, paying or free"><button type="button" data-mb-p="" aria-pressed="${!D.p}">Everyone</button>${PAY.map(([k, l]) => `<button type="button" data-mb-p="${k}" aria-pressed="${D.p === k}">${l} <span class="num">${all.filter(m => pay(m).group === k).length}</span></button>`).join("")}</div>
+    <div class="mb-f" role="group" aria-label="Show">${F.map(([k, l, fn]) => `<button type="button" data-mb-f="${k}" aria-pressed="${D.f === k}">${l} <span class="num">${all.filter(m => inP(m) && fn(m)).length}</span></button>`).join("")}</div>
+    ${HQ.write && picked.length && R.length > 1 ? `<button type="button" class="btn mb-gw" data-mb-group>Email these ${R.length}</button>` : ""}
     ${top.length ? `<div class="mb-h" aria-hidden="true"><span>Member</span><span>${T0 ? "Today" : "Came from"}</span><span>Joined</span><span>Last active</span><span>Workouts</span><span>Access</span></div><ul class="mb-l">${top.map(m => { const s = from(m), a = access(m);
       return `<li data-k="${esc(m.id)}"><button type="button" data-mb-open="${esc(m.id)}"><span class="mb-n"><b>${esc(name(m))}</b><i>${esc(m.email)}</i></span><span class="mb-s${T0 ? " mb-t" : ""}">${T0 ? `<b>${esc(didToday(m.today))}</b>` : `<b>${esc(s.name)}</b>${s.detail ? `<i>${esc(s.detail)}</i>` : ""}`}</span><span class="mb-j"><em>Joined </em>${esc(day(m.created))}<i>${esc(appSay(m))}</i></span><span class="mb-a">${T0 ? m.today.at ? `<em>Active </em>${esc(clock(m.today.at))}` : "Not opened" : `<em>Active </em>${esc(seen(m))}`}</span><span class="mb-w num">${esc(m.workouts_total)}<em> ${+m.workouts_total === 1 ? "workout" : "workouts"}</em></span><span class="mb-x"><span class="badge ${a[1]}">${esc(a[0])}</span></span></button></li>`; }).join("")}</ul>${R.length > top.length ? `<button type="button" class="btn mb-more" data-mb-more>Show ${Math.min(PAGE, R.length - top.length)} more</button>` : ""}${T0 ? `<p class="xs mut aw-n">The time is their last visit, Eastern Time. "Not opened" means a watch sent the workout and they haven't opened Mileset today.</p>` : ""}`
     : `<p class="h0">${T0 && !D.q && !D.src ? "Nobody yet today." : "No members match that."}</p>`}</section>`; }
@@ -112,16 +121,17 @@ const when = s => { const t = Date.parse(s); return isNaN(t) ? "" : new Date(t).
 function about(r){ let i = {}; try { i = JSON.parse(r.info || "{}") || {}; } catch(e){}
   const d = String(i.device || ""), dev = /iPhone|iPad/.test(d) ? "iPhone" : /Android/.test(d) ? "Android" : d ? "Computer" : "";
   return [SCREEN[i.screen] ? SCREEN[i.screen] + " screen" : "", dev, /^\d+$/.test(i.version || "") ? "App version " + i.version : ""].filter(Boolean); }
+const byMail = e => e && (D.list || []).find(m => String(m.email).toLowerCase() === String(e).toLowerCase());
 function problems(){
   if (!HQ.keyStr()) return `<section class="card" id="problems"><p class="sub">Unlock HQ to see problem reports.</p></section>`;
-  if (!token()) D.need = true; else if (!R.busy) setTimeout(loadR, 0);
+  if (!token()) D.need = true; else if (!R.busy) setTimeout(() => { loadR(); load(); }, 0);   // the members too: "Email them" needs to know who it is
   if (D.need) return signIn("problem reports");
   if (!R.list) return `<section class="card" id="problems"><p class="sub">${R.err ? esc(R.err) : "Loading problem reports…"}</p>${R.err ? `<button type="button" class="row-btn" data-pr-again>Try again</button>` : ""}</section>`;
   return `<section class="card" id="problems"><div class="card-hd"><h2>${R.list.length ? esc(plural(R.list.length, "problem")) + " reported" : "Problems"}</h2><button type="button" class="row-btn" data-pr-again>Refresh</button></div>${R.err ? `<p class="mb-err" role="alert">${esc(R.err)}</p>` : ""}
     ${R.list.length ? `<ul class="pr-l">${R.list.map(r => { const who = r.name || r.email || "Someone not signed in", ask = R.ask === r.id;
       return `<li data-k="${esc(r.id)}"><p class="pr-t">${esc(r.text)}</p><p class="pr-w"><b>${esc(who)}</b>${r.name && r.email ? ` <span>${esc(r.email)}</span>` : ""}</p><p class="pr-m">${esc([when(r.created), ...about(r)].join(" · "))}</p>${
         ask ? `<p class="pr-ask">Mark this done? It's deleted from here and from the app.</p>${R.bad ? `<p class="mb-err" role="alert">${esc(R.bad)}</p>` : ""}<div class="row-acts"><button type="button" class="row-btn primary" data-pr-yes="${esc(r.id)}"${R.saving ? " disabled" : ""}>${R.saving ? "Saving…" : "Yes, it's done"}</button><button type="button" class="row-btn" data-pr-no${R.saving ? " disabled" : ""}>Cancel</button></div>`
-        : `<div class="row-acts"><button type="button" class="row-btn" data-pr-ask="${esc(r.id)}">Mark done</button></div>`}</li>`; }).join("")}</ul>`
+        : `<div class="row-acts">${HQ.write && byMail(r.email) ? `<button type="button" class="row-btn" data-mb-write="${esc(byMail(r.email).id)}" data-about="The problem you reported">Email them</button>` : ""}<button type="button" class="row-btn" data-pr-ask="${esc(r.id)}">Mark done</button></div>`}</li>`; }).join("")}</ul>`
     : `<p class="h0">No problems waiting. When a member uses Report a problem, it shows here.</p>`}</section>`; }
 async function prDone(id){ if (R.saving || R.ask !== id) return; R.saving = true; R.bad = ""; redraw();
   try { await api("DELETE", "/api/report/" + encodeURIComponent(id), null, token()); R.list = (R.list || []).filter(r => r.id !== id); R.ask = ""; HQ.toast("Marked done.", "ok"); }
@@ -145,16 +155,23 @@ function accessBox(m){ const a = access(m), tier = (m.access || {}).tier || "fre
     : `<div class="mb-acts"><button type="button" class="btn yes" data-mb-do="pick">Give ${who} free access</button></div>`}`; }
 function sheetHtml(m){ const s = from(m), links = (m.links || []).filter(l => l && l.name);
   return `<div class="mb-bg" data-mb-close></div><div class="mb-p" role="dialog" aria-modal="true" aria-labelledby="mb-t"><header><div><h2 id="mb-t" tabindex="-1">${esc(name(m))}</h2><p>${esc(m.email)}</p></div><button type="button" class="lbs-x" data-mb-close aria-label="Close">×</button></header>
+    ${HQ.write ? `<button type="button" class="btn mb-gw" data-mb-write="${esc(m.id)}">Email ${esc(first(m))}</button>` : ""}
     <h3>Access</h3>${accessBox(m)}
     <h3>Where they came from</h3><dl>${kv("Came from", esc(s.name) + (s.detail ? `<i>${esc(s.detail)}</i>` : ""))}${m.said ? kv("They told us", esc(m.said)) : ""}${kv("Joined", esc(day(m.created)) + (m.founding_no ? `<i>Founding member ${esc(m.founding_no)}</i>` : "") + (m.joined_on ? `<i>On the ${m.joined_on === "iphone" ? "iPhone app" : "web app"}</i>` : ""))}${kv("App", esc(appSay(m)))}${m.invited ? kv("Friends invited", esc(m.invited)) : ""}</dl>
-    <h3>Training</h3><dl>${kv("Goal", m.plan ? esc([m.goal || m.sport || "Plan built", m.race_date ? day(m.race_date) : ""].filter(Boolean).join(", ")) : "No plan yet")}${kv("Workouts", esc(m.workouts_total) + `<i>${esc(m.workouts_7d)} this week</i>` + (links.some(l => l.app === "strava" && l.health !== "waitlist") ? `<i>Strava workouts not counted</i>` : ""))}${kv("Last workout", m.last_workout ? esc(day(m.last_workout)) : "None yet")}${kv("Food logged", m.food_days ? esc(plural(m.food_days, "day")) : "Not yet")}${kv("Last active", `<span class="mb-c">${esc(seen(m))}</span>`)}${kv("Linked apps", links.length ? links.map(l => esc(l.name) + (HEALTH[l.health] ? ` <span class="mut">(${HEALTH[l.health]})</span>` : "")).join("<br>") : "None")}${kv("Update emails", m.no_mail ? "Unsubscribed" : "Subscribed")}</dl></div>`; }
+    <h3>Training</h3><dl>${kv("Goal", m.plan ? esc([m.goal || m.sport || "Plan built", m.race_date ? day(m.race_date) : ""].filter(Boolean).join(", ")) : "No plan yet")}${kv("Workouts", esc(m.workouts_total) + `<i>${esc(m.workouts_7d)} this week</i>` + (links.some(l => l.app === "strava" && l.health !== "waitlist") ? `<i>Strava workouts not counted</i>` : ""))}${kv("Last workout", m.last_workout ? esc(day(m.last_workout)) : "None yet")}${kv("Food logged", m.food_days ? esc(plural(m.food_days, "day")) : "Not yet")}${kv("Last active", `<span class="mb-c">${esc(seen(m))}</span>`)}${kv("Linked apps", links.length ? links.map(l => esc(l.name) + (HEALTH[l.health] ? ` <span class="mut">(${HEALTH[l.health]})</span>` : "")).join("<br>") : "None")}${kv("Update emails", m.no_mail ? "Unsubscribed" : "Subscribed")}</dl>
+    <h3>Emails</h3>${mailList()}</div>`; }
+const STATE = {failed: "Didn't send", unsure: "May not have arrived"};
+function mailList(){ if (!T.mail) return `<p class="mb-now mut">${esc(T.mailErr || "Loading…")}</p>`;
+  return (T.mail.length ? `<ul class="mb-em">${T.mail.map(e => { const h = `<b>${esc(e.title)}</b><i>${esc([when(e.at), STATE[e.state]].filter(Boolean).join(" · "))}</i>`; return `<li>${e.text ? `<details data-at="${esc(e.at)}"><summary>${h}</summary><p>${esc(e.text)}</p></details>` : h}</li>`; }).join("")}</ul>` : "") + `<p class="mb-now mut">${T.mail.length ? "Emails to everyone aren't listed here." : "None sent just to them yet."}</p>`; }
+async function loadMail(id){ try { const j = await api("GET", "/api/admin/write?id=" + encodeURIComponent(id), null, token()); if (T.id !== id) return; T.mail = j.emails || []; T.mailErr = ""; }
+  catch(e){ if (T.id !== id) return; T.mailErr = "Their emails couldn't be read right now."; } drawSheet(); }
 const iso = d => { const x = new Date(Date.now() + d * DAY); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
 function drawSheet(){ keep(); let el = $("#mb-sheet"); const m = T.id && (D.list || []).find(x => x.id === T.id);
   if (!m){ if (el && !el.hidden) close(); return; }
   if (!el){ el = document.createElement("div"); el.id = "mb-sheet"; document.body.appendChild(el); }
   const h = sheetHtml(m); if (el.dataset.h !== h){ const p = $(".mb-p", el), y = p ? p.scrollTop : 0; el.innerHTML = h; el.dataset.h = h; $(".mb-p", el).scrollTop = y; }
   el.hidden = false; document.documentElement.classList.add("lb-lock"); }
-function open(id){ if (!(D.list || []).some(m => m.id === id)) load(true); Object.assign(T, {id, step: "", mode: "lifetime", until: iso(30), note: "", busy: false, err: ""}); drawSheet(); const t = $("#mb-t"); if (t) t.focus(); }
+function open(id){ if (!(D.list || []).some(m => m.id === id)) load(true); Object.assign(T, {id, step: "", mode: "lifetime", until: iso(30), note: "", busy: false, err: "", mail: null, mailErr: ""}); drawSheet(); loadMail(id); const t = $("#mb-t"); if (t) t.focus(); }
 function close(){ const el = $("#mb-sheet"), id = T.id; T.id = ""; T.step = ""; if (el){ el.hidden = true; el.innerHTML = ""; delete el.dataset.h; } document.documentElement.classList.remove("lb-lock");
   const b = id && document.querySelector(`[data-mb-open="${CSS.escape(id)}"]`); if (b) b.focus({preventScroll: true}); }
 const keep = () => { const u = $("#mb-until"), n = $("#mb-note"); if (u) T.until = u.value; if (n) T.note = n.value; };
@@ -190,6 +207,10 @@ document.addEventListener("click", e => { const c = s => e.target.closest && e.t
   if ((b = c("[data-mb-open]"))) return open(b.dataset.mbOpen);
   if (c("[data-mb-close]")) return close();
   if ((b = c("[data-mb-f]"))){ D.f = b.dataset.mbF; D.n = PAGE; return redraw(); }
+  if ((b = c("[data-mb-p]"))){ D.p = b.dataset.mbP; D.n = PAGE; return redraw(); }
+  if (c("[data-mb-group]")) return HQ.write.open({ids: W.ids.slice(), name: W.name, group: true});
+  if ((b = c("[data-mb-write]"))){ const m = (D.list || []).find(x => x.id === b.dataset.mbWrite); return m && HQ.write.open({ids: [m.id], name: name(m), subject: b.dataset.about || ""}); }
+  if ((b = c("[data-mb-mail]"))){ const m = byMail(b.dataset.mbMail); return m ? open(m.id) : load(true).then(() => { const x = byMail(b.dataset.mbMail); if (x) open(x.id); else HQ.toast("They aren't on the members list.", "warn"); }); }
   if (c("[data-mb-more]")){ D.n += PAGE; return redraw(); }
   if (c("[data-mb-again]")){ D.err = ""; load(true); HQ.toast("Refreshing your members."); return; }
   if (c("[data-pr-again]")){ R.err = ""; loadR(true); HQ.toast("Refreshing problem reports."); return; }
@@ -198,5 +219,5 @@ document.addEventListener("click", e => { const c = s => e.target.closest && e.t
   if ((b = c("[data-pr-yes]"))) return prDone(b.dataset.prYes);
   if ((b = c("[data-mb-mode]"))){ keep(); T.mode = b.dataset.mbMode; T.err = ""; drawSheet(); const x = $(`[data-mb-mode="${T.mode}"]`); if (x) x.focus(); return; }
   if ((b = c("[data-mb-do]"))) return act(b.dataset.mbDo); });
-HQ.members = {view, load, show: f => { Object.assign(D, {f, src: "", q: "", s: "", n: PAGE}); }, problems, signIn, token, api, refuse: e => { L.err = e.status === 403 ? "That Mileset account isn't the owner's. Sign in with yours." : ""; }};   // the last four: hq/emails.js (Dec 25)
+HQ.members = {view, load, mailed: () => { if (T.id) loadMail(T.id); }, show: f => { Object.assign(D, {f, p: "", src: "", q: "", s: "", n: PAGE}); }, problems, signIn, token, api, refuse: e => { L.err = e.status === 403 ? "That Mileset account isn't the owner's. Sign in with yours." : ""; }};   // the last four: hq/emails.js (Dec 25)
 })();

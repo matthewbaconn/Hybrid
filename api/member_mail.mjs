@@ -97,6 +97,16 @@ export function resetContent({name, link}){
   return {subject, html, text};
 }
 
+/* written by hand in HQ, to one member or a group (Jan 1, 2027): a plain note, no heading and no button. The greeting and the signature
+   are added here, unless he opened with his own hello or signed it himself. */
+export function noteContent({name, subject, message, unsub, addr}){
+  const paras = String(message).trim().split(/\n{2,}/).map(x => x.trim()).filter(Boolean);
+  if (paras.length > 1 && /^((best|thanks|thank you|cheers),?\s+)?(the )?mileset( team)?\.?$/i.test(paras[paras.length - 1])) paras.pop();
+  if (!/^(hey|hi|hello|dear|good (morning|afternoon|evening))\b/i.test(paras[0])) paras.unshift("Hey " + firstName(name) + ",");
+  const html = mailPage({subject, foot: "You're getting this because you have a Mileset account.", addr, unsub, inner: paras.map(x => p(x)).join("") + sign});
+  return {subject, html, text: paras.join("\n\n") + "\n\nThe Mileset Team\n\n" + (addr ? addr + "\n" : "") + "Unsubscribe from updates: " + unsub};
+}
+
 /* a one-off update to every member (mail/outbox.json). body: plain text; a paragraph that starts "1. " becomes a step */
 export function updateContent({subject, body, unsub, addr}){
   const paras = String(body).trim().split(/\n{2,}/), signed = /^The Mileset Team$/.test(paras[paras.length - 1].trim());

@@ -50,6 +50,8 @@ jobs:
         run: cd api && SHOTS=/tmp/hq-shots node ../tests/creators.mjs
       - name: "Members list: plain sign-up sources, and free access given and removed on made-up accounts"
         run: cd api && SHOTS=/tmp/hq-shots node ../tests/hq_members.mjs
+      - name: "Writing to members, and who is on a trial, paying, Pro for free or Free (own local API, made-up people, a stand-in email service)"
+        run: cd api && SHOTS=/tmp/hq-shots node ../tests/hq_write.mjs
       - name: HQ problem reports (own local API, made-up reports; owner only, one marked done at a time)
         run: cd api && SHOTS=/tmp/hq-shots node ../tests/hq_problems.mjs
       - name: "Emails page: what is going out and what was sent (own local API, made-up people, Resend faked)"

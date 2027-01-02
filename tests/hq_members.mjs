@@ -137,7 +137,7 @@ try {
     await page.click('[data-mb-do="give"]'); await page.waitForFunction(() => /Free access until Mar 31/.test((document.querySelector("#mb-sheet .mb-now") || {}).textContent || "")); let r = row();
     ok(r.plan === "comp" && r.expires_at === "2027-03-31T23:59:59.999Z" && r.comp_note === "Race helper" && others() === was, n + ": Leo is free until that day and no other account changed"); await shot(page, n + "-5-given");
     await page.click('[data-mb-do="unsure"]'); await page.click('[data-mb-do="close"]'); ok(row().plan === "comp", n + ": Cancel leaves it alone");
-    await page.click('[data-mb-do="unsure"]'); await page.click('[data-mb-do="remove"]'); await page.waitForFunction(() => /Standard account/.test((document.querySelector("#mb-sheet .mb-now") || {}).textContent || "")); r = row();
+    await page.click('[data-mb-do="unsure"]'); await page.click('[data-mb-do="remove"]'); await page.waitForFunction(() => /On the free version/.test((document.querySelector("#mb-sheet .mb-now") || {}).textContent || "")); r = row();
     ok(!r.plan && !r.expires_at && others() === was, n + ": removing puts Leo back, and only Leo");
     ok(sent.length === 2, n + ": two changes were sent for two confirmed answers (" + sent.length + ")");
     ok(!(await page.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage))).includes("people.test"), n + ": no member's email is stored on the device");

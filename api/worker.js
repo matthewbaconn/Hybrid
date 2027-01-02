@@ -57,6 +57,7 @@ import { ASKED, LABEL, askedFor } from "./you_asked.mjs";   // Dec 30: "You aske
 import { RACE_FROM, raceRows, raceAhead, raceContent } from "./race_mail.mjs";   // race week (Dec 23)
 import { DAY as MAIL_DAY, HOUR as MAIL_HOUR, LONG_QUIET, heldBack, GAP_DAY, mailsOf, claimMail, claimForVesper, fridaySkips, bulkToday, hadToday, sentToday, mailName } from "./mail_rules.mjs";   // how often a member may be emailed, and the one record of it (Dec 23)
 import { readLeads, addLeads, changeLead, vesperLeads } from "./leads.mjs";   // HQ > Creators (Dec 26)
+import { payOf, payRows, draftOf, preview as writePreview, send as writeSend, memberMail } from "./hq_mail.mjs";   // HQ > Members: who pays, and writing to members (Jan 1)
 import { goingOut, appSent, resendSent, tagsOf, readOne } from "./hq_emails.mjs";   // HQ > Growth > Emails (Dec 25)
 import { community } from "./community.mjs";   // profiles, friends and shared workouts (Dec 21, migration 0072)
 import { welcomeContent, firstWorkoutContent, smallerFirstContent, comebackContent, lullContent, nudgeContent, resetContent, updateContent } from "./member_mail.mjs";
@@ -5772,6 +5773,20 @@ async function route(req, env, path, ctx){
     const after = String(q.get("after") || ""); if (after && !/^[A-Za-z0-9-]{8,64}$/.test(after)) throw new HttpError(400, "Bad request.");
     const mail = resendSent(env, after, own, day);
     return after ? {mail: await mail} : {now: new Date(t).toISOString(), ...(await goingOut(env, t, deps)), sent: await appSent(env, t, day), mail: await mail}; }
+  // Jan 1, 2027 (Boss: "a way to send them a email"): write to one member or a group from HQ. Owner only; his tap sends it (api/hq_mail.mjs)
+  if (/^\/api\/admin\/write(\/preview|\/send)?$/.test(path) && M === (path.endsWith("write") ? "GET" : "POST")){
+    if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
+    await limitBurst(env, "hqwrite:" + user.id);
+    if (M === "GET"){ const id = String(new URL(req.url).searchParams.get("id") || ""); if (!/^[A-Za-z0-9_-]{6,64}$/.test(id)) throw new HttpError(400, "Bad request."); return {emails: await memberMail(env, id)}; }
+    if (!env.RESEND_API_KEY) throw new HttpError(503, "Email isn't set up.");
+    const b = await body(req), draft = draftOf(b); if (draft.err) throw new HttpError(400, draft.err);
+    const t = mailNow(env), et = etParts(t), fri = et.weekday === WEEKLY_DAY && et.date >= WEEKLY_FIRST && env.WEEKLY_AUTO !== "0" ? et.date + "-weekly" : "";
+    const friday = !!fri && !(await env.DB.prepare("SELECT 1 FROM mail_sent WHERE id = ?").bind(fri).first()) && ((await env.DB.prepare("SELECT status FROM weekly_drafts WHERE id = ?").bind(fri).first()) || {status: "ready"}).status === "ready";
+    const d = {real: REAL("u."), day: etDay, ahead: await mailAhead(env, t), friday, replyTo: REPLY_TO, send: L => sendMail(env, L, true), unsub: async id => API_BASE(env) + "/api/unsubscribe?u=" + id + "&s=" + (await mailSig(env, id))};
+    if (path.endsWith("/preview")) return await writePreview(env, draft, t, d);
+    const r = await writeSend(env, b, draft, t, d); if (r.err) throw new HttpError(r.code, r.err);
+    if (!r.again) await logEvent(env, "hq_mail", !r.failed && !r.unsure, r.sent + " sent, " + (r.failed + r.unsure) + " failed");
+    return r; }
   // Dec 26 (Boss: a creator list in HQ that "brings up new leads"): HQ > Creators. Owner only (api/leads.mjs). It sends nothing.
   { const ld = path.match(/^\/api\/admin\/leads(?:\/([a-f0-9]{20}))?$/);
     if (ld && (M === "POST" || M === "GET" && !ld[1])){
@@ -5794,7 +5809,7 @@ async function route(req, env, path, ctx){
     try { rows = (await q("u.last_seen")).results; } catch(e){ rows = (await q("NULL")).results; }   // before migration 0028 runs
     // Dec 7: linked apps, training (the ONE definition, api/trained.mjs) and setup per member. Owner only; nothing here goes to Vesper.
     const all = async sql => { try { return (await env.DB.prepare(sql).all()).results || []; } catch(e){ return []; } };
-    const [strava, waitlist, garmin, apple, devices, apps, train, totals, bulk, active, here] = await Promise.all([
+    const [strava, waitlist, garmin, apple, devices, apps, train, totals, bulk, active, here, pays] = await Promise.all([
       all("SELECT user_id, last_sync, status FROM strava_links"), all("SELECT user_id FROM strava_waitlist"), all("SELECT user_id, connected, last_push FROM garmin_links"),
       all("SELECT user_id, created, last_used FROM import_keys"), all("SELECT user_id, provider, connected, last_sync, last_try, status FROM device_links"),
       // Dec 31: iPhone app or web app. A phone with notifications on shows which one a member has, from before 0085 too
@@ -5803,7 +5818,7 @@ async function route(req, env, path, ctx){
       // the last email that went to every subscribed member: the weekly email or a one-off from mail/outbox.json
       all("SELECT MAX(t) AS t FROM (SELECT MAX(send_after) AS t FROM weekly_drafts WHERE status = 'sent' UNION ALL SELECT MAX(sent_at) FROM mail_sent WHERE sent > 0)"),
       // Dec 30 (Boss: "whos active today"): the totals and who, counted at the same moment (api/active_today.mjs)
-      activeState(env, REAL).catch(() => null), activeMembers(env, REAL).then(a => new Map(a.members.map(({id, name, email, ...m}) => [id, m]))).catch(() => new Map())]);
+      activeState(env, REAL).catch(() => null), activeMembers(env, REAL).then(a => new Map(a.members.map(({id, name, email, ...m}) => [id, m]))).catch(() => new Map()), payRows(env)]);
     const links = linksByMember({strava, waitlist, garmin, apple, devices}, Object.fromEntries(DEVICE_IDS.map(d => [d, DEVICES[d].name])));
     const appOf = new Map(apps.map(a => [a.id, a]));
     const lastBulk = bulk[0] && bulk[0].t || null;
@@ -5817,7 +5832,7 @@ async function route(req, env, path, ctx){
       const ent = entitlementOf(env, r, fno[r.id] || (r.created < FOUNDING_END ? 0 : null)), access = {tier: ent.tier, source: ent.source, expires_at: ent.expires_at, trial: !!ent.trial, note: ent.tier === "comp" && r.comp_note || null};
       const from = globalThis.MilesetSrc.from(r.src, {ref: r.ref_name, creator: r.creator, said: r.src_answer, note: r.src_note}), said = r.src_answer && r.src_answer !== "skip" ? globalThis.MilesetSrc.SAID[r.src_answer] || null : null;
       const ap = appOf.get(r.id) || {}, iph = ap.joined_on === "iphone" || !!ap.iphone_at || !!ap.ios_push, web = ap.joined_on === "web" || !!ap.web_at || !!ap.web_push;
-      return {id: r.id, apps: [iph && "iphone", web && "web"].filter(Boolean), joined_on: ap.joined_on || null, from, said, access, name: r.name, email: r.email, created: r.created, founding: r.created < FOUNDING_END, founding_no: fno[r.id] || null, no_mail: !!r.no_mail,
+      return {id: r.id, apps: [iph && "iphone", web && "web"].filter(Boolean), joined_on: ap.joined_on || null, from, said, access, pay: payOf(ent, pays.subs.get(r.id) || [], pays.paid.has(r.id)), name: r.name, email: r.email, created: r.created, founding: r.created < FOUNDING_END, founding_no: fno[r.id] || null, no_mail: !!r.no_mail,
         strava: L.some(l => l.app === "strava" && l.health !== "waitlist"), garmin: L.some(l => l.app === "garmin"),
         ref_name: r.ref_name || null, src: r.src || null, invited: r.invited || 0, review: r.review || null, review_note: r.review_note || null,
         goal: pr ? HP.raceName(pr) : null, sport: pr ? SPORT_OF(pr.goal) : null, race_name: pr && pr.raceName || null, race_date: pr && pr.raceDate || null,
@@ -5856,6 +5871,7 @@ async function route(req, env, path, ctx){
     await env.DB.batch(["sessions", "auth_challenges", "pw_resets", "garmin_workouts", "profiles", "done", "food", "ai_usage", "food_photo_usage", "coach_weekly_usage", "comp_log", "checkins", "weights", "activities", "strava_links", "strava_own", "strava_waitlist", "oauth_states", "reviews", "coach_notes", "push_subs", "settings", "notif_log", "import_keys", "health_daily", "health_nights", "reports", "link_keys", "lift_logs", "meal_plans", "crew_members", "plan_reviews", "gear", "move_codes", "device_links", "cal_tokens", "health_samples", "apple_setup", "subscription_status", ...ID_ONLY].map(t => env.DB.prepare("DELETE FROM " + t + " WHERE user_id = ?").bind(user.id))
       .concat(COMMUNITY.forget(env, user.id))
       .concat([env.DB.prepare("DELETE FROM ai_spend WHERE k GLOB ?").bind("u:*:" + user.id),   // the daily AI cost counter kept under this account's id
+        env.DB.prepare("DELETE FROM hq_mail WHERE id NOT IN (SELECT substr(kind, 3) FROM lifecycle_mail WHERE kind LIKE 'h:%')"),   // Jan 1: an email written in HQ only to them goes too
         env.DB.prepare("UPDATE subscription_payments SET user_id = NULL WHERE user_id = ?").bind(user.id),
         env.DB.prepare("DELETE FROM crews WHERE id NOT IN (SELECT crew_id FROM crew_members)"),
         env.DB.prepare("UPDATE crews SET owner_id = (SELECT user_id FROM crew_members m WHERE m.crew_id = crews.id ORDER BY joined LIMIT 1) WHERE owner_id = ?").bind(user.id),
