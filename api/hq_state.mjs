@@ -11,6 +11,7 @@
 // actually writing to. That is Matthew's HQ and Vesper's own server; a stranger with a made-up name gets a 404.
 // It only reads: nothing here sends, spends, merges or changes anything.
 import { downloadsState } from "./hq_downloads.mjs";
+import { pathState } from "./hq_path.mjs";
 import { publicEventsSQL } from "./events_safe.mjs";
 import { metaBlock, metaStats } from "./meta_pixel.mjs";
 import { SITE_PAGES, REAL_KINDS } from "./visits.mjs";
@@ -206,6 +207,7 @@ export async function hqState(env, box, d, nowMs = Date.now()){
     bills: await safe(() => billsState(env), null),   // Dec 31: the regular bills he typed in HQ > Money
     store: await safe(() => storeState(env), null),   // Dec 31: the App Store's public rating and reviews, no reviewer names
     downloads: await safe(() => downloadsState(env, nowMs), null),   // Dec 31: first downloads a day from Apple's sales report (api/hq_downloads.mjs)
+    path: await safe(() => pathState(env), null),   // Jan 1: where people drop off, who stays, why people stop (api/hq_path.mjs); totals only
     app_ai: await safe(() => aiCosts(env, nowMs), null),   // Dec 22: what the app's own AI calls cost, its own estimate (api/ai_costs.mjs); dollars and counts only
     not_connected: NOT_CONNECTED.map(([key, what, why]) => ({key, what, why})),
   };

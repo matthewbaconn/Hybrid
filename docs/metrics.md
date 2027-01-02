@@ -103,6 +103,21 @@ definition against a seeded database and that HQ and funnel_daily carry the same
   joining. Same definition, a different window and a different denominator.
 - `active_d7`: any activity at all in the first week (food, check-in, login included).
 
+## Where people drop off (Jan 1, 2027)
+
+HQ > Members > Where people drop off. `api/hq_path.mjs` counts it about once an hour into one `app_config` row (`hq_path`), totals only;
+the page reads it from `/api/hq-state` (`path`), and Vesper's daily HQ check reads the same row, so both always agree.
+
+- The path: the last 28 full days. iPhone: downloads (Apple, Pacific days, one day late), first opens (`iphone_first_opens`), sign-ups,
+  plans, first workout (trained, as defined above), paying. Website: visitors and opens of the sign-up page instead of the first two.
+  First opens are counted since January 1, 2027, 11:56 PM ET (#1120) and include app reviewers and reinstalls. Earlier days show as not counted. Opens of the sign-up page include test robots until #1119 is live.
+- Who stays: of plan holders, who trained in days 0 to 6, 7 to 13, 14 to 20 and 21 to 27 after joining. Only people who have had the whole week.
+- Planned workouts done, missed and skipped: added up once a night, for people who used Mileset in the last 2 weeks, without anyone who has
+  Strava connected.
+- A real drop: the last 14 days against the 28 before, down a quarter or more, at least 30 people in both, and under 1 in 100 by chance.
+  Vesper looks into it only when it is there two mornings in a row (`vesper/hq_drops.py`).
+- A number with no source is null and shown as not connected, never 0.
+
 ## Checked off in the app (Dec 11, 2026)
 
 Since Dec 11 the server checks a planned session off by itself when a synced workout (Garmin, Strava, Oura, Apple

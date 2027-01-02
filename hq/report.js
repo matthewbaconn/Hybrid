@@ -157,6 +157,7 @@ function build(inp){
     workouts_7d: M(tr ? num(tr.workouts_7d) : null, "verified", DB, "last 7 days"),
     synced_workouts_7d_by_source: M(tr && tr.synced_7d && Object.keys(tr.synced_7d).length ? tr.synced_7d : null, "verified", DB, "last 7 days"),
     retention_week1_week2: M(ret ? {eligible: num(ret.eligible), week1: num(ret.week1), week2: num(ret.week2), week1_pct: pct(ret.week1, ret.eligible), week2_pct: pct(ret.week2, ret.eligible)} : null, "verified", DB, "plan holders who joined 14+ days ago"),
+    path_to_paying_everyone: M(hs && hs.path && hs.path.path && hs.path.path.all ? Object.fromEntries(hs.path.path.all.steps.map(x => [x.k, x.n])) : null, "verified", DB, "last 28 full days", "join, plan, train (first workout), paid; docs/metrics.md, Where people drop off"),
     stalled_72h_never_trained: M(st ? {total: num(st.total), with_plan: num(st.with_plan), emailed_by_app: num(st.app_emailed)} : null, "verified", DB),
     stuck_detail: M(f.stuck != null ? {plan_never_trained: num(f.stuck), came_back_later: num(f.stuck_back), push_on: num(f.stuck_push), device_linked: num(f.stuck_linked), nudged: num(f.stuck_nudged)} : null, "verified", DB),
     // Dec 30: api/active_today.mjs, counts only

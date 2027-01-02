@@ -125,7 +125,7 @@ function membersPage(X){ const hs = X.M.hs; if (!hs) return card("members-empty"
       stat("First workout in 3 days", w72 == null ? "–" : w72 + "%", w.eligible ? nf(w.trained) + " of " + nf(w.eligible) + " who joined 3+ days ago" : "No one is 3 days in yet"),
       stat("Still training in week 2", w2 == null ? "–" : w2 + "%", r.eligible ? nf(r.week2) + " of " + nf(r.eligible) + " with a plan" : "No one is 14 days in yet"),
       stat("Trained this week", tr ? nf(tr.trained_7d) : "–", tr ? [beforeSay(wb && wb.trained, "the week before"), mem ? share(tr.trained_7d, mem) + "% of members" : ""].filter(Boolean).join(", ") : "Not reported yet"),
-      stat("Workouts this week", tr ? nf(tr.workouts_7d) : "–", tr ? "One per member per day" : "Not reported yet")]))
+      stat("Workouts this week", tr ? nf(tr.workouts_7d) : "–", tr ? "One per member per day" : "Not reported yet")]), hs.path ? go("#path", "Where they stop") : "")
     + card("pulse", "New members by day", D.length >= 2 ? X.vchart("mem", D.map(d => ({d: d[0], v: [d[1], d[2]]})), [{cls: "s-red", label: "Joined", one: "joined", many: "joined"}, {cls: "s-sky", label: "First workout", one: "first workout"}], {span: "Last " + D.length + " days"}) : none("The day-by-day history starts filling in after a couple of nights."))
     + card("to-follow", "To follow up", lines([
       line("Quiet members", "Joined 3+ days ago, no workout yet", `<b${st && +st.total ? ' class="wn"' : ""}>${esc(st ? nf(st.total) : "–")}</b>`, "", ` data-quiet="none"`),
