@@ -30,7 +30,7 @@ public class MilesetSheetPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         host.view.endEditing(true)
-        let page: FacePage = face.chat ? ChatPage(face: face) : SheetPage(face: face)
+        let page: FacePage = face.chat ? ChatPage(face: face) : face.menu ? MenuPage(face: face) : SheetPage(face: face)
         page.tell = { [weak self, weak page] k, v in
             page?.sent += 1
             var d: [String: Any] = ["k": k, "n": page?.sent ?? 0]
@@ -44,7 +44,7 @@ public class MilesetSheetPlugin: CAPPlugin, CAPBridgedPlugin {
             self.notifyListeners("ev", data: ["k": "close"])
         }
         let nav = UINavigationController(rootViewController: page)
-        nav.isNavigationBarHidden = face.chat   // the coach has a header of its own
+        nav.isNavigationBarHidden = face.chat || face.menu   // the coach has a header of its own, the + has none
         nav.modalPresentationStyle = .pageSheet
         nav.overrideUserInterfaceStyle = host.traitCollection.userInterfaceStyle
         nav.presentationController?.delegate = page
@@ -52,6 +52,7 @@ public class MilesetSheetPlugin: CAPPlugin, CAPBridgedPlugin {
             sheet.prefersGrabberVisible = true
             sheet.prefersScrollingExpandsWhenScrolledToEdge = true
         }
+        (page as? MenuPage)?.fitSheet(nav)
         (page as? SheetPage)?.fitSheet(nav)   // the coach is the whole screen, which is what a page sheet is
         self.nav = nav
         self.page = page
@@ -130,12 +131,14 @@ struct SheetButton: Equatable {
 }
 struct SheetFace {
     let flash: String, n: Int
+    let menu: Bool   // the + (MilesetMenuPage.swift)
     let chat: Bool, busy: Bool, logo: String, err: String, input: SheetRow?   // the coach (MilesetChatPage.swift)
     let title: String, sub: String, left: SheetButton?, right: SheetButton?, full: Bool, view: String, focus: String, search: String?, parts: [SheetPart]
     init?(_ o: JSObject) {
         guard let title = o["title"] as? String else { return nil }
         self.title = title; sub = o["sub"] as? String ?? ""
         left = SheetButton(o["left"] as? JSObject); right = SheetButton(o["right"] as? JSObject)
+        menu = o["menu"] as? Bool ?? false
         chat = o["chat"] as? Bool ?? false; busy = o["busy"] as? Bool ?? false; logo = o["logo"] as? String ?? ""; err = o["err"] as? String ?? ""
         input = (o["input"] as? JSObject).flatMap { SheetRow($0) }
         flash = o["flash"] as? String ?? ""; n = (o["n"] as? NSNumber)?.intValue ?? 0

@@ -13592,8 +13592,25 @@ if (isNativeIOS){
 /* ---- the + ---- one big step from the member's own day, then shortcuts they can put in their own order */
 const NX_T = {photo: ["Photo", "Take a photo of your food"], scan: ["Scan", "Scan a barcode"], words: ["Describe", "Describe what you ate"], start: ["Start", "Start a workout"], log: ["Log", "Log a workout"], kg: ["Weight", "Log your weight"]};
 let nxPick = "", nxNow = null;
+/* In the iPhone app the + is Apple's own slide-up (MilesetMenuPage.swift): what the menu would show, read from it, and a tap does what its
+   button does. An iPhone that can't show it, an older build and the web app get the menu itself. tests/own_sheets.mjs */
+let nxUp = false, nxOurs = false;
+function nxApple(){
+  const P = capPlugin("MilesetSheet"); if (!P || nxOurs) return false; if (nxUp) return true; nxUp = true; shListen(P);
+  const row = (b, v) => { const t = b.querySelector("b") || b.querySelector("span") || b, sm = b.querySelector("small"); return {id: b.dataset.nx, k: b.dataset.nx, kind: "tap", t: t.textContent.trim(), s: sm ? sm.textContent : "", v: v ? b.getAttribute("aria-label") || "" : "", svg: b.querySelector("svg")}; };
+  const parts = [[...nv.m.querySelectorAll(".nx-go")].map(b => row(b)), [...nv.m.querySelectorAll(".nx-g button")].map(b => row(b, 1)), [...nv.m.querySelectorAll(".nx-b button")].map(b => row(b))], hint = nv.m.querySelector(".nx-h");
+  Promise.all(parts.flat().map(async r => { const v = r.svg, k = v.innerHTML; delete r.svg; if (!shIcons.get(k)) shIcons.set(k, await svgPic(v)); r.icon = shIcons.get(k); })).then(() => nxUp && P.show({menu: true, title: "Add or start", sub: hint ? hint.textContent : "", parts: parts.map((rows, i) => ({id: "m" + i, rows}))}))
+    .catch(() => { nxUp = false; nxOurs = true; nvMenu(true); });
+  return true;
+}
+function nxDown(){ nxUp = false; Promise.resolve(capPlugin("MilesetSheet").hide()).catch(() => {}); }
+function nxTap(e){
+  if (e.k === "close"){ nxUp = false; return; }
+  if (e.k === "order"){ const o = String(e.v).split(","), d = Object.keys(NX_T); if (o.length === d.length && d.every(k => o.includes(k))) try { localStorage.setItem("hy-nxo", JSON.stringify(o)); } catch(_){} return; }
+  if (!NX_DO[e.k]) return; haptic(e.k === "next" || e.k === "start" ? "heavy" : "light"); nxDown(); NX_DO[e.k]();
+}
 function nvMenu(v){
-  if (!nv) return; if (v){ nxPick = ""; nxNow = nxNext(); nv.m.innerHTML = nxHtml(); nv.m.scrollTop = 0; }
+  if (!nv) return; if (v){ nxPick = ""; nxNow = nxNext(); nv.m.innerHTML = nxHtml(); nv.m.scrollTop = 0; if (nxApple()) return; } else if (nxUp) nxDown();
   document.body.classList.toggle("nv-menu", v); nv.m.inert = !v; app.inert = bar.inert = nv.q.inert = v;
   nv.add.setAttribute("aria-expanded", String(v)); nv.add.setAttribute("aria-label", v ? "Close" : "Add food, a workout or your weight");
 }
@@ -20831,9 +20848,9 @@ function shSync(){
 function shEnd(){ if (!sh) return; clearTimeout(sh.tm); sh.ob.disconnect(); const up = sh.up; sh = null; if (up) Promise.resolve(capPlugin("MilesetSheet").hide()).catch(() => {}); }
 function shStart(b){
   sh = {b, refs: new Map(), up: false, sent: "", tm: 0, n: 0, pic: ""}; sh.ob = new MutationObserver(shSoon); sh.ob.observe(b, {subtree: true, childList: true, attributes: true, characterData: true});
-  const P = capPlugin("MilesetSheet"); if (!shStart.on && P.addListener){ shStart.on = true; P.addListener("ev", shEv); }
-  shSync();
+  shListen(capPlugin("MilesetSheet")); shSync();
 }
+function shListen(P){ if (!shListen.on && P.addListener){ shListen.on = true; P.addListener("ev", e => { if (e && nxUp) nxTap(e); else shEv(e); }); } }
 function shEv(e){
   if (!sh || !e) return; const me = sh; if (e.n) me.n = e.n;
   if (e.k === "close"){ me.up = false; me.sent = ""; me.pic = ""; shSoon(); const x = me.b.querySelector('[data-act="close"], [data-act="askclose"]'); if (x) x.click(); else closeTop(me.b); return; }   // swiped down

@@ -16,6 +16,10 @@ class MilesetViewController: CAPBridgeViewController {
     // The camera, the share sheet and Safari open from here. With one of Apple's slide-ups up (MilesetSheetPlugin) they open over it,
     // and closing them closes only them.
     override func present(_ next: UIViewController, animated: Bool, completion: (() -> Void)? = nil) {
+        if let up = presentedViewController, up.isBeingDismissed, let on = up.transitionCoordinator {   // the + is still on its way down when the camera it opened comes
+            on.animate(alongsideTransition: nil) { [weak self] _ in self?.present(next, animated: animated, completion: completion) }
+            return
+        }
         if let up = presentedViewController, up !== next, !up.isBeingDismissed { up.present(next, animated: animated, completion: completion) } else { super.present(next, animated: animated, completion: completion) }
     }
     override func dismiss(animated: Bool, completion: (() -> Void)? = nil) {
