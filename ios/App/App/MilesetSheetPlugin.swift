@@ -15,7 +15,7 @@ public class MilesetSheetPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "hide", returnType: CAPPluginReturnPromise)
     ]
     private var nav: UINavigationController?
-    private var page: SheetPage?
+    private var page: FacePage?
 
     @objc func show(_ call: CAPPluginCall) {
         guard let face = SheetFace(call.jsObjectRepresentation) else { call.reject("nothing to show"); return }
@@ -30,7 +30,7 @@ public class MilesetSheetPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         host.view.endEditing(true)
-        let page = SheetPage(face: face)
+        let page: FacePage = face.chat ? ChatPage(face: face) : SheetPage(face: face)
         page.tell = { [weak self, weak page] k, v in
             page?.sent += 1
             var d: [String: Any] = ["k": k, "n": page?.sent ?? 0]
@@ -44,6 +44,7 @@ public class MilesetSheetPlugin: CAPPlugin, CAPBridgedPlugin {
             self.notifyListeners("ev", data: ["k": "close"])
         }
         let nav = UINavigationController(rootViewController: page)
+        nav.isNavigationBarHidden = face.chat   // the coach has a header of its own
         nav.modalPresentationStyle = .pageSheet
         nav.overrideUserInterfaceStyle = host.traitCollection.userInterfaceStyle
         nav.presentationController?.delegate = page
@@ -51,7 +52,7 @@ public class MilesetSheetPlugin: CAPPlugin, CAPBridgedPlugin {
             sheet.prefersGrabberVisible = true
             sheet.prefersScrollingExpandsWhenScrolledToEdge = true
         }
-        page.fitSheet(nav)
+        (page as? SheetPage)?.fitSheet(nav)   // the coach is the whole screen, which is what a page sheet is
         self.nav = nav
         self.page = page
         host.present(nav, animated: true) { call.resolve() }
@@ -79,12 +80,20 @@ public class MilesetSheetPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
+protocol FacePage: UIViewController, UIAdaptivePresentationControllerDelegate {
+    var tell: ((String, String?) -> Void)? { get set }
+    var gone: (() -> Void)? { get set }
+    var sent: Int { get set }
+    func take(_ face: SheetFace)
+}
+
 // ---- what the page sends ----
 struct SheetItem: Equatable {
-    let k: String, t: String, on: Bool
+    let k: String, t: String, on: Bool, off: Bool
+    init(_ k: String, _ t: String, off: Bool = false) { self.k = k; self.t = t; on = false; self.off = off }
     init?(_ o: JSObject) {
         guard let k = o["k"] as? String, let t = o["t"] as? String else { return nil }
-        self.k = k; self.t = t; on = o["on"] as? Bool ?? false
+        self.k = k; self.t = t; on = o["on"] as? Bool ?? false; off = o["off"] as? Bool ?? false
     }
 }
 struct SheetRow: Equatable {
@@ -92,7 +101,7 @@ struct SheetRow: Equatable {
     let id: String, kind: String, k: String, t: String, s: String, v: String, u: String, ph: String, num: String, icon: String, src: String
     let min: String, max: String, mode: String
     let off: Bool, red: Bool, link: Bool, on: Bool, fill: Bool, chev: Bool, bold: Bool
-    let items: [SheetItem]
+    let items: [SheetItem], lines: [SheetItem]   // lines: what a coach card lists, k at the left
     init?(_ o: JSObject) {
         guard let id = o["id"] as? String, let kind = o["kind"] as? String else { return nil }
         func s(_ n: String) -> String { o[n] as? String ?? "" }
@@ -100,7 +109,8 @@ struct SheetRow: Equatable {
         self.id = id; self.kind = kind; k = s("k"); t = s("t"); self.s = s("s"); v = s("v"); u = s("u"); ph = s("ph"); num = s("num"); icon = s("icon"); src = s("src")
         min = s("min"); max = s("max"); mode = s("mode")
         off = b("off"); red = b("red"); link = b("link"); on = b("on"); fill = b("fill"); chev = b("chev"); bold = b("bold")
-        items = (o["items"] as? [JSValue] ?? []).compactMap { ($0 as? JSObject).flatMap(SheetItem.init) }
+        func list(_ n: String) -> [SheetItem] { (o[n] as? [JSValue] ?? []).compactMap { ($0 as? JSObject).flatMap { SheetItem($0) } } }
+        items = list("items"); lines = list("lines")
     }
 }
 struct SheetPart: Equatable {
@@ -108,7 +118,7 @@ struct SheetPart: Equatable {
     init?(_ o: JSObject) {
         guard let id = o["id"] as? String else { return nil }
         self.id = id; head = o["head"] as? String ?? ""; foot = o["foot"] as? String ?? ""; plain = o["plain"] as? Bool ?? false
-        rows = (o["rows"] as? [JSValue] ?? []).compactMap { ($0 as? JSObject).flatMap(SheetRow.init) }
+        rows = (o["rows"] as? [JSValue] ?? []).compactMap { ($0 as? JSObject).flatMap { SheetRow($0) } }
     }
 }
 struct SheetButton: Equatable {
@@ -120,14 +130,17 @@ struct SheetButton: Equatable {
 }
 struct SheetFace {
     let flash: String, n: Int
+    let chat: Bool, busy: Bool, logo: String, err: String, input: SheetRow?   // the coach (MilesetChatPage.swift)
     let title: String, sub: String, left: SheetButton?, right: SheetButton?, full: Bool, view: String, focus: String, search: String?, parts: [SheetPart]
     init?(_ o: JSObject) {
         guard let title = o["title"] as? String else { return nil }
         self.title = title; sub = o["sub"] as? String ?? ""
         left = SheetButton(o["left"] as? JSObject); right = SheetButton(o["right"] as? JSObject)
+        chat = o["chat"] as? Bool ?? false; busy = o["busy"] as? Bool ?? false; logo = o["logo"] as? String ?? ""; err = o["err"] as? String ?? ""
+        input = (o["input"] as? JSObject).flatMap { SheetRow($0) }
         flash = o["flash"] as? String ?? ""; n = (o["n"] as? NSNumber)?.intValue ?? 0
         full = o["full"] as? Bool ?? false; view = o["view"] as? String ?? ""; focus = o["focus"] as? String ?? ""; search = o["search"] as? String
-        parts = (o["parts"] as? [JSValue] ?? []).compactMap { ($0 as? JSObject).flatMap(SheetPart.init) }.filter { !$0.rows.isEmpty || !$0.foot.isEmpty || !$0.head.isEmpty }
+        parts = (o["parts"] as? [JSValue] ?? []).compactMap { ($0 as? JSObject).flatMap { SheetPart($0) } }.filter { !$0.rows.isEmpty || !$0.foot.isEmpty || !$0.head.isEmpty }
         var seen = Set<String>()   // Apple's list stops the app on a name used twice, so such a page is refused and the web one shows
         for id in parts.flatMap({ $0.rows.map { $0.id } }) where !seen.insert(id).inserted { return nil }
         guard Set(parts.map { $0.id }).count == parts.count else { return nil }
@@ -151,7 +164,7 @@ extension UIColor {
 }
 
 // ---- the sheet ----
-final class SheetPage: UITableViewController, UIAdaptivePresentationControllerDelegate {
+final class SheetPage: UITableViewController, UIAdaptivePresentationControllerDelegate, FacePage {
     private var face: SheetFace
     private var rows: [String: SheetRow] = [:]
     private var data: SheetData!
@@ -189,7 +202,8 @@ final class SheetPage: UITableViewController, UIAdaptivePresentationControllerDe
         take(face, first: true)
     }
 
-    func take(_ next: SheetFace, first: Bool = false) {
+    func take(_ next: SheetFace) { take(next, first: false) }
+    private func take(_ next: SheetFace, first: Bool) {
         let was = face, turned = !first && was.view != next.view
         face = next
         loadViewIfNeeded()

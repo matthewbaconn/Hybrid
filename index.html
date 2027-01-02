@@ -20755,11 +20755,26 @@ if (typeof MutationObserver === "function") new MutationObserver(recs => {
    As above, for whole sheets: shMap reads what is on the page's sheet, the iPhone draws it with Apple's parts (MilesetSheetPlugin.swift), and
    every tap or letter comes back as {k, v} and is done to the page's own button or box. After that, and whenever the page changes its sheet,
    the new one goes over. A part Apple can't draw (the live camera) makes shMap answer null, and ours shows for as long. tests/own_sheets.mjs */
-const OWN_SHEET = ".fadd, .fed";
+const OWN_SHEET = ".fadd, .fed, .asks";
 let sh = null;   // {b: the .back, refs: key -> element, up, sent, ob, tm, typed}
 const shIcons = new Map();   // the icon's drawing -> its picture, "" while it's being made
 function shIcon(v){ if (!v) return ""; const k = v.innerHTML; if (!shIcons.has(k)){ shIcons.set(k, ""); svgPic(v).then(p => { shIcons.set(k, p); shSoon(); }, () => {}); } return shIcons.get(k); }
+function shChat(s, refs){   // the coach: its messages, cards and questions, in order (MilesetChatPage.swift)
+  const say = e => e ? e.textContent.replace(/\s+/g, " ").trim() : "", rows = [], put = r => { r.id = r.kind + rows.length; rows.push(r); }, seen = {}, q = s.querySelector("#ask-q"), go = s.querySelector('#askform [type="submit"]'), x = s.querySelector(".ask-x");
+  const key = e => { let k = [e.tagName, ...Object.entries(e.dataset).map(x => x.join("=")), e.dataset.q ? "" : say(e)].join("|"); seen[k] = (seen[k] || 0) + 1; if (seen[k] > 1) k += "~" + seen[k]; refs.set(k, e); return k; };
+  const item = e => ({k: key(e), t: say(e), on: e.matches(".primary"), off: !!e.disabled}), chips = e => e.querySelectorAll("button").forEach(b => put({kind: "chip", k: key(b), t: say(b)}));
+  const one = e => {
+    if (e.matches(".busy")) put({kind: "busy", t: e.getAttribute("aria-label")}); else if (e.matches(".ask-m.u")) put({kind: "me", t: e.textContent}); else if (e.matches(".ask-m, .ask-hello")) put({kind: "it", t: e.textContent});
+    else if (e.matches(".ck-s, .ck-f")) put({kind: "mid", t: say(e)}); else if (e.matches(".ck-q")) chips(e);
+    else if (e.matches(".ask-wk")) put({kind: "card", t: say(e.querySelector("b")), s: say(e.querySelector("p")), lines: [...e.querySelectorAll("li")].map(l => { const a = l.querySelector("span"), v = a && a.querySelector("svg"), w = l.cloneNode(true); w.querySelector("span")?.remove(); return {k: v ? shIcon(v) : say(a), t: say(w)}; }), items: [...e.querySelectorAll("button")].map(item)});
+    else if (e.matches(".ask-done")) put({kind: "done", t: say(e.querySelector("span")), items: [...e.querySelectorAll("button")].map(item)}); else if (e.matches(".ask-meta")) put({kind: "meta", t: say(e.querySelector("span")), items: [...e.querySelectorAll("button")].map(item)});
+    else if (e.tagName === "BUTTON") put({kind: "btn", k: key(e), t: say(e), off: !!e.disabled}); else if (e.matches(".ask-acts")) [...e.children].forEach(one); else if (say(e)) put({kind: "note", t: say(e)}); };
+  [...s.querySelector(".ask-messages").children].forEach(one); chips(s.querySelector(".ask-chips")); refs.set("#ask-q", q); refs.set("send", go); refs.set("x", x);
+  return {chat: true, title: say(s.querySelector(".who b")), sub: say(s.querySelector(".ask-caption")), logo: shIcon(s.querySelector(".ask-h .cav svg")), err: say(s.querySelector(".err")), busy: go.disabled, left: {k: "x", t: "x"}, right: {k: "send", t: "Send", off: go.disabled},
+    input: {id: "q", kind: "area", k: "#ask-q", v: q.value, ph: q.placeholder, s: q.getAttribute("aria-label")}, parts: [{id: "talk", rows}], n: sh.n};
+}
 function shMap(s, refs){
+  if (s.matches(".asks")) return shChat(s, refs);
   if (s.querySelector("video, .bcam")) return null;
   const say = e => e ? e.textContent.replace(/\s+/g, " ").trim() : "", seen = {}, parts = [], F = {title: "", sub: "", parts, full: false, view: "", focus: ""};
   const own = e => [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join("").replace(/\s+/g, " ").trim();
@@ -20806,7 +20821,7 @@ function shMap(s, refs){
 }
 const shSoon = () => { if (sh && !sh.tm) sh.tm = setTimeout(() => { if (sh){ sh.tm = 0; shSync(); } }, 16); };
 function shSync(){
-  if (!sh || !sh.b.isConnected || sh.b.classList.contains("out")) return; const P = capPlugin("MilesetSheet"), me = sh, s = me.b.querySelector(".sheet"), refs = new Map(), top = qa("body > .back:not(.out)").pop() === me.b, F = s && top ? shMap(s, refs) : null;
+  if (!sh) return; if (!sh.b.isConnected || sh.b.classList.contains("out")){ shEnd(); return; } const P = capPlugin("MilesetSheet"), me = sh, s = me.b.querySelector(".sheet"), refs = new Map(), top = qa("body > .back:not(.out)").pop() === me.b, F = s && top ? shMap(s, refs) : null;
   const ours = () => { if (sh === me) me.b.classList.remove("own"); };
   if (!F){ if (me.up){ me.up = false; me.sent = me.pic = ""; Promise.resolve(P.hide()).catch(() => {}); } if (top) ours(); return; }
   me.refs = refs; const ts = $(".toast:not(.has-undo)"); F.flash = ts ? ts.textContent : ""; const j = JSON.stringify(F); if (j === me.sent) return; me.sent = j;
@@ -20821,7 +20836,7 @@ function shStart(b){
 }
 function shEv(e){
   if (!sh || !e) return; const me = sh; if (e.n) me.n = e.n;
-  if (e.k === "close"){ me.up = false; me.sent = ""; me.pic = ""; shSoon(); const x = me.b.querySelector('[data-act="close"]'); if (x) x.click(); else closeTop(me.b); return; }   // swiped down
+  if (e.k === "close"){ me.up = false; me.sent = ""; me.pic = ""; shSoon(); const x = me.b.querySelector('[data-act="close"], [data-act="askclose"]'); if (x) x.click(); else closeTop(me.b); return; }   // swiped down
   const x = me.refs.get(e.k); if (!x) return;
   if (e.v == null){ if (me.typed){ me.typed.dispatchEvent(new Event("change", {bubbles: true})); me.typed = null; } x.click(); }
   else if (x.type === "checkbox"){ if (x.checked !== !!e.v) x.click(); }
