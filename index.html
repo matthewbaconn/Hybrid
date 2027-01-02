@@ -1631,6 +1631,17 @@ a.scard{text-decoration:none;color:var(--ink)}
 .pl-mi{min-height:22px;color:var(--muted);font-variant-numeric:tabular-nums}.pl-next{text-align:center;color:var(--muted);margin:0 0 14px}
 .pl-btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.pl-btns button,.pl-opts button{min-height:56px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--surface);color:var(--ink);font:700 var(--fs-17)/1 var(--f-body)}
 .pl-btns.two{grid-template-columns:1fr 1fr}.pl-btns .pl-end{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}.pl-opts{display:flex;gap:10px;justify-content:center;margin-top:10px}.pl-opts button{min-height:40px;padding:0 16px;font-size:var(--fs-13);color:var(--muted)}
+/* iPhone app (Jan 1, 2027, Boss picked B, "Pause in middle"): round buttons, a large Pause between Next and Finish. tests/run_round.mjs */
+html.native-ios .pl-pace{text-wrap:balance}
+html.native-ios .pl-next{display:flex;align-items:center;justify-content:center;gap:12px;min-height:44px;margin:0 0 16px}html.native-ios .pl-next > span{min-width:0}
+.pl-undo{flex:none;min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--surface);color:var(--ink);font:600 var(--fs-15)/1 var(--f-body)}
+#player .pl-btns.pl-rnd{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;max-width:360px;width:100%;margin-inline:auto;padding:0 8px}
+#player .pl-rnd button{display:grid;justify-items:center;gap:8px;min-width:72px;min-height:0;padding:0;border:0;border-radius:0;background:none;color:var(--ink);font:600 min(var(--fs-13),5vw)/1.2 var(--f-body)}
+.pl-rnd i{width:72px;height:72px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);transition:transform .12s ease}.pl-rnd i svg{width:30px;height:30px;fill:currentColor}
+.pl-rnd .pl-mid i{width:104px;height:104px;border-color:var(--ink);background:var(--ink);color:var(--bg)}.pl-rnd .pl-mid svg{width:44px;height:44px}
+.pl-rnd .pl-end i{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}.pl-rnd button:active i{transform:scale(.94)}
+html.native-ios .pl-opts{margin-top:16px}html.native-ios .pl-opts button{min-height:44px}
+@media (max-height:600px){.pl-rnd i{width:56px;height:56px}.pl-rnd .pl-mid i{width:76px;height:76px}}
 /* guided timer for lift and class days (Dec 7): the phone coach's full-screen look, with 44px controls and one big number */
 #gtimer{position:fixed;inset:0;z-index:200;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding:calc(var(--sat) + 12px) 20px calc(env(safe-area-inset-bottom) + 18px);overflow-y:auto;overscroll-behavior:contain}
 .gt-top{display:flex;align-items:center;gap:8px;min-height:44px}.gt-top .gt-ttl{flex:1;min-width:0;font-size:var(--fs-13);font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -18365,7 +18376,7 @@ function plCatch(over){
 function plNext(){
   if (!PL) return;
   if (PL.i >= PL.steps.length - 1) return plEnd();
-  PL.i++; PL.left = PL.steps[PL.i].sec; buzz([200, 100, 200]);
+  PL.und = null; PL.i++; PL.left = PL.steps[PL.i].sec; buzz([200, 100, 200]);
   plSay(plCue(PL.steps[PL.i])); plDraw(); plSave();
 }
 /* Dec 30 (simulator: Next, then Finish, saved 3 miles after 3 minutes): only GPS measures a distance. Without it the planned
@@ -18415,6 +18426,9 @@ function plLog(x, key, pre, after, first){   // first: a save the finish sheet s
 function plAct(k){
   if (!PL) return; if (PL.hold) return void setTimeout(() => plAct(k), 150);   // just unlocked: the locked part is counted first
   if (k === "pause"){ PL.paused = !PL.paused; PL.prev = null; plSay(PL.paused ? "Paused" : "Go"); plDraw(); plSave(); }
+  /* iPhone app: Next sits where Pause was, so for a few seconds it can be taken back, and on the last step, where it ends the run, it asks like Finish */
+  else if (k === "next" && isNativeIOS){ if (PL.i >= PL.steps.length - 1) return plAct("end"); const o = PL, u = {i: PL.i, left: PL.left, run: PL.run}; plNext(); PL.und = u; plDraw(true); plNextLine(); setTimeout(() => { if (PL === o && o.und === u){ o.und = null; plNextLine(); } }, 8000); }
+  else if (k === "undo"){ const u = PL.und; if (!u) return; PL.und = null; PL.i = u.i; PL.left = PL.steps[u.i].sec ? Math.max(1, u.left - (PL.run - u.run)) : u.left; haptic("soft"); plSay(plCue(PL.steps[PL.i])); plDraw(); plSave(); }   // the clock kept going meanwhile
   else if (k === "next") plNext();
   /* Jan 1: Finish sits beside Next, and one tap on it ended the run for good. Well short of the plan it asks first; the clock keeps going */
   else if (k === "end"){ const need = plNeed(PL.s, PL.steps); if (need > 0 && plMoving(PL, Date.now()) < need * .8){ PL.ask = true; plDraw(); } else plEnd(); }
@@ -18455,9 +18469,15 @@ function plSplit(at){   // at: passed with the phone locked, already said out lo
   const r = at ? plRunAt(at) : PL.run, secs = (r - PL.splitAt) / Math.max(1, n - PL.split); PL.split = n; PL.splitAt = r; if (at) return;
   plSay(n + " " + (uM() ? (n === 1 ? "kilometer" : "kilometers") : (n === 1 ? "mile" : "miles")) + ". That split, " + plFmt(secs) + uPU() + ".", true);   // queued: never cuts off a step cue
 }
+const PL_IC = {pause: '<rect x="6" y="4.5" width="4.2" height="15" rx="1.4"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.4"/>', play: '<path d="M7 4.9v14.2a1.2 1.2 0 0 0 1.83 1.02l11.5-7.1a1.2 1.2 0 0 0 0-2.04L8.83 3.88A1.2 1.2 0 0 0 7 4.9z"/>', next: '<path d="M5 5.3v13.4a1 1 0 0 0 1.5.86L16 13.4V19a1.4 1.4 0 0 0 2.8 0V5a1.4 1.4 0 0 0-2.8 0v5.6L6.5 4.44A1 1 0 0 0 5 5.3z"/>', end: '<rect x="5.5" y="5.5" width="13" height="13" rx="2.6"/>'};
+function plRound(){ const b = (k, i, t, c) => '<button type="button" data-pl="' + k + '"' + (c ? ' class="' + c + '"' : '') + '><i aria-hidden="true"><svg viewBox="0 0 24 24">' + PL_IC[i] + '</svg></i>' + t + '</button>';
+  return '<div class="pl-btns pl-rnd">' + b("next", "next", "Next") + b("pause", PL.paused ? "play" : "pause", PL.paused ? "Resume" : "Pause", "pl-mid") + b("end", "end", "Finish", "pl-end") + '</div>'; }
+function plNextTxt(){ const nx = PL.steps[PL.i + 1]; return nx ? 'Next: ' + esc(nx.label) + (nx.sec ? ' · ' + plFmt(nx.sec) : '') : 'Last step'; }
+function plNextIn(){ return isNativeIOS ? '<span>' + plNextTxt() + '</span>' + (PL.und ? '<button type="button" class="pl-undo" data-pl="undo" aria-label="Undo Next">Undo</button>' : '') : plNextTxt(); }
+function plNextLine(){ const e = PL && !PL.ask && document.querySelector("#player .pl-next"); if (e) e.innerHTML = plNextIn(); }   // this line alone, so the buttons under a thumb stay put
 function plDraw(light){
   const el = document.getElementById("player"); if (!el || !PL) return;
-  const st = PL.steps[PL.i], nx = PL.steps[PL.i + 1], tone = st.kind === "rest" ? "var(--easy)" : st.k && !["E", "L"].includes(st.k) ? "var(--race)" : "var(--accent)";
+  const st = PL.steps[PL.i], tone = st.kind === "rest" ? "var(--easy)" : st.k && !["E", "L"].includes(st.k) ? "var(--race)" : "var(--accent)";
   const big = st.sec ? plFmt(PL.left) : plFmt(plMoving(PL, Date.now()));
   if (light){ const b = el.querySelector(".pl-big"); if (b) b.textContent = big; const g = el.querySelector(".pl-mi"); if (g) g.textContent = PL.gps != null ? uD(PL.mi, 2) : ""; return; }
   plNat();   // every real change (next, pause, voice, GPS) tells the iPhone part
@@ -18467,8 +18487,8 @@ function plDraw(light){
     (st.k && !paceSay().known && TALK[st.k] ? '<p class="pl-pace">' + TALK[st.k].charAt(0).toUpperCase() + TALK[st.k].slice(1) + '</p>' : st.k ? '<p class="pl-pace">' + ((h0 => h0 ? 'Zone ' + h0.zone + ' · ' + h0.lo + '–' + h0.hi + ' bpm · ' : '')(HP.targetOf(plan.profile) === "hr" ? HP.hrFor(st.k, zonesNow(), plan.profile.goal) : null)) + (PL.s.venue === "treadmill" && plan.P[st.k] != null ? tmSpd(st.k === "E" || st.k === "L" ? plan.P[st.k] : st.c != null ? st.c : plan.P[st.k]) + ' ' + uSU() + ' · ' : '') + (st.k === "E" || st.k === "L" ? (st.off ? uPn(plan.P[st.k][0] + st.off) + "–" + uPn(plan.P[st.k][1] + st.off) : pace(plan.P, st.k)) : uPn(st.c != null ? st.c : plan.P[st.k])) + uPU() + (TALK[st.k] ? ' · ' + TALK[st.k] : '') + '</p>' : '') +
     '<div class="pl-big" aria-live="off">' + big + '</div><div class="pl-mi">' + (PL.gps != null ? uD(PL.mi, 2) : '') + '</div>' +
     (st.sec ? '' : '<p class="pl-pace">Open step: tap Next when you finish it.</p>') + '</div>' +
-    (PL.ask ? '' : nx ? '<p class="pl-next">Next: ' + esc(nx.label) + (nx.sec ? ' · ' + plFmt(nx.sec) : '') + '</p>' : '<p class="pl-next">Last step</p>') +
-    (PL.ask ? '<p class="pl-next" role="status">Finish early?</p><div class="pl-btns two"><button type="button" data-pl="endyes">Finish</button><button type="button" data-pl="endno" class="pl-end">Keep going</button></div>' : '<div class="pl-btns"><button type="button" data-pl="pause">' + (PL.paused ? 'Resume' : 'Pause') + '</button><button type="button" data-pl="next">Next</button><button type="button" data-pl="end" class="pl-end">Finish</button></div>') +
+    (PL.ask ? '' : '<p class="pl-next">' + plNextIn() + '</p>') +
+    (PL.ask ? '<p class="pl-next" role="status">Finish early?</p><div class="pl-btns two"><button type="button" data-pl="endyes">Finish</button><button type="button" data-pl="endno" class="pl-end">Keep going</button></div>' : isNativeIOS ? plRound() : '<div class="pl-btns"><button type="button" data-pl="pause">' + (PL.paused ? 'Resume' : 'Pause') + '</button><button type="button" data-pl="next">Next</button><button type="button" data-pl="end" class="pl-end">Finish</button></div>') +
     '<div class="pl-opts"><button type="button" data-pl="voice" aria-pressed="' + PL.voice + '">Voice ' + (PL.voice ? 'on' : 'off') + '</button>' + (PL.s.venue === "treadmill" ? '' : '<button type="button" data-pl="gps" aria-pressed="' + (PL.gps != null) + '">GPS ' + (PL.gps != null ? 'on' : 'off') + '</button>') + '</div>' + (PL.wx ? wxCredit(true) : '');
 }
 /* ============ guided timer: lift and class days (Dec 7, Matthew: "A guided timer for lift and class days ... calls out sets,
