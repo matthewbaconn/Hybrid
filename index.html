@@ -8492,11 +8492,11 @@ for (const e of ["touchend", "touchcancel"]) addEventListener(e, () => { const u
   const backBtn = () => [...document.querySelectorAll('.scrbar [data-act="back"], [data-act="actback"], .setup .nav [data-act="prev"], #app button.obg-back[data-act="gback"], #app .auth-top-back, .ed [data-act="gp-back"]')]
     .find(b => !b.disabled && b.getClientRects().length && getComputedStyle(b).visibility !== "hidden") || null;
   /* Jan 1 (Boss's recording: it jumped on the first frame, then moved in uneven steps with repeated frames). The phone reports the finger on
-     a clock of its own, so a frame could hold no new spot, or two. Every frame now works out where the finger was LAG ms ago, between the two
-     spots around that moment; and the page starts from where it is, not the few pixels the finger needed to be recognised as a swipe. */
-  const LAG = 17, spot = e => { const n = performance.now(), t = e.timeStamp; return t > 0 && t <= n + 1 && n - t < 400 ? t : n; };
+     a clock of its own, so a frame could hold no new spot, or two. Every frame now works out where the finger was lag ms ago, between the two
+     spots around that moment (longer ago when the phone reports unevenly, so there is always a spot on both sides); and the page starts from where it is, not the few pixels the finger needed to be recognised as a swipe. */
+  let lag = 17; const spot = e => { const n = performance.now(), t = e.timeStamp; return t > 0 && t <= n + 1 && n - t < 400 ? t : n; };
   const at = t => { const n = pts.length; if (t >= pts[n - 1][0]) return pts[n - 1][1]; for (let i = n - 2; i >= 0; i--) if (pts[i][0] <= t){ const [a, p] = pts[i], [b, q] = pts[i + 1]; return b > a ? p + (q - p) * (t - a) / (b - a) : q; } return pts[0][1]; };
-  const follow = now => { raf = requestAnimationFrame(follow); const d = at(now - LAG); if (d === dx) return; dx = d; paint(); };
+  const follow = now => { raf = requestAnimationFrame(follow); let gap = 17; for (let i = Math.max(1, pts.length - 8); i < pts.length; i++) gap = Math.max(gap, pts[i][0] - pts[i - 1][0] + 1); lag += Math.max(-.5, Math.min(.5, Math.min(28, gap) - lag)); const d = at(now - lag); if (d === dx) return; dx = d; paint(); };
   const paint = () => { const w = innerWidth, f = Math.min(1, dx / w);
     appEl.style.transform = "translate3d(" + dx + "px,0,0)";
     if (under){ under.style.transform = "translate3d(" + (-Math.round(.28 * w) * (1 - f)).toFixed(2) + "px,0,0)"; if (under.firstChild) under.firstChild.style.opacity = (.28 * (1 - f)).toFixed(3); }
