@@ -1,0 +1,17 @@
+name: PopTest
+options: {bundleIdPrefix: com.milesetapp.poptest, deploymentTarget: {iOS: "18.0"}}
+targets:
+  PopTest:
+    type: application
+    platform: iOS
+    sources: [../feel-sim/App]
+    info: {path: build/Info.plist, properties: {UILaunchScreen: {}}}
+    settings: {PRODUCT_BUNDLE_IDENTIFIER: com.milesetapp.poptest, SWIFT_VERSION: "5.0"}
+  PopUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies: [{target: PopTest}]
+    settings: {GENERATE_INFOPLIST_FILE: YES, SWIFT_VERSION: "5.0"}
+schemes:
+  PopTest: {build: {targets: {PopTest: all, PopUITests: [test]}}, test: {targets: [PopUITests]}}

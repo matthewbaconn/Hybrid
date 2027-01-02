@@ -33,9 +33,9 @@ try {
     await p.reload(); await p.waitForSelector(".ob-about, .welcome h1");
     t(await screenOf(p) === "about" && /3 a week/.test(await aboutRow(p, "lifts")) && /Saturday/.test(await aboutRow(p, "long")), "a refresh comes back to the same question with the same answers");
     let offer = ""; await walk(p, {}, "account", async s => { if (s === "offer") offer = await p.innerText(".obg-offer"); });
-    t(/Join before January 1/.test(offer) && !/spot/i.test(offer), "the free-for-life offer shows, with no count of spots");
+    t(!offer, "the free-for-life offer ended on January 1");
     const sheet = await p.innerText(".ob-sheet"); await shot(p, "3-save");
-    t(/12 weeks to your half marathon/.test(sheet) && /lift 3/.test(sheet) && /Free for life/.test(sheet), "the Save your plan sheet names the plan they built and the offer");
+    t(/12 weeks to your half marathon/.test(sheet) && /lift 3/.test(sheet) && !/Free for life/i.test(sheet), "the Save your plan sheet names the plan they built, and no ended offer");
     t(!st.calls.some(c => /POST \/api\/(signup|login)|PUT \/api\/profile/.test(c)), "nothing is saved and no account is made before that sheet's button");
     const sv = await signUp(p, st);
     t(st.signup && st.signup.src === "ig_bio", "the sign-up carries the ?src= tag (" + (st.signup && st.signup.src) + ")");
@@ -46,9 +46,9 @@ try {
   }
 
   // only the questions that fit, and the strength days that belong
-  for (const [picks, a, seq, want] of [[["run"], {goal: "10k"}, "train,race,miles,about,offer,account", 0], [["run", "strength"], {goal: "10k"}, "train,race,miles,about,offer,account", 2], [["strength"], {}, "train,race,about,offer,account", 3],
-      [["lose"], {}, "train,weight,about,offer,account", 2], [["hyrox"], {}, "train,race,about,offer,account", 2], [["tri"], {goal: "tri_sprint"}, "train,race,about,offer,account", 0], [["bike"], {goal: "bike:62"}, "train,race,about,offer,account", 0],
-      [["swim"], {goal: "swim:1500"}, "train,race,about,offer,account", 0], [["run", "bike", "strength"], {main: "bike", goal: "bike:62"}, "train,main,race,about,offer,account", 2], [["other"], {other: "Rowing"}, "train,about,offer,account", 0]]){
+  for (const [picks, a, seq, want] of [[["run"], {goal: "10k"}, "train,race,miles,about,ready,account", 0], [["run", "strength"], {goal: "10k"}, "train,race,miles,about,ready,account", 2], [["strength"], {}, "train,race,about,ready,account", 3],
+      [["lose"], {}, "train,weight,about,ready,account", 2], [["hyrox"], {}, "train,race,miles,about,ready,account", 2], [["tri"], {goal: "tri_sprint"}, "train,race,miles,about,ready,account", 0], [["bike"], {goal: "bike:62"}, "train,race,about,ready,account", 0],
+      [["swim"], {goal: "swim:1500"}, "train,race,about,ready,account", 0], [["run", "bike", "strength"], {main: "bike", goal: "bike:62"}, "train,main,race,about,ready,account", 2], [["other"], {other: "Rowing"}, "train,about,ready,account", 0]]){
     const {ctx, p, st} = await visitor(b, PORT, ""), name = a.other || picks.join(" + "); let row = "";
     const seen = await walk(p, Object.assign({picks}, a), "account", async s => { if (s === "about") row = await aboutRow(p, "lifts"); });
     t(seen.join() === seq, name + ": only its own questions (" + seen.join(" > ") + ")");
@@ -61,9 +61,9 @@ try {
     const {ctx, p, st} = await visitor(b, PORT, ""); await walk(p, {picks: ["hyrox"]}, "about"); await pickAbout(p, "lifts", 0); await walk(p);
     const sv = await signUp(p, st); t(sv && sv.lifts === 0 && lifts(sv) === 0, "HYROX with None picked by hand: no strength day in the plan"); await ctx.close();
   }
-  { // all 100 founding numbers taken: the offer is the same
+  { // the free-for-life offer ended January 1, 2027, spots or not (before midnight: tests/after_signup.mjs)
     const {ctx, p} = await visitor(b, PORT, "", {left: 0}); const seen = await walk(p, {picks: ["run"], goal: "10k"});
-    t(seen.includes("offer") && /free for life/i.test(await p.innerText(".ob-sheet")) && !/spot/i.test(await p.innerText(".ob-sheet")), "with no Founding spots left the offer still shows and nobody is told it's full (" + seen.join(" > ") + ")"); await ctx.close();
+    t(!seen.includes("offer") && !/free for life|spot/i.test(await p.innerText(".ob-sheet")), "the ended offer is gone (" + seen.join(" > ") + ")"); await ctx.close();
   }
   { // a signed-in member
     const {ctx, p} = await visitor(b, PORT, "", {token: true, profile: {name: "Mem", goal: "half", raceDate: new Date(Date.now() + 84 * 864e5).toISOString().slice(0, 10), weekly: 20, longest: 8, prDist: "none", lifts: 2, liftExp: "Some", days: [0, 2, 4, 6], longDay: 6, start: "2026-11-30", built: "2026-12-01", pv: 2}});

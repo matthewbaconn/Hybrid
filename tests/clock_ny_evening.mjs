@@ -89,7 +89,9 @@ async function installPreload(){
   const startReal = realNow();
   const fakeBase = RealDate.parse(process.env.FAKE_NOW);
   if (!Number.isFinite(fakeBase)) throw new Error("Invalid FAKE_NOW: " + process.env.FAKE_NOW);
-  const nowMs = () => fakeBase + (realNow() - startReal);
+  let skipped = 0;
+  const nowMs = () => fakeBase + (realNow() - startReal) + skipped;
+  globalThis.clockSkip = ms => { skipped += ms; };   // Jan 1: a test that waits for the next minute moves this clock on instead of really waiting
   function FakeDate(...args){
     if (!new.target) return new RealDate(nowMs()).toString();
     if (args.length === 0) return new RealDate(nowMs());

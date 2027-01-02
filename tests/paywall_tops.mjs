@@ -84,7 +84,7 @@ const hit = (p, d) => p.evaluate(d => { document.querySelectorAll(".back").forEa
 const look = p => p.evaluate(() => { const s = [...document.querySelectorAll(".sheet.paywall")].pop(); if (!s) return null; const top = s.querySelector(".pwx"), r = e => e.getBoundingClientRect(), v = s.querySelector(".px-v");
   const btn = s.querySelector(".pw-dock .btn.primary"), bs = getComputedStyle(btn), W = innerWidth;
   const dot = document.createElement("i"); dot.style.cssText = "background:var(--accent)"; s.append(dot); const red = getComputedStyle(dot).backgroundColor; dot.remove();
-  return {red, key: (top.className.match(/pwx-(\w+)/) || [])[1], h: s.querySelector("h2").textContent, txt: top.innerText, all: s.innerText, pic: v.getBoundingClientRect().height, art: !!v.querySelector("svg,img,.px-bars,.px-chat,.px-live,.px-pace,.px-w"),
+  return {red, key: (top.className.match(/pwx-(\w+)/) || [])[1], h: s.querySelector("h2").textContent, txt: top.innerText, all: s.innerText, pic: v.getBoundingClientRect().height, art: !!v.querySelector("svg,img,.px-road,.px-bars,.px-chat,.px-live,.px-pace,.px-w"),
     off: [...s.querySelectorAll("*")].filter(e => { const x = r(e); return x.width && !e.closest("svg") && (x.left < -1 || x.right > W + 1); }).map(e => e.className || e.tagName).slice(0, 3),
     cut: [...top.querySelectorAll("b,small,span,p,h2,li")].filter(e => e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).display !== "inline").map(e => e.className + ":" + e.textContent.slice(0, 20)).slice(0, 3),
     btn: {size: parseFloat(bs.fontSize) / parseFloat(getComputedStyle(document.documentElement).fontSize) * 16, weight: bs.fontWeight, bg: bs.backgroundColor, color: bs.color, seen: r(btn).bottom <= innerHeight + 1 && r(btn).top > 0}, keep: /Keep Free/.test(s.innerText)}; });
@@ -98,10 +98,10 @@ try {
       sent.push(r.request().postDataJSON().plan); if (hold) await hold; return r.fulfill({status: 503, headers: {"access-control-allow-origin": "*"}, json: {error: "Try again in a minute."}}); });
     const now = () => p.evaluate(S => { const q = x => [...document.querySelectorAll(S + x)]; return {rows: q(".pw-plan").map(x => x.innerText.replace(/\s+/g, " ").trim()), on: q('.pw-plan[aria-checked="true"]').map(x => x.dataset.id).join(), btns: q(".pw-dock .btn").map(x => x.innerText.trim()), sum: q(".pw-dock .pw-sum")[0].innerText, act: q(".pw-go")[0].dataset.act, h: Math.min(...q(".pw-plan").map(x => x.getBoundingClientRect().height))}; }, S);
     await hit(p, {act: "webupgrade", f: "upgrade"}); let x = await now();
-    ok(x.rows.length === 2 && /Yearly.*\$79\.99/.test(x.rows[0]) && /Monthly.*\$12\.99/.test(x.rows[1]) && x.on === "yearly" && x.btns.join() === "Start 7-day free trial" && x.h >= 44, t + "two rows with Yearly picked, one button " + JSON.stringify(x));
-    ok(x.sum === "7 days free, then $79.99 a year. Cancel anytime.", t + "the line under the button says what comes after the trial");
+    ok(x.rows.length === 2 && /Yearly.*\$79\.99/.test(x.rows[0]) && /Monthly.*\$12\.99/.test(x.rows[1]) && x.on === "yearly" && x.btns.join() === "Start 7-day free trial" && x.h >= 44, t + "two prices with Yearly picked, one button " + JSON.stringify(x));
+    ok(x.sum === "7 days of Mileset Pro free, then $79.99 a year. Cancel anytime.", t + "the line under the button says what comes after the trial");
     await p.click(S + ".pw-go"); await p.waitForFunction(S => !document.querySelector(S + ".pw-go").disabled, S); ok(sent.join() === "yearly", t + "the button starts Yearly, and works again after an error (" + sent + ")");
-    await p.click(S + '.pw-plan[data-id="monthly"]'); x = await now(); ok(x.on === "monthly" && x.sum === "7 days free, then $12.99 a month. Cancel anytime.", t + "tapping Monthly changes the line, and starts nothing (" + sent + ")");
+    await p.click(S + '.pw-plan[data-id="monthly"]'); x = await now(); ok(x.on === "monthly" && x.sum === "7 days of Mileset Pro free, then $12.99 a month. Cancel anytime.", t + "tapping Monthly changes the line, and starts nothing (" + sent + ")");
     let free; hold = new Promise(r => { free = r; }); await p.click(S + ".pw-go"); await p.waitForTimeout(150); await p.click(S + '.pw-plan[data-id="yearly"]'); x = await now();
     ok(sent.join() === "yearly,monthly" && x.on === "monthly", t + "the button starts Monthly, and the plan can't change while checkout opens (" + sent + ")"); free(); hold = null;
     await p.waitForFunction(S => !document.querySelector(S + ".pw-go").disabled, S); await p.click(S + '.pw-plan[data-id="yearly"]'); x = await now(); ok(x.on === "yearly" && x.act === "stripecheckout-yr" && /79\.99 a year/.test(x.sum), t + "and back to Yearly");
@@ -109,20 +109,22 @@ try {
     await p.click(S + ".pw-keep"); ok(await p.locator(S).count() === 0 && !p.errs.length, t + "Keep Free closes it " + p.errs.join()); await p.context().close();
   }
 
-  for (const o of [{}, {w: 320, h: 568}, {big: 1.35}, {w: 320, h: 568, big: 1.35}, {w: 320, h: 568, big: 1.75}, {w: 1280, h: 800}]){   // the price never runs into the plan's name, at any size
-    const p = await open({...o, native: false}); await hit(p, {act: "webupgrade", f: "upgrade"});
-    const bad = await p.evaluate(() => { const box = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
-      return [...document.querySelectorAll(".pw-web .pw-plan")].filter(x => { const m = box(x.querySelector("strong")), w = x.getBoundingClientRect(); return m.right > w.right || [".pw-n", ".pw-s"].some(q => { const t = box(x.querySelector(q)); return t.right > w.right || (t.right > m.left && t.left < m.right && t.bottom > m.top + 1 && t.top < m.bottom - 1); }); }).map(x => x.innerText); });
-    ok(!bad.length, "website prices, " + (o.w || 393) + " wide" + (o.big ? ", text " + o.big + "x" : "") + ": name and price stay apart " + bad.join()); await shot(p, "web-prices-" + (o.w || 393) + "-" + (o.big || 1)); await p.context().close();
+  const W = [{}, {w: 320, h: 568}, {big: 1.35}, {w: 320, h: 568, big: 1.35}, {w: 320, h: 568, big: 1.75}, {w: 375, h: 667, big: 1.75}, {big: 1.75}];
+  for (const o of [...W.map(o => ({...o, native: true})), ...W.map(o => ({...o, native: false})), {w: 1280, h: 800, native: false}]){   // no two pieces of a price row touch, at any size (1.75 is the iPhone app's largest text)
+    const p = await open(o), who = o.native ? "iPhone" : "website"; await hit(p, {act: o.native ? "openpaywall" : "webupgrade", f: "upgrade"}); await p.waitForTimeout(80);
+    const bad = await p.evaluate(() => { const box = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); }, rows = [...document.querySelectorAll(".paywall .pw-plan")]; if (rows.length !== 2) return ["rows: " + rows.length];
+      return rows.filter(x => { const w = x.getBoundingClientRect(), q = [...x.querySelectorAll(".pw-n, .pw-s, strong, .pw-t")].map(box); return q.some((a, i) => a.right > w.right || a.bottom > w.bottom + 1 || q.slice(i + 1).some(c => a.right > c.left - 4 && a.left < c.right + 4 && a.bottom > c.top + 1 && a.top < c.bottom - 1)); }).map(x => x.innerText); });
+    if (SHOTS) await p.evaluate(() => document.querySelector(".paywall .pw-plans").scrollIntoView({block: "center"}));
+    ok(!bad.length, who + " prices, " + (o.w || 393) + " wide" + (o.big ? ", text " + o.big + "x" : "") + ": name and price stay apart " + bad.join()); await shot(p, (o.native ? "app" : "web") + "-prices-" + (o.w || 393) + "-" + (o.big || 1)); await p.context().close();
   }
 
   /* 2. every top */
   for (const o of [{}, {theme: "light"}, {w: 320, h: 568}, {big: 1.35}, {w: 320, h: 568, big: 1.75}, {native: false}, {native: false, theme: "light"}]){
     const p = await open(o), tag = (o.native === false ? "website" : "iPhone") + " " + (o.w || 393) + " " + (o.theme || "dark") + (o.big ? " text " + o.big + "x" : ""), fails = [];
-    for (const {k, h} of [...TOPS, {k: "upgrade", h: TOPS[0].h}]){
+    for (const {k, h} of [...TOPS, {k: "upgrade", h: "Alex, your road to race day"}]){
       await hit(p, {act: o.native === false ? "webupgrade" : "openpaywall", f: k}); await p.waitForTimeout(o.native === false ? 40 : 60); const x = await look(p);
       if (!x) { fails.push(k + ": didn't open"); continue; }
-      if (x.key !== (k === "upgrade" ? "ease" : k) || x.h !== h) fails.push(k + ": shows " + x.key + ' "' + x.h + '"');
+      if (x.key !== (k === "upgrade" ? "road" : k) || x.h !== h) fails.push(k + ": shows " + x.key + ' "' + x.h + '"');
       if (!x.art || x.pic < 60) fails.push(k + ": no picture"); if (x.off.length) fails.push(k + ": off the screen " + x.off); if (x.cut.length) fails.push(k + ": cut off " + x.cut);
       if (/undefined|NaN|null|\[object/.test(x.txt)) fails.push(k + ": broken words"); if (!["food_photo"].includes(k) && SELLS.test(x.txt)) fails.push(k + ": shows a number Pro sells");
       if (x.btn.size < 19.9 || +x.btn.weight < 700 || x.btn.bg !== x.red || x.btn.color !== "rgb(255, 255, 255)" || !x.btn.seen) fails.push(k + ": button " + JSON.stringify(x.btn)); if (!x.keep) fails.push(k + ": no Keep Free"); if (!/Mileset Pro/.test(x.all)) fails.push(k + ": doesn't name Mileset Pro (Apple needs the subscription's title)");
@@ -135,10 +137,10 @@ try {
   const say = p => p.evaluate(() => ({when: [...document.querySelectorAll(".px-live small")].pop().textContent, n: document.querySelector(".px-n").textContent, u: document.querySelector(".px-big i").textContent, k: document.querySelector(".px-k").textContent, s: document.querySelector(".px-say").textContent, rec: +document.querySelector(".px-rec").textContent, lab: document.querySelector(".px-rl").textContent, src: !!document.querySelector(".px-src"), ex: !!document.querySelector(".px-live .px-ex")}));
   const seen = {};
   for (const [n, profile] of Object.entries({"half marathon": {}, "5K": {goal: "5k"}, HYROX: {goal: "hyrox"}, triathlon: {goal: "tri_olympic"}, cycling: {goal: "bike"}, swimming: {goal: "swim"}, "strength and walking": {goal: "everyday", raceDate: null}, "no race": {goal: "fitness", raceDate: null}, "weight loss": {goalWeight: 150, bodyGoal: "lose"}, kilometers: {units: "km"}})){
-    const p = await open({me: meOf({profile, ...(n === "kilometers" ? {me: {settings: {tz: "America/New_York", units_pref: "metric"}}} : {})})}); await hit(p, {act: "openpaywall", f: "upgrade"}); await p.waitForTimeout(80);
+    const p = await open({me: meOf({profile, ...(n === "kilometers" ? {me: {settings: {tz: "America/New_York", units_pref: "metric"}}} : {})})}); await hit(p, {act: "openpaywall", f: "ease"}); await p.waitForTimeout(80);
     const x = seen[n] = await say(p), a = await look(p); await p.focus(".px-sl"); for (let i = 0; i < 12; i++) await p.keyboard.press("ArrowRight"); await p.waitForTimeout(300); const y = await say(p);
     ok((n !== "kilometers" || x.u === "km") && !x.ex && x.rec === 38 && y.rec === 98 && +y.n > +x.n && /^Worn out: Pro makes it (easy|lighter), /.test(x.s) && /stays as it is/.test(y.s) && !p.errs.length, n + ": " + x.when + ", " + y.n + " " + y.u + " (" + y.k + ") goes to " + x.n + " " + x.u + " (" + x.k + ")");
-    if (["cycling", "swimming", "strength and walking"].includes(n)) ok(!/Paces follow/.test(a.all) && /Missed days/.test(a.all), n + ": no running words in the list");
+    if (["cycling", "swimming", "strength and walking"].includes(n)){ await hit(p, {act: "openpaywall", f: "upgrade"}); await p.waitForTimeout(80); const g = await look(p); ok(!/your runs/.test(g.txt) && /Missed days/.test(g.txt) && /your (road to race day|next \d+ weeks)$/.test(g.h), n + ": no running words on the general top (" + g.h + ")"); }
     if (n === "HYROX" || n === "swimming" || n === "strength and walking") await shot(p, "plan-" + n.split(" ")[0]);
     await p.context().close();
   }
@@ -154,7 +156,7 @@ try {
     const box = await p.locator(".px-sl").boundingBox(); await p.mouse.move(box.x + box.width * .38, box.y + 22); await p.mouse.down(); await p.mouse.move(box.x + box.width * .6, box.y + 22, {steps: 5}); await p.waitForTimeout(700); const m = await say(p); await p.mouse.move(box.x + box.width * .9, box.y + 22, {steps: 5}); await p.mouse.up(); await p.waitForTimeout(700); const d = await say(p);
     ok(Math.abs(m.rec - 60) <= 1 && /^A bit tired/.test(m.s) && d.rec > 88 && await p.evaluate(() => window.__hap) >= 2, "dragging moves it (" + m.rec + ", " + d.rec + ") with a light tap at each step");
     await p.evaluate(() => { document.querySelector(".px-sl").mark = 1; document.querySelector('[data-id="mileset_monthly"]').click(); }); await p.waitForTimeout(500);
-    ok(await p.evaluate(() => document.querySelector(".px-sl").mark === 1 && document.querySelector('[data-id="mileset_monthly"]').getAttribute("aria-checked") === "true" && /\$12\.99\/month/.test(document.querySelector(".pw-sum").textContent)) && (await say(p)).rec === d.rec, "picking Monthly keeps the slider where it was");
+    ok(await p.evaluate(() => document.querySelector(".px-sl").mark === 1 && document.querySelector('[data-id="mileset_monthly"]').getAttribute("aria-checked") === "true" && /\$12\.99 a month/.test(document.querySelector(".pw-sum").textContent)) && (await say(p)).rec === d.rec, "picking Monthly keeps the slider where it was");
     await p.evaluate(() => document.querySelector('[data-act="pwall"]').click()); await p.waitForTimeout(500); const t = await p.evaluate(() => ({tb: !!document.querySelector(".pw-tb").offsetHeight, hero: document.querySelector(".pwx").offsetHeight, buy: document.querySelector('[data-act="skbuy"]').offsetHeight})); await shot(p, "table");
     ok(t.tb && !t.hero && t.buy, "See everything opens Free and Pro side by side in the same sheet, button still there"); await p.evaluate(() => document.querySelector(".pw-bar button").click()); await p.waitForTimeout(100);
     ok(await p.evaluate(() => !!document.querySelector(".pwx").offsetHeight && !document.querySelector(".pw-tb").offsetHeight) && !p.errs.length, "Back returns to the slider" + p.errs.join()); await p.context().close(); }
@@ -175,6 +177,16 @@ try {
     await goes("a 3 month weight chart", "history", () => hit(p, {act: "wtperiod", n: "90"}));
     await goes("a 4 month weight chart", "history", () => hit(p, {act: "wrange", n: "120"}));
     ok(!p.errs.length, n + "no errors" + p.errs.join()); await p.context().close(); }
+  // Dec 24: a message sits in front of an open sheet (it used to be behind it, so nobody could read it)
+  const msg = p => p.evaluate(() => { const t = document.querySelector(".toast"); if (!t) return null; const r = t.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2), sh = document.querySelector(".back .sheet");
+    return {txt: t.textContent, front: t.contains(e), sheet: !!sh, onScreen: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth}; });
+  { const SOON = "Paying on the website opens soon. You can keep using Free for now.", p = await open({native: false, api: u => u === "/api/billing/stripe/checkout" ? {status: 404, json: {error: SOON}} : null}); await hit(p, {act: "webupgrade", f: ""}); await p.waitForTimeout(450);
+    await p.click('.sheet.pw-web [data-act="stripecheckout-yr"]'); await p.waitForTimeout(700); await shot(p, "pay-soon");
+    const m = await msg(p); ok(m && m.txt === SOON && m.front && m.sheet, "website: the message after tapping a price can be read, in front of the sheet " + JSON.stringify(m)); await p.context().close(); }
+  for (const o of [{}, {theme: "light"}, {w: 320, h: 568}]){ const p = await open(o), tag = "iPhone " + (o.w || 393) + " " + (o.theme || "dark"); await p.evaluate(() => { window.Capacitor.Plugins.MilesetStoreKit.purchase = async () => { throw new Error(""); }; });
+    await hit(p, {act: "openpaywall", f: ""}); await p.waitForTimeout(450); await p.locator(".sheet.paywall .pw-dock .btn.primary").tap(); await p.waitForTimeout(700); await shot(p, "pay-failed-" + (o.w || 393) + "-" + (o.theme || "dark"));
+    const m = await msg(p), buy = await p.evaluate(() => { const b = document.querySelector(".sheet.paywall .pw-dock .btn.primary"), t = document.querySelector(".toast"); if (!b || !t) return null; const x = b.getBoundingClientRect(), y = t.getBoundingClientRect(); return !(y.bottom > x.top && y.top < x.bottom) && !b.disabled; });
+    ok(m && m.txt === "Purchase didn't go through." && m.front && m.sheet && m.onScreen, tag + ": a failed purchase says so, in front of the sheet " + JSON.stringify(m)); ok(buy, tag + ": and the buy button is free to tap again"); await p.context().close(); }
   // and the people who must never see it
   for (const [n, ent, limits] of [["a founding member", {tier: "founding", active: true, paywall: true}, {limited: false}], ["a paying member", {tier: "paid", active: true, paid: true, source: "apple", paywall: true}, {limited: false}], ["everyone before charging starts", {tier: "free", active: true, paywall: false}, {limited: false, paywall_enabled: false}]]){
     const me = meOf(); me.entitlement = {...me.entitlement, ...ent}; me.limits = {limited: false, auto_adjust: true, dynamic_fuel: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: null, unlimited: true}, ...limits};

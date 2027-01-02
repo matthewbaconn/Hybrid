@@ -88,7 +88,7 @@ const junk = p => p.evaluate(() => { const v = [...document.querySelectorAll(".v
   t(D.filter(x => x.k).length === 1 && D[0].k === "k-good" && D[0].bar === "c-good" && D.slice(1).every(x => !x.k && x.bar === "c-low"), "one chip on the card (HRV, green); the other rows are plain with grey bars", JSON.stringify(D));
   t(!/[✓✕!] /.test(D.slice(1).map(x => x.t).join(" ")) && /▼ 3, better/.test(D[1].t), "plain rows carry no status symbols; resting HR down still reads better", JSON.stringify(D));
   const tiles = await txt(p, ".pa-tiles");
-  t(/Body Battery 72 Charged/.test(tiles || "") && /Stress 28 Low/.test(tiles || "") && (await p.$$(".pa-tiles .pa-chip")).length === 1, "Garmin: Body Battery and Stress tiles", tiles);
+  t(/Body Battery( · Garmin)? 72 Charged/.test(tiles || "") && /Stress( · Garmin)? 28 Low/.test(tiles || "") && (await p.$$(".pa-tiles .pa-chip")).length === 1, "Garmin: Body Battery and Stress tiles", tiles);
   const view = await txt(p, ".view");
   t(/HRV 14 days/.test(view) && /Sleep 7 nights Tue short, 6h 24m/.test(view) && /Resting HR 14 days/.test(view), "HRV, sleep (a short night as an alert chip) and resting HR charts", view.slice(0, 900));
   const bars = await p.evaluate(() => [...document.querySelectorAll('[data-k="sleep"] .pa-bar')].map(e => getComputedStyle(e).fill));

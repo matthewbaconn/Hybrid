@@ -1,7 +1,10 @@
 // The website's App Store buttons inside Instagram's browser, which can ignore them without a word: a box with the ways out shows then, and only then (home/store-help.js).
-// Run: node tests/site_store_help.mjs   (serves the site as the live Worker does, with its newlogo/ copies; SHOTS=<dir> saves pictures; no live data)
-import { chromium } from "playwright"; import path from "node:path"; import { serve } from "../tools/logo_preview.mjs";
-const srv = await serve("site", 0), at = "http://localhost:" + srv.address().port, STORE = "https://apps.apple.com/us/app/mileset-training-nutrition/id6845660114";
+// Run: node tests/site_store_help.mjs   (serves home/ as the live Worker does; SHOTS=<dir> saves pictures; no live data)
+import { chromium } from "playwright"; import path from "node:path"; import http from "node:http"; import fs from "node:fs"; import { sharedRoot } from "../api/domains.mjs";
+const TYPE = {".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2"}, ROOT = path.resolve(import.meta.dirname, "..");
+const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html"; const shared = sharedRoot(p.replace(/\.html$/, "")) || sharedRoot(p); if (!path.extname(p)) p += ".html";
+  fs.readFile(path.join(ROOT, shared ? "" : "home", path.normalize(p)), (e, b) => e ? r.writeHead(404).end() : r.writeHead(200, {"content-type": TYPE[path.extname(p)] || "application/octet-stream"}).end(b)); });
+await new Promise(ok => srv.listen(0, ok)); const at = "http://localhost:" + srv.address().port, STORE = "https://apps.apple.com/us/app/mileset-training-nutrition/id6845660114";
 const IOS = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ", INSTA = IOS + "Mobile/15E148 Instagram 400.0.0.0", SAFARI = IOS + "Version/18.1 Mobile/15E148 Safari/604.1";
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; }, b = await chromium.launch(), LINK = 'a[href^="https://apps.apple.com/"]:visible';
 async function tap(url, ua, {blocked = true, went, scheme = "dark", sel = LINK} = {}){

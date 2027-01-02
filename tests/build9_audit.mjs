@@ -52,7 +52,7 @@ const block = (src, start) => { const i = src.indexOf(start); if (i < 0) return 
 {
   const src = IDX.slice(IDX.indexOf("const addFoodBusy"), IDX.indexOf("function fuelCard"));
   let posts = 0, release;
-  const env = {food: {}, fdate: "2026-12-15", mode: "account", isNativeIOS: false, hkState: {}, haptic(){}, save(){}, n0: x => +x || 0,
+  const env = {food: {}, fdate: "2026-12-15", TODAY: "2026-12-15", faOn: () => false, faPass: false, faEnd(){}, mode: "account", isNativeIOS: false, hkState: {}, haptic(){}, save(){}, n0: x => +x || 0,
     api: () => { posts++; return new Promise(r => { release = () => r({items: [{id: "f" + posts}]}); }); }};
   const mk = new Function(...Object.keys(env), src + "; return addFood;");
   const addFood = mk(...Object.values(env));
@@ -104,10 +104,10 @@ const block = (src, start) => { const i = src.indexOf(start); if (i < 0) return 
   t(/Your purchase went through\. Tap Restore purchases/.test(IDX), "a purchase whose check can't be reached says it went through and how to finish");
 }
 
-// 10. Moving a workout gives the same light tap on iPhone as checking one off
+// 10. A moved workout lands softly on iPhone (tests/haptics.mjs)
 {
   const i = IDX.indexOf("function doMove("), body = IDX.slice(i, IDX.indexOf("\n}\n", i));
-  t(/haptic\("light"\); toast\(/.test(body), "a moved workout gives a light haptic tap");
+  t(/haptic\("soft"\); toast\(/.test(body), "a moved workout lands softly");
 }
 
 // 11. Devices and sign-up wording: no shorthand (RHR, HR, HealthKit, active energy), one style for "Optional"

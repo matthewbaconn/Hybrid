@@ -162,7 +162,7 @@ function build(inp){
     // Dec 30: api/active_today.mjs, counts only
     daily_active_members: hs && hs.active_today ? M((({day, active, opened, trained, food, yesterday, days}) => ({day, active, opened, trained, logged_food: food, yesterday_same_time: yesterday, past_days_active: (days || []).map(r => [r[0], r[1]])}))(hs.active_today), "verified", DB, "today so far, Eastern day", "Opened the app, trained or logged food. An iPhone woken by Apple Health also counts as opened.") : missing("not reported yet", "The app's server hasn't sent today's active count."),
     nutrition_engagement: missing("not instrumented", "Food-log usage isn't aggregated into HQ's live read (members' food logs are private and not exported)."),
-    signed_out_visitors_plan_steps_7d: M(hs && hs.guest_steps_7d && Object.keys(hs.guest_steps_7d).length ? hs.guest_steps_7d : null, "verified", DB, "last 7 days", "Signed-out visitors reaching each plan-first step (door, q1-q4, form, made).")};
+    signed_out_visitors_plan_steps_7d: M(hs && hs.guest_steps_7d && Object.keys(hs.guest_steps_7d).length ? hs.guest_steps_7d : null, "verified", DB, "last 7 days", "Visitors reaching each sign-up step (door, s_train to s_about, plan = saw their first week, form, made), and the Pro offer seen and tried (offer_* in sign-up, pro_* elsewhere). Once per open tab, not per person.")};
 
   // ---- marketing ----
   const V = (hs && hs.visits) || {}, vd = (V.visitor_days || []).map(r => [r[0], num(r[1]), num(r[2])]), pv = (V.days || []).map(r => [r[0], num(r[1]), num(r[2])]);

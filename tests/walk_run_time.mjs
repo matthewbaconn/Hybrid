@@ -1,7 +1,7 @@
 // Walk-runs: the time in the title is what the steps take (Jan 1, 2027). "Walk-run · 21 min" listed 5 min walk, 4 × (1 min run, 3 min walk)
 // and 5 min walk, which is 26 minutes. New plans (p.pv 8) only; made-up members. Saved plans keep what they show until they're rebuilt.
 // Run: node tests/walk_run_time.mjs [path to another plan.js]
-const file = process.argv[2] || "jan1/plan.js"; await import(new URL(file, "file://" + process.cwd() + "/").href);
+const file = process.argv[2] || "plan.js"; await import(new URL(file, "file://" + process.cwd() + "/").href);
 const HP = globalThis.HP; let bad = 0; const t = (ok, name, info) => { console.log((ok ? "ok   " : "FAIL ") + name + (ok || info == null ? "" : " :: " + String(info).slice(0, 400))); if (!ok) bad++; };
 const sum = s => { const x = s.steps.map(l => Array.isArray(l) ? l[0] : l).join("|"), m = /^Warm up: (\d+) min .*\|(\d+) × \(run (\d+) min easy, walk (\d+) min\)\|Cool down: (\d+) min/.exec(x); return m ? +m[1] + m[2] * (+m[3] + +m[4]) + +m[5] : NaN; };
 const titleMin = x => { const m = / · (?:(\d+) h)?\s*(?:(\d+) min)?$/.exec(x); return m && (m[1] || m[2]) ? (+m[1] || 0) * 60 + (+m[2] || 0) : NaN; };

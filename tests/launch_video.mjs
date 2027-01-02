@@ -1,7 +1,8 @@
 // The launch video on the homepage (home/index.html): never before midnight New York time on January 1, 2027, no empty spot when a file is
 // missing, no sound and no download until someone taps. iPhones also need tests/video_range.mjs.   node tests/launch_video.mjs   (SHOTS=<folder>, STAND_IN=<folder of files>)
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import { chromium } from "playwright";
-import { logoHtml, logoPath, LOGO_START } from "../api/logo_switch.mjs"; import { sharedRoot } from "../api/domains.mjs";
+import { sharedRoot } from "../api/domains.mjs";
+const LOGO_START = Date.parse("2027-01-01T05:00:00Z");   // midnight New York time
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), ".."), STAND = process.env.STAND_IN || "", SH = process.env.SHOTS || "";
 let bad = 0; const t = (ok, name) => { if (!ok) bad++; console.log((ok ? "ok   " : "FAIL ") + name); };
 const NAMES = ["launch-video.mp4", "launch-video-phone.mp4", "launch-video-1280.webp", "launch-video-640.webp"];
@@ -14,8 +15,8 @@ if (!STAND){ t(have.length === NAMES.length, "the final video and its pictures a
 /* 2. the page */
 const T = {".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".mp4": "video/mp4", ".webm": "video/webm", ".woff2": "font/woff2"};
 const serve = (port, on, drop = []) => new Promise(ok => { const s = http.createServer((q, r) => { let p = q.url.split("?")[0]; if (p === "/") p = "/index.html"; const n = p.slice(1); if (!path.extname(p)) p += ".html";
-  const file = NAMES.includes(n) ? (drop.includes(n) ? "" : at(n)) : path.join(ROOT, logoPath((sharedRoot(p) ? "" : "/home") + p, on ? LOGO_START : LOGO_START - 1)); if (!file || !fs.existsSync(file)) return r.writeHead(404).end();
-  const b = fs.readFileSync(file); r.writeHead(200, {"content-type": T[path.extname(file)] || "application/octet-stream"}); r.end(on && /\.html$/.test(file) ? logoHtml(b.toString()) : b); }).listen(port, () => ok(s)); });
+  const file = NAMES.includes(n) ? (drop.includes(n) ? "" : at(n)) : path.join(ROOT, (sharedRoot(p) ? "" : "/home") + p); if (!file || !fs.existsSync(file)) return r.writeHead(404).end();
+  const b = fs.readFileSync(file); r.writeHead(200, {"content-type": T[path.extname(file)] || "application/octet-stream"}); r.end(b); }).listen(port, () => ok(s)); });
 const S = [await serve(8181, false), await serve(8182, true), await serve(8183, true, NAMES), await serve(8184, true, NAMES.filter(n => /mp4/.test(n)))], b = await chromium.launch();
 const open = async (port, when, w = 390, theme = "dark") => { const x = await b.newContext({viewport: w < 500 ? {width: w, height: 844} : {width: w, height: 800}, isMobile: w < 500, hasTouch: w < 500, deviceScaleFactor: SH ? 2 : 1, serviceWorkers: "block"}), p = await x.newPage(); p.errs = []; p.asked = [];
   p.on("pageerror", e => p.errs.push(e.message)); p.on("request", r => { if (/launch-video/.test(r.url())) p.asked.push(r.url().split("/").pop()); }); await p.route(/^https?:\/\/(?!localhost)/, r => r.abort());

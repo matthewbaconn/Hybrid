@@ -52,7 +52,7 @@ try {
   { const {p, ctx, calls} = await open();
     await p.click(".t6hero .t6go"); await p.waitForSelector("#player", {timeout: 3000});
     await p.clock.fastForward("01:15:00"); await lastStep(p);   // 75 minutes in, then on to the last step
-    await p.click('#player [data-pl="end"]'); await p.waitForTimeout(700);
+    await p.click('#player [data-pl="end"]'); await p.click('#player [data-pl="endyes"]', {timeout: 400}).catch(() => {}); await p.waitForTimeout(700);
     const post = calls.find(c => c.u === "/api/activity" && c.m === "POST"), dn = calls.find(c => c.u === "/api/done");
     t(!!post && post.body.type === "run" && post.body.date === today && !!post.body.name && post.body.minutes >= 1, "finished: the run is saved by itself (" + JSON.stringify(post && post.body).slice(0, 120) + ")");
     t(!!dn && dn.body.key === today + "-0" && dn.body.done === true, "finished: today's session is checked off");
@@ -68,7 +68,7 @@ try {
   { const {p, ctx, calls} = await open();
     await p.click(".t6hero .t6go"); await p.waitForSelector("#player", {timeout: 3000});
     const many = /^1 \/ ([2-9]|\d\d)/.test(await p.$eval("#player .pl-top span:last-child", e => e.innerText).catch(() => ""));
-    await p.click('#player [data-pl="end"]'); await p.waitForTimeout(700);
+    await p.click('#player [data-pl="end"]'); await p.click('#player [data-pl="endyes"]', {timeout: 400}).catch(() => {}); await p.waitForTimeout(700);
     t(many, "the test run has more than one step");
     t(!calls.some(c => c.u === "/api/activity" || c.u === "/api/done"), "finished after a few seconds: nothing saved or checked off");
     t(!!(await p.$(".aform")) && (await p.$eval("#a-name", e => e.value).catch(() => "")) !== "", "finished early: the pre-filled form opens instead");
@@ -76,14 +76,14 @@ try {
   // 2b. tapped Next straight through
   { const {p, ctx, calls} = await open();
     await p.click(".t6hero .t6go"); await p.waitForSelector("#player", {timeout: 3000});
-    await lastStep(p); await p.click('#player [data-pl="end"]'); await p.waitForTimeout(700);
+    await lastStep(p); await p.click('#player [data-pl="end"]'); await p.click('#player [data-pl="endyes"]', {timeout: 400}).catch(() => {}); await p.waitForTimeout(700);
     t(!calls.some(c => c.u === "/api/activity" || c.u === "/api/done") && !!(await p.$(".aform")), "tapped Next to the last step in seconds: nothing saved, the pre-filled form opens");
     await ctx.close(); }
   // 3. save fails
   { const {p, ctx, calls} = await open({failSave: true});
     await p.click(".t6hero .t6go"); await p.waitForSelector("#player", {timeout: 3000});
     await p.clock.fastForward("01:15:00"); await lastStep(p);
-    await p.click('#player [data-pl="end"]'); await p.waitForTimeout(900);
+    await p.click('#player [data-pl="end"]'); await p.click('#player [data-pl="endyes"]', {timeout: 400}).catch(() => {}); await p.waitForTimeout(900);
     t(calls.some(c => c.u === "/api/done" && c.body.done === true), "save failed: the session is still checked off");
     t(!!(await p.$(".aform")) && /Couldn't save/.test(await p.$eval(".aform .err", e => e.innerText).catch(() => "")), "save failed: the pre-filled form opens with the error, so nothing is lost");
     await ctx.close(); }

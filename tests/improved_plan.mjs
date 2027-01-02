@@ -57,9 +57,9 @@ const day = (pl, d) => HP.dayOf(pl, d).sessions.map(s => s.title), q0 = p => ({.
   t(J(HP.keepMoves(null, q0(P), T)) === J({swaps: [], adds: [], kept: 0, lost: 0}), "no old plan: nothing to keep"); }
 { let clash = 0, rest = 0, tried = 0, k = 0;   // every possible move this week and next, for four kinds of plan
   for (const p of [RUN, LIFT, TRI, {...RUN, lifts: 2, days: [1, 3, 5, 6]}]) for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12 && j - i < 8; j++){
-    const a = add(T, i), b = add(T, j), old = HP.buildPlan(p, T), warn = HP.swapCheck(old, a, b), [q, m] = kept({...p, swaps: [[a, b]]}); tried++; if (!m.swaps.length) continue; k++;
+    const a = add(T, i), b = add(T, j), old = HP.buildPlan(p, T), warn = HP.swapCheck(old, a, b, false, true), [q, m] = kept({...p, swaps: [[a, b]]}); tried++; if (!m.swaps.length) continue; k++;
     const base = HP.buildPlan(q0(p), T), now = HP.buildPlan(q, T), full = pl => pl.weeks.filter(w => w.days.every(d => d.sessions.length)).length;
-    if (HP.swapCheck(base, a, b).some(x => !warn.includes(x))) clash++;
+    if (HP.swapCheck(base, a, b, false, true).some(x => !warn.includes(x))) clash++;
     if (full(now) > full(base)) rest++; }
   t(k > 50 && !clash && !rest, tried + " possible moves: " + k + " kept, " + clash + " with a new clash, " + rest + " that cost a rest day"); }
 { const o = offer({...RUN, custom: {"2026-12-25-0": {type: "bike", title: "Easy ride · 40 min", min: 40, steps: [["Easy", null, null]]}}, skips: ["2026-12-23-0", "2026-12-10-0"], adds: [{id: "x", date: "2026-12-26", kind: "easy", mi: 2}]});

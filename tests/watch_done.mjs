@@ -236,7 +236,7 @@ try {
     t(pn.requests === 1 && pn.registers === 1 && !(await p.$(".sheet.nprime")), "first open, Apple not asked yet: Apple's prompt straight away, no Mileset sheet (" + JSON.stringify({requests: pn.requests, registers: pn.registers}) + ")");
     const reg = calls.filter(c => c.u === "/api/push/ios");
     t(reg.length === 1 && reg[0].body.token === "ab".repeat(32) && reg[0].body.env === "prod", "the token goes to POST /api/push/ios with env prod");
-    t(pn.cancelled.includes(101), "the fixed 'Time to train' reminder (101) is cancelled");
+    t(await p.waitForFunction(() => window.__pn.cancelled.includes(101), null, {timeout: 12000}).then(() => true, () => false), "the fixed 'Time to train' reminder (101) is cancelled");
     t(/Notifications are on/.test(toastTxt), "a toast says notifications are on (" + toastTxt + ")");
     t((pn.listeners || []).includes("pushNotificationActionPerformed"), "a notification tap is listened for");
     await p.evaluate(() => window.__pnFire("pushNotificationActionPerformed", {actionId: "tap", notification: {data: {url: "./#training"}}})); await p.waitForTimeout(700);

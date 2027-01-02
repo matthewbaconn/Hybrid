@@ -6,7 +6,7 @@ import {BUILD13} from "../api/build13.mjs";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), SHOTS = process.env.SHOTS || "", PAGE = process.env.PAGE || "";
 const {chromium} = createRequire(path.join(root, "package.json"))("playwright");
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".woff2": "font/woff2"};
-const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html"; const j = path.join(root, "jan1", p), f = fs.existsSync(j) ? j : path.join(root, p);   // the new app is in /jan1/ until Hybrid #877 puts it in its normal place
+const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html"; const f = path.join(root, p);   // the new app is in its normal place since Hybrid #877
   if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()){ r.writeHead(404); return r.end(); }
   r.writeHead(200, {"content-type": types[path.extname(f)] || "application/octet-stream"}); r.end(fs.readFileSync(p === "/index.html" && PAGE ? PAGE : f)); });
 await new Promise(r => srv.listen(0, "127.0.0.1", r)); const O = "http://127.0.0.1:" + srv.address().port;

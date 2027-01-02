@@ -52,6 +52,10 @@ try {
     await p.waitForSelector('#g-rdate'); await tap(p, '.obg-foot [data-act="gnext"]');   // race and race day
     await p.waitForSelector('#g-miles'); await tap(p, '.obg-foot [data-act="gnext"]');   // how much they run now
     await p.waitForSelector('.ob-about'); await tap(p, '.obg-foot [data-act="gnext"]');   // a bit about you (days, lifts, long run)
+    await p.waitForSelector('.obg-ready', {timeout: 15000});   // Jan 1, 2027: the real first week comes before the account
+    t(await p.locator('.obg-ready .ob-week li').count() === 7, theme + ": your plan is ready shows week 1, before any account");
+    t(await p.innerText('.obg-ready .obg-foot [data-act="gnext"]') === "Save my plan", theme + ": its button says Save my plan");
+    await tap(p, '.obg-ready .obg-foot [data-act="gnext"]');
     if (await p.waitForSelector(".obg-offer", {timeout: 4000}).then(() => true, () => false)) await tap(p, ".ofr-cta");   // Dec 21: the Founding offer comes before the account
     await p.waitForSelector('.ob-sheet', {timeout: 15000});
     t(/weeks to your half marathon/.test(await p.locator("#a-saveplan").innerText()), theme + ": the Save your plan sheet names the real plan");
@@ -63,9 +67,7 @@ try {
     if (await p.locator("#a-agree").count()) await p.check("#a-agree");
     await p.click('#authform [type="submit"]');
     await p.waitForSelector('.obg-wearables', {timeout: 15000}); await tap(p, '.obg-foot [data-act="gnext"]');   // watches (web: no iOS primers)
-    await p.waitForSelector('.obg-ready', {timeout: 15000});
-    t(await p.locator('.obg-ready .ob-week li').count() === 7, theme + ": your plan is ready shows week 1");
-    await tap(p, '.obg-ready [data-act="gnext"]'); await p.waitForSelector("#tabbar:not([hidden])", {timeout: 15000});
+    await p.waitForSelector("#tabbar:not([hidden])", {timeout: 15000});
     t(profSaved && profSaved.goal === "half" && JSON.stringify(profSaved.days) === "[0,2,4,6]", theme + ": guided plan saves straight into the app");
     profSaved = null;
     await ctx.close();

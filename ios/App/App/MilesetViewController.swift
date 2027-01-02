@@ -2,6 +2,7 @@ import UIKit
 import StoreKit
 import WebKit
 import Capacitor
+import CoreHaptics
 
 class MilesetViewController: CAPBridgeViewController {
     // The app's two page colours (index.html: dark #07080B, Light Bone #F6F2EB). A dynamic colour follows the interface style
@@ -22,6 +23,11 @@ class MilesetViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(MilesetClipboardPlugin())
         bridge?.registerPluginInstance(MilesetMapPlugin())
         bridge?.registerPluginInstance(MilesetReviewPlugin())
+        bridge?.registerPluginInstance(MilesetWidgetPlugin())
+        bridge?.registerPluginInstance(MilesetUpdatePlugin())
+        bridge?.registerPluginInstance(MilesetHapticsPlugin())
+        bridge?.registerPluginInstance(MilesetRunPlugin())
+        bridge?.registerPluginInstance(MilesetBarPlugin())
 
         // Dark until the page says otherwise (Settings > Appearance can pick Light or System; see MilesetAppearancePlugin).
         overrideUserInterfaceStyle = .dark
@@ -30,6 +36,7 @@ class MilesetViewController: CAPBridgeViewController {
             webView.isOpaque = false
             webView.backgroundColor = MilesetViewController.pageColor
             webView.scrollView.backgroundColor = MilesetViewController.pageColor
+            holdLaunchScreen(webView)
             // The page bounces at its ends like every iOS list. Pulling down at the top is the page's own refresh (index.html, #ptr):
             // iOS's refresh control pulled the fixed coach and tab bars down with the page and turned behind the clock (Dec 22).
             webView.scrollView.bounces = true
@@ -47,13 +54,41 @@ class MilesetViewController: CAPBridgeViewController {
             // Native feel (Dec 11): no pinch zoom and no link preview pop-ups on a long press, like Strava or Runna.
             webView.scrollView.pinchGestureRecognizer?.isEnabled = false
             webView.allowsLinkPreview = false
+            // Apple's own calendars and wheels in the page take the app's red, not Apple's blue (--accent-2 in each look).
+            webView.tintColor = UIColor { $0.userInterfaceStyle == .light
+                ? UIColor(red: 168.0 / 255.0, green: 31.0 / 255.0, blue: 35.0 / 255.0, alpha: 1.0)
+                : UIColor(red: 240.0 / 255.0, green: 78.0 / 255.0, blue: 83.0 / 255.0, alpha: 1.0) }
             if webView.pageZoom != 1.0 { webView.pageZoom = 1.0 }
             applyTextSize(force: true)
+            applySolidBars()
         }
+        NotificationCenter.default.addObserver(self, selector: #selector(applySolidBars),
+                                               name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(textSizeChanged),
                                                name: UIContentSizeCategory.didChangeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(textSizeChanged),
                                                name: UIApplication.didBecomeActiveNotification, object: nil)
+    }
+
+    // The app opens on the logo's red screen (Dec 28). The web view shows nothing until the page has drawn, so the launch picture stays
+    // under it until then: red into red, never a black or cream flash between them. The page's first MilesetAppearance.set takes it away.
+    private var launchView: UIImageView?
+    private func holdLaunchScreen(_ webView: WKWebView) {
+        let v = UIImageView(image: UIImage(named: "Splash"))
+        v.contentMode = .scaleAspectFill
+        v.clipsToBounds = true
+        v.frame = webView.bounds
+        v.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        webView.insertSubview(v, at: 0)
+        webView.scrollView.backgroundColor = .clear
+        launchView = v
+        DispatchQueue.main.asyncAfter(deadline: .now() + 12) { [weak self] in self?.dropLaunchScreen() }
+    }
+    func dropLaunchScreen() {
+        guard let v = launchView else { return }
+        launchView = nil
+        webView?.scrollView.backgroundColor = MilesetViewController.pageColor
+        v.removeFromSuperview()
     }
 
     deinit {
@@ -83,6 +118,20 @@ class MilesetViewController: CAPBridgeViewController {
     }
 
     static let maxTextScale = 1.75
+
+    // iPhone Settings > Accessibility > Display & Text Size > Reduce Transparency: the page's frosted bottom bars turn solid
+    // (html.solid-bars in index.html). Safari has no media query for it, so the app has to say so.
+    @objc private func applySolidBars() {
+        guard let webView = webView else { return }
+        let on = UIAccessibility.isReduceTransparencyEnabled ? "true" : "false"
+        let js = "/* mileset-solid-bars */ document.documentElement && document.documentElement.classList.toggle('solid-bars', \(on));"
+        let controller = webView.configuration.userContentController
+        let existing = controller.userScripts.filter { !$0.source.contains("mileset-solid-bars") }
+        controller.removeAllUserScripts()
+        for script in existing { controller.addUserScript(script) }
+        controller.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        webView.evaluateJavaScript(js, completionHandler: nil)
+    }
 
     // iPhone Settings > Display & Brightness > Text Size (and Larger Text): scale root rem font size instead of
     // webView.pageZoom so text grows/shrinks with Dynamic Type while the viewport stays exact device width and centered.
@@ -141,6 +190,8 @@ public class MilesetAppearancePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func set(_ call: CAPPluginCall) {
         let style = call.getString("style") ?? "dark"
         DispatchQueue.main.async {
+            // a moment later, so the page has surely drawn (its own opening runs for over a second)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in (self?.bridge?.viewController as? MilesetViewController)?.dropLaunchScreen() }
             let ui: UIUserInterfaceStyle = style == "light" ? .light : (style == "system" ? .unspecified : .dark)
             if self.bridge?.viewController?.overrideUserInterfaceStyle != ui {
                 self.bridge?.viewController?.overrideUserInterfaceStyle = ui
@@ -202,6 +253,51 @@ public class MilesetReviewPlugin: CAPPlugin, CAPBridgedPlugin {
                   scene.activationState == .foregroundActive else { call.resolve(["asked": false]); return }
             if #available(iOS 16.0, *) { AppStore.requestReview(in: scene) } else { SKStoreReviewController.requestReview(in: scene) }
             call.resolve(["asked": true])
+        }
+    }
+}
+
+// A finished workout or a new record has its own feel (Jan 1, 2027): three taps that climb, then a swell that fades. Nothing else uses
+// it. Every other tap in the app is one of Apple's own (haptic() in index.html). A phone that can't play it answers with an error, and
+// the page plays Apple's success instead.
+@objc(MilesetHapticsPlugin)
+public class MilesetHapticsPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "MilesetHapticsPlugin"
+    public let jsName = "MilesetHaptics"
+    public let pluginMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "finish", returnType: CAPPluginReturnPromise)]
+
+    private var engine: CHHapticEngine?
+
+    private static func events() -> [CHHapticEvent] {
+        func p(_ intensity: Float, _ sharpness: Float) -> [CHHapticEventParameter] {
+            [CHHapticEventParameter(parameterID: .hapticIntensity, value: intensity),
+             CHHapticEventParameter(parameterID: .hapticSharpness, value: sharpness)]
+        }
+        return [CHHapticEvent(eventType: .hapticTransient, parameters: p(0.5, 0.4), relativeTime: 0),
+                CHHapticEvent(eventType: .hapticTransient, parameters: p(0.75, 0.5), relativeTime: 0.13),
+                CHHapticEvent(eventType: .hapticTransient, parameters: p(1.0, 0.7), relativeTime: 0.26),
+                CHHapticEvent(eventType: .hapticContinuous, parameters: p(0.6, 0.2), relativeTime: 0.28, duration: 0.45)]
+    }
+
+    @objc func finish(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else { call.reject("no haptics"); return }
+            do {
+                let engine = try self.engine ?? CHHapticEngine()
+                self.engine = engine
+                engine.playsHapticsOnly = true          // never touches the member's music or the voice coach
+                engine.isAutoShutdownEnabled = true
+                let fade = CHHapticParameterCurve(parameterID: .hapticIntensityControl,
+                                                  controlPoints: [.init(relativeTime: 0.28, value: 1), .init(relativeTime: 0.73, value: 0)],
+                                                  relativeTime: 0)
+                let pattern = try CHHapticPattern(events: MilesetHapticsPlugin.events(), parameterCurves: [fade])
+                try engine.start()
+                try engine.makePlayer(with: pattern).start(atTime: CHHapticTimeImmediate)
+                call.resolve()
+            } catch {
+                self.engine = nil
+                call.reject("couldn't play")
+            }
         }
     }
 }

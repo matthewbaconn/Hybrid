@@ -134,7 +134,7 @@ async function heightChecks(p, x){
   t(/5 ft 10 in/.test(await rowText(p, "height")), "height: opened again and changed again", await rowText(p, "height"));
   await p.reload(); await p.waitForTimeout(600);
   t(await wait(p, ".ob-about") && /Apr 2, 1999/.test(await rowText(p, "bday")) && /5 ft 10 in/.test(await rowText(p, "height")), "a refresh mid-way comes back to the same screen with the answers");
-  await tap(p, '.obg-foot [data-act="gnext"]'); if (await p.waitForSelector(".obg-offer", {timeout: 4000}).then(() => true, () => false)) await tap(p, ".ofr-cta"); await wait(p, ".ob-sheet");   // Dec 21: the Founding offer comes before the account
+  await tap(p, '.obg-foot [data-act="gnext"]'); await p.waitForSelector(".obg-ready", {timeout: 15000}); await tap(p, '.obg-foot [data-act="gnext"]'); if (await p.waitForSelector(".obg-offer", {timeout: 4000}).then(() => true, () => false)) await tap(p, ".ofr-cta"); await wait(p, ".ob-sheet");   // Dec 21: the Founding offer comes before the account
   const sv = await p.evaluate(() => ({apple: document.querySelectorAll('.ob-sheet [data-act="appleauth"]').length, email: document.querySelectorAll('.ob-sheet [data-act="authemail"]').length,
     found: document.querySelector(".ob-sheet .ob-fbar")?.innerText.replace(/\s+/g, " "),
     plan: document.querySelector(".ob-sheet #a-saveplan")?.textContent}));
@@ -172,12 +172,12 @@ async function heightChecks(p, x){
 { const o = await open({ios: true}), p = o.p;
   await tap(p, '.welcome [data-act="d1"]'); await wait(p, "#obg-h");
   await tap(p, '.ob-list [data-act="gpick"][data-v="run"]'); await p.waitForTimeout(100);
-  t(o.st.haptics.some(h => /impact:LIGHT|impact:light/i.test(h)), "iPhone app: a light tap when a goal is picked", o.st.haptics.join());
+  t(o.st.haptics.some(h => h === "selection"), "iPhone app: a selection tick when a goal is picked", o.st.haptics.join());
   t(await toAbout(p, ["strength"]), "iPhone app: reach A bit about you");
   await tap(p, '[data-act="gsheet"][data-v="bday"]'); await wait(p, ".ob-psheet"); await p.fill("#g-bday", "1999-04-02");
   const n0 = o.st.haptics.length; await tap(p, ".ob-psheet-ok"); await p.waitForTimeout(100);
   t(o.st.haptics.length > n0, "iPhone app: a light tap on Done");
-  await tap(p, '.obg-foot [data-act="gnext"]'); if (await p.waitForSelector(".obg-offer", {timeout: 4000}).then(() => true, () => false)) await tap(p, ".ofr-cta"); await wait(p, ".ob-sheet");   // Dec 21: the Founding offer comes before the account
+  await tap(p, '.obg-foot [data-act="gnext"]'); await p.waitForSelector(".obg-ready", {timeout: 15000}); await tap(p, '.obg-foot [data-act="gnext"]'); if (await p.waitForSelector(".obg-offer", {timeout: 4000}).then(() => true, () => false)) await tap(p, ".ofr-cta"); await wait(p, ".ob-sheet");   // Dec 21: the Founding offer comes before the account
   await wait(p, '.ob-sheet .gsi [data-act="googleauth"]');
   const order = await p.evaluate(() => [...document.querySelectorAll(".ob-sheet .gsi button, .ob-sheet .emailbtn")].map(b => b.dataset.act));
   t(order.slice(0, 3).join() === "appleauth,googleauth,authemail", "save sheet (iPhone app): Apple, then Google, then email", order.join());

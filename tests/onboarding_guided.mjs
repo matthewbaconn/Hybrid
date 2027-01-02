@@ -138,15 +138,15 @@ try {
 
   // A01 welcome: the app icon and MILESET at the top left, the headline low, two paths only
   const wel = await p.evaluate(() => ({
-    mark: document.querySelector(".welcome .wel-brand .wel-mark")?.getAttribute("src"),
+    word: document.querySelectorAll(".welcome .wel-brand svg.word-l").length, besides: document.querySelectorAll(".welcome .wel-brand img, .welcome .wel-brand svg:not(.word-l)").length,
     h1: document.querySelector(".welcome h1")?.textContent,
     start: document.querySelector('.welcome [data-act="d1"]')?.textContent?.trim(),
     login: document.querySelector('.welcome [data-act="authlogin"]')?.textContent?.trim(),
     buttons: Array.from(document.querySelectorAll(".welcome button")).filter(b => b.getBoundingClientRect().height > 0).length,
-    header: !!document.querySelector("#app header.top .logo") || (document.querySelector("#app").innerText.match(/MILESET/g) || []).length !== 1,
+    header: !!document.querySelector("#app header.top .logo") || document.querySelectorAll("#app svg.word-l").length !== 1 || /MILESET/.test(document.querySelector("#app").innerText),
     startTop: document.querySelector('.welcome [data-act="d1"]')?.getBoundingClientRect().top
   }));
-  t(wel.mark === "brand/mileset-mark-192.png", "A01: the real Mileset app icon");
+  t(wel.word === 1 && wel.besides === 0, "A01: only the word MILESET at the top, no M beside it (Boss, Dec 28)", JSON.stringify(wel));
   t(wel.h1 === "Start anywhere. Train for anything.", "A01: the headline");
   t(wel.start === "Get started" && wel.login === "I already have an account" && wel.buttons === 2, "A01: exactly two paths", JSON.stringify(wel));
   t(!wel.header, "A01: no app header (no second MILESET, no bare mark)");
@@ -206,15 +206,34 @@ try {
   t(/5 ft 10 in/.test(await p.innerText(".ob-about")) && /Male/.test(await p.innerText(".ob-about")), "A05: rows show what was picked");
   await snap(p, "05-about-you.jpg");
 
-  // The free-for-life offer ended on January 1, 2027: the last question now leads straight to the account
-  // A06 the "Save your plan" sheet: Apple, Google, email; the real plan line
   await next(p);
+  // Jan 1, 2027: the plan is built and shown before the account
+  // A11 Building your plan: the ring spins, the percentage counts up inside it, the steps tick off
+  await p.waitForSelector(".ob-ring", { timeout: 5000 });
+  t(await title(p) === "Building your plan", "A11: Building your plan");
+  t(await p.evaluate(() => getComputedStyle(document.querySelector(".ob-ring .ring-spin")).animationName) === "ob-spin", "A11: the ring keeps spinning");
+  await p.waitForTimeout(1500);
+  const pc1 = parseInt(await p.innerText("#ob-bpct"));
+  t(await p.locator(".ob-bsteps li").count() >= 3 && !/Apple Health/.test(await p.innerText(".ob-bsteps")) && /Sundays/.test(await p.innerText(".ob-bsteps")), "A11: the ticking steps are the real ones");
+  await p.screenshot({ path: path.join(SHOTS, "11-building-your-plan.jpg"), type: "jpeg", quality: 84 }); savedShots.push("11-building-your-plan.jpg");
+  t(pc1 > 0 && pc1 < 100, "A11: the percentage is counting up inside the ring", String(pc1));
+
+  // A12 Your plan is ready: the real numbers
+  await p.waitForSelector(".obg-ready", { timeout: 10000 });
+  const rh = await p.innerText(".obg-ready");
+  t(/Your plan is ready/.test(rh) && /weeks to your half marathon\./.test(rh), "A12: Your plan is ready, with the real plan line");
+  t(await p.locator(".ob-week li").count() === 7 && await p.locator(".ob-first").count() === 1 && /calories a day/.test(rh), "A12: stat tiles, the week strip and the first workout");
+  t(await p.innerText('.obg-ready [data-act="gnext"]') === "Save my plan", "A12: Save my plan");
+  await snap(p, "12-your-plan-is-ready.jpg");
+  await next(p);
+  // The free-for-life offer ended on January 1, 2027: the first week now leads straight to the account
+  // A06 the "Save your plan" sheet: Apple, Google, email; the real plan line
   await p.waitForSelector(".ob-sheet");
   await p.waitForSelector('.ob-sheet [data-act="googleauth"]', { timeout: 5000 }).catch(() => {});
   const sh = await p.innerText(".ob-sheet");
   t(/Save your plan/.test(sh) && /weeks to your half marathon/.test(sh) && !/free for life|January 1|founding/i.test(sh) && await p.locator(".obg-offer").count() === 0, "A06: the sheet says the real plan, and no ended offer", sh.slice(0, 160));
   t(await p.locator('.ob-sheet [data-act="appleauth"]').count() === 1 && await p.locator('.ob-sheet [data-act="googleauth"]').count() === 1 && await p.locator('.ob-sheet [data-act="authemail"]').count() === 1, "A06: Continue with Apple, Google and email");
-  t(await p.locator(".ob-sheet.lg-glass").count() === 1 && await p.locator(".ob-dimmed .ob-about").count() === 1, "A06: a Liquid Glass sheet over the dimmed last question");
+  t(await p.locator(".ob-sheet.lg-glass").count() === 1 && await p.locator(".ob-dimmed .ob-week").count() === 1, "A06: a Liquid Glass sheet over their own dimmed first week");
   t(state.signupBodies.length === 0 && await p.evaluate(() => window.__cap.hkAuth + window.__cap.pushPerm) === 0, "no account and no permission asked before the sheet");
   await p.waitForTimeout(500);
   await snap(p, "06-save-your-plan.jpg");
@@ -268,25 +287,7 @@ try {
   await snap(p, "09-notifications.jpg");
   await p.click('[data-act="gnotifallow"]');
 
-  // A11 Building your plan: the ring spins, the percentage counts up inside it, the steps tick off
-  await p.waitForSelector(".ob-ring", { timeout: 5000 });
-  t(await p.evaluate(() => window.__cap.pushPerm) === 1, "A09: Turn on notifications asks iOS once");
-  t(await title(p) === "Building your plan", "A11: Building your plan");
-  t(await p.evaluate(() => getComputedStyle(document.querySelector(".ob-ring .ring-spin")).animationName) === "ob-spin", "A11: the ring keeps spinning");
-  await p.waitForTimeout(1500);
-  const pc1 = parseInt(await p.innerText("#ob-bpct"));
-  t(await p.locator(".ob-bsteps li").count() >= 3 && /Read your Apple Health data/.test(await p.innerText(".ob-bsteps")) && /Sundays/.test(await p.innerText(".ob-bsteps")), "A11: the ticking steps are the real ones");
-  await p.screenshot({ path: path.join(SHOTS, "11-building-your-plan.jpg"), type: "jpeg", quality: 84 }); savedShots.push("11-building-your-plan.jpg");
-  t(pc1 > 0 && pc1 < 100, "A11: the percentage is counting up inside the ring", String(pc1));
-
-  // A12 Your plan is ready: the real numbers
-  await p.waitForSelector(".obg-ready", { timeout: 10000 });
-  const rh = await p.innerText(".obg-ready");
-  t(/Your plan is ready/.test(rh) && /weeks to your half marathon\./.test(rh), "A12: Your plan is ready, with the real plan line");
-  t(await p.locator(".ob-week li").count() === 7 && await p.locator(".ob-first").count() === 1 && /calories a day/.test(rh), "A12: stat tiles, the week strip and the first workout");
-  t(await p.innerText('.obg-ready [data-act="gnext"]') === "Start my first week", "A12: Start my first week");
-  await snap(p, "12-your-plan-is-ready.jpg");
-  await next(p);
+  await p.waitForSelector("#tabbar:not([hidden])", { timeout: 15000 }); t(await p.evaluate(() => window.__cap.pushPerm) === 1, "A09: Turn on notifications asks iOS once");
   await p.waitForSelector("#tabbar:not([hidden])", { timeout: 15000 });
   await p.waitForTimeout(700);
   await snap(p, "13-today.jpg", false, true);

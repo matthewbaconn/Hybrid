@@ -17,6 +17,12 @@ t(e.s === 200 && e.j.activities.length === 2 && e.j.lifts.length === 1, "export 
 t(!e.j.activities.some(a => /B's/.test(a.name)), "only the member's own workouts");
 const me = await call(A, "GET", "/api/me"); t(me.j.activities.length === 1, "/api/me still only has recent ones (" + me.j.activities.length + ")");
 t((await call(null, "GET", "/api/activities/export")).s === 401, "signed out is refused");
+// each set's own numbers (Dec 30): kept when the sets differ, gone again when they don't, refused when they aren't numbers
+const L = {ex: "Bench press", weight: 155, reps: 5, sets: 3, each: [[135, 8], [145, 6], [155, 5]]}, bench = async () => (await call(A, "GET", "/api/me")).j.lifts.find(x => x.ex === "Bench press");
+await call(A, "PUT", "/api/lifts", {date: today, sets: [L]}); let bp = await bench(); t(bp.weight === 155 && JSON.stringify(bp.each) === JSON.stringify(L.each), "each set comes back as saved: " + JSON.stringify(bp));
+t(!("each" in me.j.lifts[0]), "a row without them looks as it always did"); t((await call(A, "GET", "/api/activities/export")).j.lifts.some(x => (x.each || []).length === 3), "the export has them too");
+t((await call(A, "PUT", "/api/lifts", {date: today, sets: [{...L, each: [["x", 5]]}]})).s === 400 && (await call(A, "PUT", "/api/lifts", {date: today, sets: [{...L, each: Array(21).fill([1, 1])}]})).s === 400, "bad numbers or too many sets are refused");
+await call(A, "PUT", "/api/lifts", {date: today, sets: [{ex: "Bench press", weight: 150, reps: 5, sets: 3}]}); bp = await bench(); t(bp.weight === 150 && !bp.each, "saved again by an older app: one weight, no leftover sets");
 const csv = HP.activityCsv(e.j.activities, e.j.lifts, e.j.gear);
 t(/Old run,,6\.2,50:00,8:04/.test(csv), "old run row with pace");
 for (const tok of [A, B]) await call(tok, "DELETE", "/api/account", {password: "Csv-test-12345!"});

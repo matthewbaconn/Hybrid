@@ -35,13 +35,13 @@ const SCREENS = new Set(["fuel", "weather", "weight", "workouts", "meals", "fuel
 const day = s => String(s || "").slice(0, 10);
 const back = (d, n) => new Date(Date.parse(d + "T12:00:00Z") - n * 864e5).toISOString().slice(0, 10);
 
-/** Every entry of the live What's new list in index.html: [{icon, title, how, screen, date}], newest first. */
+/** Every entry of the live What's new list in index.html: [{icon, title, how, screen, date}], newest first. Entries for one sex or for the iPhone app only (e[4], e[6]) are left out. */
 export function parseNews(src){
   const a = src.indexOf("const NEWS = ["), b = a < 0 ? -1 : src.indexOf("\n];", a), out = [];
   if (b < 0) return out;
   for (const line of src.slice(a, b).split("\n").slice(1)){
     let e; try { e = JSON.parse(line.trim().replace(/,$/, "")); } catch(x){ continue; }
-    if (!Array.isArray(e) || typeof e[1] !== "string" || typeof e[2] !== "string" || e[4] || typeof e[5] !== "string") continue;
+    if (!Array.isArray(e) || typeof e[1] !== "string" || typeof e[2] !== "string" || e[4] || e[6] || typeof e[5] !== "string") continue;
     out.push({icon: typeof e[0] === "string" ? e[0] : "spark", title: e[1].slice(0, 80), how: e[2].slice(0, 400), screen: typeof e[3] === "string" ? e[3] : null, date: day(e[5])});
   }
   return out;

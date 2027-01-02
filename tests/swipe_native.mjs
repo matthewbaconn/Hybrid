@@ -1,0 +1,20 @@
+// The page under a swipe back, in the iPhone app (Jan 1, 2027: the calmer look was written for #app only, so Activities slid back in its
+// old look and then jumped). While the finger holds the swipe at the far edge, every part of the still copy has the place, size, colour
+// and letters of the real page after it lands. Made-up member, no network. node tests/swipe_native.mjs   (OUT=<dir> keeps the pictures)
+import {chromium} from "playwright"; import fs from "node:fs"; import path from "node:path"; import {fileURLToPath} from "node:url";
+const {openApp, member, srv} = await import("../tools/build11_audit_shots.mjs");
+const OUT = process.env.OUT, b = await chromium.launch(); let bad = 0; const t = (c, m, d) => { console.log((c ? "ok   " : "FAIL ") + m + (c || d === undefined ? "" : "  " + JSON.stringify(d).slice(0, 900))); if (!c) bad++; };
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), ON = fs.readFileSync(ROOT + "/api/wrangler.toml", "utf8").match(/BUILD13_OPEN = "([^"]*)"/)[1].split(",");   // what members really have on
+const me = () => { const m = member(); m.features = {...(m.features || {}), ...Object.fromEntries(ON.map(k => [k, true]))}; m.settings = {...(m.settings || {}), tips: ["today", "plan", "food", "training", "activities", "moved"]}; return m; };
+const SEE = root => [...document.querySelectorAll(root + " .pane:not(.off) *")].filter(e => !e.closest("svg,.leaflet-container,[hidden],.mk-map") && e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return [e.tagName + "." + String(e.className).split(" ")[0], Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height), s.color, s.backgroundColor, s.fontSize, s.fontWeight].join("|"); });
+try { for (const theme of ["dark", "light"]){ const {p, ctx, errs} = await openApp(b, {native: true, me: me(), dsf: 1, theme}), c = await ctx.newCDPSession(p), touch = (type, x) => c.send("Input.dispatchTouchEvent", {type, touchPoints: type === "touchEnd" ? [] : [{x, y: 420}]});
+  for (const [tab, go] of [["activities", '[data-act="actopen"]'], ["plan", '[data-act="adjust"]'], ["food", '[data-scr="fuel"]'], ["progress", '[data-act="go"][data-scr]'], ["today", '[data-act="go"][data-scr]'], ["food", '[data-scr="meals"]']]){
+    await p.evaluate(k => __t.setTab(k, true), tab); await p.waitForTimeout(900);
+    const ok = await p.evaluate(s => { const e = [...document.querySelectorAll("#app " + s)].find(e => !e.closest(".pane.off") && e.getClientRects().length); if (e) e.click(); return !!e; }, go); if (!ok){ t(false, theme + ", " + tab + ": nothing to open", go); continue; }
+    await p.waitForTimeout(900); await touch("touchStart", 6); await p.waitForTimeout(120); for (let x = 30; x < 390; x += 30){ await touch("touchMove", x); await p.waitForTimeout(16); } await touch("touchMove", 392);
+    await p.addStyleTag({content: "#app.swiping{transform:translate3d(100%,0,0)!important}#swipe-under{transform:none!important}"}).then(h => h.evaluate(e => e.id = "tst")); await p.waitForTimeout(150);
+    const a = await p.evaluate(SEE, ".still-pg"); if (OUT) await p.screenshot({path: `${OUT}/${theme}-${tab}-held.png`}); await p.evaluate(() => document.getElementById("tst").remove()); await touch("touchEnd"); await p.waitForFunction(() => !document.getElementById("swipe-under")); await p.waitForTimeout(900);
+    const z = await p.evaluate(SEE, "#app"), off = a.map((x, i) => [x, z[i]]).filter(([x, y]) => x !== y); if (OUT) await p.screenshot({path: `${OUT}/${theme}-${tab}-rest.png`});
+    t(a.length > 20 && a.length === z.length && !off.length, `${theme}, ${tab} > ${go}: the copy is the page it lands on`, [a.length, z.length, off.length, off.slice(0, 3)]); }
+  t(!errs.length, theme + ": no errors", errs); await ctx.close(); } } catch(e){ t(false, "the test ran to its end", String(e.stack).slice(0, 400)); }
+console.log(bad ? bad + " FAILED" : "ALL PASS"); await b.close(); srv.close(); process.exit(bad ? 1 : 0);

@@ -52,9 +52,9 @@ try {
     const {ctx, p, st} = await visitor(b, PORT, "?src=home-goal&goal=half"), names = () => st.steps.map(s => s.step).join(); await sleep(400);
     t(names() === "door" && st.steps[0].src === "home-goal", "the start page sends one count: door, with the tag (" + JSON.stringify(st.steps) + ")");
     await start(p); await p.click('[data-act="gback"]'); await p.waitForSelector(".welcome h1"); await sleep(300);
-    t(names() === "door", "going forward and back counts the start page once per tab (" + names() + ")");
-    await walk(p); await sleep(300); t(names() === "door,form", "the Save your plan sheet sends form (" + names() + ")");
-    await signUp(p, st); await sleep(300); t(names() === "door,form,made", "a finished sign-up sends made (" + names() + ")");
+    t(names() === "door,s_train", "going forward and back counts each screen once per tab (" + names() + ")");
+    await walk(p); await sleep(300); t(names() === "door,s_train,s_race,s_miles,s_about,plan,form", "each question, the first week (plan) and the Save your plan sheet (form) send one count (" + names() + ")");
+    await signUp(p, st); await sleep(300); t(names() === "door,s_train,s_race,s_miles,s_about,plan,form,made", "a finished sign-up sends made (" + names() + ")");
     t(st.steps.every(s => Object.keys(s).sort().join() === "src,step" && s.src === "home-goal"), "each count carries only step and src"); await ctx.close();
   }
   // the worker side, statically: only the listed steps, a fixed tag group, add-only migration, no IP stored

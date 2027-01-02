@@ -54,6 +54,8 @@ try {
   ok(q.length === 3 && !q[0].track && q[1].poly && JSON.parse(q[1].track).h && JSON.parse(q[1].track).e && !q[2].track && !q[2].poly, "Apple Health: a workout with a route keeps it with heart rate and height, one without is saved plain, a junk route is dropped");
   const r2 = await hs([hkw(1, 0, {route: pts(300)}), hkw(2, 4e6, {route: pts(30)})]); const q2 = ap();
   ok(r2.s === 200 && r2.j.workouts.new === 0 && q2.length === 3 && q2[0].track && q2[0].poly && q2[1].track === q[1].track, "a workout already here gets its route once, and one that has it isn't changed or doubled");
+  { const D0 = () => sql("SELECT mi FROM activities WHERE ext_id LIKE '%000005'"), w = d => hkw(5, 12e6, d ? {distance: d} : {distance: null}); await hs([w(null)]); const was = D0(); await hs([w("5000 m")]); const filled = D0(); await hs([w("9000 m")]);
+    ok(was.length === 1 && !(was[0].mi > 0) && filled.length === 1 && filled[0].mi > 3 && filled[0].mi < 3.2 && D0()[0].mi === filled[0].mi, "Apple Health: a distance that arrives later fills an empty one, and one that's there isn't changed", [was, filled, D0()]); sql("DELETE FROM activities WHERE ext_id LIKE '%000005'"); }
   const gBefore = sql("SELECT poly, track FROM activities WHERE source = 'garmin'")[0], off = (t0 * 1000) - h0;
   const r3 = await hs([hkw(4, off, {end: iso(t0 * 1000 + 3000e3), duration: "50 min", distance: "9000 m", route: pts(400)})]), gAfter = sql("SELECT poly, track FROM activities WHERE source = 'garmin'")[0];
   ok(r3.j.workouts.already_here === 1 && ap().length === 3 && JSON.stringify(gBefore) === JSON.stringify(gAfter), "the same run from Garmin: Garmin's copy and route stay as they were");

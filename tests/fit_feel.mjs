@@ -4,7 +4,7 @@
 //   - the rest blocks between strides on Today's workout bar stay small (a card style called .rec also matched them, so on a
 //     strides day they were 30 px boxes running off the right edge of the session card)
 //   - on/off settings are iOS switches (51 x 31, right of their label, inside the card), not web check boxes
-//   - a switch, a segmented control and a primary button each give one haptic tap; a tap whose own handler already gives one
+//   - a switch and a segmented control each give one haptic tap, a primary button never more than one; a tap whose own handler already gives one
 //     (a tab change) doesn't get a second
 //   - the invite page never shows a raw program error to a member
 // Run: node tests/fit_feel.mjs
@@ -74,7 +74,7 @@ for (const theme of ["dark", "light"]) for (const W of [320, 393]){
   const seg = await tapOnce(p, ".seg button:not(.on):not([aria-pressed=true]), .zseg button:not(.on)");
   ok(seg === null || seg === 1, `${tag}: a segmented control gives one haptic tap (${seg})`);
   await GO(p, "set-email"); await p.waitForTimeout(700);
-  ok(await tapOnce(p, ".btn.primary") >= 1, `${tag}: a primary button gives a haptic tap`);
+  ok(await tapOnce(p, ".btn.primary") <= 1, `${tag}: a primary button gives at most one haptic tap (a plain one is quiet since Jan 1, 2027: tests/haptics.mjs)`);
   // a save that ends in a "Saved" message gives the success haptic (the weigh-in)
   await GO(p, "weight"); await p.waitForTimeout(700);
   const n0 = await p.evaluate(() => window.__calls.length);

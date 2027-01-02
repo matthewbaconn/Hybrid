@@ -20,7 +20,7 @@ function ctxOf(state, plugin){
   const sk = plugin === undefined ? {purchase: o => { calls.push(o); return Promise.resolve({cancelled: true}); }} : plugin;
   const ctx = Object.assign({ent: {tier: "free", active: false}, skProducts: [], skSel: "mileset_yearly", skBusy: false, skLoad: "idle",
     Intl, Date, Number, Math, Promise, setTimeout, clearTimeout, Array,
-    $: q => q === ".sheet.paywall" ? sheet : null, freeRise: () => false, D_CHEV: "", D_SEARCH: "", DAYS: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], reduceMotion: true, console, plan: null, escU: s => String(s), uDn: x => x, uDU: () => "mi", uD: x => x + " mi", esc: s => String(s), fmtD: d => "D" + d,
+    $: q => q === ".sheet.paywall" ? sheet : null, freeRise: () => false, D_CHEV: "", D_SEARCH: "", DAYS: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], reduceMotion: true, console, plan: null, me: null, escU: s => String(s), uDn: x => x, uDU: () => "mi", uD: x => x + " mi", esc: s => String(s), fmtD: d => "D" + d,
     capPlugin: () => sk, toast(){}, closeMenu(){}}, state);
   vm.createContext(ctx); vm.runInContext(src, ctx);
   return {ctx, sheet, calls};
@@ -53,7 +53,7 @@ ok(/\$79\.99/.test(h) && /\$12\.99/.test(h) && /auto(matically)? renews/i.test(h
 // 4. offer exists, account eligible
 h = render({skLoad: "ok", skProducts: both({introTrialDays: 7, introEligible: true})});
 ok(buyOn(h) && /Start 7-day free trial/.test(buyTag(h)), "eligible for the free trial: Buy says Start 7-day free trial");
-ok(/7-day free trial, then \$79\.99\/year/.test(h), "eligible: terms say trial then the yearly price");
+ok(/7 days of Mileset Pro free, then <b>\$79\.99 a year<\/b>/.test(h), "eligible: terms say trial then the yearly price");
 
 // 5. offer exists, eligibility unknown or false
 for (const [label, extra] of [["eligibility unknown", {introTrialDays: 7}], ["trial already used", {introTrialDays: 7, introEligible: false}], ["paid intro, not free", {introTrialDays: 0, introEligible: true}]]){

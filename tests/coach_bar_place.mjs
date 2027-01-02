@@ -1,6 +1,6 @@
 import {chromium} from "playwright"; import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 // The coach bar is where it belongs (Dec 22, Matthew: "make sure the coach bar is where it's supposed to be too"), on all five tabs, dark and
-// light, from the smallest iPhone to the largest (pages with a back arrow never have it, only the tab bar):
+// light, from the smallest iPhone to the largest (and on Profile; other pages with a back arrow have only the tab bar):
 //   - right above the tab bar, centered, on the screen; the last thing on a page is never under it
 //   - reading down folds it; the first scroll up, and going back to the top, puts it back in exactly the same spot
 //   - typing in a box on a page hides it with the tab bar, and it is back in the same spot when the keyboard goes
@@ -15,8 +15,8 @@ const serve = root => new Promise(ok => { const s = http.createServer((q,r)=>{ l
 const NEW = await serve(process.cwd());
 let bad = 0, n = 0; const t = (ok, name, info) => { n++; if (!ok) bad++; console.log((ok ? "ok   " : "FAIL ") + name + (ok || info == null ? "" : " :: " + JSON.stringify(info))); };
 const b = await chromium.launch();
-const SHOTS = process.env.SHOTS || "", TABS = ["today", "plan", "food", "training", "activities"];
-const PAGES = ["friends", "notifs", "fuel", "weather", "weight", "workouts", "meals", "fuelplan", "settings", "set-train", "set-run", "set-profile", "set-acct", "set-watch", "set-notif", "set-hr", "set-help", "t-paces", "t-races", "set-report", "faq"];
+const SHOTS = process.env.SHOTS || "", TABS = ["today", "plan", "food", "training", "activities"], KEPT = ["settings"];   // Jan 1 (Boss): Profile keeps it, so it no longer pops in while swiping back to Activities
+const PAGES = ["friends", "notifs", "fuel", "weather", "weight", "workouts", "meals", "fuelplan", "set-train", "set-run", "set-profile", "set-acct", "set-watch", "set-notif", "set-hr", "set-help", "t-paces", "t-races", "set-report", "faq"];
 async function run(w, h, theme){
   const tag = w + "x" + h + " " + theme, ctx = await b.newContext({viewport: {width: w, height: h}, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: theme}); await ctx.clock.install({time: new Date(NOW)});
   await ctx.addInitScript(th => { for (const [k, v] of [["hp-token", "test"], ["hy-new", "9999"], ["hy-nask", String(Date.now())], ["hy-nonew", "1"], ["hy-ftour", "1"], ["hy-theme", th]]) localStorage.setItem(k, v); window.Capacitor = {isNativePlatform: () => true, getPlatform: () => "ios", Plugins: {}}; }, theme);
@@ -37,7 +37,7 @@ async function run(w, h, theme){
     return {on, own: !!hit && a.contains(hit), gap: Math.round((k.top - r.bottom) * 10) / 10, top: Math.round(r.top), left: Math.round(r.left), right: Math.round(innerWidth - r.right), h: Math.round(r.height), tab: Math.round(innerHeight - k.bottom), low: Math.round(low), what, y: Math.round(scrollY), max: document.documentElement.scrollHeight - innerHeight}; });
   const same = (a, c) => c.on && a.top === c.top && a.left === c.left && a.h === c.h;
   let home = null;
-  for (const s of [...TABS, ...PAGES]){
+  for (const s of [...TABS, ...KEPT, ...PAGES]){
     const name = tag + " " + s; if (TABS.includes(s)) await p.click('#tabbar [data-tab="' + s + '"]'); else await p.evaluate(x => { const k = document.createElement("button"); k.dataset.act = "go"; k.dataset.scr = x; document.body.append(k); k.click(); k.remove(); }, s);
     await p.waitForTimeout(550); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(150); const a = await at(); home = home || a;
     if (PAGES.includes(s)){ t(!a.on, name + ": a page with a back arrow has only the tab bar", a); await p.evaluate(() => scrollTo(0, 1e6)); await p.waitForTimeout(250); const e = await at(), bar = await p.evaluate(() => document.getElementById("tabbar").getBoundingClientRect().top); t(e.low <= bar, name + ": the end of the page is clear of the tab bar", {...e, bar}); if (SHOTS) await p.screenshot({path: SHOTS + "/" + w + "-" + theme + "-" + s + ".png"}); continue; }

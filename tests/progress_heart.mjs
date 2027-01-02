@@ -39,11 +39,18 @@ const line = start => html.split("\n").find(l=>l.startsWith(start));
 const section = (a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
 const ui = new Function(...Object.keys(env),[
   line("const adxS ="),line("function adxRaw("),line("const hmin ="),line("function a6hms("),
+  section("function workoutZoneRows(", "function adxMore("),
+  section("function svbZones(", "function svbLoad("),line("const svbCard ="),
+  section("function rcLoad(", "\n}")+"\n}",
+  "const esc = String, actSel = null, slot = {}, $ = () => slot; let apl;",
+  section("function aplOpen(", "// the title follows"),
+  "const canEdit = () => false, aplDraw = a => {slot.outerHTML = svbZones(a)};",
   "const pad = HP.pad, zonesNow = () => null;",
   "function workoutRows(a){ const t = adxT(a), s = adxS(a);",
   section("  const H = t && t.h ? t.h : s.h", '  put("Heart rate"'), "return zs;}",
   section("let heartVisit =", "function loadDetail("),section("function heartRows(", "\n}")+"\n}",
-  'let tab; return {open(t="training"){tab=t;progressHeartRead()},workoutRows,workoutZones,zoneState,heartRows};'
+  'let tab; return {open(t="training"){tab=t;progressHeartRead()},workoutRows,workoutZones,zoneState,heartRows,svbZones,slot,',
+  'edit(a,fetch){tab="today";api=fetch;aplOpen(a,false)}};'
 ].join("\n"))(...Object.values(env));
 ui.open(); ui.open();
 assert.equal(calls,1);
@@ -83,6 +90,26 @@ ui.open("today"); ui.open();
 await new Promise(setImmediate);
 assert.equal(calls,2);
 assert.match(ui.heartRows(ui.zoneState([run]),false),/45m/);
+// Home opens the editor without visiting details first. Both splits hide the sprint.
+const hills = {id:"hills",source:"garmin",type:"run",trk:1,laps:[[500,120,120],[500,120,125]]};
+const fallback = ui.svbZones(hills);
+assert.match(fallback,/From each split's average heart rate and your zones\./);
+assert.match(fallback,/Z2 [^<]+<\/span><span>4:00/);
+ui.edit(hills,async (method,url)=>{
+  assert.equal(url,"/api/activity/hills/track");
+  return {track:{t:[0,120,132,240],h:[120,120,165,121]}};
+});
+assert.equal(ui.slot.outerHTML,fallback);
+await new Promise(setImmediate);
+assert.match(ui.slot.outerHTML,/Z4 [^<]+<\/span><span>0:12/);
+assert.doesNotMatch(ui.slot.outerHTML,/split|display:contents/);
+assert.match(ui.workoutRows(hills),/Z4 [^<]+<\/span><span>0:12/);
+assert.ok(ui.slot.outerHTML.includes(ui.workoutRows(hills).replace(/^<h4.*?<\/h4>/,"")));
+assert.doesNotMatch(ui.svbZones({id:"empty",type:"run"}),/svb-zon"|Heart rate zones/);
+assert.match(ui.svbZones(avg),/132 bpm/);
+ui.edit({...hills,id:"offline"},async()=>{throw Error("offline")});
+await new Promise(setImmediate);
+assert.equal(ui.slot.outerHTML,fallback);
 // Dec 26: the wrapper was display:contents, so the card's own panel was painted over the rows and the box looked empty
 const wraps = [...html.matchAll(/<div data-heart-rows="(card|detail)"([^>]*)>/g)];
 assert.deepEqual(wraps.map(w=>w[1]).sort(),["card","detail"]);
