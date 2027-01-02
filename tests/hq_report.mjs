@@ -70,6 +70,8 @@ check(pj.kind === "estimate" && pj.per_day === 1 && pj.days_to_fill === 53 && /L
 check(rep.engagement.trained_ever.value === 18 && rep.engagement.weekly_active_trained_7d.value === 9 && rep.engagement.workouts_7d.value === 23, "trained ever / 7d / workouts copied from training block");
 check(rep.engagement.activation_rate_pct.value === 36, "activation rate copied (36%)");
 check(rep.engagement.retention_week1_week2.value.week2 === 7 && rep.engagement.retention_week1_week2.value.week2_pct === 28, "retention week 2 = 7 of 25 (28%)");
+{ const r2 = R.build({now: Date.now(), hs: {...STATE(), active_today: {day: "2026-12-30", active: 6, opened: 5, trained: 4, food: 2, yesterday: null, days: [["2026-12-29", 7, 3, 1]]}}, priv: null, tel: null, order: [], runs: [], docs: {audit: null}, merged: null, loadedAt: {}}).engagement.daily_active_members;
+  check(r2.kind === "verified" && r2.value.active === 6 && r2.value.past_days_active[0][1] === 7, "daily active members come from the live count once the server sends it"); }
 check(rep.engagement.daily_active_members.kind === "missing" && rep.engagement.nutrition_engagement.kind === "missing", "daily active and nutrition engagement are named as missing, not zero");
 check(rep.marketing.site_unique_visitors_7d.value === 140 && rep.marketing.site_page_views_7d.value === 410, "site visitors 140 and page views 410 copied");
 const wow = rep.marketing.site_visitors_week_over_week.value; check(wow.current === 140 && wow.previous === 70, "visitors week over week from the daily rows (140 vs 70)");
@@ -82,6 +84,13 @@ check(rep.finance.revenue_mrr.value === 0 && rep.finance.revenue_mrr.kind === "v
 check(rep.finance.ai_spend_workers.value.today_usd === 1.4 && rep.finance.ai_spend_workers.value.month_usd === 31.5, "AI spend today/month from the heartbeat");
 check(rep.finance.in_app_ai_cost.kind === "estimate" && rep.finance.in_app_ai_cost.value.total_usd === 3.21 && rep.finance.in_app_ai_cost.value.by_feature_30d_usd.food === 2.4, "the app's own AI spend is exported as an estimate, apart from Vesper's");
 check(rep.finance.operating_expenses_and_subscriptions.kind === "missing", "operating expenses named missing");
+{ const hs = STATE(); hs.bills = [{key: "codex", cents: 2000, every: "month"}, {key: "domain", cents: 2400, every: "year"}]; hs.revenue = {...hs.revenue, failed_charges: 2, week: [2208, 1104]}; hs.week_before = {joined: 4, trained: 8};
+  hs.store = {at: iso(10), live: true, version: "1.0", rating: 4.5, ratings: 6, reviews: {week: 1, latest: [{stars: 5, title: "Private title", text: "Private words", at: iso(20)}]}};
+  const r = R.build({now: Date.now(), hs, priv: PRIV, tel: TEL, order: ORDER, runs: [], docs: {audit: AUDIT}, merged: {}, loadedAt: {}}), f = r.finance, t = JSON.stringify(r);
+  check(f.operating_expenses_and_subscriptions.value.monthly_usd === 22 && f.operating_expenses_and_subscriptions.kind === "reported", "typed bills are exported by the month, a yearly one as a twelfth");
+  check(f.failed_charges_30d.value === 2 && f.after_fees_by_week_usd.value.the_7d_before === 11.04, "failed charges and the week before in money");
+  check(t.includes("8 trained, 4 joined"), "the week before in members");
+  check(/"rating":4.5/.test(t) && !/Private (title|words)/.test(t), "the App Store rating is exported, a review's words never are"); }
 check(rep.product.merged_changes_count.value.d30 === 41, "merged changes 7/14/30 from GitHub search");
 check(rep.product.recent_releases_14d.value.length === 1 && rep.product.recent_releases_14d.value[0].n === 499, "releases in 14 days: only #499 (the 20-day-old one is left out)");
 check(rep.product.features.value.sections.length === 1 && rep.product.features.value.sections[0].items.length === 2, "feature audit condensed (the previews rule section isn't a feature)");
@@ -138,12 +147,13 @@ async function run(name, ctxOpt){
     return route.fulfill({status: 404, body: ""}); });
   const BASE = (await serve()) + "/hq/", T = w => name + ": " + w;
   await page.goto(BASE + "#k=" + KEY); await page.reload();
-  if (!(await page.waitForSelector("#rp-btn", {timeout: 9000}).catch(() => null))){
+  await page.click("#behind").catch(() => {});                 // Dec 31: AI report opens from Behind the scenes
+  if (!(await page.waitForSelector("#t-system [data-report]", {timeout: 9000}).catch(() => null))){
     check(false, T("AI report button visible (" + JSON.stringify(await page.evaluate(() => { const b = document.getElementById("rp-btn"), t = document.querySelector("#bar .top");
       return {btn: !!b, rect: b && b.getBoundingClientRect().toJSON(), top: t && getComputedStyle(t).display, report: typeof window.HQReport, hq: typeof window.HQ}; })) + "; " + cErr.slice(0, 3).join(" | ") + ")"));
     await browser.close(); return; }
   await page.waitForFunction(() => window.HQ && HQ.S.hs && HQ.S.priv, null, {timeout: 9000}).catch(() => {});
-  await page.click("#rp-btn"); await page.waitForSelector("#rp:not([hidden])");
+  await page.click("#t-system [data-report]"); await page.waitForSelector("#rp:not([hidden])");
   await page.waitForFunction(() => { const b = document.querySelector('#rp [data-rp="json"]'); return b && !b.disabled; }, null, {timeout: 15000}).catch(() => {});
   const txt = await page.innerText("#rp");
   check(/Copy AI report/.test(txt) && /Download Markdown/.test(txt) && /Download JSON/.test(txt), T("sheet shows Copy, Download Markdown and Download JSON"));

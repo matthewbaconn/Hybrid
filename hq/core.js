@@ -50,7 +50,8 @@ async function seal(obj, aad){ const K = await keys(), iv = crypto.getRandomValu
   return {iv: b64u(iv), ct: b64u(await crypto.subtle.encrypt({name: "AES-GCM", iv, additionalData: enc.encode(aad)}, K.key, enc.encode(JSON.stringify(obj))))}; }
 
 // ---------- reading ----------
-async function get(url, opt){ const r = await fetch(url, {cache: "no-store", ...opt}); if (!r.ok) throw Object.assign(new Error("http " + r.status), {status: r.status}); return r.json(); }
+async function get(url, opt){ const r = await fetch(url, {cache: "no-store", ...(AbortSignal.timeout ? {signal: AbortSignal.timeout(30e3)} : {}), ...opt});   // a read that never ends would stop every later one (tick waits for it)
+  if (!r.ok) throw Object.assign(new Error("http " + r.status), {status: r.status}); return r.json(); }
 const bucket = s => Math.floor(Date.now() / (s * 1000));
 const rawGH = {headers: {Accept: "application/vnd.github.raw+json"}};
 async function loadPub(fresh){
@@ -61,9 +62,10 @@ async function loadPriv(fresh){
   try { const blob = fresh ? await get(GH + "/contents/hq-full.json?ref=vesper/hq-data", rawGH).catch(() => get(RAW + "hq-full.json?t=" + bucket(30))) : await get(RAW + "hq-full.json?t=" + bucket(60));
     const p = await unseal(blob, "mileset-hq-v1"); if (!S.priv || String(p.t) >= String(S.priv.t)){ S.priv = p; } S.privErr = ""; }
   catch(e){ S.privErr = e.status === 404 ? "Vesper hasn't published the private office yet." : e.status ? "The private office isn't reachable right now." : "This device's key is out of date. Ask Vesper for a new HQ link."; } }
+const live = p => p.base && p.base.ref && p.base.ref !== "main" ? null : p.merged_at;   // joined into another branch isn't live yet (Jan 1: #1099 read as live)
 async function loadOrder(){
   try { const L = await get(GH + "/pulls?state=all&sort=updated&direction=desc&per_page=40");
-    S.order = L.map(p => ({n: p.number, t: p.title, url: p.html_url, ref: (p.head && p.head.ref) || "", sha: (p.head && p.head.sha) || "", draft: !!p.draft, open: p.state === "open", c: p.created_at, m: p.merged_at, b: String(p.body || "").slice(0, 700)}));
+    S.order = L.map(p => ({n: p.number, t: p.title, url: p.html_url, ref: (p.head && p.head.ref) || "", sha: (p.head && p.head.sha) || "", draft: !!p.draft, open: p.state === "open", c: p.created_at, m: live(p), b: String(p.body || "").slice(0, 700)}));
     S.orderAt = Date.now(); S.orderErr = false; ls.set("hq-order2", {at: S.orderAt, list: S.order}); }
   catch(e){ S.orderErr = true; } }
 async function loadRuns(){ try { const j = await get(GH + "/actions/runs?branch=main&per_page=30");
@@ -76,7 +78,7 @@ async function loadChecks(pr){ if (!pr || !pr.sha) return null; const c = S.chec
 // that merged a day ago read as "didn't go through" forever. Cached 30 minutes; same shape as an S.order entry.
 async function loadPr(n){ n = +n; if (!n) return null; S.prx = S.prx || {}; const c = S.prx[n]; if (c && (c.busy || Date.now() - c.at < 30 * 60e3)) return c.v || null;
   S.prx[n] = {at: Date.now(), busy: true, v: c && c.v};
-  try { const p = await get(GH + "/pulls/" + n); S.prx[n] = {at: Date.now(), v: {n: p.number, t: p.title, url: p.html_url, ref: (p.head && p.head.ref) || "", sha: (p.head && p.head.sha) || "", draft: !!p.draft, open: p.state === "open", c: p.created_at, m: p.merged_at, b: String(p.body || "").slice(0, 700)}}; emit(); }
+  try { const p = await get(GH + "/pulls/" + n); S.prx[n] = {at: Date.now(), v: {n: p.number, t: p.title, url: p.html_url, ref: (p.head && p.head.ref) || "", sha: (p.head && p.head.sha) || "", draft: !!p.draft, open: p.state === "open", c: p.created_at, m: live(p), b: String(p.body || "").slice(0, 700)}}; emit(); }
   catch(e){ S.prx[n] = {at: Date.now(), v: c && c.v}; } return S.prx[n].v || null; }
 async function loadLive(){ try { S.live = await get(API + "/api/founding"); S.liveAt = Date.now(); } catch(e){} }
 // The owner's own Mileset account, read on this device only (same browser sign-in as the app). Never sent to Vesper.
@@ -129,9 +131,17 @@ const uuid = () => crypto.randomUUID ? crypto.randomUUID() : ([1e7] + -1e3 + -4e
 const FINAL = ["completed", "rejected", "failed"];
 
 // ---------- the mailbox: encrypted envelopes both ways ----------
+/** Jan 1, 2027 (Matthew: "it's just stuck on approving"): a page that had just opened read the mailbox from its first row,
+ *  50 rows a poll, oldest first. Six hours of answers were kept there (1,160, some 45 KB each), so Vesper's answer to a tap,
+ *  ready within a minute, was reached only after everything older. A new page now starts at the newest heartbeat row: every
+ *  answer to something it sends is newer than that. A command still waiting from before keeps its own place. */
+async function boxStart(){ if (S.box.started) return; if (!S.telId) await loadTel(); S.box.started = !!S.telId || S.telOn === false;   // no heartbeat this time: tried again at the next poll
+  const from = [...S.out, ...S.reads, ...S.sig].filter(r => !FINAL.includes(r.st) && Date.now() - r.at < 6 * 3600e3).map(r => r.row || r.mid).filter(n => n > 0);
+  if (S.telId) S.box.since = Math.max(S.box.since, Math.min(S.telId, ...from)); }
 async function boxPoll(){
   if (S.box.on === false && Date.now() - S.box.tried < 10 * 60e3) return;
   const K = await keys(); if (!K) return;
+  await boxStart();
   try { const j = await get(API + "/api/hq/box/" + K.box + "?since=" + S.box.since); S.box.on = true;
     for (const row of j.rows || []){ S.box.since = Math.max(S.box.since, row.id || 0);
       try { if (row.d === "state"){ const p = await unseal(row, "mileset-hq-v1"); if (!S.priv || String(p.t) >= String(S.priv.t)){ S.priv = p; S.privErr = ""; S.privLive = Date.now(); } }
@@ -175,7 +185,7 @@ async function post(rec){
     if (rec.cmd && (rec.cmd.pw !== undefined || rec.cmd.pc !== undefined)){ const {pw, pc, ...rest} = rec.cmd; rec.cmd = rest; }   // the passcode answer is gone from this page the moment it is sealed
     const r = await fetch(API + "/api/hq/box/" + K.box, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({d: "in", cid: rec.id, ...(rec.silent ? {k: "r"} : {}), ...rec.env})});
     if (r.status === 404 || r.status === 405){ S.box.on = false; S.box.tried = Date.now(); rec.st = "manual"; if (!rec.mem) copy(phrase(rec.cmd)); }
-    else if (!r.ok){ rec.code = r.status; throw new Error("http " + r.status); } else { if (rec.st === "sending" || rec.st === "offline") rec.st = "queued"; S.box.on = true; fastUntil = Date.now() + 120e3; } }
+    else if (!r.ok){ rec.code = r.status; throw new Error("http " + r.status); } else { if (rec.st === "sending" || rec.st === "offline") rec.st = "queued"; const j = await r.json().catch(() => null); if (j && j.id > 0) rec.mid = j.id; S.box.on = true; fastUntil = Date.now() + 120e3; } }
   catch(e){ rec.st = "offline"; if (!rec.code) rec.code = 0; }
   finally { if (rec.cmd && (rec.cmd.pw !== undefined || rec.cmd.pc !== undefined)){ const {pw, pc, ...rest} = rec.cmd; rec.cmd = rest; } } }
 /** Send Vesper a command. The screen updates at once (optimistic); Vesper's confirmation follows. */
@@ -338,7 +348,7 @@ addEventListener("pagehide", stop);
 // ---------- plain words ----------
 const ROLE = {"ceo-shift": "CEO Shift", "dev-lead": "Dev Lead", "growth-sprint": "Growth Sprint", "product-lead": "Product Lead", instagram: "Social", audit: "Nightly audit",
   worker: "Ship gate", graphics: "Sunday Graphics", "friday-review": "Friday review", scorecard: "Scorecard", "monday-email": "Monday member email", drill: "Recovery drill"};
-function plain(s){ let t = String(s || "");
+function plain(s){ let t = String(s || "").replace(/^\s*NEEDS MATTHEW:?\s*/i, "");   // a label for the ship gate, not part of the name
   // Worker fields use ROLE directly. Approval text can contain the same words.
   return t.replace(/\b(?:https?:\/\/)\S+/g, "").replace(/\b[\w.-]+\/[\w./-]+\.(?:json|md|py|js|mjs|yml|html|jsonl|csv)\b/g, "").replace(/\b[\w-]+\.(?:json|md|py|mjs|yml|jsonl)\b/g, "")
     .replace(/\b(?:claude|upgrade|vesper|fix)\/[\w./-]+/g, "").replace(/\b[0-9a-f]{7,40}\b/g, "").replace(/\bvesper-relay #(\d+)/gi, "Vesper upgrade #$1").replace(/\b(?:Hybrid|PR) ?#(\d+)/g, "app change #$1")

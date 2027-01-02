@@ -110,8 +110,8 @@ async function run(name, ctxOpt, phone){
   PRIV.hq2.duet.t = iso(12);   // each run gets a fresh clock, so a slow first run doesn't turn "12 min ago" into 13 on the second
   const browser = await chromium.launch(), ctx = await browser.newContext({timezoneId: TZID, ...ctxOpt}), page = await ctx.newPage(), cmds = [], box = [], cErr = [];
   await page.addInitScript(FACE, PW);
-  let telAge = 20, spendToday = 0.67, claimed = 18, ends = null, checksGuard = "success", hsCalls = 0;
-  const say = (c, st, extra) => box.push({id: box.length + 1, d: "out", cid: c.command_id + ":" + box.length, ...seal({command_id: c.command_id, status: st, ...extra}, "mileset-hq-ack-v1")});
+  let telAge = 20, spendToday = 0.67, claimed = 18, checksGuard = "success", hsCalls = 0;
+  const say = (c, st, extra) => box.push({id: box.length + 101, d: "out", cid: c.command_id + ":" + box.length, ...seal({command_id: c.command_id, status: st, ...extra}, "mileset-hq-ack-v1")});
   const FIN = {range: "30d", burn: 21.4, revenue: 0, revenue_note: "TEST no paid plans yet.", net: -21.4, run30: 26.6, days: Array.from({length: 30}, (_, i) => [day(i - 29), i % 7 ? 0.4 + i / 40 : 0]), by_job: {chat: 9.1, "growth-sprint": 6.0, worker: 3.3}, by_model: {}, cap: 5, warn_pct: 80};
   const vesper = c => { if (c.t === "read" && c.q === "mail"){ say(c, "running", {tier: 1}); setTimeout(() => say(c, "completed", {ok: true, result: c.tid ? {title: "Mail desk", lines: ["x"], thread: MAILTH[c.tid] || null, ...(c.tid === "k" + KEYS.desk ? {more: [{id: "g201", who: "Kay Lin", s: "TEST Half marathon question"}]} : {})} : MAIL}), 250); return; }
     if (c.t === "read"){ say(c, "completed", {ok: true, result: {title: "Finance", lines: ["burn"], fin: FIN}}); return; }
@@ -120,7 +120,7 @@ async function run(name, ctxOpt, phone){
     [iso(30), "vesper", "outreach", "Sent 3 founding invites, one to test.runner@example.com"], [iso(50), "mac", "research", "Checked run club pages for new sign-up links"],
     [iso(70), "vesper", "member_email", "Day 1 nudge went to 2 new members"]];
   const tel = () => ({can: ["reply", "retry"], pc_kdf: KDF, ev: evs, run: [["growth-sprint", iso(3)]], at: Math.round(Date.now() / 1000) - telAge, spend: {today: spendToday, cap: 5, limit: 5, paused: spendToday >= 5, reason: spendToday >= 5 ? "cap reached" : "", month: 8.27, month_cap: 17}});
-  const state = () => { hsCalls++; return {v: 2, now: new Date().toISOString(), founding: {max: 100, claimed, left: ends ? 0 : 100 - claimed, ends}, members: {total: claimed, active_d7: 7},
+  const state = () => { hsCalls++; return {v: 2, now: new Date().toISOString(), founding: {max: 100, claimed, left: 100 - claimed, ends: null}, members: {total: claimed, active_d7: 7},
     activation: {signed_up: claimed, first_workout: 9, with_plan: 15, rate: Math.round(1000 * 9 / claimed) / 10, within_72h: {eligible: 7, trained: 1}}, retention: {eligible: 10, week1: 6, week2: 3},
     problems: {waiting: 2, last_at: iso(40)}, stalled_72h: {total: 7, with_plan: 5, app_emailed: 6}, signups: {d1: 1, d7: 3, last_at: iso(300)}, sources: {ig: {signed_up: 5, trained: 1, w1_7d: 1, w2_7d: 0}, fb: {signed_up: 2, trained: 1, w1_7d: 1, w2_7d: 1}, unknown: {signed_up: 11, trained: 7, w1_7d: 5, w2_7d: 3}, ig_bio: {signed_up: 1, trained: 1, w1_7d: 1, w2_7d: 0}, member_invite_chloe_1: {signed_up: 1, trained: 0, w1_7d: 0, w2_7d: 0}},
     visits: {site_7d: 415, app_7d: 120, days: Array.from({length: 14}, (_, i) => [day(i - 13), 30 + i, 8])}, history: Array.from({length: 10}, (_, i) => [day(i - 9), 10 + i, 8 + i, 4 + (i >> 1), 2]),
@@ -159,7 +159,7 @@ async function run(name, ctxOpt, phone){
   const wait = (fn, arg, ms) => page.waitForFunction(fn, arg, {timeout: ms || 9000}).catch(() => {});
 
   // 1. locked: unlock card, heartbeat bar, three tabs, nothing private
-  await page.goto(BASE); await page.waitForSelector("#beats .beat");
+  await page.goto(BASE); await page.waitForSelector("#home #hlook");
   check(await page.isVisible("#lock") && /private link/.test(await txt("#lock")), T("without the key HQ says how to unlock"));
   // Dec 29: the link field took the whole row, so "Unlock" split across two lines on a phone
   { const size = page.viewportSize();
@@ -169,86 +169,63 @@ async function run(name, ctxOpt, phone){
         return {lines: new Set([...r.getClientRects()].map(x => Math.round(x.top))).size, inside: box.right <= c.right && f.right <= box.left, field: Math.round(f.width)}; });
       check(u.lines === 1 && u.inside && u.field >= 120, T(`sign-in at ${w} wide: "Unlock" is on one line beside the link field ${JSON.stringify(u)}`)); }
     await page.setViewportSize(size); }
-  check(await page.locator("#tabs [role=tab]").count() === 8 && /Creators/.test(await txt("#tabs")) && /Home/.test(await txt("#tabs")) && /Approvals/.test(await txt("#tabs")) && /Members/.test(await txt("#tabs")) && /\bApp\b/.test(await txt("#tabs")) && /Growth/.test(await txt("#tabs")) && /Team/.test(await txt("#tabs")) && /Settings/.test(await txt("#tabs")), T("eight tabs: Home, Approvals, Members, App, Growth, Creators, Team, Settings"));
+  check(await page.locator("#tabs [role=tab]").count() === 6 && (await page.$$eval("#tabs [role=tab]", L => L.map(e => e.dataset.tab))).join() === "overview,approvals,money,members,app,growth" && await page.isVisible("#behind"), T("six tabs: Home, Approvals, Money, Members, App, Growth, and Behind the scenes on its own button"));
   check(await page.evaluate(ph => { const b = [...document.querySelectorAll("#tabs [role=tab]")].map(x => x.getBoundingClientRect()), n = document.querySelector("#tabs").getBoundingClientRect();
     return ph ? (n.top > innerHeight * 0.7 && n.bottom <= innerHeight + 2 && b.every(r => Math.abs(r.top - b[0].top) < 2 && r.height >= 40 && r.right <= innerWidth + 1))
-              : b.every((r, i) => i === 0 || r.top >= b[i - 1].bottom - 2); }, phone), T(phone ? "all eight tabs fit on a phone bottom tab bar" : "eight tabs stack in the desktop sidebar"));
+              : b.every((r, i) => i === 0 || r.top >= b[i - 1].bottom - 2); }, phone), T(phone ? "all six tabs fit on a phone bottom tab bar" : "six tabs stack in the desktop sidebar"));
   const locked = await page.content();   // GitHub's public change list may show; nothing from Vesper's sealed office may
   check(!/\bAna\b|nudge-17|TEST Vesper upgrade|TEST overnight|TEST ship gate|growth\.json|TEST post/.test(locked), T("without the key no private words are shown"));
   await shot("1-locked");
 
   // 2. unlock with the private link
-  await page.goto(BASE + "#k=" + KEY); await page.reload();
+  await page.goto(BASE + "#k=" + KEY); await page.reload(); await page.click("#behind"); await page.waitForSelector("#beats .beat");
   await wait(() => /Vesper Relay/.test(document.querySelector("#beats").textContent) && document.querySelector('[data-beat=relay]').dataset.h === "ok");
   const bar = await txt("#beats");
   check(await page.getAttribute("[data-beat=relay]", "data-h") === "ok" && /seen \d+s ago/.test(bar), T("heartbeat: Vesper Relay green with a last-seen time"));
-  check(/active · last activity 12 min ago · jobs 238 min · Duet 14 done today/.test(bar) && !/not connected/.test(bar) && await page.getAttribute("[data-beat=claude]", "data-h") === "ok", T("heartbeat: Claude/Duet shows its last activity from Vesper's feed, never 'not connected'"));
+  check(/active · last activity 1[2-5] min ago · jobs 238 min · Duet 14 done today/.test(bar) && !/not connected/.test(bar) && await page.getAttribute("[data-beat=claude]", "data-h") === "ok", T("heartbeat: Claude/Duet shows its last activity from Vesper's feed, never 'not connected'"));
   check(await page.getAttribute("[data-beat=stark]", "data-h") === "ok" && await page.getAttribute("[data-beat=mac]", "data-h") === "off" && /asleep or off · seen 3 days ago/.test(bar), T("heartbeat: Stark green from its check-in, a Mac quiet for 3 days is grey 'asleep or off', not red"));
   check(/Workers/.test(bar) && /3 active · 3 paused · 1 retired/.test(bar), T("heartbeat: active, paused and retired workers (" + (bar.match(/\d+ active[^\n]*/) || [""])[0] + ")"));
   check(await page.getAttribute("[data-beat=workers]", "data-h") === "ok" && !(await txt("#alerts")), T("no alert while everything is on time, and none for paused roles"));
   check(hsCalls > 0, T("the page reads /api/hq-state"));
 
-  // 2b. How Mileset is doing: bar graphs he can read and tap, from /api/hq-state only
-  await page.click("#tabs [data-tab=growth]"); await page.click("#subtabBar [data-subtab=founding]"); await page.waitForSelector("#t-growth #pulse");   // Dec 10: read the Growth pane's copy only (a slow load can leave a hidden fallback #pulse on Home). Dec 9: the charts moved from Home to the top of Growth & Money
-  await wait(() => document.querySelectorAll("#t-growth #pulse [data-chart=mem] .vcol").length > 0);
-  const mem = "#t-growth #pulse [data-chart=mem]", vis = "#t-growth #pulse [data-chart=vis]", ro = s => txt(s + " .ro");
+  // 2b. Members: the new-member graph he can read and tap, from /api/hq-state only
+  await page.click("#tabs [data-tab=members]"); await page.waitForSelector("#t-members #pulse");
+  await wait(() => document.querySelectorAll("#t-members #pulse [data-chart=mem] .vcol").length > 0);
+  const mem = "#t-members #pulse [data-chart=mem]", ro = s => txt(s + " .ro");
   check(await page.locator(mem + " .vcol").count() === 9 && /Last 9 days: 9 joined · 4 first workouts/.test(await ro(mem)), T("graph: new members and first workouts per day, from the nightly running totals (" + await ro(mem) + ")"));
-  check(await page.locator(vis + " .vcol").count() === 14 && /Last 14 days: 511 website visits · 112 app visits/.test(await ro(vis)), T("graph: visits per day, website and app stacked (" + await ro(vis) + ")"));
-  check(await page.locator("#t-growth #pulse .fgrid i").count() === 100 && await page.locator("#t-growth #pulse .fgrid i.on").count() === 18, T("graph: Founding 100 as 100 squares, 18 filled"));
-  const pu = await txt("#t-growth #pulse");
-  check(!/From joining to training/.test(pu) && /Where members come from/.test(pu) && /Instagram/.test(pu) && !/_/.test(pu), T("graph: where members come from, in plain words (the funnel lives in the course above)"));
   await page.locator(mem + " .vcol").nth(8).click(); await page.waitForTimeout(100);
   const r1 = await ro(mem);
   check(/^[A-Z][a-z]{2} \d{1,2}: 1 joined · \d+ first workouts?$/.test(r1.trim()) && await page.locator(mem + " .vcol.on").count() === 1, T("tapping a bar shows that day's exact numbers (" + r1.trim() + ")"));
   await page.locator(mem + " .vcol").nth(8).click(); await page.waitForTimeout(100);
   check(/Last 9 days/.test(await ro(mem)) && !(await page.locator(mem + " .vcol.on").count()), T("tapping the same bar again goes back to the totals"));
-  await page.click("#t-growth #pulse [data-range='28']"); await page.waitForTimeout(150);
-  check(await page.getAttribute("#t-growth #pulse [data-range='28']", "aria-pressed") === "true" && await page.locator(vis + " .vcol").count() === 14, T("4-week button switches the range (visits stay at the 14 days the server keeps)"));
-  await page.click("#t-growth #pulse [data-range='14']"); await page.waitForTimeout(150);
+  const mf = await txt("#member-funnel"); check(/Signed up\s*18/.test(mf) && /week 2\s*30%/i.test(mf) && /First workout in 3 days/.test(mf), T("Members: the funnel, the first 3 days and week 2 (" + mf.replace(/\s+/g, " ").slice(0, 160) + ")"));
+  check(/Quiet members[\s\S]*7/.test(await txt("#to-follow")) && /Problem reports[\s\S]*2/.test(await txt("#to-follow")), T("Members: how many went quiet and how many problem reports are open"));
+  await page.click("#tabs [data-tab=growth]"); await wait(() => /Instagram/.test((document.querySelector("#t-growth") || {}).innerText || "")); const src = await txt("#t-growth"); check(/Where members come from/.test(src) && /Instagram/.test(src) && !/\b\w+_\w+\b/.test(src), T("Growth: where members come from, in plain words"));
   await shot("2b-pulse");
   await page.click("#tabs [data-tab=overview]"); await page.waitForSelector("#home");
 
-  // 3. Home (Dec 9 reorganization): Needs you, Growth, Retention, Experiments, Workers and system health, Activity log
+  // 3. Home (Dec 31, Boss: "debloat my hq"): Needs a look, Needs you, Money, Members, Today so far, and nothing else
   await wait(() => /Members\s*18/.test((document.querySelector("#hkpi") || {}).textContent || ""));
-  const home = await txt("#home");
   const order = await page.$$eval("#home > section", L => L.map(e => e.id));
-  check(order.join(",") === "hkpi,hneeds,hbroken,hgrowth,hretention,hexp,hsys,hlog", T("home: eight sections in order (" + order.join(",") + ")"));
+  check(order.slice(0, 4).join(",") === "hlook,hneeds,hmoney,hkpi" && order.length <= 5, T("home: at most five boxes, what needs a look first (" + order.join(",") + ")"));
   check(await page.$$eval("#home > section", L => L.every(e => e.querySelectorAll("h2").length <= 1)), T("home: one heading per section"));
-  check(/needs? (you|Matthew)|Nothing needs/i.test(await txt("#hneeds")), T("home: Needs you says what waits, or that nothing does"));
+  check(/needs? (you|Matthew)|waiting for your OK|Nothing needs|problems reported/i.test(await txt("#hneeds")), T("home: Needs you says what waits, or that nothing does"));
   check(/2 problems reported/.test(await txt("#hneeds")) && await page.locator('#hneeds [data-go="members#problems"]').count() === 1, T("home: Needs you says members reported problems, and Open goes to them"));
-  const kp = await txt("#hkpi"), gr = await txt("#hgrowth");
-  check(/Members\s*18/.test(kp) && /Active this week/.test(kp) && /Founding 100\s*18\s*of 100 spots taken, 82 left/.test(kp) && /First workout rate\s*50%/.test(kp) && /Ads spend/.test(gr) && /Google search clicks/.test(gr), T("home: members, active, Founding and first workout rate on top; ads and Google clicks in Growth (" + (kp + gr).replace(/\s+/g, " ").slice(0, 160) + ")"));
-  check(/Sign-ups by source/i.test(gr) && /Instagram/.test(gr) && !/_/.test(gr) && await page.locator("#hgrowth .hbars li").count() >= 1, T("home Growth: sign-ups by source, in plain words"));
-  const rt = await txt("#hretention");
-  check(/Stalled members\s*7/.test(rt) && /First workout in 3 days/.test(rt) && /First meal logged/.test(rt) && /week 2\s*30%/i.test(rt), T("home Retention: stalled 7, first workout in 3 days, first meal, week 2 at 30% (" + rt.replace(/\s+/g, " ").slice(0, 160) + ")"));
-  check(/Not measured yet/.test(rt), T("home Retention: first meal says not measured yet, never a made-up 0"));
-  { const ex = await txt("#hexp");
-    check(/E7/.test(ex) && /Reel hook/.test(ex) && /Review 2026-12-14/.test(ex) && !/old carousel/.test(ex), T("home Experiments: running ones with their review date, stopped ones left out (" + ex.replace(/\s+/g, " ").slice(0, 140) + ")"));
-    check(/Won[\s\S]*bio link/.test(ex) && /Flopped[\s\S]*story poll/.test(ex) && /1 still measuring/.test(ex), T("home Experiments: results as won, flopped and still measuring")); }
-  check(!/Founding|Active this week|First workout rate/.test(rt + gr) && !/Stalled|week 2/.test(kp + gr) && (await page.$$eval("#home .kpi-lbl, #home .htl", L => { const t = L.map(e => e.textContent.trim()); return t.length === new Set(t).size; })), T("home: no number shows in two sections"));
-  check(await page.locator(["#hchannels", "#hmoney", "#social", "#founding", "#details", "#pulse", "#hcore", "#hcourse"].map(x => "#t-overview " + x).join(", ")).count() === 0, T("home: no old core, course, charts, channels or spend copies on Home"));
-  check(!(await page.locator("#hsys details").evaluate(d => d.open)) && !(await page.locator("#hlog details").evaluate(d => d.open)), T("home: workers/system and the activity log start collapsed"));
-  { // Dec 9 HQ check: a fold a render opened by itself (red) was saved as if tapped open and stayed open after the red cleared.
-    const saved = await page.evaluate(async () => { const d = document.querySelector("#hsys details"); d.open = true;
-      await new Promise(r => setTimeout(r, 30)); const v = HQ.v2.homeCtx().isOpen("home:sys"); d.open = false; await new Promise(r => setTimeout(r, 30)); return v; });
-    check(saved === false, T("home: a fold opened by a render, not a tap, isn't saved as tapped open (" + saved + ")")); }
-  check(/All normal|to look at|problem/.test(await txt("#hsys summary")) && /update/.test(await txt("#hlog summary")), T("home: the collapsed headers still say how things stand"));
-  await page.click("#hsys summary"); await page.waitForTimeout(80);
-  const hw = await txt("#hworkers");
-  check(await page.locator("#hworkers .hlb li").count() >= 2 && !/Clubs/i.test(hw.split("\n").filter(l => /retired/i.test(l)).join("")), T("home: growth workers ranked, retired ones left out"));
-  if (await page.locator("#hworkers .hwb").count()){ await page.click("#hworkers .hwb >> nth=0"); await page.waitForTimeout(60);
-    check(await page.getAttribute("#hworkers .hwb >> nth=0", "aria-expanded") === "true" && await page.locator("#hworkers .hlb li.open .hwx").isVisible(), T("home: tapping a worker opens its detail"));
-    await page.click("#hworkers .hwb >> nth=0"); }
-  await page.click("#hlog summary"); await page.waitForTimeout(80);
-  check(await page.locator("#hlog .hfeed li").count() >= 1 && /Reel captions/.test(await txt("#hlog")) && !/Claude Code:/.test(await txt("#hlog")), T("home: the activity log in plain words, newest first"));
-  check(await page.locator("#home #inbox").count() === 1 && /From Vesper/i.test(await txt("#inbox")), T("home: Vesper's messages sit in the activity log"));
+  const kp = await txt("#hkpi"), hm = await txt("#hmoney");
+  check(/Members\s*18/.test(kp) && /Trained this week/.test(kp) && /First workout rate\s*50%/.test(kp) && !/Founding 100/.test(await txt("#home")), T("home: members, trained this week and first workout rate, no Founding 100 box (" + kp.replace(/\s+/g, " ").slice(0, 160) + ")"));
+  check(/Left after fees\s*\$0\.00/.test(hm) && /Known costs\s*\$11\.48/.test(hm) && /bills have no amount yet/.test(hm), T("home: money in and known costs, saying some bills have no amount (" + hm.replace(/\s+/g, " ").slice(0, 160) + ")"));
+  check((await page.$$eval("#home .kpi-lbl", L => { const t = L.map(e => e.textContent.trim()); return t.length === new Set(t).size; })), T("home: no number shows in two boxes"));
+  check(await page.locator(["#hchannels", "#social", "#founding", "#pulse", "#hexp", "#hsys", "#hlog", "#gate", "#inbox"].map(x => "#t-overview " + x).join(", ")).count() === 0, T("home: no channels, experiments, workers, log or gate copies on Home"));
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), T("home: nothing scrolls sideways"));
-  if (SHOTS){ await page.evaluate(() => scrollTo(0, 0)); await page.locator("#home").screenshot({path: `${SHOTS}/${name}-3b-home-open.png`}).catch(() => {}); }
-  await page.click("#hsys summary"); await page.click("#hlog summary"); await page.waitForTimeout(80);
+  if (SHOTS) await page.locator("#home").screenshot({path: `${SHOTS}/${name}-3a-home-all.png`}).catch(() => {});
+  await page.click('#hkpi [data-go="members"]'); check(await page.waitForSelector("#member-funnel", {timeout: 3000}).then(() => true, () => false), T("home: the Members link opens Members"));
+  // every old link and remembered page still lands somewhere real
+  for (const [was, id] of [["growth#revenue", "revenue"], ["growth#founding", "member-funnel"], ["office#workers", "score"], ["office#usage", "usage"], ["app#store", "app-now"], ["members#training", "server"], ["approvals#approved", "apv"], ["#socials", "socials"], ["#pnl", "pnl"]]){
+    await page.evaluate(w => HQ.v2.goTo(w), was); check(await page.waitForSelector("#" + id, {timeout: 3000}).then(() => true, () => false), T("old link " + was + " still opens the right page")); }
+  await page.evaluate(() => HQ.v2.goTo("leads")); await page.waitForTimeout(150); check(/Creators and clubs/.test(await page.innerText("#pageTitle")), T("the old Creators tab opens Creators and clubs"));
+  await page.click("#tabs [data-tab=growth]"); await page.evaluate(() => HQ.v2.goTo("growth#search")); await page.click("[data-back]"); await page.waitForTimeout(200); check(await page.isVisible("#t-growth") && !(await page.isVisible("#search")), T("the back button leaves a page behind a link"));
   await page.click("#tabs [data-tab=approvals]"); await page.waitForTimeout(120);
   check(await page.getAttribute("#tabs [data-tab=approvals]", "aria-selected") === "true", T("home: the Approvals tab opens"));
-  await page.click("#tabs [data-tab=overview]"); await page.waitForTimeout(120);
-  await page.evaluate(() => scrollTo(0, 0)); if (SHOTS){ await page.screenshot({path: `${SHOTS}/${name}-3a-home.png`}); for (let i = 0; ; i++) try { await page.locator("#home").screenshot({path: `${SHOTS}/${name}-3a-home-all.png`}); break; } catch(e){ if (i >= 2 || !/not attached/.test(String(e))) throw e; await page.waitForTimeout(150); } }   // HQ redraws #home when fresh data lands; take the picture again
   await at("money"); await page.waitForSelector("#money");
   await wait(() => /AI cost per member who trained/.test(document.querySelector("#money").textContent) && /\$2\.38/.test(document.querySelector("#money").textContent));
   const mo = await txt("#money");
@@ -258,10 +235,10 @@ async function run(name, ctxOpt, phone){
   check(await page.locator("#app-ai .bars i").count() === 18 && !/\$3\.21/.test(await txt("#money")), T("Mileset app AI: a bar per day, kept apart from Vesper's spend"));
   if (SHOTS){ const b = await pic(page, "#app-ai"); if (b) fs.writeFileSync(`${SHOTS}/${name}-app-ai.png`, b); }
   // Dec 27: money in next to costs. Nobody has paid here; costs nobody records are named Missing and never get a number
-  const pn = await txt("#pnl"), miss = await page.$$eval("#pnl .mrow[data-src=miss] .pn", L => L.map(e => e.textContent));
-  check(/December so far/.test(pn) && /Members paid\s+Nobody has paid yet\. Paid plans start January 1\.\s+\$0\.00\s+Real/.test(pn) && /Mileset app AI[^$]*−\$3\.21\s+Estimate/.test(pn) && /Vesper's AI[^$]*−\$8\.27\s+Estimate/.test(pn) && /Left after these two costs[^$]*−\$11\.48/.test(pn) && !/NaN|undefined|null/.test(pn), T("Money in and out: $0 in is real, both AI costs are estimates, and they add up: " + pn.slice(0, 420)));
-  check(miss.length === 10 && miss.every(v => v.trim() === "Missing") && /Not profit\. The costs below aren't in it\./.test(pn) && /Claude plan/.test(pn) && /Cloudflare/.test(pn), T("Money in and out: ten costs named Missing with no number, and the total says it leaves them out (" + miss.length + ")"));
-  check(await page.$$eval("#pnl .pn .pill", L => L.every(e => e.getBoundingClientRect().height < 30)), T("Money in and out: every tag stays on one line"));
+  const pn = await txt("#pnl"), co = await txt("#costs");
+  check(/Money in, December/.test(pn) && /Members paid[\s\S]*\$0\.00\s+Real/.test(pn) && /App AI[\s\S]*−\$3\.21\s+Estimate/.test(co) && /Vesper's AI[\s\S]*−\$8\.27\s+Estimate/.test(co) && /Left after known costs[\s\S]*−\$11\.48/.test(co) && !/NaN|undefined|null/.test(pn + co), T("Money: $0 in is real, both AI costs are estimates, and they add up: " + (pn + co).replace(/\s+/g, " ").slice(0, 300)));
+  check(/Bills with no amount yet[\s\S]*Claude plan[\s\S]*Cloudflare[\s\S]*Missing/.test(co) && /Not profit until the missing bills are in/.test(co), T("Money: bills with no amount are named Missing, never a number, and the total says so"));
+  check(await page.$$eval("#pnl .pill, #costs .pill", L => L.every(e => e.getBoundingClientRect().height < 30)), T("Money: every tag stays on one line"));
   if (SHOTS){ const b = await pic(page, "#pnl"); if (b) fs.writeFileSync(`${SHOTS}/${name}-pnl.png`, b); }
   const vals = await page.$$eval("#money .bars .val", L => L.map(e => e.textContent.trim()));
   check(vals.length === 30 && vals.every(v => /^\$\d+\.\d\d$/.test(v)) && vals[29] === "$1.13", T("every bar in the spend chart shows its own number (last day " + vals[29] + ")"));
@@ -298,7 +275,7 @@ async function run(name, ctxOpt, phone){
   check(/One step/.test(ad) && /META_ADS_TOKEN/.test(ad) && /META_AD_ACCOUNT_ID/.test(ad) && /META_PAGE_ID/.test(ad) && !/\d{9,}/.test(ad), T("What we're missing: the Meta ads setup card names the 3 server keys (no account numbers)"));
   check(await pill("META_ADS_TOKEN") === "Missing" && await pill("META_AD_ACCOUNT_ID") === "Missing" && await pill("META_PAGE_ID") === "Set", T("setup card: each key shows Missing or Set from Vesper's own report"));
 
-  await page.click("#tabs [data-tab=overview]"); await page.waitForSelector("#gate");
+  await page.click("#tabs [data-tab=approvals]"); await page.waitForSelector("#gate");
   // 4. Ship Gate: only things waiting for him, with big Approve / Reject
   await wait(() => /Ship Gate Guard: Pass/.test(document.querySelector("#gate").textContent));
   const gate = await txt("#gate");
@@ -331,18 +308,18 @@ async function run(name, ctxOpt, phone){
 
   // 5. alerts: relay misses its window, spend nears the cap
   telAge = 1300; spendToday = 4.2; await page.evaluate(() => HQ.syncNow());
-  await wait(() => document.querySelector("[data-beat=relay]").dataset.h === "bad");
-  const al = await txt("#hneeds");   // Dec 9: on Home the alerts are listed under Needs you
-  check(await page.getAttribute("[data-beat=relay]", "data-h") === "bad" && /Vesper Relay hasn't checked in for \d+m/.test(al), T("relay misses its heartbeat window: red dot and a plain-English alert"));
-  check(/84% of the \$5\.00 cap/.test(al), T("spend at 80%+ raises an amber alert"));
-  spendToday = 5; await page.evaluate(() => HQ.syncNow()); await wait(() => /reached the \$5\.00 cap/.test(document.querySelector("#hneeds").textContent));
-  check(/reached the \$5\.00 cap/.test(await txt("#hneeds")) && /paused/i.test(await txt("#hneeds")) && await page.locator("#alerts").isHidden(), T("spend at 100%: the hard-pause alert shows once on Home, under Needs you"));
+  await page.click("#behind"); await wait(() => { const b = document.querySelector("[data-beat=relay]"); return b && b.dataset.h === "bad"; });
+  check(await page.getAttribute("[data-beat=relay]", "data-h") === "bad", T("relay misses its heartbeat window: red dot"));
+  await page.click("#tabs [data-tab=overview]"); await wait(() => /And \d+ more/.test((document.querySelector("#hlook") || {}).textContent || ""));
+  check(/Vesper Relay hasn't checked in for \d+m/.test(await txt("#hlook")), T("Home names the worst problem in plain English and counts the rest"));
+  await page.evaluate(() => HQ.v2.goTo("#incidents")); await page.waitForSelector("#incidents"); const al = await txt("#t-overview");
+  check(/Vesper Relay hasn't checked in/.test(al) && /84% of the \$5\.00 cap/.test(al), T("Needs a look lists every alert, spend at 80%+ among them"));
+  spendToday = 5; await page.evaluate(() => HQ.syncNow()); await wait(() => /reached the \$5\.00 cap/.test(document.querySelector("#t-overview").textContent));
+  { const a = await txt("#t-overview"); check(/reached the \$5\.00 cap/.test(a) && /paused/i.test(a) && await page.locator("#alerts").isHidden(), T("spend at 100%: the hard-pause alert shows there: " + a.slice(0, 700))); }
+  await page.click("#tabs [data-tab=overview]"); await page.waitForSelector("#hkpi");
   await shot("3-alerts");
-  telAge = 20; spendToday = 0.67; claimed = 19; await page.evaluate(() => HQ.syncNow()); await wait(() => /19\s*of 100 spots/.test(document.querySelector("#hkpi").textContent));
-  check(/19\s*of 100 spots/.test(await txt("#hkpi")), T("Founding numbers are live, never hard-coded (18 becomes 19)"));
-  ends = "2026-01-01T05:00:00.000Z"; await page.evaluate(() => HQ.syncNow()); await wait(() => /offer ended/.test(document.querySelector("#hkpi").textContent));
-  check(/19\s*of 100 spots taken, offer ended/.test(await txt("#hkpi")), T("once the Founding offer is over, HQ keeps the spots really taken and says it ended"));
-  ends = null; await page.evaluate(() => HQ.syncNow()); await wait(() => /81 left/.test(document.querySelector("#hkpi").textContent));
+  telAge = 20; spendToday = 0.67; claimed = 19; await page.evaluate(() => HQ.syncNow()); await wait(() => /Members\s*19/.test(document.querySelector("#hkpi").textContent));
+  check(/Members\s*19/.test(await txt("#hkpi")), T("Home's numbers are live, never hard-coded (18 becomes 19)"));
 
   // 6. Growth & Money
   await at("score"); await page.waitForSelector("#score");
@@ -374,7 +351,7 @@ async function run(name, ctxOpt, phone){
   check(/Ship gate\s*11 runs · 222 min\s*135 runs · 1,048 min/.test(await txt('#usage tr[data-use="worker"]')) && /Nightly audit/.test(us) && /Growth Sprint\s*–\s*1 run · 5 min/.test(await txt('#usage tr[data-use="growth-sprint"]')), T("Duet usage: a row per job with today and the week"));
   check(/Claude Duet itself/.test(us) && !/Not tracked/.test(us) && /7:30 brief/.test(us) && /counts work, not time/.test(us), T("Duet usage: Duet's own part shows real counts, never 'Not tracked'"));
   const dk = await txt("#usage h3 + .kv");
-  check(/Today\s*14\s*pieces of work logged/.test(dk) && /Last 7 days\s*141\s*at least, counting began/.test(dk) && /Last activity\s*12 min ago\s*active today/.test(dk), T("Duet usage: Duet's work today, this week (marked 'at least' before counting began) and last activity (" + dk.replace(/\s+/g, " ") + ")"));
+  check(/Today\s*14\s*pieces of work logged/.test(dk) && /Last 7 days\s*141\s*at least, counting began/.test(dk) && /Last activity\s*1[2-5] min ago\s*active today/.test(dk), T("Duet usage: Duet's work today, this week (marked 'at least' before counting began) and last activity (" + dk.replace(/\s+/g, " ") + ")"));
   check(await page.locator("#usage [data-chart=duet] .vcol").count() === 4 && /: 14 pieces of work$/.test((await txt("#usage [data-chart=duet] .ro")).trim())
     && await page.locator("#usage [data-chart=duet] .vcol").nth(3).getAttribute("class").then(c => /\bon\b/.test(c)), T("Duet usage: a bar per day since counting began, today highlighted"));
   await shot("4-growth");
@@ -435,10 +412,11 @@ async function run(name, ctxOpt, phone){
   await page.reload(); await at("score"); await page.waitForSelector("#score");
 
   // 6b. The office: one desk per agent with live status; paused and retired look calm, not broken
-  await at("office"); await page.waitForSelector("#office .desk");
+  const board = async () => { await page.evaluate(() => HQ.v2.setTab("office")); await page.waitForSelector("#office .desk"); };      // Dec 31: the full-screen board, opened by /hq/?office
+  await board();
   const desk = id => txt(`#office .desk[data-desk="${id}"]`), of = await txt("#office");
   check(/Front office/.test(of) && /Workers/.test(of) && /Computers/.test(of) && /\d+ working · \d+ idle · \d+ paused/.test(of), T("office: front office, workers and computers, with a one-line headcount"));
-  check(/Working/.test(await desk("duet")) && /Last activity 12 min ago · 5 updates today/.test(await desk("duet")), T("office: Claude Duet's desk shows Working and its last activity"));
+  check(/Working/.test(await desk("duet")) && /Last activity 1[2-5] min ago · 5 updates today/.test(await desk("duet")), T("office: Claude Duet's desk shows Working and its last activity"));
   check(/Online/.test(await desk("vesper")) && /Next ship gate/.test(await desk("vesper")), T("office: Vesper online, with the next ship gate time"));
   check(await page.getAttribute('#office .desk[data-desk="instagram"]', "data-st") === "paused" && /Paused/.test(await desk("instagram")) && /Turned off, no runs scheduled/.test(await desk("instagram")) && !/missed|late|stuck/i.test(await desk("instagram")), T("office: a paused worker reads Paused and turned off, never missed or stuck"));
   check(/Online|Busy/.test(await desk("stark")) && /Asleep or off/.test(await desk("mac")) && await page.getAttribute('#office .desk[data-desk="mac"]', "data-st") === "asleep", T("office: Stark online, a quiet Mac is grey 'Asleep or off'"));
@@ -479,7 +457,7 @@ async function run(name, ctxOpt, phone){
   telAge = 20; await page.evaluate(() => HQ.syncNow()); await wait(() => !document.querySelector("#live.stale"));
   await page.click('#live [data-lb-go]').catch(() => {}); await page.waitForTimeout(150);
   check(await page.getAttribute("#tabs [data-tab=approvals]", "aria-selected") === "true" || !(await page.isVisible("#live [data-lb-go]")), T("live board: Open Approvals goes to the Approvals tab"));
-  await at("live"); await page.waitForSelector("#live");
+  await board(); await page.waitForSelector("#live");
   await shot("4c-live-board");
 
   // 6d. The live office (Matthew, Dec 1: "each little agent ... as a person, animated obviously, working like a whole office",
@@ -595,8 +573,6 @@ async function run(name, ctxOpt, phone){
     check(/locked in this browser/.test(l) && /home screen icon/.test(l) && await p3.isVisible("#mi-sheet .mi-l a"), T("mail alert, a browser without HQ's key: says how to get in and offers Gmail, never a blank page")); await c3.close(); }
 
   // 7. System & Logs
-  await at("tools"); await page.waitForSelector("#tools");
-  check(await page.locator("#tools .row").count() === 22 && /Count members with no first workout/.test(await txt("#tools")) && /Stage the \$5\.00\/day Meta ad/.test(await txt("#tools")) && /Ready/.test(await txt("#tools")) && !/_/.test(await txt("#tools")), T("System: every Vesper tool in plain words with a live status"));
   check(/Mac/.test(await txt("#devices")) && /Stark/.test(await txt("#devices")) && /Govee/.test(await txt("#devices")) && /Live/.test(await txt("#mailbox")), T("System: device controls and the encrypted mailbox"));
   // Dec 4 (Matthew: the passcode is ONLY for Approvals): the lights and device controls never ask for it
   const a00 = await page.evaluate(() => window.__pwAsks), n0 = cmds.length; await page.click('[data-govee=on]'); await page.waitForTimeout(1200);
@@ -634,9 +610,9 @@ async function run(name, ctxOpt, phone){
   await shot("5-system");
 
   // 7b. Search on Google (hq/search.js, top of Growth & Money): every site's Google page in plain words
-  await page.click("#tabs [data-tab=growth]"); await at("search"); await wait(() => /Page 6/.test((document.querySelector("#search") || {}).innerText || ""));
+  await page.click("#tabs [data-tab=growth]"); await at("search"); await wait(() => /this week/.test((document.querySelector("#search") || {}).innerText || ""));
   const sr = await txt("#search");
-  check(await page.locator("#search .srch-site").count() === 4 && /Page 6/.test(sr) && /Page 4/.test(sr) && /Not tracked/.test(sr) && /Station Splits/.test(sr), T("Search on Google: a card per site with its Google page, and the worker's title idea"));
+  check(/Google showed Mileset 84 times this week/.test(sr) && /Best chance to grow/.test(sr) && /Was 8th, now about 60th/.test(sr) && await page.locator("#search details[data-q]").count() === 2, T("Search on Google: this week in one sentence, the best chance, a dropped search said plainly, the rest folded"));
   if (SHOTS) await page.locator("#search").screenshot({path: `${SHOTS}/${name}-4s-search.png`}).catch(() => {});
 
   // 8. plain words: no snake_case or raw codes outside the technical log and the exact key names he types into Vesper's server keys
@@ -661,8 +637,8 @@ async function run(name, ctxOpt, phone){
         const d = g.getImageData(0, 0, c.width, c.height).data; for (let k = 4; k < d.length; k += 4) if (Math.abs(d[k] - d[0]) + Math.abs(d[k + 1] - d[1]) + Math.abs(d[k + 2] - d[2]) > 6) return false; return true; }, b64); };
     for (const [t, u] of PAGES){ await page.evaluate(([a, b]) => HQ.v2.setTab(a, b), [t, u]); await page.waitForTimeout(80);
       const r = await page.evaluate(() => { scrollTo(0, 0); const y = s => { const e = document.querySelector(s); return e && e.getClientRects().length ? Math.round(e.getBoundingClientRect().top) : 999; };
-        return {title: y("#pageTitle"), beats: y("#beats"), report: y("#bar .top button"), y: scrollY}; });
-      check(r.y === 0 && Math.min(r.title, r.beats, r.report) >= TOP, T(t + "/" + u + ": the title, Updated and AI report start below the iPhone's clock (" + r.title + ", " + r.report + " of " + TOP + "px)"));
+        return {title: y("#pageTitle"), report: y("#behind"), y: scrollY}; });
+      check(r.y === 0 && Math.min(r.title, r.report) >= TOP, T(t + "/" + u + ": the title and the Behind the scenes button start below the iPhone's clock (" + r.title + ", " + r.report + " of " + TOP + "px)"));
       if (phone){ await page.evaluate(() => scrollTo(0, 38)); check(await plainStrip(), T(t + "/" + u + ": scrolled, nothing shows through behind the clock")); } }
     await page.evaluate(() => { scrollTo(0, 0); HQ.v2.setTab("overview", "overview"); });
     await cdp.send("Emulation.setSafeAreaInsetsOverride", {insets: {}}); }
@@ -683,5 +659,5 @@ await run("phone", {viewport: {width: 390, height: 844}, deviceScaleFactor: 2, i
 await run("desktop", {viewport: {width: 1366, height: 900}}, false);
 console.log(ok.length + " passed, " + errs.length + " failed");
 if (errs.length){ console.log("FAILED:\n- " + errs.join("\n- ")); process.exit(1); }
-console.log("HQ v2 OK: heartbeat bar, alerts, five tabs, bar graphs, the office, Ship Gate hand-off, live numbers, not-connected labels, phone + desktop");
+console.log("HQ v2 OK: six tabs, old links, alerts, graphs, the office, Ship Gate hand-off, live numbers, not-connected labels, phone + desktop");
 process.exit(0);

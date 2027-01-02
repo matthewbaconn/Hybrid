@@ -1,11 +1,11 @@
 // HQ Redesign B layout & screenshot suite: node tests/hq_b_layout.mjs
-// Verifies all 7 sections and sub-tabs at 1440x900 (desktop) and 390x844 (phone):
+// Verifies all six tabs, Behind the scenes and every page behind a link at 1440x900 (desktop) and 390x844 (phone):
 // - Phone uses a bottom tab bar and stacked rows instead of tables
-// - Text never under 12px across all 7 sections
+// - Text never under 12px on every page
 // - Full Approvals queue with description, preview pictures, Approve and Decline
 // - Zero horizontal overflow or clipped cards
 // - Working row buttons (Open, Reply, Retry)
-// - Captures 14 screenshots (7 desktop + 7 phone) under previews/hq-redesign-b/shots/
+// - Saves a picture of every section when SHOTS=<folder> is set (made-up numbers only)
 import { chromium } from "playwright";
 import { fileURLToPath } from "node:url";
 import http from "node:http";
@@ -16,7 +16,7 @@ import crypto from "node:crypto";
 import { testKdf } from "./hq_pc.mjs";
 
 const here = p => fileURLToPath(new URL(p, import.meta.url));
-const SHOT_DIR = path.resolve(here("../previews/hq-redesign-b/shots"));
+const SHOT_DIR = process.env.SHOTS ? path.resolve(process.env.SHOTS) : fs.mkdtempSync(path.join(os.tmpdir(), "hq-shots-"));
 fs.mkdirSync(SHOT_DIR, {recursive: true});
 
 const errs = [], ok = [], check = (c, what) => { (c ? ok : errs).push(what); if (!c) console.log("FAIL " + what); };
@@ -39,33 +39,39 @@ const dayAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return d
 const iso = m => new Date(Date.now() - m * 60000).toISOString().slice(0, 19) + "Z";
 const now = () => Date.now() / 1000;
 
+// "back": pages behind a link; they have a way back instead of a tab
 const TABS = [
-  {tab: "overview", file: "01-home", subs: ["overview", "launch", "incidents"]},
-  {tab: "approvals", file: "02-approvals", subs: ["queue", "approved"]},
-  {tab: "members", file: "03-members", subs: ["people", "all", "training", "quiet", "problems"]},
-  {tab: "app", file: "04-app", subs: ["builds", "shipped", "checks", "store"]},
-  {tab: "growth", file: "05-growth", subs: ["revenue", "emails", "founding", "social", "outreach", "search", "ads"]},
-  {tab: "office", file: "06-team", subs: ["agents", "live", "workers", "usage"]},
-  {tab: "system", file: "07-settings", subs: ["budgets", "devices", "keys", "logs"]}
+  {tab: "overview", file: "01-home", subs: ["overview", "launch"], back: ["incidents"]},
+  {tab: "approvals", file: "02-approvals", subs: ["queue"], back: []},
+  {tab: "money", file: "03-money", subs: ["main"], back: ["follow", "bills"]},
+  {tab: "members", file: "04-members", subs: ["all"], back: ["people", "problems"]},
+  {tab: "app", file: "05-app", subs: ["main"], back: ["checks", "ai", "shipped"]},
+  {tab: "growth", file: "06-growth", subs: ["main"], back: ["sources", "emails", "creators", "social", "search", "ads"]},
+  {tab: "system", file: "07-behind-the-scenes", subs: ["main"], back: ["agents", "workers", "usage", "devices", "keys", "budgets", "missing", "logs"]}
 ];
 
+const LAUNCH = {now: new Date().toISOString(), db_ms: 9, cron_last_ok: new Date(Date.now() - 5 * 60e3).toISOString(), people: {signups: 3, hour: 1, plan: 3, workout: 2, iphone: 2, web: 1, sources: {ig_bio: 2, direct: 1}, yesterday: {by_now: 2, whole: 4}},
+  money: {trials: {n: 1, iphone: 1, web: 0}, paid: {n: 0, cents: 0, refunds: 0, iphone: 0, web: 0}, no_pro: 0, checked: new Date().toISOString()},
+  health: {server_errors: 0, server_errors_hour: 0, door_errors: 0, door_slow: 0, slow: 0, routes: [], app_errors_web: 0, app_errors_iphone: 0, iphone_errors_on: true, refused: {signup: {}, login: {}}, links: {}, links_ok: 4, mail_failed: 0, welcome_ok: 3, push_failed: 0, db_busy: 0}, ai: {today_usd: 0.31, cap_usd: 10, stopped: {cap: 0, person: 0, busy: 0}}};
 function makeFixtures(){
   const hist = [];
   [[9, 4, 3], [10, 5, 3], [10, 5, 4], [12, 6, 4], [13, 7, 5], [13, 7, 6], [15, 8, 6], [16, 9, 7], [18, 11, 8], [19, 12, 9], [19, 13, 10], [21, 14, 10], [23, 15, 11], [24, 16, 12]].forEach((h, k) => hist.push([dayAgo(13 - k), ...h, 2]));   // sums to the totals below
   const visDays = [];
   for (let i = 13; i >= 0; i--) visDays.push([dayAgo(i), 25 + (i % 7) * 5, 8 + (i % 3) * 2]);
   // made-up revenue for the pictures and layout only; REV=0 shows HQ before anyone has paid
-  const REV0 = {any: false, charging: false, charging_from: "2027-01-01T05:00:00.000Z", month: "2026-12", mrr_cents: 0, paying: 0, trials: {running: 0, finished: 0, became_paid: 0}, founding_charged: 0, other_currency: 0, test_left_out: 0, pro_check: {stripe_checked: new Date(Date.now() - 6e5).toISOString(), missing: 0, extra: 0}};
-  const REV1 = {any: true, charging: true, charging_from: "2027-01-01T05:00:00.000Z", month: "2027-02", mrr_cents: 22117, mrr_apple_cents: 17554, mrr_web_cents: 4563, paying: 19, paying_apple: 15, paying_web: 4, paying_yearly: 2, new_month: 8, cancelled_month: 2, leaving: 1,
+  const REV0 = {any: false, charging: false, charging_from: "2027-01-01T05:00:00.000Z", week: [0, 0], failed_charges: 0, cancelled_month: 0, month: "2026-12", mrr_cents: 0, paying: 0, trials: {running: 0, finished: 0, became_paid: 0}, founding_charged: 0, other_currency: 0, test_left_out: 0, pro_check: {stripe_checked: new Date(Date.now() - 6e5).toISOString(), missing: 0, extra: 0}};
+  const REV1 = {any: true, charging: true, charging_from: "2027-01-01T05:00:00.000Z", week: [9120, 7410], failed_charges: 1, month: "2027-02", mrr_cents: 22117, mrr_apple_cents: 17554, mrr_web_cents: 4563, paying: 19, paying_apple: 15, paying_web: 4, paying_yearly: 2, new_month: 8, cancelled_month: 2, leaving: 1,
     trials: {running: 6, finished: 21, became_paid: 12}, this_month: {gross_cents: 30082, refunds_cents: 1299, fees_cents: 2998, net_cents: 25785, apple_net_cents: 14354, web_net_cents: 11431}, all_time: {net_cents: 46312}, apple_fee_pct: 15, other_currency: 1, founding_charged: 0, test_left_out: 3, pro_check: {stripe_checked: new Date(Date.now() - 6e5).toISOString(), missing: 1, extra: 2}};
   const HS = {
     revenue: process.env.REV === "0" ? REV0 : REV1,
     app_ai: {since: dayAgo(9), today_usd: 0.31, cap_usd: 10, month: process.env.REV === "0" ? "2026-12" : "2027-02", month_usd: 4.1, total_usd: 9.6, calls: 900, days: Array.from({length: 10}, (_, i) => [dayAgo(9 - i), 0.2 + i / 50, 40]), features: [["food", 3.1, 700], ["ask", 1, 200]]},
     founding: {claimed: 24, max: 100, left: 76, ends: "2027-01-01"},
-    activation: {signed_up: 24, plan: 16, first_workout: 12, first_meal: null, within_72h: {trained: 8, eligible: 12}},
+    activation: {signed_up: 24, with_plan: 16, first_workout: 12, first_meal: null, within_72h: {trained: 8, eligible: 12}},
     signups: {d7: 6}, training: {trained_7d: 11, workouts_7d: 29},
-    retention: {week2: 4, eligible: 10}, stalled_72h: {total: 5},
-    guest_steps_7d: 34, visits: {site_7d: 410, app_7d: 96, days: visDays},
+    retention: {week2: 4, eligible: 10}, stalled_72h: {total: 5}, week_before: {joined: 4, trained: 8}, problems: {waiting: 2},
+    bills: [{key: "server", cents: 1200, every: "month"}, {key: "domain", cents: 2400, every: "year"}], store: {at: iso(40), live: true, version: "1.0", rating: 4.8, ratings: 6, reviews: {week: 1, latest: [{stars: 5, title: "Test title", text: "Made-up review for the test.", at: iso(900)}]}},
+    active_today: {day: dayAgo(0), hm: "13:10", members: 24, active: 7, opened: 6, trained: 3, food: 4, foods: 11, checkin: 2, coach: 1, joined: 1, synced_only: 1, opened_7d: 14, opened_30d: 22, yesterday: {day: dayAgo(1), hm: "13:10", active: 5, opened: 5, trained: 2, food: 3}, days: []},
+    guest_steps_7d: 34, visits: {site_7d: 410, app_7d: 96, days: visDays, real_visitors_7d: 77, visitor_days: Array.from({length: 14}, (_, i) => [dayAgo(13 - i), 8 + i % 5])},
     history: hist,
     sources: {ig_bio: {signed_up: 11, trained: 7, w2_7d: 4}, meta_intro: {signed_up: 7, trained: 3, w2_7d: 2}, direct: {signed_up: 6, trained: 2, w2_7d: 1}},
     creators: [{code: "maya", name: "Maya Test", visits: 48, signed_up: 9, started: 6, active: true}],
@@ -105,7 +111,7 @@ async function runViewport(name, ctxOpt, prefix){
   const soc = {at: iso(30), every_h: 6, ig: {ok: true, user: "milesetapp", count: 21, followers: 142, d7: {views: 920, reach: 610, interactions: 44, taps: 18}, posts: [{kind: "Reel", cap: "Hybrid taper week explained", t: dayAgo(1), reach: 310, views: 480, likes: 24, comments: 3, url: "https://www.instagram.com/reel/test"}]}, fb: {ok: true, name: "Mileset", followers: 31, d7: {views: 110, engaged: 12}, posts: []}, tt: {why: "Not linked"}};
   const officePayload = {...PRIV, soc, srch, use: {days: [dayAgo(1), dayAgo(0)], roles: {worker: [[8, 90], [10, 145]]}, duet: {days: [8, 12], full: 0}}};
   const threads = [{id: "th1", s: "Run club Founding 100 promo", who: "Maya Coach", dom: "endurance.test", st: "replied", turn: true, ts: now() - 60, snip: "Happy to share with our Saturday run!", msgs: [{k: "us", ts: now() - 180, t: "Hey Maya!"}, {k: "them", by: "Maya", ts: now() - 60, t: "Happy to share with our Saturday run!"}]}];
-  const say = (c, st, extra) => box.push({id: box.length + 1, d: "out", cid: c.command_id + ":" + box.length, ...seal({command_id: c.command_id, status: st, ...extra}, "mileset-hq-ack-v1")});
+  const say = (c, st, extra) => box.push({id: box.length + 101, d: "out", cid: c.command_id + ":" + box.length, ...seal({command_id: c.command_id, status: st, ...extra}, "mileset-hq-ack-v1")});
   page.on("console", m => { if (m.type() === "error" && !/favicon|404|ERR_FAILED/.test(m.text())) cErr.push(m.text()); });
   page.on("pageerror", e => cErr.push(String(e)));
 
@@ -113,6 +119,7 @@ async function runViewport(name, ctxOpt, prefix){
   await ctx.route(/^https:\/\//, async route => {
     const q = route.request(), u = q.url();
     if (/\/api\/hq-state/.test(u)) return json(route, HS);
+    if (/\/api\/hq\/launch/.test(u)) return json(route, LAUNCH);
     if (/hq-data\/hq\.json|contents\/hq\.json/.test(u)) return json(route, {v: 1, t: iso(1), ok: true, r: Object.values(PRIV.d), tl: [[iso(15), "worker", 1]]});
     if (/hq-full\.json/.test(u)) return json(route, {v: 1, ...seal(officePayload, "mileset-hq-v1")});
     if (/\/pulls\?/.test(u)) return json(route, [
@@ -161,7 +168,7 @@ async function runViewport(name, ctxOpt, prefix){
   check(navGeo.ok, T((/phone/.test(name) ? "Bottom tab bar fits cleanly" : "Desktop sidebar fits cleanly") + ` (${navGeo.say})`));
 
   for (const spec of TABS){
-    await page.click(`#tabs [data-tab="${spec.tab}"]`);
+    await page.click(spec.tab === "system" ? "#behind" : `#tabs [data-tab="${spec.tab}"]`);
     if (spec.tab === "approvals") await page.waitForFunction(() => {
       const imgs = [...document.querySelectorAll("#t-approvals [data-apid='golive:720'] .shots img")];
       return imgs.length === 2 && imgs.every(i => i.complete && i.naturalWidth > 0);
@@ -184,21 +191,20 @@ async function runViewport(name, ctxOpt, prefix){
       check(apInfo.ok, T(`Approvals queue shows description, both preview pictures, Approve and Decline (${apInfo.why})`));
     }
 
-    for (const sub of spec.subs){
-      const sb = page.locator(`#subtabBar [data-subtab="${sub}"]`);
-      check((await sb.count()) === 1, T(`${spec.tab} -> ${sub} subtab button exists`));
-      if (await sb.count()){ await sb.click(); await page.waitForTimeout(220); }
-      const size = page.viewportSize(); if (sub === "revenue" && prefix){ await page.setViewportSize({width: size.width, height: process.env.REV === "0" ? size.height : /phone/.test(name) ? 1420 : 1080}); await page.waitForTimeout(150); }   // tall enough to show the whole section
-      const shot = {revenue: "08-revenue"}[sub] || (sub === "founding" ? "05-growth" : "");
-      if (prefix && shot && (process.env.REV !== "0" || sub === "revenue")) await page.screenshot({path: path.join(prefix === "light" ? os.tmpdir() : SHOT_DIR, `${prefix}-${shot}${process.env.REV === "0" ? "-before-anyone-pays" : ""}.png`)});
-      if (sub === "revenue") await page.setViewportSize(size);
-      if (sub === "revenue"){ const t = await page.innerText("#t-growth");
-        check(process.env.REV === "0" ? /No revenue yet/.test(t) && /last compared with Stripe/.test(t) && !/have Pro/.test(t) && /start January 1/.test(t) && !/\$/.test(t) : /\$221\.17/.test(t) && /1 person paid or started a trial and doesn't have Pro/.test(t) && /2 people still have Pro/.test(t) && /12 of 21/.test(t) && /\$257\.85/.test(t) && !/NaN|undefined|null/.test(t), T("Revenue: " + (process.env.REV === "0" ? "says there is no revenue yet, with no dollar figure" : "MRR, trials and money after fees show"))); }
-      if (sub === "budgets" && process.env.REV !== "0"){ const t = await page.innerText("#pnl");   // Dec 27: real money in, less estimates; the lines add up
-        check(/February so far/.test(t) && /\$300\.82\s+Real/.test(t) && /−\$12\.99\s+Real/.test(t) && /−\$29\.98\s+Estimate/.test(t) && /Left after fees\s+\$257\.85/.test(t) && /−\$4\.10\s+Estimate/.test(t) && /−\$12\.40\s+Estimate/.test(t) && /\$241\.35/.test(t) && /\$28\.50 so far in all/.test(t) && /1 member pays in another currency/.test(t), T("Money in and out with paying members: every line labelled, and the total adds up: " + t.slice(0, 500))); }
+    for (const sub of [...spec.subs, ...spec.back]){
+      const hid = spec.back.includes(sub);
+      if (spec.subs.length > 1 && !hid){ const sb = page.locator(`#subtabBar [data-subtab="${sub}"]`); check((await sb.count()) === 1, T(`${spec.tab} -> ${sub} has its own tab`)); await sb.click(); }
+      else await page.evaluate(([t, u]) => HQ.v2.setTab(t, u), [spec.tab, sub]);
+      await page.waitForTimeout(220);
+      check((await page.locator("#subtabBar [data-back]").count()) === (hid ? 1 : 0), T(`${spec.tab}/${sub}: ${hid ? "has a way back" : "needs no way back"}`));
+      if (prefix && process.env.SHOTS) await page.screenshot({path: path.join(SHOT_DIR, `${prefix}-${spec.file}-${sub}${process.env.REV === "0" ? "-before-anyone-pays" : ""}.png`), fullPage: true});
+      const words = await page.innerText(`#t-${spec.tab}`); check(words.trim().length > 20 && !/NaN|undefined|\bnull\b|\[object/.test(words), T(`${spec.tab}/${sub}: says something, and nothing broken (${(words.match(/.{0,30}(NaN|undefined|\bnull\b|\[object).{0,20}/) || [""])[0]})`));
+      if (spec.tab === "money" && sub === "main") check(process.env.REV === "0" ? /Nobody has paid yet/.test(words) && /last compared with Stripe/.test(words) && /Everyone who paid has Pro/.test(words) && /start January 1/.test(words) && /\$0\.00/.test(words)
+        : /\$221\.17/.test(words) && /1 person paid or started a trial and doesn't have Pro/.test(words) && /2 people still have Pro/.test(words) && /12 of 21/.test(words) && /\$300\.82\s+Real/.test(words) && /−\$12\.99\s+Real/.test(words) && /−\$29\.98\s+Estimate/.test(words) && /\$257\.85/.test(words) && /1 member pays in another currency/.test(words)
+          && /−\$4\.10\s+Estimate/.test(words) && /−\$12\.40\s+Estimate/.test(words) && /−\$12\.00\s+You typed it/.test(words) && /−\$2\.00\s+You typed it/.test(words) && /\$227\.35/.test(words) && /1 charge failed/.test(words), T("Money: every line labelled, and the totals add up: " + words.replace(/\s+/g, " ").slice(0, 900)));
       const layout = await page.evaluate(ph => {
         const docSw = document.documentElement.scrollWidth, iw = window.innerWidth;
-        const mainClips = [...document.querySelectorAll("main section:not([hidden]) .card, main section:not([hidden]) .hsec, main section:not([hidden]) .kpi-strip")]
+        const mainClips = [...document.querySelectorAll("main section:not([hidden]) .card, main section:not([hidden]) .hsec, main section:not([hidden]) .kpi-strip, main section:not([hidden]) .mrow, main section:not([hidden]) .beat, #bar button")]
           .filter(el => el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().right > iw + 2)
           .map(el => el.id || el.className);
         const smallText = [];
@@ -224,12 +230,12 @@ async function runViewport(name, ctxOpt, prefix){
       check(!layout.smallText.length, T(`${spec.tab}/${sub}: all visible text >= 12px` + (layout.smallText.length ? " (" + layout.smallText.slice(0, 4).join(", ") + ")" : "")));
       if (/phone/.test(name)) check(layout.stackedOk, T(`${spec.tab}/${sub}: tables stack as rows on phone`));
     }
-    await page.click(`#subtabBar [data-subtab="${spec.subs[0]}"]`).catch(() => {});
+
   }
 
   // Every button and link in every section does something: it changes the page, opens a real address or sends a command.
-  if (name === "desktop") for (const spec of TABS) for (const sub of spec.subs){
-    const go = async () => { await page.evaluate(([t, u]) => { for (const x of document.querySelectorAll("#mi-sheet [data-mi-close], #lb-sheet [data-lb-close], [data-ao-exit]")) x.click(); HQ.v2.setTab(t, u); }, [spec.tab, sub]); await page.waitForFunction(u => { const b = document.querySelector("#subtabBar [aria-selected=true]"); return b && b.dataset.subtab === u; }, sub); await page.waitForTimeout(30); };
+  if (name === "desktop") for (const spec of TABS) for (const sub of [...spec.subs, ...spec.back]){
+    const go = async () => { await page.evaluate(([t, u]) => { for (const x of document.querySelectorAll("#mi-sheet [data-mi-close], #lb-sheet [data-lb-close], [data-ao-exit]")) x.click(); const rp = document.getElementById("rp"); if (rp) rp.hidden = true; HQ.v2.setTab(t, u); }, [spec.tab, sub]); await page.waitForTimeout(60); };
     await go(); const n = await page.locator(`#t-${spec.tab} button:visible, #t-${spec.tab} summary:visible, #t-${spec.tab} a:visible`).count(), dead = [];
     for (let i = 0; i < n; i++){ await go();
       const what = await page.evaluate(async ([t, i]) => { const L = [...document.querySelectorAll(`#t-${t} button, #t-${t} summary, #t-${t} a`)].filter(x => x.getClientRects().length), b = L[i]; if (!b || b.disabled) return "";
@@ -250,16 +256,18 @@ async function runViewport(name, ctxOpt, prefix){
   check((await page.locator("#mi-sheet [data-mi-reply-input], #mi-sheet [data-mi-open]").count()) >= 1, T("Home Reply button opens Mail Desk"));
   await page.click("#mi-sheet [data-mi-close]");
 
-  await page.click("#tabs [data-tab='app']");
-  await page.waitForSelector("#app-builds a.row-btn");
-  const openHref = await page.getAttribute("#app-builds a.row-btn", "href");
-  check(/^https:\/\/github\.com\/matthewbaconn\/Hybrid\/pull\/\d+$/.test(openHref || ""), T("App PR Open button links directly to GitHub PR"));
+  await page.click("#tabs [data-tab='approvals']");
+  await page.waitForSelector("#t-approvals a[href*='/pull/']");
+  check(/^https:\/\/github\.com\/matthewbaconn\/(Hybrid|vesper-relay)\/pull\/\d+$/.test(await page.getAttribute("#t-approvals a[href*='/pull/']", "href") || ""), T("An approval links to its GitHub page"));
 
   await page.click("#tabs [data-tab='overview']");
-  await page.waitForSelector("#hbroken [data-retry-kind=incident]");
-  await page.click("#hbroken [data-retry-kind=incident]");
+  await page.click("#hlook button.pg-l");
+  await page.waitForSelector("#incidents [data-retry-kind=incident]");
+  await page.click("#incidents [data-retry-kind=incident]");
   await page.waitForTimeout(200);
-  check(await page.isDisabled("#hbroken [data-retry-kind=incident]"), T("Home Retry button transitions to disabled cooldown"));
+  check(await page.isDisabled("#incidents [data-retry-kind=incident]"), T("What's broken: Retry turns into a rest period"));
+  await page.click("#subtabBar [data-back]"); await page.waitForTimeout(200);
+  check((await page.innerText("#pageTitle")) === "Home" && await page.isVisible("#hlook"), T("Back goes to the page he came from"));
 
   check(!cErr.length, T("No console/page errors (" + cErr.slice(0, 2).join(" | ") + ")"));
   await browser.close();
@@ -287,5 +295,5 @@ if (want("small phone")) await runViewport("small phone", {viewport: {width: 320
 if (want("phone in light mode")) await runViewport("phone in light mode", {viewport: {width: 390, height: 844}, colorScheme: "light", ...IPHONE}, "light");
 console.log(ok.length + " passed, " + errs.length + " failed");
 if (errs.length){ console.log("FAILED:\n- " + errs.join("\n- ")); process.exit(1); }
-console.log("HQ B Layout OK: all 7 sections + subtabs, bottom tab bar + stacked rows on phone, >=12px text, 14 screenshots saved.");
+console.log("HQ B Layout OK: six tabs, Behind the scenes and every page behind a link: bottom tab bar + stacked rows on phone, >=12px text.");
 process.exit(0);

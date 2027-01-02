@@ -27,7 +27,7 @@ const RS = {mode: "ok", posts: 0, list: [], byId: {}};
 const stamp = iso => iso.replace("T", " ").replace("Z", "000+00");
 const add = (at, to, subject, o = {}) => { const id = crypto.randomUUID(); RS.list.push({id, to: [to], from: o.from || "Mileset <hello@milesetapp.com>", created_at: stamp(at), subject, last_event: o.event || "delivered"});
   RS.byId[id] = {id, to: [to], subject, created_at: stamp(at), html: o.html || null, text: o.text || "Hi,\n\nThese are the words of: " + subject + "\n\nBest,\nThe Mileset Team\n\nUnsubscribe: https://api.test/api/unsubscribe?u=1&s=SECRETSIG", tags: o.tag ? [{name: "category", value: o.tag}] : []}; };
-const OUT = readFileSync(new URL("../mail/outbox.json", import.meta.url), "utf8");
+const {send_after: _plain, ...FILE} = JSON.parse(readFileSync(new URL("../mail/outbox.json", import.meta.url), "utf8")), OUT = JSON.stringify({...FILE, requires: "app_store", send_after_live: "2027-01-01T14:00:00Z"});   // the page is tested with an email that waits for the App Store
 const rsrv = http.createServer((q, r) => { const u = new URL(q.url, "http://x"), send = (c, j) => { r.writeHead(c, {"Content-Type": "application/json"}); r.end(JSON.stringify(j)); };
   if (u.pathname === "/outbox.json"){ r.writeHead(200, {"Content-Type": "application/json"}); return r.end(OUT); }
   if (q.method !== "GET"){ RS.posts++; return send(200, {id: "x"}); }
@@ -115,7 +115,7 @@ try {
     if (tok) await ctx.addInitScript(t => { try { localStorage.setItem("hp-token", t); } catch(e){} }, tok);
     return {ctx, p, bad, sent}; };
   const PHONE = {viewport: {width: 393, height: 852}, deviceScaleFactor: 2, isMobile: true, hasTouch: true}, DESK = {viewport: {width: 1440, height: 900}, deviceScaleFactor: 2};
-  const go = async p => { await p.goto(HQURL + "#k=" + KEY); await p.click('#tabs [data-tab="growth"]'); await p.click('[data-subtab="emails"]'); };
+  const go = async p => { await p.goto(HQURL + "#k=" + KEY); await p.click('#tabs [data-tab="growth"]'); await p.click('#t-growth [data-go="#growth-emails"]'); };
   const fits = p => p.evaluate(() => { const bad = [...document.querySelectorAll("#em-next *, #em-sent *, #em-sheet *")].filter(e => { const r = e.getBoundingClientRect(); return r.width && ((!e.closest(".em-f") && r.right > innerWidth + 1) || (e.children.length === 0 && e.textContent.trim() && parseFloat(getComputedStyle(e).fontSize) < 12)); }).map(e => e.outerHTML.slice(0, 80)); return document.documentElement.scrollWidth <= innerWidth + 1 && !bad.length ? "" : "overflow " + bad.join(" "); });
   { const {ctx, p} = await mk(PHONE); await go(p); await p.waitForSelector("#mb-login"); ok(/your emails/.test(await p.innerText("#t-growth")) && !(await p.locator("#em-sent").count()), "without the owner's sign-in there's only the sign-in"); await ctx.close(); }
   for (const [n, opt] of [["phone", PHONE], ["desktop", DESK]]){

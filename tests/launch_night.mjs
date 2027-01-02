@@ -11,7 +11,7 @@ let bad = 0; const t = (ok, n) => { console.log((ok ? "ok   " : "FAIL ") + n); i
 const b = await chromium.launch(), AF = "2027-01-01T05:01:00Z";
 const IOS = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1", AND = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
 async function open(u, at, o = {}){ const ctx = await b.newContext({viewport: {width: o.w || 393, height: o.h || 852}, deviceScaleFactor: SHOTS ? 2 : 1, reducedMotion: "reduce", ...(o.ua ? {userAgent: o.ua} : {}), colorScheme: o.light ? "light" : "dark"}), p = await ctx.newPage(); p.errs = [];
-  p.on("pageerror", e => p.errs.push(e.message)); await p.route(/workers\.dev/, r => r.fulfill({json: {left: 0, members: 113, ...(o.old === undefined ? {oldlook: true} : o.old === null ? {} : {oldlook: o.old})}})); await p.clock.install({time: new Date(at)}); await p.goto("http://localhost:" + PORT + u); await p.waitForTimeout(250); return p; }
+  p.on("pageerror", e => p.errs.push(e.message)); await p.route(/workers\.dev/, r => r.fulfill({json: {left: 0, members: 113}})); await p.clock.install({time: new Date(at)}); await p.goto("http://localhost:" + PORT + u); await p.waitForTimeout(250); return p; }
 const body = async p => (await p.innerText("body")).replace(/\s+/g, " "), all = async p => (await p.evaluate(() => document.querySelector("main").textContent)).replace(/\s+/g, " ");
 const FREE = "Your plan is free, every week to race day. Pro is optional.", SOON = /free update|next update|new (icon|look)|look (arrives?|reaches|is coming)/i;
 const count = (s, x) => s.split(x).length - 1;
@@ -43,10 +43,9 @@ try {
   t(/\$12\.99\/month or \$79\.99\/year/.test(terms) && /up to 30 AI meal photo estimates/.test(terms) && /up to 40 AI coach questions a day/.test(terms) && /last 120 days/.test(terms) && /last 30 days/.test(terms) && /at least 24 hours before/.test(terms), "prices and limits are the terms'");
   t(/PRO_PLAN = \["strengthProgression", "hyroxSims"\]/.test(fs.readFileSync(path.join(root, "../plan.js"), "utf8")), "only changing sets and reps and HYROX simulations are left out of a free plan");
   t(/FREE_HISTORY_DAYS\s*=\s*30/.test(wk) && /FREE_COACH_PER_WEEK\s*=\s*3/.test(wk) && /FREE_MAX_DEVICES\s*=\s*1/.test(wk), "the server's free limits");
-  // Boss, Dec 31, 2026, about "the new look arrives as a free update": "Just leave that line out regardless, everywhere." So whatever our server says
-  // the App Store has (1.0, 1.1, or no answer), no page may show it, the line under the launch video included
-  for (const u of ["/", "/get-the-app", "/how-it-works", "/whats-new", "/support"]) for (const [n, old] of [["App Store on 1.0", true], ["1.1 is out", false], ["no answer about the version", null]]){ const p = await open(u, AF, {old}); await p.evaluate(o => o && document.documentElement.classList.add("oldapp"), old);
-    const w = await body(p); t(!SOON.test(w) && !p.errs.length, u + ", " + n + ": nothing about the new look coming in an update " + (SOON.exec(w) || "")); await p.context().close(); }
+  // Boss, Dec 31, 2026, about "the new look arrives as a free update": "Just leave that line out regardless, everywhere." No page may
+  // show it, the launch video part included
+  for (const u of ["/", "/get-the-app", "/how-it-works", "/whats-new", "/support"]) { const p = await open(u, AF), w = await body(p); t(!SOON.test(w) && !p.errs.length, u + ": nothing about the new look coming in an update " + (SOON.exec(w) || "")); await p.context().close(); }
   // pages that say it in their own words, whatever the date
   // Boss, Dec 31, 2026: "dont say spots are limited anywhere". Strava isn't open to every new member, so wherever it's named as a way to connect it says waitlist
   for (const f of [...fs.readdirSync(root).filter(x => /\.(html|js|txt)$/.test(x)).map(x => "home/" + x), "tools/seo-guides.mjs"]) if (/spots?( are| is)? limited|limited spots/i.test(fs.readFileSync(path.join(root, "..", f), "utf8"))) t(false, f + " says spots are limited");

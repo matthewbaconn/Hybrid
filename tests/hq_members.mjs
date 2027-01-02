@@ -13,6 +13,7 @@ import http from "node:http";
 import crypto from "node:crypto";
 import {createRequire} from "node:module";
 import "../hq/srcname.js";
+import {etDay} from "../api/active_today.mjs";
 const {chromium} = createRequire(import.meta.url)("playwright");
 
 let failed = 0; const ok = (c, m) => { console.log((c ? "ok " : "::error::") + m); if (!c) failed++; };
@@ -37,7 +38,7 @@ const srv = http.createServer((q, r) => { const f = join(root, new URL(q.url, "h
   r.writeHead(200, {"Content-Type": TYPES[f.split(".").pop()] || "application/octet-stream"}); r.end(readFileSync(f)); });
 await new Promise(k => srv.listen(0, "127.0.0.1", k)); const HQURL = "http://127.0.0.1:" + srv.address().port + "/hq/", KEY = crypto.randomBytes(32).toString("base64url");
 const SHOTS = process.env.SHOTS; if (SHOTS) mkdirSync(SHOTS, {recursive: true});
-let browser;
+let browser, hqState = false; const BOX = "a".repeat(64);
 try {
   for (let i = 0; i < 60; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1000); }
   const PW = "Members-page-123!", J = {"Content-Type": "application/json", Origin: "http://localhost:8000"};
@@ -60,13 +61,25 @@ try {
   // everyone who joined before Jan 1, 2027 is free for life (tests/early_free.mjs), so the payer and the one given free access joined after
   S += `UPDATE users SET created = MAX(created, '2027-01-01T05:00:00.000Z') WHERE name IN ('Tess Moran', 'Leo Brandt');`;
   S += `INSERT INTO strava_links (user_id, athlete_id, access_token, refresh_token, expires_at) SELECT id, '1', 'x', 'x', 4102444800 FROM users WHERE name = 'Jordan Vale';`;
+  // iPhone app or web app (Dec 31): through the real sign-up and the real open, then older members who only have a notification phone
+  { const ios = {...J, Origin: "capacitor://localhost"}, j = async (h, b) => (await (await fetch(API + "/api/signup", {method: "POST", headers: h, body: JSON.stringify({password: PW, agree: true, ...b})})).json()).token;
+    const t = await j(ios, {email: "ios@hq.test", name: "Ivy Phone"}); await fetch(API + "/api/me", {headers: {...ios, Authorization: "Bearer " + t}}); await fetch(API + "/api/me", {headers: {...J, Authorization: "Bearer " + t}});
+    const w = await j(J, {email: "web@hq.test", name: "Wes Browser"}); await fetch(API + "/api/me", {headers: {Authorization: "Bearer " + w}});
+    await sleep(500); const r = n => sql(`SELECT joined_on, iphone_at, web_at FROM users WHERE name = '${n}'`)[0], a = r("Ivy Phone"), b = r("Wes Browser");
+    ok(a.joined_on === "iphone" && a.iphone_at && a.web_at, "joined on the iPhone app, then opened the web app: both are kept " + JSON.stringify(a));
+    ok(b.joined_on === "web" && !b.iphone_at && !b.web_at, "joined on the web; a request that doesn't say which app it is is not guessed at " + JSON.stringify(b));
+    const l = sql("SELECT detail, COUNT(*) AS n FROM events WHERE kind = 'signup_from' GROUP BY detail"); ok(l.some(x => x.detail === "iphone" && x.n === 1), "the sign-up log agrees " + JSON.stringify(l));
+    S += `DELETE FROM users WHERE name IN ('Ivy Phone', 'Wes Browser');`; }
+  S += `UPDATE users SET joined_on = NULL, iphone_at = NULL, web_at = NULL; UPDATE users SET joined_on = 'iphone', iphone_at = '${ago(0)}' WHERE name = 'Sam Okafor'; UPDATE users SET joined_on = 'web', web_at = '${ago(1)}', iphone_at = '${ago(0)}' WHERE name = 'Jordan Vale'; UPDATE users SET web_at = '${ago(1)}' WHERE name = 'Priya Nair';`;
+  S += `INSERT INTO push_ios (user_id, token, created) SELECT id, 'made-up-token', '2026-12-28T00:00:00.000Z' FROM users WHERE name = 'Casey Lin';`;
   sql(S);
 
   browser = await chromium.launch();
   const mk = async (opt, tok) => { const ctx = await browser.newContext(opt), page = await ctx.newPage(), bad = [], sent = []; page.setDefaultTimeout(9000);
     page.on("pageerror", e => bad.push(String(e)));
     await ctx.route(/^https:\/\//, async r => { const q = r.request(), u = new URL(q.url());
-      if (!/workers\.dev$/.test(u.hostname) || /\/api\/hq/.test(u.pathname)) return r.fulfill({status: 404, headers: {"access-control-allow-origin": "*"}, body: ""});
+      if (hqState && u.pathname === "/api/hq-state") u.search = "?box=" + BOX;      // Dec 30: Home and Active today read the live counts
+      else if (!/workers\.dev$/.test(u.hostname) || /\/api\/hq/.test(u.pathname)) return r.fulfill({status: 404, headers: {"access-control-allow-origin": "*"}, body: ""});
       if (q.method() === "OPTIONS") return r.fulfill({status: 204, headers: {"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*"}});
       if (q.method() !== "GET") sent.push(q.method() + " " + u.pathname);
       const a = await fetch(API + u.pathname + u.search, {method: q.method(), headers: {...J, ...(q.headers().authorization ? {Authorization: q.headers().authorization} : {})}, body: q.postData() || undefined});
@@ -74,7 +87,7 @@ try {
     if (tok) await ctx.addInitScript(t => localStorage.setItem("hp-token", t), tok);
     return {ctx, page, bad, sent}; };
   const PHONE = {viewport: {width: 390, height: 844}, deviceScaleFactor: 2, isMobile: true, hasTouch: true}, DESK = {viewport: {width: 1440, height: 900}, deviceScaleFactor: 2};
-  const go = async (page, key) => { await page.goto(HQURL + (key ? "#k=" + KEY : "")); await page.click('#tabs [data-tab="members"]'); };
+  const go = async (page, key) => { await page.goto(HQURL + (key ? "#k=" + KEY : "")); await page.click('#tabs [data-tab="members"]'); await page.evaluate(() => HQ.v2.goTo("#people")); };
   const shot = (page, n) => SHOTS && page.screenshot({path: join(SHOTS, n + ".png")});
   const fits = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && ![...document.querySelectorAll("#people *, #mb-sheet *")].some(e => { const r = e.getBoundingClientRect(); return r.width && !e.closest(".mb-f") && r.right > innerWidth + 1; }) && ![...document.querySelectorAll("#people *, #mb-sheet *")].some(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && e.getClientRects().length && parseFloat(getComputedStyle(e).fontSize) < 12));
 
@@ -96,12 +109,19 @@ try {
     ok(/111 members/.test(txt) && !/Owner/.test(txt), n + ": everyone is there, without the owner's own account");
     ok(/Instagram/.test(txt) && /Reddit/.test(txt) && /Maya Lopez/.test(txt) && /From Marcus Bell/.test(txt) && !/_/.test(txt), n + ": sources are plain words with no underscore on the page");
     ok(await fits(page), n + ": nothing overflows, no text under 12px"); await shot(page, n + "-1-everyone");
+    const rowOf = async w => page.innerText(`.mb-l li:has-text("${w}") .mb-j`);
+    ok(/iPhone app/.test(await rowOf("Sam Okafor")) && /iPhone \+ web/.test(await rowOf("Jordan Vale")) && /Web app/.test(await rowOf("Priya Nair")) && /App unknown/.test(await rowOf("Leo Brandt")) && /iPhone app/.test(await rowOf("Casey Lin")), n + ": each row says iPhone app, web app, both or unknown");
+    ok(await page.evaluate(() => [...document.querySelectorAll(".mb-l .mb-j i")].every(e => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).display === "inline")), n + ": the app is never cut off");
+    // the second web-only one is Riley, who signed in to HQ from a browser above
+    for (const [k, c] of [["iphone", 3], ["web", 2], ["noapp", 106]]){ await page.click(`[data-mb-f="${k}"]`); await sleep(60); const t = await page.innerText(`[data-mb-f="${k}"]`); ok(t.endsWith(" " + c), n + ": the filter counts them: " + t); }
+    await page.click('[data-mb-f="all"]');
     await page.fill("#ap-mb-q", "priya"); await page.waitForFunction(() => document.querySelectorAll(".mb-l li").length === 1);
     ok(/A friend/.test(await page.innerText(".mb-l")), n + ": search finds one person; someone with no link shows what they told us at sign-up");
     await page.evaluate(() => HQ.v2.redraw()); await sleep(80); ok(await page.inputValue("#ap-mb-q") === "priya", n + ": a refresh keeps the search");
     await page.fill("#ap-mb-q", ""); await page.selectOption("#mb-src", "Instagram"); await page.waitForFunction(() => document.querySelectorAll(".mb-l li").length === 2); ok(true, n + ": \"Came from\" Instagram shows both Instagram members, whatever link they used");
     await page.selectOption("#mb-src", ""); await page.click("[data-mb-more]"); await page.waitForFunction(() => document.querySelectorAll(".mb-l li").length === 80); ok(true, n + ": Show more adds the next 40");
     const openM = async who => { await page.fill("#ap-mb-q", who); await page.waitForFunction(() => document.querySelectorAll(".mb-l li").length === 1); await page.click("[data-mb-open]"); await page.waitForSelector("#mb-sheet:not([hidden])"); }, shut = () => page.keyboard.press("Escape");
+    await openM("Sam"); const sam = await page.innerText("#mb-sheet"); ok(/On the iPhone app/.test(sam), n + ": where they joined"); await shut();
     await openM("Tess"); ok(/Pays for Pro through Apple/.test(await page.innerText("#mb-sheet")) && !(await page.locator("#mb-sheet [data-mb-do]").count()), n + ": a paying member has no free-access button, and it says why"); await shut();
     await openM("Casey"); ok(/Free for life because they joined before January 1, 2027/.test(await page.innerText("#mb-sheet")) && !(await page.locator("#mb-sheet [data-mb-do]").count()), n + ": someone who joined before Jan 1 but after spot 100 is already free for life"); await shut();
     await openM("Riley"); ok(/Founding 100 member/.test(await page.innerText("#mb-sheet")) && !(await page.locator("#mb-sheet [data-mb-do]").count()), n + ": a Founding member is already free for life"); await shut();
@@ -123,6 +143,42 @@ try {
     ok(!(await page.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage))).includes("people.test"), n + ": no member's email is stored on the device");
     ok(!bad.length, n + ": no page errors " + bad.join(" | ")); await ctx.close(); }
   ok(sql("SELECT action FROM comp_log").length === 4, "every change is in the free-access log");
+
+  // 3. Dec 30: Home's one row, and Members > Active today
+  { const d = etDay(Date.now()), t0 = Date.parse(d.start), span = Date.now() - t0, seenAt = f => new Date(t0 + span * f).toISOString(), y = etDay(t0 - 6e4).day, Q = who => `(SELECT id FROM users WHERE name = '${who}')`;
+    let A = `UPDATE users SET last_seen = '${new Date(t0 - 2 * 864e5).toISOString()}', created = MIN(created, '${new Date(t0 - 3 * 864e5).toISOString()}'); DELETE FROM done; DELETE FROM not_members WHERE user_id = ${Q("Owner")}; INSERT INTO not_members (user_id, why, created) VALUES (${Q("Owner")}, 'owner', '2026-11-01');
+      INSERT INTO hq_box (box, d, iv, ct, created) VALUES ('${BOX}', 'tel', 'AAAAAAAAAAAAAAAA', 'Q2lwaGVydGV4dC1zdGFuZC1pbi0xMjM0NTY3OA', '${new Date().toISOString()}');`;
+    [["Sam Okafor", .97], ["Priya Nair", .9], ["Casey Lin", .82], ["Leo Brandt", .7], ["Noor Haddad", .55], ["Drew Castell", .5], ["Tess Moran", .36], ["Riley Stone", .3]].forEach(([w, f]) => A += `UPDATE users SET last_seen = '${seenAt(f)}' WHERE name = '${w}';`);
+    [["Sam Okafor", "run"], ["Priya Nair", "lift"], ["Priya Nair", "run"], ["Leo Brandt", "bike"], ["Marcus Bell", "run"], ["Eli Park", "swim"]].forEach(([w, k], i) => A += `INSERT INTO activities (id, user_id, source, ext_id, date, type, name, created) VALUES ('act${i}', ${Q(w)}, 'garmin', 'act${i}', '${d.day}', '${k}', 'x', '${d.start}');`);
+    [["Sam Okafor", 4], ["Casey Lin", 6], ["Tess Moran", 1]].forEach(([w, k]) => { for (let i = 0; i < k; i++) A += `INSERT INTO food (id, user_id, date, meal, name, created) VALUES ('${w.slice(0, 3)}${i}', ${Q(w)}, '${d.day}', 'Lunch', 'Rice', '${d.start}');`; });
+    A += `INSERT INTO done (user_id, key) VALUES (${Q("Noor Haddad")}, '${d.day}-0'); INSERT INTO ai_usage (user_id, day, count) VALUES (${Q("Drew Castell")}, 'ask:${d.day}', 2); UPDATE users SET created = '${d.start}' WHERE name = 'Riley Stone'; DELETE FROM active_slots;
+      INSERT INTO active_slots (day, hm, active, opened, trained, food) VALUES ('${y}', '${d.hm}', 8, 7, 5, 2);`;
+    for (let i = 13; i > 1; i--) A += `INSERT INTO active_slots (day, hm, active, opened, trained, food) VALUES ('${etDay(t0 - i * 864e5 + 36e5 * 12).day}', '23:45', ${6 + i * 5 % 7}, 5, ${3 + i * 3 % 5}, ${1 + i % 3});`;
+    sql(A + `DELETE FROM sessions WHERE user_id != ${Q("Owner")};`); hqState = true;
+    for (const [n, opt] of [["phone", PHONE], ["small", {...PHONE, viewport: {width: 320, height: 640}}], ["desktop", DESK]]){
+      const {ctx, page, bad, sent} = await mk({...opt, timezoneId: "America/New_York"}, ownTok); await page.goto(HQURL + "#k=" + KEY); await page.waitForSelector("#htoday"); const flat = async s => (await page.innerText(s)).replace(/\s+/g, " ");
+      const h = await flat("#htoday"); ok(/Active 10 Yesterday 8/.test(h) && /Trained 6 Yesterday 5/.test(h) && /Logged food 3 Yesterday 2/.test(h) && /counted up to \d+:\d\d [AP]M/.test(h), n + ": Home has one row with today against yesterday by the same time: " + h);
+      ok(!/Okafor|Nair/.test(await page.innerText("#t-overview")), n + ": no names on Home");
+      const wide = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && ![...document.querySelectorAll("#htoday *, #active-today *, #people *")].some(e => { const r = e.getBoundingClientRect(); return r.width && (!e.closest(".mb-f") && r.right > innerWidth + 1 || [...e.childNodes].some(c => c.nodeType === 3 && c.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12); }));
+      ok(await wide(), n + ": Home fits, no text under 12px"); await shot(page, n + "-6-home-today");
+      await page.click("#htoday button"); await page.waitForSelector(".mb-l li"); ok(await page.evaluate(() => !document.querySelector(".aw-d").open && document.querySelector(".mb-l li").getBoundingClientRect().top + scrollY < 1100) && /midnight Eastern/.test(await flat("#active-today")), n + ": the names come soon after three numbers, and it says what active means"); await shot(page, n + "-7-active-today"); await page.click(".aw-d summary"); await sleep(120); const p = await flat("#active-today"), w = await flat("#people");
+      ok(/Opened the app 8/.test(p) && /app not opened 2/.test(p) && /New members 1/.test(p) && /Foods logged 11/.test(p) && /Asked the coach 1/.test(p) && /Past days/.test(p), n + ": the opened page has the rest of the numbers");
+const rows = await page.$$eval(".mb-l li", L => L.map(e => e.innerText.replace(/\s+/g, " "))), who = async () => page.$$eval(".mb-l .mb-n b", L => L.map(e => e.textContent)), R0 = x => rows.find(r => r.startsWith(x)) || "";
+      ok(/10 members active today/.test(w) && rows.length === 10 && /Run · 4 foods logged/.test(R0("Sam Okafor")) && /Run.*Not opened/.test(R0("Marcus Bell")) && /Checked off a workout/.test(R0("Noor Haddad")) && /Joined today/.test(R0("Riley Stone")) && !/Owner/.test(w), n + ": everyone counted is listed with what they did: " + rows.slice(0, 3).join(" | "));
+      ok((await who()).slice(0, 3).join() === "Sam Okafor,Priya Nair,Casey Lin" && await page.inputValue("#mb-sort") === "seen" && await page.getAttribute('[data-mb-f="today"]', "aria-pressed") === "true", n + ": the row opens the one members list, filtered to active today, latest visit first");
+      await page.click('[data-mb-f="all"]'); await page.waitForFunction(() => !document.querySelector("#active-today")); ok((await who())[0] === "Riley Stone" && await page.inputValue("#mb-sort") === "new", n + ": Everyone goes back to newest first, without today's numbers");
+      await page.selectOption("#mb-sort", "name"); await sleep(120); { const L = await who(); ok(L.length === 40 && L.every((x, i) => !i || L[i - 1].localeCompare(x, "en", {sensitivity: "base"}) <= 0), n + ": sorts by name"); }
+      await page.selectOption("#mb-sort", "seen"); await sleep(120); ok((await who())[0] === "Sam Okafor", n + ": sorts by recently active"); await page.selectOption("#mb-sort", "most"); await sleep(120); ok(+(await page.innerText(".mb-l li:first-child .mb-w")).match(/\d+/)[0] >= 1, n + ": sorts by most workouts");
+      await page.selectOption("#mb-sort", "old"); await sleep(120); ok(/^Early Member/.test((await who())[0]), n + ": sorts by oldest"); await page.click('[data-mb-f="active"]'); await sleep(120); ok(await page.locator(".mb-l li").count() === 6, n + ": Trained this week still filters, with any sort");
+      await page.selectOption("#mb-sort", "new"); await page.click('[data-mb-f="all"]'); await sleep(120); ok(await wide(), n + ": the list with sorting fits"); await shot(page, n + "-8-everyone-sort");
+      await page.click('[data-mb-f="today"]'); await page.selectOption("#mb-sort", "seen"); await page.waitForSelector("#active-today");
+      ok(await wide(), n + ": the page fits, no text under 12px"); if (SHOTS) await page.screenshot({path: join(SHOTS, n + "-9-more-numbers.png"), fullPage: true});
+      await page.evaluate(() => HQ.v2.redraw()); await sleep(150); ok(/checked off, logged, or sent by a watch/.test(await page.innerText(".aw-d")) && await page.evaluate(() => document.querySelector(".aw-d").open), n + ": it says what counts as active, and a refresh leaves that open");
+      await page.click('.mb-l [data-mb-open]'); await page.waitForSelector("#mb-sheet:not([hidden]) #mb-t"); ok(/Sam Okafor/.test(await page.innerText("#mb-sheet")), n + ": tapping a person opens their page, straight from Home"); await page.keyboard.press("Escape");
+      ok(!sent.length && !bad.length && !(await page.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage))).match(/Okafor|people\.test/), n + ": nothing is changed or stored on the device, no page errors " + bad.join(" | ")); await ctx.close(); }
+    { const {ctx, page} = await mk(PHONE); await page.goto(HQURL + "#k=" + KEY); await page.click("#htoday button"); await page.waitForSelector("#active-today .td-r"); ok(await page.locator("#mb-login").count() === 1 && !/Okafor/.test(await page.innerText("#t-members")), "without the owner's sign-in the counts show, and no names"); await ctx.close(); }
+    const code = async tok => (await fetch(API + "/api/admin/members", {headers: tok ? {Authorization: "Bearer " + tok} : {}})).status, riley = (await (await fetch(API + "/api/login", {method: "POST", headers: J, body: JSON.stringify({email: "plain@hq.test", password: PW})})).json()).token;
+    ok(await code() === 401 && await code(riley) === 403 && await code(ownTok) === 200, "the server gives the names to the owner's account only"); }
 } catch(e){ ok(false, "crashed: " + (e && e.stack || e)); }
 finally { if (browser) await browser.close(); srv.close(); try { process.kill(-dev.pid); } catch(e){} for (const d of [dir, qdir]) try { rmSync(d, {recursive: true, force: true}); } catch(e){} }
 console.log(failed ? failed + " failed" : "all passed"); process.exit(failed ? 1 : 0);

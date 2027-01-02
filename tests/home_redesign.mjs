@@ -24,6 +24,8 @@ t(!/<(video|source|img|script|link)[^>]+(?:src|href|poster)="https?:\/\/(?!miles
 t(!/fonts\.googleapis|fonts\.gstatic/.test(H), "no Google Fonts request on the homepage");
 for (const [f, kb] of [["fonts/archivo.woff2", 60], ["fonts/instrument-sans.woff2", 60]]) t(fs.statSync(path.join(root, f)).size < kb * 1024 && /url\(\/fonts\//.test(H), f + " is a self-hosted subset under " + kb + " KB");
 t(H.length < 75000, "homepage HTML stays under 75 KB (" + H.length + ")");
+const steps = H.split('<article class="how3-item"').slice(1).map(x => [...x.split("</article>")[0].matchAll(/<img src="([^"]+)"/g)].map(m => m[1]));
+t(steps.length === 4 && new Set(steps.flat()).size === steps.flat().length && steps[1].join() === "/plan.webp" && steps[2].join() === "/fuel.webp", "no two homepage steps show the same screen; step 2 stays on Plan and step 3 on Food (" + steps.map(x => x.join(" + ")).join(" | ") + ")");
 t(/rel="preload" href="\/fonts\/instrument-sans\.woff2"/.test(H) && /rel="preload" href="\/hero-poster\.webp"/.test(H), "the text font and the hero still frame are preloaded");
 t(/\[data-theme=light\]\{color-scheme:light;--bg:/.test(H) && /:root\{color-scheme:dark;--bg:#/.test(H) && /localStorage\.getItem\("hy-theme"\)/.test(H.slice(0, 2500)), "the homepage has a light set (html[data-theme], chosen before the first paint) with dark as the default");
 for (const f of ["ambassadors.json", "founding/partners.json"]) { const j = JSON.parse(fs.readFileSync(path.join(root, f), "utf8")); t(Array.isArray(j.ambassadors || j.partners), f + " is still a list the ambassadors page can read"); }
