@@ -244,6 +244,8 @@ try {
   t(["Apple Health", "Garmin", "Oura", "WHOOP", "COROS", "Strava"].every(w => wt.includes(w)), "A07: Apple Health, Garmin, Oura, WHOOP, COROS, Strava");
   // the same files Devices and apps uses (BRAND_LOGOS), and the same letter tile for a brand that hasn't said yes
   const LOGOS = Object.fromEntries([...fs.readFileSync(path.join(root, "index.html"), "utf8").match(/const BRAND_LOGOS = \{([^}]*)\}/)[1].matchAll(/"?([a-z-]+)"?: "(brand\/[^"]+)"/g)].map(m => [m[1], m[2]]));
+  // the pictures start loading when the screen appears: give them time to arrive. One that's missing is "complete" with no width and still fails below
+  await p.waitForFunction(() => [...document.querySelectorAll(".ob-wear .atile img")].every(i => i.complete), null, {timeout: 15000}).catch(() => {});
   const tiles = await p.$$eval(".ob-wear .ob-wrow", rows => rows.map(r => { const a = r.querySelector(".atile"), i = a.querySelector("img"), b = a.getBoundingClientRect();
     return {id: r.querySelector("[data-v]").dataset.v, src: i && i.getAttribute("src"), letter: i ? "" : a.textContent, loaded: !i || i.naturalWidth > 0, size: Math.round(b.width) + "x" + Math.round(b.height)}; }));
   const off = tiles.filter(x => { const f = LOGOS[x.id === "apple" ? "apple-health" : x.id]; return (f ? x.src !== f : x.src || x.letter !== x.id[0].toUpperCase()) || !x.loaded || x.size !== "56x56"; });
