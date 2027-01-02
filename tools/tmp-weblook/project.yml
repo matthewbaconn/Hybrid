@@ -1,0 +1,17 @@
+name: WebLook
+options: {bundleIdPrefix: com.milesetapp.weblook, deploymentTarget: {iOS: "18.0"}}
+targets:
+  WebLook:
+    type: application
+    platform: iOS
+    sources: [App]
+    info: {path: build/Info.plist, properties: {UILaunchScreen: {}}}
+    settings: {PRODUCT_BUNDLE_IDENTIFIER: com.milesetapp.weblook, SWIFT_VERSION: "5.0"}
+  LookUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies: [{target: WebLook}]
+    settings: {GENERATE_INFOPLIST_FILE: YES, SWIFT_VERSION: "5.0"}
+schemes:
+  WebLook: {build: {targets: {WebLook: all, LookUITests: [test]}}, test: {targets: [LookUITests]}}
