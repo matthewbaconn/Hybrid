@@ -15,7 +15,7 @@ import { hqState, ID_ONLY } from "./hq_state.mjs";
 import { firstOpen, untoldOpens } from "./first_open.mjs";   // Jan 1: the first open of the iPhone app on a phone, counted and told to the owner
 import { launchState, fromApp, refusedDetail, noteDoor } from "./hq_launch.mjs";
 import { billsState, followUps, noteCharge, saveBill, storeRefresh } from "./hq_money.mjs";
-import { downloadsRefresh } from "./hq_downloads.mjs";
+import { downloadsNews, downloadsRefresh } from "./hq_downloads.mjs";
 import { saveActive, activeState, activeMembers } from "./active_today.mjs";
 import { paidCheck, noteApplePurchase } from "./paid_check.mjs";   // everyone who pays has Pro (Dec 24, migration 0080)
 import { isD1Busy, withExportRetry, answersBusy, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
@@ -2837,6 +2837,7 @@ async function cron(env, ctx){
   await tellOwnerOpen(env).catch(e => logEvent(env, "first_open_notice", false, "cron " + whyOf(e)));
   await storeRefresh(env, env.APPLE_BUNDLE_ID || APPLE_BUNDLE_ID).catch(e => console.log("hq_store", e && e.message));   // Dec 31: App Store rating and reviews for HQ, every 3 hours
   await downloadsRefresh(env).catch(e => console.log("hq_downloads", e && e.message));   // Dec 31: App Store downloads for HQ, Apple's daily report (api/hq_downloads.mjs)
+  await tellOwnerDownloads(env).catch(e => logEvent(env, "downloads_notice", false, "cron " + whyOf(e)));
   await fillStrava(env).then(y => y ? logEvent(env, "strava_cache", true, "strava activities first") : null)
     .catch(e => logEvent(env, "strava_cache", false, "first " + errName(e)));   // once, after migration 0070
   await expireStrava(env).then(r => r.rows || r.notes || r.links ? logEvent(env, "strava_cache", true, r.rows + " activities removed, " + r.links + " link removed") : null)   // Dec 21: copies under 7 days only
@@ -2999,6 +3000,13 @@ async function tellOwnerOpen(env){
   const own = await ownerId(env); if (!own) return;
   const n = await pushTo(env, own, {...m, tag: ownTag("open"), url: "./#members"}).catch(() => 0);
   await logEvent(env, "first_open_notice", n > 0, "push sent to " + n + " device" + (n === 1 ? "" : "s"));
+}
+// Jan 2: Apple's own number of downloads, once a day when a new day comes in (api/hq_downloads.mjs)
+async function tellOwnerDownloads(env){
+  const own = await ownerId(env); if (!own) return;
+  const m = await downloadsNews(env); if (!m) return;
+  const n = await pushTo(env, own, {...m, tag: ownTag("downloads"), url: "./#members"}).catch(() => 0);
+  await logEvent(env, "downloads_notice", n > 0, "push sent to " + n + " device" + (n === 1 ? "" : "s"));
 }
 /* Founding members: the first 100 real accounts made before Jan 1, 2027 get Mileset free for life when paid features come out */
 /* Dec 28, 2026 (Boss: "anyone before Jan 1st is free"): a real member who joined before FOUNDING_END but after spot 100 is free for
