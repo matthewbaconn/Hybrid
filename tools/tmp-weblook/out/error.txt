@@ -1,4 +1,0 @@
-    |                                                                                            `- error: cannot override with a stored property 'next'
-    |                                                                                            `- error: overriding property must be as accessible as its enclosing type
-/Users/runner/work/Hybrid/Hybrid/ios/App/App/MilesetMenuPage.swift:118:92: error: cannot override with a stored property 'next'
-/Users/runner/work/Hybrid/Hybrid/ios/App/App/MilesetMenuPage.swift:118:92: error: overriding property must be as accessible as its enclosing type
