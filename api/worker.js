@@ -12,6 +12,7 @@ import { pixelId, pixelTag, capiReady, capiWarnOnce, capiSignupEvent, capiMatcha
 import { track, reportError, trackFirstRun, linkFirstRun, FR_VARIANTS, FR_STEP_NAMES } from "./growth_tools.mjs";
 import { appError, APP_ERRORS_DAY } from "./growth_tools.mjs";
 import { hqState, ID_ONLY } from "./hq_state.mjs";
+import { firstOpen, untoldOpens } from "./first_open.mjs";   // Jan 1: the first open of the iPhone app on a phone, counted and told to the owner
 import { launchState, fromApp, iphoneBuild, refusedDetail, noteDoor } from "./hq_launch.mjs";
 import { billsState, followUps, noteCharge, saveBill, storeRefresh } from "./hq_money.mjs";
 import { downloadsRefresh } from "./hq_downloads.mjs";
@@ -35,7 +36,7 @@ import { withRange } from "./range.mjs";   // parts of a video, for iPhone Safar
 import { normalize as appleNormalize, dayNumbers as appleDay, SYNC_DAYS as APPLE_DAYS, sameHealthKitWorkout, sameAppleCopy, hideCopies } from "./apple_health.mjs";
 import {
   APPLE_BUNDLE_ID, APPLE_PRODUCTS, FREE_FOOD_PHOTOS_PER_DAY, PAID_FOOD_PHOTOS_PER_DAY,
-  FREE_COACH_PER_WEEK, FREE_HISTORY_DAYS, FREE_MAX_DEVICES, connectedDevicesFor, paywallOn, verifyAppleJws,
+  FREE_COACH_PER_WEEK, FREE_HISTORY_DAYS, PRO_HISTORY_DAYS, FREE_MAX_DEVICES, connectedDevicesFor, paywallOn, verifyAppleJws,
   entitlementOf, compNow, recordSubscriptionPayment, recordSubscriptionRefund, undoSubscriptionRefund, noteSubscription, isTestTx, txGrossCents, verifyAppleIdToken,
   verifyStripeSignature, stripePost, stripeSubEnd, stripeInvoiceLine, stripeRunning, stripeRefundPart, exchangeAppleAuthCode, revokeAppleToken
 } from "./billing.mjs";
@@ -96,6 +97,11 @@ function manualTime(b){
 const n0 = x => { x = Math.round(Number(x)); return Number.isFinite(x) && x >= 0 && x < 20000 ? x : 0; };
 const isDate = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 const MEALS = ["Breakfast", "Lunch", "Dinner", "Snack"];
+// one food's numbers, logged or changed: a slip gets a message instead of being saved (Dec 30)
+function foodTooMuch(x){
+  for (const [k, max, what] of [["cal", 10000, "calories"], ["protein", 1000, "protein"], ["carbs", 1500, "carbs"], ["fat", 1000, "fat"]])
+    if (Number(x && x[k]) > max) throw new HttpError(400, "That's too " + (k === "cal" ? "many " : "much ") + what + " for one food. Check the number.");
+}
 const HQ_STATE_MAX = 90000;   // HQ mailbox state ciphertext cap: one row must restore under D1's 100 KB statement limit
 const HQ_READS_HR = 600;  // HQ mailbox: tab reads (k = "r") an hour, kept apart from the 200 commands an hour (Dec 8)
 const HQ_BOX_KEEP_MS = 6 * 3600e3;   // Dec 4: how long HQ commands and confirmations are kept (was two days)
@@ -269,7 +275,7 @@ async function afterSignup(env, ctx, id, name, email, b){
   try { await env.DB.prepare("UPDATE users SET joined_on = ? WHERE id = ?").bind(on, id).run(); } catch(e){ console.log("joined_on", e && e.message); }
   const notMember = await env.DB.prepare("SELECT 1 FROM not_members WHERE user_id = ?").bind(id).first().catch(() => null);
   if (ctx && !/@example\.com$/.test(email) && !notMember){
-    ctx.waitUntil(tellOwnerSignup(env, name, src, heard, on).catch(e => console.log("signup notice", e && e.message)));
+    ctx.waitUntil(tellOwnerSignup(env, name, src, heard, on, b.heard_note, id).catch(e => console.log("signup notice", e && e.message)));
     ctx.waitUntil(welcomeMail(env, id, name, email).catch(e => console.log("welcome", e && e.message)));
     ctx.waitUntil(logEvent(env, "signup_from", true, on));   // Dec 31: iPhone app or website, a count for HQ's Launch day page
     // first-run variant (Dec 4): {variant, id} from the sign-up body. Both checked; anything else is ignored and never blocks the sign-up.
@@ -2829,6 +2835,7 @@ async function cron(env, ctx){
   await softMails(env).catch(e => logEvent(env, "soft_mail", false, "cron " + whyOf(e)));
   await trialEndReminders(env).catch(e => logEvent(env, "trial_end", false, "cron " + whyOf(e)));
   await paidCheck(env, {ownerId, pushTo, ownTag, foundingNo, logEvent, paywallOn}).catch(e => logEvent(env, "paid_check", false, "cron " + whyOf(e)));   // Dec 24: tells the owner if someone paid and has no Pro
+  await tellOwnerOpen(env).catch(e => logEvent(env, "first_open_notice", false, "cron " + whyOf(e)));
   await storeRefresh(env, env.APPLE_BUNDLE_ID || APPLE_BUNDLE_ID).catch(e => console.log("hq_store", e && e.message));   // Dec 31: App Store rating and reviews for HQ, every 3 hours
   await downloadsRefresh(env).catch(e => console.log("hq_downloads", e && e.message));   // Dec 31: App Store downloads for HQ, Apple's daily report (api/hq_downloads.mjs)
   await fillStrava(env).then(y => y ? logEvent(env, "strava_cache", true, "strava activities first") : null)
@@ -2960,22 +2967,39 @@ async function cron(env, ctx){
    and no email alert. The server sent every push, but his only phone subscription was from the old address's home-screen
    app (Nov 14), so the app.milesetapp.com app he uses never got them; he turns notifications on there once. The event log
    says how many of his devices it reached, so "sent to 0" shows up in HQ. tests/signup_alert.mjs */
-const SIGNUP_HEARD = {ad: "a Meta ad", instagram: "Instagram", tiktok: "TikTok", friend: "a friend", matthew: "you", search: "a search", gym: "their gym", club: "a run club", creator: "a creator", other: "something else"};
-function signupAlertText(name, src, heard, total, at, on){
+// Jan 1, 2027 (Boss: "I wanna be notified when anyone joins and where from in plain words and if it's the webapp or iOS"): sent the moment they join.
+// The names come from hq/srcname.js, the same ones HQ shows. Nothing known is said plainly, never guessed.
+const SIGNUP_HEARD = {ad: "an ad", instagram: "Instagram", tiktok: "TikTok", friend: "a friend", matthew: "you", search: "a search", gym: "their gym", club: "a run club", creator: "a creator"};
+function signupWhere(src, heard, note, inviter){
+  const f = globalThis.MilesetSrc.from(src, {}), d = f.detail, low = s => /^[A-Z][a-z]/.test(s) && !/comparison$/.test(s) ? s[0].toLowerCase() + s.slice(1) : s, told = SIGNUP_HEARD[heard];
+  const own = heard === "other" && String(note || "").replace(/\S*@\S*/g, "").trim().slice(0, 30), said = own ? "\"" + own + "\"" : told;
+  if (inviter || f.name === "Friend's invite") return "Invited by " + (inviter || (d ? d.replace(/^From /, "") : "a friend")) + ".";
+  if (f.name === "Direct visit") return said ? "They said they found us through " + said + "." : heard === "other" ? "We don't know where from: they picked \"Other\"." : "We don't know where from.";
+  const link = f.name === "Mileset website" ? "our website" + (d ? ", " + low(d) : "") : f.name === "Instagram" ? "our Instagram" + (d ? " " + low(d) : "") : f.name === "Meta ads" ? "our Instagram or Facebook ad"
+    : d === "Creator" || d === "Ambassador" ? "our " + low(d) + " " + f.name : d === "Run club" || d === "Gym" ? "the " + f.name + " " + low(d) : f.name === "Email" ? "one of our emails"
+    : d === "They told us" ? "" : f.name + (d && d !== "They told us" ? " (" + low(d) + ")" : "");
+  return link ? "Came from " + link + "." : "They said they found us through " + low(f.name) + "."; }
+function signupAlertText(name, src, heard, total, at, on, note, inviter){
   // Dec 17 (Matthew: "figure out why it says member on my scoreboard"): an email sign-up can leave the name blank, so the
   // alert says "New member #N" (their member number, which is the count right after they join), never "Someone" or an email.
   const first = String(name || "").replace(/[^\s@]*@\S*/g, "").trim().split(/\s+/)[0] || "New member #" + total;
   const time = new Date(at).toLocaleString("en-US", {timeZone: "America/New_York", hour: "numeric", minute: "2-digit"});
-  const said = SIGNUP_HEARD[heard], tag = String(src || "direct");
-  const from = said ? "said " + said + (tag !== "direct" ? " (link: " + tag + ")" : "") : (tag === "direct" ? "came straight to the site" : "link: " + tag);
-  return {first, title: "New sign-up: " + first, body: time + " · " + (on === "iphone" ? "iPhone app · " : on === "web" ? "web app · " : "") + from + " · " + total + " members now"};
+  return {first, title: first + " joined" + (on === "iphone" ? " on the iPhone app" : on === "web" ? " on the web app" : ""), body: signupWhere(src, heard, note, inviter) + " " + time + " · " + total + " members now"};
 }
-async function tellOwnerSignup(env, name, src, heard, on){
+async function tellOwnerSignup(env, name, src, heard, on, note, id){
   const own = await ownerId(env); if (!own) return;
   const total = (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL()).first()).n;
-  const a = signupAlertText(name, src, heard, total, Date.now(), on);
+  const by = await env.DB.prepare("SELECT r.name FROM users u JOIN users r ON r.id = u.ref WHERE u.id = ?").bind(id).first().catch(() => null), inviter = by && String(by.name || "").replace(/\S*@\S*/g, "").trim().split(/\s+/)[0];
+  const a = signupAlertText(name, src, heard, total, Date.now(), on, note, inviter);
   const n = await pushTo(env, own, {title: a.title, body: a.body, tag: ownTag("signup"), url: "./#members"}).catch(() => 0);
   await logEvent(env, "signup_notice", n > 0, "push sent to " + n + " device" + (n === 1 ? "" : "s"));
+}
+// Jan 1 (Boss: "i just want to know when someone downloads an app"): one push for the new phones that didn't sign up right away; those that did are in the sign-up alert (api/first_open.mjs)
+async function tellOwnerOpen(env){
+  const m = await untoldOpens(env); if (!m) return;
+  const own = await ownerId(env); if (!own) return;
+  const n = await pushTo(env, own, {...m, tag: ownTag("open"), url: "./#members"}).catch(() => 0);
+  await logEvent(env, "first_open_notice", n > 0, "push sent to " + n + " device" + (n === 1 ? "" : "s"));
 }
 /* Founding members: the first 100 real accounts made before Jan 1, 2027 get Mileset free for life when paid features come out */
 /* Dec 28, 2026 (Boss: "anyone before Jan 1st is free"): a real member who joined before FOUNDING_END but after spot 100 is free for
@@ -4539,7 +4563,7 @@ async function route(req, env, path, ctx){
     if (!GUEST_STEPS.includes(st)) return {ok: true};
     await env.DB.prepare("INSERT INTO guest_steps (day, src, step, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, src, step) DO UPDATE SET n = n + 1")
       .bind(new Date().toISOString().slice(0, 10), guestSrc(b.src), st).run();
-    return {ok: true};
+    return {ok: true, counted: true};
   }
   if (M === "POST" && path === "/api/beta-click"){
     // iPhone beta (Dec 14): a signed-out iPhone visitor tapped "Get the iPhone beta" (TestFlight). One beta_click event with the
@@ -4652,15 +4676,11 @@ async function route(req, env, path, ctx){
     await env.DB.prepare("UPDATE users SET src_answer = ?, src_note = ? WHERE id = ? AND src_answer IS NULL").bind(a, srcNote(a, b && b.note), user.id).run();
     return {ok: true};
   }
-  // Build 13 "depth": the nights before the 60 days /api/me sends, for the 3 months view of Sleep, HRV and Resting heart rate. A read
-  // of the member's own rows, with the tracker they picked for sleep. Free keeps its 30 days, so it gets nothing here.
+  // Build 13 "depth": the nights before the ones /api/me sends, for the 3 months view of Sleep, HRV and Resting heart rate. /api/me sends
+  // all 120 days now (history of 120 days, Pro), so there are none left. Kept for the iPhone app 1.1, which still asks.
   if (M === "GET" && path === "/api/nights"){
     if (!(await B13.ok(env, user.id, "depth"))) throw new HttpError(404, "Not found.");
-    const ent = entitlementOf(env, user, await foundingNo(env, user.id));
-    if (paywallOn(env) && !ent.active) return {nights: []};
-    const day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10), from = day(93), to = day(60);   // to: the first day /api/me already has
-    const rows = (await env.DB.prepare("SELECT date, sleep_h, rhr, hrv, sleep_score, source FROM health_daily WHERE user_id = ? AND date >= ? AND date < ? ORDER BY date").bind(user.id, from, to).all()).results;
-    return {nights: await sleepPick(env, user.id, rows, (await settingsOf(env, user.id)).sleep_src, from, false)};
+    return {nights: []};
   }
   if (M === "GET" && path === "/api/me"){
     /* Dec 24: these used to be asked one after another, 23 questions or more in a row. Each one is a trip to the database, so far
@@ -4678,24 +4698,23 @@ async function route(req, env, path, ctx){
     const [ownId, founding] = await Promise.all([ownerId(env), foundingNo(env, user.id), stravaReload(env, user.id, ctx).catch(e => console.log("strava reload", e && e.message))]);   // a workout Strava just gave us is in what is read below
     const owner = ownId === user.id;
     const ent = entitlementOf(env, user, founding), limited = paywallOn(env) && !ent.active;
-    const histDays = limited ? FREE_HISTORY_DAYS : 60, actDays = limited ? FREE_HISTORY_DAYS : 120;
+    const histDays = limited ? FREE_HISTORY_DAYS : PRO_HISTORY_DAYS;   // one number for everything the member saved: food, check-ins and nights stopped at 60 while Pro promised 120
     const since = new Date(Date.now() - histDays * 864e5).toISOString().slice(0, 10);
-    const since120 = new Date(Date.now() - actDays * 864e5).toISOString().slice(0, 10);
     const strava60 = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10), sinceStrava = new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10);   // Strava (policy 5.8): the same for every member, never cut by the Free plan
     const askedAll = soon(env.DB.batch([   // one trip for all sixteen lists
       env.DB.prepare("SELECT data FROM profiles WHERE user_id = ?").bind(user.id),
       env.DB.prepare("SELECT key FROM done WHERE user_id = ?").bind(user.id),
       env.DB.prepare("SELECT id, date, meal, name, cal, protein, carbs, fat FROM food WHERE user_id = ? AND date >= ? ORDER BY created").bind(user.id, since),
       env.DB.prepare("SELECT date, sleep_h, sleep_q, soreness, energy, stress FROM checkins WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since),
-      env.DB.prepare("SELECT date, lb FROM weights WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since120),
-      env.DB.prepare("SELECT id, source, ext_id, date, COALESCE(type_set, type) AS type, CASE WHEN type_set IS NOT NULL THEN type END AS src_type, COALESCE(title, name) AS name, CASE WHEN title IS NOT NULL THEN name END AS src_name, descr, tag, note, gear_id, said, said_auto, mi, minutes, " + manualSecondsSQL + ", cal, avg_hr, work_pace, CASE WHEN date >= ?1 OR (source = 'strava' AND date >= ?4) THEN laps END AS laps, CASE WHEN date >= ?1 OR (source = 'strava' AND date >= ?4) THEN poly END AS poly, start_local, elev_ft, sport, max_hr, rpe, venue, wear, origin, CASE WHEN track IS NOT NULL THEN 1 END AS trk, CASE WHEN source != 'manual' AND stats IS NOT NULL THEN 1 END AS st, CASE WHEN source = 'garmin' AND json_valid(stats) THEN json_extract(stats, '$.dev') END AS dev, EXISTS (SELECT 1 FROM reviews r WHERE r.activity_id = activities.id) AS noted, " + SWIM_X + " FROM activities WHERE user_id = ?2 AND (date >= ?3 OR (source = 'strava' AND date >= ?5)) ORDER BY date, created").bind(since, user.id, since120, strava60, sinceStrava),
+      env.DB.prepare("SELECT date, lb FROM weights WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since),
+      env.DB.prepare("SELECT id, source, ext_id, date, COALESCE(type_set, type) AS type, CASE WHEN type_set IS NOT NULL THEN type END AS src_type, COALESCE(title, name) AS name, CASE WHEN title IS NOT NULL THEN name END AS src_name, descr, tag, note, gear_id, said, said_auto, mi, minutes, " + manualSecondsSQL + ", cal, avg_hr, work_pace, CASE WHEN date >= ?1 OR (source = 'strava' AND date >= ?4) THEN laps END AS laps, CASE WHEN date >= ?1 OR (source = 'strava' AND date >= ?4) THEN poly END AS poly, start_local, elev_ft, sport, max_hr, rpe, venue, wear, origin, CASE WHEN track IS NOT NULL THEN 1 END AS trk, CASE WHEN source != 'manual' AND stats IS NOT NULL THEN 1 END AS st, CASE WHEN source = 'garmin' AND json_valid(stats) THEN json_extract(stats, '$.dev') END AS dev, EXISTS (SELECT 1 FROM reviews r WHERE r.activity_id = activities.id) AS noted, " + SWIM_X + " FROM activities WHERE user_id = ?2 AND (date >= ?3 OR (source = 'strava' AND date >= ?5)) ORDER BY date, created").bind(since, user.id, since, strava60, sinceStrava),
       env.DB.prepare("SELECT athlete_name, last_sync, apple_on, apple_seen, status FROM strava_links WHERE user_id = ?").bind(user.id),
       env.DB.prepare("SELECT activity_id, data FROM reviews WHERE user_id = ? AND date >= ?").bind(user.id, since),
       env.DB.prepare("SELECT date, kind, data FROM coach_notes WHERE user_id = ? AND date >= ?").bind(user.id, new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10)),
       env.DB.prepare("SELECT COUNT(*) AS n FROM push_subs WHERE user_id = ?").bind(user.id),
       env.DB.prepare("SELECT last_used, v2_last, last_err FROM import_keys WHERE user_id = ?").bind(user.id),
       env.DB.prepare("SELECT date, sleep_h, rhr, hrv, steps, active_cal, sleep_score, bb, stress, recovery, source FROM health_daily WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since),
-      env.DB.prepare("SELECT date, ex, weight, hit, reps, sets, each FROM lift_logs WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since120),
+      env.DB.prepare("SELECT date, ex, weight, hit, reps, sets, each FROM lift_logs WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since),
       env.DB.prepare("SELECT data FROM meal_plans WHERE user_id = ?").bind(user.id),
       env.DB.prepare("SELECT connected, last_push, permissions, (SELECT COUNT(*) FROM garmin_workouts w WHERE w.user_id = garmin_links.user_id AND w.date >= date('now', '-1 day') AND w.schedule_id IS NOT NULL) AS wk FROM garmin_links WHERE user_id = ?").bind(user.id),
       env.DB.prepare("SELECT provider, last_sync, status FROM device_links WHERE user_id = ?").bind(user.id)
@@ -4894,8 +4913,7 @@ async function route(req, env, path, ctx){
     const meal = MEALS.includes(b.meal) ? b.meal : "Snack", t = now();
     // Dec 30: a slip in the number (12000 calories, 4500 g) used to be saved as it was, or as 0 from 20,000 up. It gets a message instead.
     // cid: the app's own id for one tap on Save, so sending it again after a lost reply never adds the food twice.
-    for (const x of list) for (const [k, max, what] of [["cal", 10000, "calories"], ["protein", 1000, "protein"], ["carbs", 1500, "carbs"], ["fat", 1000, "fat"]])
-      if (Number(x && x[k]) > max) throw new HttpError(400, "That's too " + (k === "cal" ? "many " : "much ") + what + " for one food. Check the number.");
+    for (const x of list) foodTooMuch(x);
     const cid = /^[a-z0-9]{6,40}$/.test(String(b.cid || "")) ? String(b.cid) : "";
     const ids = await Promise.all(list.map((x, i) => cid ? sha256(user.id + "|food|" + cid + "|" + i).then(h => h.slice(0, 20)) : rand(10)));
     const rows = list.map((x, i) => ({id: ids[i], date: b.date, meal, name: String(x.name || "").trim().slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)})).filter(x => x.name);
@@ -4906,6 +4924,21 @@ async function route(req, env, path, ctx){
   }
   let m = path.match(/^\/api\/food\/([a-f0-9]{20})$/);
   if (M === "DELETE" && m){ await env.DB.prepare("DELETE FROM food WHERE id = ? AND user_id = ?").bind(m[1], user.id).run(); return {ok: true}; }
+  /* Jan 1, 2027: a logged food can be changed (name, numbers, meal or day), only by the member who logged it. Only what is sent changes, so
+     sending the same change twice is safe. 410, not 404: it was deleted, on another phone perhaps. tests/food_edit_api.mjs */
+  if (M === "PUT" && m){
+    const b = await body(req), set = {};
+    if (b.date !== undefined){ if (!isDate(b.date)) throw new HttpError(400, "Bad food entry."); set.date = b.date; }
+    if (b.meal !== undefined){ if (!MEALS.includes(b.meal)) throw new HttpError(400, "Bad food entry."); set.meal = b.meal; }
+    if (b.name !== undefined){ set.name = String(b.name || "").trim().slice(0, 80); if (!set.name) throw new HttpError(400, "Add a food name."); }
+    foodTooMuch(b);
+    for (const k of ["cal", "protein", "carbs", "fat"]) if (b[k] !== undefined){ if (typeof b[k] !== "number" || !(b[k] >= 0)) throw new HttpError(400, "Check the numbers."); set[k] = n0(b[k]); }
+    const ks = Object.keys(set); if (!ks.length) throw new HttpError(400, "Nothing to change.");
+    await env.DB.prepare("UPDATE food SET " + ks.map(k => k + " = ?").join(", ") + " WHERE id = ? AND user_id = ?").bind(...ks.map(k => set[k]), m[1], user.id).run();
+    const item = await env.DB.prepare("SELECT id, date, meal, name, cal, protein, carbs, fat FROM food WHERE id = ? AND user_id = ?").bind(m[1], user.id).first();
+    if (!item) throw new HttpError(410, "That food was already deleted.");
+    return {item};
+  }
   if (M === "POST" && path === "/api/food/analyze"){ await limit(env, "ai:" + user.id); return analyze(env, user, await body(req)); }
   /* StoreKit 2 signed transaction verification from the iOS app */
   if (M === "POST" && path === "/api/billing/apple/verify"){
@@ -5904,7 +5937,8 @@ export default {
       let said; if (watched(req.method, path)) ctx.waitUntil(watchSlow({work: new Promise(r => { said = r; }), method: req.method, route: routeOf(path),   // Dec 23: a sign-up or log-in left waiting is logged (api/slow_answers.mjs)
         ping: () => env.DB.prepare("SELECT 1").first(), log: d => logEvent(env, "slow_answer", false, d)}).catch(() => {}));
       let out; try { out = await route(req, env, path, ctx); } finally { if (said) said(); }
-      return out instanceof Response ? out : reply(h, out); }
+      const seen = await firstOpen(req, env, path, out);
+      return out instanceof Response ? out : reply(seen ? {...h, "Set-Cookie": seen} : h, out); }
     catch (e){
       /* Dec 11 (incident quiet-apple): an Apple Health post refused before its own log line (too many tries, a body Mileset
          can't read, too large, paused) left no trace, so a quiet week couldn't be told apart from Shortcuts that never ran.

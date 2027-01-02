@@ -18,7 +18,10 @@ export function dayStart(t){ let s = t - sinceMidnight(t); const off = sinceMidn
 export const iphoneBuild = req => !req.headers.get("Origin") && (/^App\/(\d{1,6}) CFNetwork\//.exec(req.headers.get("User-Agent") || "") || [])[1] || "";
 
 /** Did this sign-up come from the iPhone app? The app says so (ios), and its pages have their own address. */
-export const fromApp = (req, b) => !!b && (b.ios === true || b.ios === 1) || String(req.headers.get("Origin") || "").startsWith("capacitor://");
+// Jan 1: the app in the App Store sends its requests itself, with no Origin, as "App/16 CFNetwork/... Darwin/...", and its email form doesn't say ios. People who
+// signed up by email on an iPhone were noted as "web".
+export const isAppRequest = req => !req.headers.get("Origin") && /^App\/[\d.]+ CFNetwork\//.test(req.headers.get("User-Agent") || "");
+export const fromApp = (req, b) => !!b && (b.ios === true || b.ios === 1) || String(req.headers.get("Origin") || "").startsWith("capacitor://") || isAppRequest(req);
 
 // A sign-up or log-in that was turned away (wrong password, address already used, too many tries) is an answer, not a fault, and
 // left no trace. Now it is one ok "auth_refused" event with the route and the status, nothing about who. ok = 1 on purpose, so no

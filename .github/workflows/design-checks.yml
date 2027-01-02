@@ -98,6 +98,7 @@ jobs:
       - name: Paywall in Light and Dark
         if: always()
         run: |
+          node tests/history_app.mjs   # Dec 31: 120 days back on Pro, 30 on Free
           node tests/paywall_look.mjs
           node tests/pro_labels.mjs
       - name: Save iPhone size screenshots

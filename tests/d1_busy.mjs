@@ -24,7 +24,7 @@ ok(!retriesWhenBusy("GET", "/api/me") && !retriesWhenBusy("GET", "/api/hqx") && 
 
 // Dec 6: a member's food save/delete is tried again too (the live check's food save hit a backup export and got a 500)
 const FID = "0123456789abcdef0123";
-ok(foodWrite("POST", "/api/food") && foodWrite("DELETE", "/api/food/" + FID), "a food save and a food delete get the busy response");
+ok(foodWrite("POST", "/api/food") && foodWrite("DELETE", "/api/food/" + FID) && foodWrite("PUT", "/api/food/" + FID), "a food save, change and delete get the busy response");
 ok(!foodWrite("GET", "/api/food") && !foodWrite("POST", "/api/food/analyze") && !foodWrite("DELETE", "/api/food/analyze") && !foodWrite("DELETE", "/api/food/" + FID + "x") && !foodWrite("POST", "/api/foodx"), "the paid AI food read and anything else is never run twice");
 ok(foodWrite("PUT", "/api/profile") && foodWrite("PUT", "/api/done") && answersBusy("PUT", "/api/profile") && answersBusy("PUT", "/api/done"), "a plan save and a workout check-off get the busy response (Dec 11)");
 ok(!foodWrite("GET", "/api/profile") && !foodWrite("POST", "/api/profile") && !foodWrite("PUT", "/api/profile/x"), "only the plan save itself, not reads or other paths");

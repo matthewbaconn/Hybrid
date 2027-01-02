@@ -17,7 +17,7 @@ Use these exact selections in **App Store Connect -> App Privacy** (matches `ios
 | **Contact Info** | Name | Yes | Yes | No | App Functionality | Optional first name, club nickname, friends profile name and username |
 | **Contacts** | Contacts | Yes | Yes | No | App Functionality | From Build 11: the friend list (Apple counts a social graph). The phone's address book is never read |
 | **User Content** | Photos or Videos | Yes | Yes | No | App Functionality | Meal photos submitted only after explicit consent (`POST /api/food/analyze`); not persisted as raw files in DB. From Build 11 also an optional profile photo (`community_photos`), which is stored |
-| **Usage Data** | Product Interaction | Yes | Yes | No | App Functionality | Daily food photo quota count, weekly coach usage count, setup step progress |
+| **Usage Data** | Product Interaction | Yes | Yes | No | App Functionality, Analytics | Daily food photo quota count, weekly coach usage count, setup step progress; from Jan 1, 2027 the count of first opens of the app per day (Apple names app launches here, and measuring audience size is Analytics) |
 | **Purchases** | Purchase History | Yes | Yes | No | App Functionality | StoreKit 2 signed transaction verification (`apple_orig_tx_id`, `subscription_payments` ledger) |
 | **Location** | Precise Location | Yes | Yes | No | App Functionality | From Build 11 (not in the live answers yet): the GPS route of a workout, stored with the account to draw its map. Sources: a run tracked in the app with GPS on, Apple Health workout routes, Garmin. Only the member, and friends if they share that workout with its route switched on; never to AI, no background location |
 
