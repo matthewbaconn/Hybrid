@@ -5470,6 +5470,31 @@ html.native-ios :is(#app,.still-pg) .mp-gi input{position:relative;appearance:no
 html.native-ios .ed-cw .ed-wk.ed-wk{position:relative;padding:12px 12px 10px} html.native-ios .ed-cw .ed-wk + .ed-wk::before{content:"";position:absolute;left:16px;right:0;top:0;height:.5px;background:var(--line)}
 html.native-ios .ed-cw .ed-wh{margin-bottom:4px;font-size:var(--fs-17)} html.native-ios .ed-cw .ed-wh b{font-weight:400} html.native-ios .ed-cw .ed-wh em{font-size:var(--fs-15)}
 html.native-ios .ed-cw .ed-d[aria-pressed="false"]{background:none}
+/* grouped rows, flat Progress & Recovery groups, and the day sheet (.pds) on iPhone */
+html.native-ios .ios-afoot .qx-r[disabled]{cursor:default} html.native-ios .ios-afoot .qx-r[disabled] .qx-t{color:var(--muted)}
+html.native-ios .ios-ask-b{padding:14px 16px 12px} html.native-ios .ios-ask-b h3{margin:0 0 3px;font:600 var(--fs-17)/1.25 var(--f-body);color:var(--ink)} html.native-ios .ios-ask-b p{margin:0;font:400 var(--fs-15)/1.4 var(--f-body);color:var(--muted)}
+html.native-ios .ios-ask-b+.qx-r{border-top:.5px solid var(--line)} html.native-ios .ios-ask-pri,html.native-ios .ios-ask-pri .qx-i{color:var(--accent-2)} html.native-ios .ios-ask-pri .qx-t{font-weight:600} html.native-ios .ios-ask-sec{color:var(--muted)}
+html.native-ios :is(#app,.still-pg) .pa-card .figs{gap:8px 0;margin-left:-14px;overflow-x:clip}
+html.native-ios :is(#app,.still-pg) .pa-card .figs>div{background:none;border-radius:0;padding:2px 0 2px 14px;position:relative}
+html.native-ios :is(#app,.still-pg) .pa-card .figs>div+div::before{content:"";position:absolute;left:-.5px;top:2px;bottom:2px;width:.5px;background:var(--line)}
+html.native-ios :is(#app,.still-pg) .pa-card .figs span{font-size:var(--fs-13);line-height:1rem;color:var(--muted)} html.native-ios :is(#app,.still-pg) .pa-card .figs b{font:600 var(--fs-20)/1.5rem var(--f-body);letter-spacing:-.3px} html.native-ios :is(#app,.still-pg) .pa-card .figs small{font-size:var(--fs-12);line-height:1rem;color:var(--muted)}
+html.native-ios :is(#app,.still-pg) .paces{gap:0} html.native-ios :is(#app,.still-pg) .paces>.pz{background:none;border-radius:0;padding:10px 0} html.native-ios :is(#app,.still-pg) .paces>.pz+.pz{border-top:.5px solid var(--line)}
+html.native-ios :is(#app,.still-pg) .card :is(.wkstats,.pblk-st){gap:0} html.native-ios :is(#app,.still-pg) .card :is(.wkstats,.pblk-st)>div{background:none;border-radius:0;padding:4px 12px} html.native-ios :is(#app,.still-pg) .card :is(.wkstats,.pblk-st)>div:first-child{padding-left:0} html.native-ios :is(#app,.still-pg) .card :is(.wkstats,.pblk-st)>div+div{border-left:.5px solid var(--line)}
+html.native-ios :is(#app,.still-pg) .card .rpv-note{background:none;border-radius:0;padding:10px 0 0;border-top:.5px solid var(--line)}
+html.native-ios .sheet.pds{gap:14px;padding:6px 16px calc(20px + env(safe-area-inset-bottom,0px));background:var(--bg)!important}
+html.native-ios .sheet.pds .pds-h{display:flex;flex-wrap:nowrap;align-items:flex-start;justify-content:space-between;gap:8px;margin:0;padding:6px 0 0!important;border:0}
+html.native-ios .sheet.pds .pds-h>div{flex:1;min-width:0} html.native-ios .sheet.pds .pds-h h2{margin:0;overflow-wrap:anywhere}
+html.native-ios .sheet.pds .ios-pds-x{flex:none;min-width:44px;min-height:44px;margin:-4px -6px 0 0;padding:0 6px;border:0;background:none;color:var(--accent-2);font:600 var(--fs-17)/1 var(--f-body);cursor:pointer;text-align:right}
+html.native-ios .sheet.pds .ios-pds-x:active:where(:not(.np)){opacity:.5;transform:none}
+html.native-ios .sheet.pds .ci-eat{margin:-8px 0 0;padding:0} html.native-ios .sheet.pds .day-b{padding:0!important;margin:0;gap:14px}
+html.native-ios .sheet.pds .qx-h{margin:0 0 2px;font:600 var(--fs-20)/1.25 var(--f-body)} html.native-ios .sheet.pds .qx-t{min-width:0;overflow-wrap:anywhere} html.native-ios .sheet.pds .qx-steps li:not(.exl)>span{flex-wrap:wrap}
+html.native-ios .sheet.pds .sess{display:grid;gap:12px;min-width:0;padding:16px;border-radius:var(--r-card);background:var(--surface)}
+html.native-ios .sheet.pds .sess :is(.sess-t,.steps li,.steps li>span,.vnote,.matched,.assess,.fbnote,.fine,.muted,.adj){min-width:0;overflow-wrap:anywhere}
+html.native-ios .sheet.pds .sess .stats{border-top:0;padding-top:0} html.native-ios .sheet.pds .sess :is(.fueltip,.why){margin:0;padding:12px 0 0;border-radius:0;background:none;border-top:.5px solid var(--line)}
+html.native-ios .sheet.pds .exsw{min-height:44px;min-width:44px;padding:0 12px} html.native-ios .sheet.pds .btn.block{min-height:48px}
+html.native-ios .sheet.pds .seg{display:flex;gap:0;padding:2px;border-radius:var(--r-pill);background:var(--sunk);min-height:44px;align-items:stretch}
+html.native-ios .sheet.pds .seg button{flex:1;min-height:40px;border:0;border-radius:var(--r-pill);background:none;color:var(--ink);font:600 var(--fs-13)/1 var(--f-body);padding-inline:6px}
+html.native-ios .sheet.pds .seg button[aria-pressed="true"]{background:var(--mark);color:var(--ink);box-shadow:0 1px 3px var(--shade)} html.native-ios[data-theme="light"] .sheet.pds .seg button[aria-pressed="true"]{background:var(--surface)}
 </style>
 </head>
 <body>
@@ -7153,10 +7178,16 @@ function renderActivities(){
   }
   // the list's footer: sync, export and the Strava mark read as one group, not three loose lines (Dec 6)
   let ft = '';
-  if (strava.connected) ft += '<button class="btn block act-row-btn" type="button" data-act="stsync">Sync Strava now · ' + agoText(strava.last_sync) + '</button>';
-  if (!fresh && (mode === "account" || acts.some(a => a.source !== "sample"))) ft += '<button class="btn block act-row-btn" type="button" data-act="actcsv"' + (csvBusy ? ' disabled' : '') + '>' + (csvBusy ? 'Getting your workouts…' : 'Export workouts as CSV') + '</button>';
-  if (strava.connected) ft += '<p class="sub cwsline"><img src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37"></p>';
-  if (ft) h += '<div class="afoot" style="padding-inline:0;display:grid;justify-items:stretch;gap:10px">' + ft + '</div>';
+  if (isNativeIOS){
+    ft = qxList([strava.connected ? qxRow({i: "watch", t: "Sync Strava now", w: agoText(strava.last_sync), a: 'data-act="stsync"'}) : '',
+      !fresh && (mode === "account" || acts.some(a => a.source !== "sample")) ? qxRow({i: "download", t: csvBusy ? "Getting your workouts…" : "Export workouts as CSV", a: 'data-act="actcsv"' + (csvBusy ? ' disabled' : '')}) : '']);
+    if (strava.connected) ft += '<p class="sub cwsline"><img src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37"></p>';
+  } else {
+    if (strava.connected) ft += '<button class="btn block act-row-btn" type="button" data-act="stsync">Sync Strava now · ' + agoText(strava.last_sync) + '</button>';
+    if (!fresh && (mode === "account" || acts.some(a => a.source !== "sample"))) ft += '<button class="btn block act-row-btn" type="button" data-act="actcsv"' + (csvBusy ? ' disabled' : '') + '>' + (csvBusy ? 'Getting your workouts…' : 'Export workouts as CSV') + '</button>';
+    if (strava.connected) ft += '<p class="sub cwsline"><img src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37"></p>';
+  }
+  if (ft) h += '<div class="afoot' + (isNativeIOS ? ' ios-afoot' : '') + '" style="padding-inline:0;display:grid;justify-items:stretch;gap:10px">' + ft + '</div>';
   h += crewCardHtml();
   return h;
 }
@@ -12598,6 +12629,9 @@ let tdPeek = false;   // counting what waits, not showing it: a card must not re
 const mBox = (h, k) => (/^<section class="ds/.test(h) ? h : '<section class="ds">' + h.replace('<button class="up-row"', '<button class="up-row sx-up"') + '</section>').replace('<section ', '<section data-k="' + k + '" ');
 function cityCard(){
   if (mode !== "account" || wxLoc()) return ''; let no = null; try { no = localStorage.getItem("hy-cityno"); } catch(e){} if (no) return '';
+  if (isNativeIOS) return '<section class="qx-s ios-ask"><div class="qx-l"><div class="ios-ask-b"><h3>Add your city</h3><p>See the weather and the best time to ' + runWord() + '. It\'s in Settings any time.</p></div>' +
+    '<button class="qx-r ios-ask-pri" type="button" data-hap="light" data-act="go" data-scr="weather"><i class="qx-i">' + ic("pin") + '</i><span class="qx-t">Add it</span>' + D_NEXT + '</button>' +
+    '<button class="qx-r ios-ask-sec" type="button" data-hap="light" data-act="cityno"><span class="qx-t">Not now</span></button></div></section>';
   return '<section class="card mcard"><h3>Add your city</h3><p>See the weather and the best time to ' + runWord() + '. It\'s in Settings any time.</p><div class="row"><button class="btn" type="button" data-act="go" data-scr="weather">Add it</button><button class="linkbtn" type="button" data-act="cityno">Not now</button></div></section>';
 }
 function weighAsk(){
@@ -13356,14 +13390,58 @@ function pdsOpen(date){
   b.innerHTML = '<div class="sheet pds" role="dialog" aria-modal="true" aria-labelledby="pds-h"></div>'; document.body.appendChild(b); pdsRender();
   const f = b.querySelector("[data-act=close]"); if (f) f.focus({preventScroll: true});
 }
+const PDS_IC = {done: "check", play: "run", lopen: "dumbbell", chgopen: "swap", cmask: "user", wuopen: "timer", unskip: "cal", mvopen: "cal", skipday: "moon", go: "bolt"};
+function pdsRow(b, cls){
+  const t = b.textContent.replace(/\s+/g, " ").trim(), a = b.dataset.act;
+  b.className = "qx-r" + (cls ? " " + cls : ""); b.dataset.hap = "light";
+  b.innerHTML = (PDS_IC[a] ? '<i class="qx-i">' + ic(PDS_IC[a]) + '</i>' : '') + '<span class="qx-t">' + esc(t) + '</span>' + D_NEXT;
+  return b;
+}
+function pdsMkBtn(act, date, label){
+  const b = document.createElement("button"); b.type = "button";
+  b.dataset.act = act; b.dataset.date = date; b.textContent = label;
+  b.setAttribute("aria-label", (act === "mvopen" ? "Move " : "Skip ") + dayName(date) + (act === "mvopen" ? " to another day" : ""));
+  return pdsRow(b, act === "mvopen" ? "mvb" : "skb");
+}
+function pdsTidy(el, date){
+  const addGroup = (after, items) => {
+    const rs = items.filter(Boolean); if (!rs.length) return;
+    const s = document.createElement("section"); s.className = "qx-s";
+    const l = document.createElement("div"); l.className = "qx-l";
+    rs.forEach(r => l.appendChild(r)); s.appendChild(l); after.after(s);
+  };
+  el.querySelectorAll(".sess").forEach(ses => {
+    const rows = [];
+    ses.querySelectorAll(":scope > button.linkbtn, :scope > .cm-links > button.linkbtn").forEach(b => rows.push(pdsRow(b)));
+    ses.querySelectorAll(":scope > .cm-links:empty").forEach(c => c.remove());
+    const btns = [...ses.querySelectorAll(":scope > button.btn, :scope > .row > button.btn")];
+    const pri = btns.find(b => b.classList.contains("primary")) || btns.find(b => b.dataset.act === "done");
+    if (pri) pri.className = "btn block " + (pri.classList.contains("done") ? "done" : "primary");
+    btns.forEach(b => {
+      if (b !== pri) rows.push(pdsRow(b));
+      else if (b.parentElement.classList.contains("row")) b.parentElement.replaceWith(b);
+    });
+    ses.querySelectorAll(":scope > .row:empty").forEach(c => c.remove());
+    addGroup(ses, rows);
+  });
+  el.querySelectorAll(".qx-sess").forEach(ses => {
+    const go = ses.querySelector(".qx-go"), pri = go && go.querySelector(".btn.primary");
+    if (go && pri) addGroup(ses, [...go.querySelectorAll("button.btn")].filter(b => b !== pri).map(b => pdsRow(b)));
+  });
+  const day = [];
+  if (!el.querySelector('[data-act="mvopen"]') && canMoveAny(date)) day.push(pdsMkBtn("mvopen", date, "Move to another day"));
+  if (!el.querySelector('[data-act="skipday"]') && canSkip(date)) day.push(pdsMkBtn("skipday", date, date === TODAY ? "Skip today" : "Skip"));
+  addGroup(el.lastElementChild, day);
+}
 function pdsRender(){
   const el = $(".back:not(.out) .sheet.pds"); if (!el || !plan){ pds = null; return; }
   const date = pds, d = dayOf(date); if (!d){ pds = null; closeMenu(); return; }
   const k = dow(date), st = el.scrollTop;
-  el.innerHTML = '<header class="day-h pds-h"><div><h2 id="pds-h">' + (date === TODAY ? 'Today' : DAYF[k]) + ', ' + fmtD(date) + '</h2>' + (movedNote(date) ? '<p class="mvmark">' + movedNote(date) + '</p>' : '') + '</div>' + moveBtn(date) + skipBtn(date) + '</header>' +
+  el.innerHTML = '<header class="day-h pds-h"><div><h2 id="pds-h">' + (date === TODAY ? 'Today' : DAYF[k]) + ', ' + fmtD(date) + '</h2>' + (movedNote(date) ? '<p class="mvmark">' + movedNote(date) + '</p>' : '') + '</div>' + (isNativeIOS ? '<button class="ios-pds-x" type="button" data-act="close" aria-label="Close">Done</button>' : moveBtn(date) + skipBtn(date)) + '</header>' +
     (calmIOS() && !d.paused && !d.pre && !d.preJoin && eatDay(date, pv6DayDone(d)) ? '<p class="sub ci-eat">' + eatTxt(eatDay(date, pv6DayDone(d))).replace("eat <", "Eat <") + '</p>' : '') +
     '<div class="day-b">' + (d.sessions.length ? d.sessions.map((s, i) => sessHtml(s, date + "-" + i, date === TODAY)).join("") + (t => /^Also/.test(t) ? '<p class="matched">' + ic("check") + '<span>' + escU(t) + '</span></p>' : '')(pv6Did(d)) + cntDay(date) : d.paused ? '<p class="muted">Plan paused. Rest up.</p>' : d.preJoin ? '<p class="muted">Before you joined. Your plan starts ' + fmtD(d.preJoin) + '.</p>' : d.pre ? '<p class="muted">Before your start day. Your plan begins ' + fmtD(plan.profile.startOn) + '.</p>' : '<p class="muted">Rest. ' + esc(pv6Did(d) || "Walk, stretch, sleep") + '.</p>' + cntDay(date)) + '</div>' +
-    '<button class="btn block" type="button" data-act="close">Close</button>';
+    (isNativeIOS ? '' : '<button class="btn block" type="button" data-act="close">Close</button>');
+  if (isNativeIOS) pdsTidy(el, date);
   el.scrollTop = st;
 }
 /* "Your block": one bar per week of the plan, its height that week's miles, coloured by phase (Base Stone, Build Bone, Peak red,
