@@ -18464,6 +18464,29 @@ async function plTake(){   // back on the page: count what the phone measured me
   o.hold = 0; plTick(); if (PL === o){ plDraw(); plSave(); }
 }
 addEventListener("pagehide", () => plSave());
+/* Jan 1, 2027: a finished workout is kept on this phone until it's in the log. Finish used to wipe the run first, so one ended early (or one
+   whose save failed) lived only in the form on screen, and was gone for good if the app closed there. x: sent by itself, and may be sent again
+   with the same id; without x it waits in the form. tests/run_kept.mjs */
+const RANKEY = "hy-ran";
+const ranAll = () => { try { const L = JSON.parse(localStorage.getItem(RANKEY) || "[]"); return Array.isArray(L) ? L : []; } catch(e){ return []; } };
+const ranSet = L => { try { if (L.length) localStorage.setItem(RANKEY, JSON.stringify(L.slice(-5))); else localStorage.removeItem(RANKEY); } catch(e){} };
+const ranMine = () => ranAll().filter(r => r && r.id && r.pre && (!r.u || (me && r.u === me.id)));
+const ranDrop = id => ranSet(ranAll().filter(r => r.id !== id));
+const ranKeep = r => { if (mode === "account") ranSet(ranAll().filter(q => q.id !== r.id).concat({...r, u: me ? me.id : null, at: Date.now()})); };
+const ranId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+function ranForm(r){ aw = {open: true, err: r.err, busy: false, pre: r.pre, ran: r.id}; plForm(); }
+function ranAsk(){   // the app opened with one still waiting
+  const r = ranMine()[0]; if (!r || PL || GT || !plan || mode === "sample" || $(".back:not(.out)")) return false;
+  if (r.x){ plLog(r.x, r.key, r.pre, null, null, r.id); return true; }
+  const what = {run: "run", bike: "ride", swim: "swim"}[r.pre.type] || "workout", b = document.createElement("div"); b.className = "back"; b.id = "ranask";
+  b.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-label="Your ' + what + ' isn\'t in your log yet"><h2 class="sec-t" style="margin:0">Your ' + what + ' isn\'t in your log yet</h2>' +
+    '<p class="sub">You finished <b>' + esc(r.pre.name || what) + '</b>: ' + r.pre.minutes + ' min' + (r.pre.mi > 0 ? ', ' + uD(r.pre.mi, 2) : '') + '. It\'s kept on this phone until you save it.</p>' +
+    '<button class="btn primary block" type="button" data-r="save">Check and save</button><button class="btn ghost block" type="button" data-r="drop">Throw it away</button></div>';
+  document.body.appendChild(b);
+  b.addEventListener("click", e => { const q = e.target.closest("[data-r]"); if (!q) return; b.remove();
+    if (q.dataset.r === "save") ranForm(r); else { ranDrop(r.id); toast(what[0].toUpperCase() + what.slice(1) + " thrown away."); } });
+  return true;
+}
 function plBack(r, last){ return {s: r.s, key: r.key, steps: r.steps, i: Math.min(+r.i || 0, r.steps.length - 1), left: r.left, start: r.start, last, paused: !!r.paused, voice: r.voice !== false, gps: null, mi: +r.mi || 0, wake: null, run: +r.run || 0, split: +r.split || 0, splitAt: +r.splitAt || 0, prev: r.prev || null, pts: Array.isArray(r.pts) ? r.pts : [], gap: +r.gap || 5, wx: !!r.wx}; }
 function plResume(r){
   PL = plBack(r, r.paused ? Date.now() : r.at);   // time while Mileset was closed counts: the run kept going
@@ -18471,7 +18494,7 @@ function plResume(r){
   plSay("Back on. " + plCue(PL.steps[PL.i])); plDraw(); plSave();
 }
 function plRestore(){
-  const r = plStored(); if (!r) return gtRestore(); if (PL || !plan || mode === "sample" || $(".back:not(.out)")) return;
+  const r = plStored(); if (!r) return ranAsk() || gtRestore(); if (PL || !plan || mode === "sample" || $(".back:not(.out)")) return;
   const old = Date.now() - r.at > 6 * 3600e3, min = Math.max(1, Math.round((+r.run || 0) / 60));
   const what = {bike: "ride", swim: "swim"}[r.s.type] || (["easy", "long", "workout", "race"].includes(r.s.type) ? "run" : "workout");
   const b = document.createElement("div"); b.className = "back"; b.id = "plres";
@@ -18516,7 +18539,7 @@ const plSum = steps => steps.reduce((t, x) => t + (x.sec || 0), 0);
 const plNeed = (s, steps) => { let m = 0; try { m = HP.sessionMinutes(plan, s) || 0; } catch(e){} return steps.every(x => x.sec) ? plSum(steps) : Math.max(plSum(steps), m * 60); };   // a step with no clock (a race) goes by the session's whole time
 const plMoving = (o, t1) => (o.run || 0) + (o.paused ? 0 : Math.max(0, (t1 - o.last) / 1000));
 function plEnd(end){
-  if (!PL) return; plClear();
+  if (!PL) return;
   const s = PL.s, secs = plMoving(PL, end || Date.now()), min = Math.max(1, Math.round(secs / 60)), planned = plNeed(s, PL.steps), last = PL.i >= PL.steps.length - 1;
   const gps = PL.mi > .05, near = planned > 0 ? secs >= planned * .8 : last, mi = gps ? Math.round(PL.mi * 100) / 100 : s.mi && near ? s.mi : 0;
   clearInterval(PL.tick); if (PL.gps != null) navigator.geolocation.clearWatch(PL.gps); PL.over = true; try { PL.wake && PL.wake.release(); } catch(e){}
@@ -18530,28 +18553,29 @@ function plEnd(end){
   const type = s.type === "bike" ? "bike" : s.type === "swim" ? "swim" : ["easy", "long", "workout", "race"].includes(s.type) ? "run" : "other";
   const route = venue !== "treadmill" && gps && PL.pts.length >= 10 ? PL.pts : undefined, sport = type === "other" ? (s.type === "walk" ? "Walk" : "") : "", pre = {name: uX(s.title), minutes: min, mi: mi || "", venue, route, type, sport, date};
   PL = null; tab = "today";
-  if (!full){ aw = {open: true, err: s.mi && !mi ? "Your phone didn't measure the distance. Add how far you went." : "", busy: false, pre}; return plForm(); }
-  plLog({type, name: uX(s.title), mi: mi || 0, minutes: min, seconds: Math.round(secs), cal: 0, avg_hr: 0, work_pace: 0, date, sport, venue, rpe: 0, route}, key, pre);
+  if (!full){ const r = {id: ranId(), pre, err: "Not saved yet. " + (s.mi && !mi ? "Your phone didn't measure the distance. Add how far you went, then tap Save workout." : "Check it, then tap Save workout.")}; ranKeep(r); plClear(); return ranForm(r); }
+  plLog({type, name: uX(s.title), mi: mi || 0, minutes: min, seconds: Math.round(secs), cal: 0, avg_hr: 0, work_pace: 0, date, sport, venue, rpe: 0, route}, key, pre); plClear();   // plLog kept it first
 }
 function plForm(){ go("workouts"); setTimeout(() => { const f = qa(".aform").find(e => e.getClientRects().length), t = f && (f.querySelector("label") || f); if (!f) return;
   if (aw && aw.err){ f.scrollIntoView({behavior: "smooth", block: "center"}); return; }
   t.scrollIntoView({behavior: reduceMotion ? "auto" : "smooth", block: "start"}); }, 60); }   // from its first field, never the middle of a long form (Dec 23)
-function plLog(x, key, pre, after, first){   // first: a save the finish sheet shows too (the sets); it opens once that is in, or after 3 seconds
+function plLog(x, key, pre, after, first, again){   // first: a save the finish sheet shows too (the sets); it opens once that is in, or after 3 seconds
   const firstEver = !trainedYet();
   if (key && !done[key]){ done[key] = 1; if (mode === "account") api("PUT", "/api/done", {key, done: true, variant: frGet() || undefined}).catch(e => { delete done[key]; render(); toast(e.message); }); }
   save(); nav("back", () => { scr = null; render(); }); window.scrollTo(0, 0);   // back to the page you came from, sliding like Back does (Dec 15)
-  const cid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);   // one workout, however many times it's sent
+  const cid = again || ranId();   // one workout, however many times it's sent (again: kept from before the app closed)
+  ranKeep({id: cid, x, key, pre});
   (mode === "account" ? api("POST", "/api/activity", {...x, cid}).then(j => j.queued ? {...x, route: undefined, cid, id: "q" + cid, source: "manual", queued: true} : j.activity) : Promise.resolve({...x, route: undefined, id: Date.now().toString(36), source: "manual"}))
     .then(saved => first ? Promise.race([first, new Promise(z => setTimeout(z, 3000))]).then(() => saved) : saved)
     .then(saved => {
-      acts.push(saved); save(); render();
+      ranDrop(cid); if (!acts.some(a => a.id === saved.id)) acts.push(saved); save(); render();
       if (saved.queued) return toast("No signal. Your workout is saved on your phone and checked off. It syncs when you're back online.");
       if (firstEver && day1Done()){}   // Day 1 done (Dec 7) takes the place of the toast and the after-workout sheet the first time
       else { toast(firstEver ? "First workout logged and checked off. The first one is the hardest. Nice work." : "Saved and checked off. Nice work.");
         if (after) after(saved); else if (canEdit(saved)) aplOpen(saved, true); }
       if (!saved.queued && mode === "account" && coachOn) waitForReview(saved.id);
     })
-    .catch(e => { aw = {open: true, err: e.message, busy: false, pre}; plForm(); });
+    .catch(e => { const r = {id: cid, pre, err: "Not saved yet. " + e.message}; ranKeep(r); ranForm(r); });
 }
 function plAct(k){
   if (!PL) return; if (PL.hold) return void setTimeout(() => plAct(k), 150);   // just unlocked: the locked part is counted first
@@ -20821,7 +20845,7 @@ function onbCal(from){
   return icsOut(c.text, "Your first 2 weeks are on their way to your calendar, each with an alert 30 minutes before.");
 }
 function onbAuto(){   // after the account loads: pick up a flow they left, or show it once to a new member who hasn't trained
-  if (onb || !onbWant() || !plan || plan.profile.sample || setup || authv || PL || plStored()) return;
+  if (onb || !onbWant() || !plan || plan.profile.sample || setup || authv || PL || plStored() || ranMine().length) return;
   const o = uset.onb || {}, meta = onbIsMeta(); if (o.done) return;
   if (o.s){ onbOpen(Math.max(0, ONB_SCR.indexOf(o.s)), o.v || (meta ? "meta_day1" : "auto"), true); return; }
   const j0 = me && me.created ? HP.localDay(String(me.created)) || "" : "";
@@ -23239,10 +23263,11 @@ document.addEventListener("click", ev => {
     const kept = [...document.querySelectorAll(".aform [id^='a-']")].filter(e => "value" in e && e.tagName !== "BUTTON").map(e => [e.id, e.value]);   // a failed save puts back what was typed, not what the form opened with
     const rt = aw.pre && aw.pre.route && x.venue !== "treadmill" && ["run", "bike", "other"].includes(x.type) ? aw.pre.route : undefined;   // a run finished early keeps the route it tracked
     const back = () => kept.forEach(([id, v]) => { const f = document.getElementById(id); if (f) f.value = v; });
+    const ran = aw.ran || (ranMine().find(r => !r.x && r.pre.type === x.type && r.pre.date === x.date) || {}).id;   // the finished run this is, also when it was typed into a new form
     aw.busy = true; render(); back();   // what was typed stays in view while it saves
     const cid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     (mode === "account" ? api("POST", "/api/activity", {...x, route: rt, cid, typed: 1}).then(j => j.queued ? {...x, cid, id: "q" + cid, source: "manual", queued: true} : j.activity) : Promise.resolve({...x, id: Date.now().toString(36), source: "manual", name: x.name || x.sport || ({run: "Run", lift: "Strength", bike: "Ride", swim: "Swim", other: "Workout"})[x.type]}))
-      .then(saved => { acts.push(saved); aw = {open: false, err: "", busy: false}; haptic("success");
+      .then(saved => { if (ran) ranDrop(ran); acts.push(saved); aw = {open: false, err: "", busy: false}; haptic("success");
         if (isNativeIOS && hkState.connected) hkOffer = {type: saved.type || "run", minutes: saved.minutes || 30, miles: saved.mi || 0, cal: saved.cal || 0};
         save(); render(); toast(HP.actSummary(plan, acts, saved, TODAY, maxHrNow()).headline + ". Saved."); if (!saved.queued && mode === "account" && coachOn) waitForReview(saved.id); })
       .catch(e => { aw.busy = false; aw.err = e.message; render(); back(); });

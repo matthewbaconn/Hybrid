@@ -79,7 +79,7 @@ const shot = async (p, name) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, {recur
   t(/5 runs/.test(wk) && /2 strength/.test(wk), "counts: 5 runs, 2 strength", wk);
   t(!(await p.$(".cal-vp")), "one calendar: the week row, no month card (tests/plan_calendar.mjs)");
   await p.click(".weekhead-card .calbtn"); await p.waitForTimeout(500);
-  t(!!(await p.$(".pv6-mo .wkkey")) && /What the colors mean/.test(await p.innerText("#app")), "the colour key is kept, under the month calendar (Matthew, Dec 21: restyle, never drop)");
+  t(!!(await p.$(".pv6-mo .wkkey")) && /What the (colors|marks) mean/.test(await p.innerText("#app")), "the colour key is kept, under the month calendar (Matthew, Dec 21: restyle, never drop)");
   await p.click(".weekhead-card .calbtn"); await p.waitForTimeout(500);
   const days = await p.evaluate(() => [...document.querySelectorAll(".pv6-day")].map(e => ({id: e.id, cls: e.className, bars: [...e.querySelectorAll(".pv6-gl")].map(i => i.className.replace("pv6-gl ", "")), stripe: !!e.querySelector(".pv6-cb, .pv6-cbs"), t: e.innerText.replace(/\s+/g, " ").trim(), ok: !!e.querySelector(".pv6-ok"), go: !!e.querySelector(".pv6-go"), bs: getComputedStyle(e).boxShadow})));
   const D = id => days.find(x => x.id === "d-" + id) || {};

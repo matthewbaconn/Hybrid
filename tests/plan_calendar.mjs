@@ -68,7 +68,8 @@ if (process.env.BEFORE){ for (const theme of ["dark", "light"]){ const {ctx, p} 
   t(s.month === 1 && s.week === 0 && s.exp === "true" && s.title === "December 2026", "the calendar button opens the month in place of the week row", JSON.stringify(s));
   t(s.arrows === 2, "one pair of arrows", s.arrows);
   const m = await txt(p, ".pv6-mo");
-  t(/Easy/.test(m) && /Long/.test(m) && /Lift/.test(m) && /What the colors mean/.test(m) && /Time off, races and busy days/.test(m), "marks, colour key and the way to time off, races and busy days", m);
+  const mk = await p.$$eval(".pv6-mo .cal-m.at .mk", e => new Set(e.map(x => (/c-(easy|long|strength)/.exec(x.className) || [])[1]).filter(Boolean)).size);   // the iPhone app shows a picture for each kind instead of its word (Jan 2, 2027)
+  t((mk === 3 || (/Easy/.test(m) && /Long/.test(m) && /Lift/.test(m))) && /What the (colors|marks) mean/.test(m) && /Time off, races and busy days/.test(m), "marks, colour key and the way to time off, races and busy days", m);
   await shot(p, "open-dark");
   await p.click('.pv6-mo [data-act="wkkey"]'); await p.waitForTimeout(300); t(/Planned/.test(await txt(p, ".pv6-mo .wkkey-p") || ""), "the colour key opens"); await shot(p, "key-dark"); await p.click('.pv6-mo [data-act="wkkey"]');
   await p.click('.pv6-btns [aria-label="Next month"]'); await p.waitForTimeout(700); t((await seen(p)).title === "January 2027", "next arrow: January 2027", (await seen(p)).title);
