@@ -5414,6 +5414,29 @@ html.native-ios .ob-dimmed{filter:none} html.native-ios .ob-sheet-back{backgroun
 html.native-ios .ob-unit-seg.ob-unit-seg{gap:0;padding:2px;border:0;border-radius:var(--r-pill);background:var(--sunk)}
 html.native-ios .ob-unit-seg.ob-unit-seg button{position:relative;min-height:34px;border-radius:var(--r-pill);color:var(--ink);background:none} html.native-ios .ob-unit-seg.ob-unit-seg button::after{content:"";position:absolute;inset:-5px 0}
 html.native-ios .ob-unit-seg.ob-unit-seg button[aria-checked="true"]{background:var(--mark);color:var(--ink);box-shadow:0 1px 3px var(--shade)}
+/* forms, loading and pressed looks (Jan 2, 2027). tests/ios_touch.mjs */
+html.native-ios .mp-new{display:grid;gap:10px;min-width:0} html.native-ios .mp-new :is(.ed-h,.ed-f){margin:0;padding:0} html.native-ios .mp-new .ed-h{margin-bottom:-4px} html.native-ios .mp-new .lgA-card{margin:0;border:0} html.native-ios .mp-new .btn{margin-top:6px} html.native-ios .mp-wait{padding:16px}
+html.native-ios .mp-new .ios-form .lgA-row{display:flex;flex-wrap:nowrap;gap:12px;padding-block:4px;font-weight:400;font-size:var(--fs-17)}
+html.native-ios .nt-wait .nr-m{align-items:center} html.native-ios .nt-wait .nr-t{display:grid;gap:8px} html.native-ios .nt-wait .sk{display:block;height:12px;margin:0;background:color-mix(in srgb,var(--ink) 12%,transparent)}
+html.native-ios .ne button{min-height:50px;background:var(--accent);color:var(--on-accent)}
+html.native-ios .cm-k{min-width:44px} html.native-ios :is(.cm-by,.cm-with,.cm-more,.pa-pr):active:where(:not(.np)){background:var(--press);transform:none} html.native-ios :is(.cm-cnt button,.cm-k,.ne button,.fa-go):active:where(:not(.np)){opacity:.5;transform:none}
+/* month calendar like Apple's (Jan 1, 2027): small marks under each date, the chosen day's sessions as rows. tests/ios_month.mjs */
+html.native-ios .cal-track{align-items:flex-start} html.native-ios .cal-m{grid-template-rows:none;grid-auto-rows:minmax(4.25rem,auto)} html.native-ios .cal-m:not(.at){height:0}
+html.native-ios .cal-wd{margin-inline:-8px} html.native-ios .cd{grid-template-rows:2.25rem auto;gap:3px;min-height:4.25rem} html.native-ios .cd b{width:36px;height:36px;font-weight:400;transition:background .15s,color .15s}
+html.native-ios .mks{display:flex;justify-content:center;align-items:center;gap:2px;height:22px} .mks>i{font:600 var(--fs-12)/1 var(--f-body);color:var(--muted)}
+.mk{--mc:var(--cat-edge);--mt:var(--ink);position:relative;flex:none;box-sizing:border-box;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;font-style:normal;color:var(--mc);box-shadow:inset 0 0 0 1.25px color-mix(in srgb,var(--mc) 70%,transparent)}
+.mk svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mk.c-easy{--mf:var(--cat-easy)} .mk.c-tempo{--mf:var(--cat-tempo)} .mk.c-long{--mf:var(--cat-long);--mt:var(--on-ink)} .mk.c-race{--mf:var(--cat-race);--mt:var(--on-ink)} .mk.c-strength{--mc:var(--ink);--mf:var(--cat-strength);--mt:var(--on-ink)} .mk.c-cross{--mf:var(--cat-cross);--mt:var(--black)}
+.mk.s-done{background:var(--mf);color:var(--mt);box-shadow:none} .mk:is(.s-missed,.s-skipped,.s-none,.c-away,.c-busy){--mc:var(--muted)} .mks .mk:is(.s-missed,.s-skipped){opacity:.7} .mk:is(.s-skipped,.c-away,.c-busy){box-shadow:none;background:var(--sunk)}
+.mk:is(.s-missed,.s-skipped)::after{content:"";position:absolute;left:1px;right:1px;top:50%;height:1.75px;margin-top:-1px;border-radius:var(--r-pill);background:currentColor;transform:rotate(-45deg)}
+.mk.c-rest{width:6px;height:6px;background:var(--hint);box-shadow:none} .cal-i{flex:none;width:32px;display:grid;place-items:center;font-style:normal} .cal-i .mk:not(.c-rest){width:32px;height:32px} .cal-i .mk svg{width:19px;height:19px;stroke-width:2} .mk-key li>.mk.c-rest{margin:0 8px}
+@media (max-width:350px){.mks .mk:not(.c-rest){width:20px;height:20px} .mks .mk svg{width:13px;height:13px} html.native-ios .mks{gap:1px}}
+html.native-ios .cal>.cal-vp .cd.now b{background:none;color:var(--accent-2);font-weight:600} html.native-ios .cal>.cal-vp .cd[aria-pressed="true"] b{background:var(--ink);color:var(--on-ink);font-weight:600} html.native-ios .pv6-mo .cal>.cal-vp .cd.now b{background:var(--ink);color:var(--on-ink)}
+.cal-day{margin-top:8px;padding-top:16px;border-top:.5px solid var(--line)} .cal-day h2{margin:0 0 8px;font:600 var(--fs-17)/1.3 var(--f-body);letter-spacing:0;text-transform:none}
+.cal-rs{background:var(--surface);border-radius:var(--r-card);overflow:hidden;animation:cal-fade .18s ease-out} @keyframes cal-fade{from{opacity:0}} @media (prefers-reduced-motion:reduce){.cal-rs{animation:none}}
+.cal-r{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 16px;border:0;background:none;color:var(--ink);font:inherit;text-align:left} .cal-r:active{background:var(--sunk)}
+.cal-r+.cal-r::before{content:"";position:absolute;left:60px;right:0;top:0;height:.5px;background:var(--line)}
+.cal-r>span{flex:1;min-width:0;display:grid;gap:2px} .cal-r b{font:400 var(--fs-17)/1.3 var(--f-body);overflow-wrap:anywhere} .cal-r small{font:400 var(--fs-15)/1.3 var(--f-body);color:var(--muted)}
 /* plain rows (Jan 1, 2027): race predictions, the food log on Food targets, the invite link. tests/ios_rows.mjs */
 html.native-ios :is(#app,.still-pg) .preds{display:block;margin-block:-8px}
 html.native-ios :is(#app,.still-pg) .preds>div{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:8px 0;border-radius:0;background:none;box-shadow:none}
@@ -10183,12 +10206,15 @@ function fuelPlanHtml(){
     '<p class="fine">Based on ' + (measured ? 'your measured sweat rate of ' + uF(sweat) + ' an hour' : 'an estimate of ' + uF(est) + ' an hour for your weight and the heat. Do the sweat test below for a real number') + '. Fluid is capped at ' + uF(27) + ' an hour: drinking more than you sweat can be dangerous. Drink to thirst, practice this in long training sessions, and use nothing new on race day.</p></section>';
   h += '<section class="card form"><div class="card-h" style="--tone:var(--easy)"><span class="lbl">Sweat test</span><span class="r">' + (measured ? uF(sweat) + '/h saved' : 'not done yet') + '</span></div>' +
     '<p class="sub">Weigh yourself without clothes, go for a steady 60-minute session in race-like weather, note what you drink, then weigh again after drying off.</p>' +
+    (isNativeIOS ? '<div class="lgA-card wform-ios ios-form">' + [["pre", "Weight before", "", uWU(), "decimal"], ["post", "Weight after", "", uWU(), "decimal"], ["oz", "Drank during", "0", HU.fu(units()), "decimal"], ["min", "Time", "60", "min", "numeric"]].map(([k, l, d, u, m]) => '<label class="lgA-row" for="sw-' + k + '"><span>' + l + '</span><input id="sw-' + k + '" type="text" inputmode="' + m + '" value="' + esc((fp.sw || {})[k] || d) + '"' + (d ? '' : ' placeholder="0"') + '><em>' + u + '</em></label>').join("") + '</div>' :
     '<div class="two"><label>Weight before<span class="unit"><input id="sw-pre" inputmode="decimal" value="' + esc((fp.sw || {}).pre || "") + '"> ' + uWU() + '</span></label><label>Weight after<span class="unit"><input id="sw-post" inputmode="decimal" value="' + esc((fp.sw || {}).post || "") + '"> ' + uWU() + '</span></label></div>' +
-    '<div class="two"><label>Drank during<span class="unit"><input id="sw-oz" inputmode="decimal" value="' + esc((fp.sw || {}).oz || "0") + '"> ' + HU.fu(units()) + '</span></label><label>Minutes<input id="sw-min" inputmode="numeric" value="' + esc((fp.sw || {}).min || "60") + '"></label></div>' +
+    '<div class="two"><label>Drank during<span class="unit"><input id="sw-oz" inputmode="decimal" value="' + esc((fp.sw || {}).oz || "0") + '"> ' + HU.fu(units()) + '</span></label><label>Minutes<input id="sw-min" inputmode="numeric" value="' + esc((fp.sw || {}).min || "60") + '"></label></div>') +
     (v.err ? '<p class="err" role="alert">' + esc(v.err) + '</p>' : '') + '<button class="btn primary block" type="button" data-act="swsave">Save my sweat rate</button></section>';
   return h;
 }
 
+/* the phone's number keyboard has no ":", so Expected time puts it in by itself: 145 is 1:45 (Jan 2, 2027) */
+document.addEventListener("input", e => { const i = e.target; if (!i || i.id !== "fp-time" || i.selectionStart !== i.value.length) return; const d = i.value.replace(/\D/g, "").slice(0, 4), v = d.length > 2 ? d.slice(0, -2) + ":" + d.slice(-2) : /^\d{1,2}:$/.test(i.value) && e.inputType !== "deleteContentBackward" ? i.value : d; if (v !== i.value){ i.value = v; i.setSelectionRange(v.length, v.length); } });
 /* ============ barcode scanning (ZXing, loaded only when used) + Open Food Facts ============ */
 let bc = null, ZXP = null;
 function zxing(){
@@ -10315,14 +10341,14 @@ function mealsHtml(){
   return h + mealForm(t, v);
 }
 function mealForm(t, v){
-  return '<section class="card form"><div class="card-h mp-h" style="--tone:var(--accent-2)"><span class="lbl">' + (mealplan ? 'Make a new plan' : 'Make a meal prep plan') + '</span><span class="r">Average day: ' + comma(t.cal) + ' cal · ' + t.protein + ' g protein</span></div>' +
+  return (isNativeIOS ? '<section class="mp-new form">' + edH(mealplan ? 'Make a new plan' : 'Make a meal prep plan') + edF('Average day: ' + comma(t.cal) + ' cal, ' + t.protein + ' g protein') : '<section class="card form"><div class="card-h mp-h" style="--tone:var(--accent-2)"><span class="lbl">' + (mealplan ? 'Make a new plan' : 'Make a meal prep plan') + '</span><span class="r">Average day: ' + comma(t.cal) + ' cal · ' + t.protein + ' g protein</span></div>') +
     /* Dec 22 (fit and feel): one inset list like iPhone Settings; the choices are iOS menus (value on the right with up-down chevrons) */
     '<div class="lgA-card wform-ios ios-form"><label class="lgA-row" for="mp-diet"><span>Eating style</span><span class="selw"><select id="mp-diet">' + [["any","No preference"],["vegetarian","Vegetarian"],["vegan","Vegan"],["pescatarian","Pescatarian"],["dairy-free","Dairy-free"],["gluten-free","Gluten-free"]].map(([k, l]) => '<option value="' + k + '"' + (v.diet === k ? ' selected' : '') + '>' + l + '</option>').join("") + '</select>' + UPDOWN + '</span></label>' +
     '<label class="lgA-row" for="mp-avoid"><span>Leave out</span><input id="mp-avoid" type="text" maxlength="120" value="' + esc(v.avoid || "") + '" placeholder="e.g. shrimp" aria-describedby="mp-avoid-n"></label>' +
     '<label class="lgA-row" for="mp-time"><span>Cooking time</span><span class="selw"><select id="mp-time"><option value="normal"' + (v.time === "normal" ? ' selected' : '') + '>Normal</option><option value="quick"' + (v.time === "quick" ? ' selected' : '') + '>Quick (20 min)</option></select>' + UPDOWN + '</span></label></div>' +
     '<p class="ios-note" id="mp-avoid-n">Leave out: foods you don\'t eat, separated by commas.</p>' +
     (v.err ? '<p class="err" role="alert">' + esc(v.err) + '</p>' : '') +
-    '<button class="btn primary block" type="button" data-act="mpgo"' + (v.busy ? ' disabled aria-busy="true"' : '') + '>' + (v.busy ? 'Making your plan… (up to a minute)' : 'Make my plan') + '</button>' +
+    '<button class="btn primary block" type="button" data-act="mpgo"' + (v.busy ? ' disabled aria-busy="true"' : '') + '>' + (v.busy ? 'Making your plan… (up to a minute)' : 'Make my plan') + '</button>' + (isNativeIOS && v.busy ? '<div class="cm-card mp-wait">' + skBox("Making your plan", 4) + '</div>' : '') +
     '<p class="fine">General meal ideas sized to your daily targets, not a medical diet. If you have a food allergy, always check labels yourself.</p></section>';
 }
 /* Meal prep in the iPhone app (Jan 1, 2027): the meals and the grocery list side by side, a meal opens to how it's made, and making a new plan waits at the bottom */
@@ -11194,7 +11220,7 @@ function ntRow(x){
 }
 function ntHtml(){
   if (!ntOn()) return '';
-  if (!nt.d) return nt.err ? '<div class="ne">' + ic("bell") + '<h2>Couldn\'t load notifications</h2><p>Check your signal and try again.</p><button type="button" data-act="ntretry">Try again</button></div>' : '<div class="ne" role="status"><p>Loading</p></div>';
+  if (!nt.d) return nt.err ? '<div class="ne">' + ic("bell") + '<h2>Couldn\'t load notifications</h2><p>Check your signal and try again.</p><button type="button" data-act="ntretry">Try again</button></div>' : isNativeIOS ? '<div class="nl nt-wait" role="status" aria-busy="true"><span class="sr">Loading…</span><section><div class="ng">' + '<div class="nr"><div class="nr-m"><i class="nr-av"></i><span class="nr-t"><i class="sk w60"></i><i class="sk w85"></i></span></div></div>'.repeat(5) + '</div></section></div>' : '<div class="ne" role="status"><p>Loading</p></div>';
   const L = nt.d.items.filter(x => !nt.gone.has(x.id)), q = L.filter(x => x.answers && x.answers.length), rest = L.filter(x => !(x.answers && x.answers.length));
   if (!L.length) return '<div class="ne">' + ic("bell") + '<h2>You\'re all caught up</h2><p>Friend requests, kudos, workout invites and club news show up here.</p>' + (SCR_T.friends ? '<button type="button" data-act="ntfriends">Add a friend</button>' : '') + '</div>';
   const g = (t, xs) => xs.length ? '<section><h2>' + t + '</h2><div class="ng">' + xs.map(ntRow).join("") + '</div></section>' : '';
@@ -12748,9 +12774,9 @@ function wkLegendHtml(){
     '<ul class="wkkey-l" aria-label="What each block shows">' + sw('c-easy s-done', 'Done') + sw('c-easy s-planned', 'Planned') + sw('c-easy s-missed', 'Missed') + sw('c-easy s-skipped', 'Skipped') + sw('c-away s-away', 'Time off') + sw('c-busy s-busy', "Busy") + '</ul>' +
     '<p class="wkkey-h">Press and hold a day to move it, skip it or take time off.</p></div>';
 }
-function wkKey(){
+function wkKey(month){
   let on = false; try { on = localStorage.getItem("hy-wkkey") === "1"; } catch(e){}
-  return '<div class="wkkey' + (on ? ' open' : '') + '"><button class="linkbtn wkkey-t" type="button" data-act="wkkey" aria-expanded="' + on + '" aria-controls="wkkey-p">' + (on ? 'Hide colors' : 'What the colors mean') + '</button>' + (on ? wkLegendHtml() : '') + '</div>';
+  return '<div class="wkkey' + (on ? ' open' : '') + '"><button class="linkbtn wkkey-t" type="button" data-act="wkkey" aria-expanded="' + on + '" aria-controls="wkkey-p">' + (month && isNativeIOS ? (on ? 'Hide the key' : 'What the marks mean') : on ? 'Hide colors' : 'What the colors mean') + '</button>' + (on ? month && isNativeIOS ? calLegend() : wkLegendHtml() : '') + '</div>';
 }
 function stripTrack(wi){ const ix = [wi - 1, wi, wi + 1].filter(i => i >= 0 && i < plan.weeks.length);
   return '<div class="strip-vp"><div class="strip-track" data-at="' + ix.indexOf(wi) + '" style="transform:translateX(' + (-100 * ix.indexOf(wi)) + '%)">' + ix.map(i => stripHtml(plan.weeks[i])).join("") + '</div></div>'; }
@@ -12763,9 +12789,10 @@ let mcal = null, calBusy = false, bz = null;
 const mIx = date => { const d = parseD(date); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
 const keyOn = () => { try { return localStorage.getItem("hy-wkkey") === "1"; } catch(e){ return false; } };
 function calBounds(){ const t = mIx(TODAY); return {lo: Math.min(mIx(plan.weeks[0].start), t), hi: Math.max(mIx(wkEnd(plan.weeks[plan.weeks.length - 1])), t)}; }
+const calWkIx = wi => wi === weekOf(TODAY) ? mIx(TODAY) : mIx(addDays(plan.weeks[Math.max(0, wi)].start, 3));   // this week opens on today's month (Jan 2: it opened on December)
 function calOpen(){
   const wi = wkSel != null ? wkSel : Math.max(0, weekOf(TODAY));
-  mcal = {ix: mIx(addDays(plan.weeks[Math.max(0, wi)].start, 3)), pick: false, py: 0}; go("cal");
+  mcal = {ix: calWkIx(wi), pick: false, py: 0}; go("cal");
 }
 const CHEV_L = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>', CHEV_R = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 /* what a session says on its day cell: its kind and distance in the member's units ("Easy 3", "Tempo 5", "Long 8"; metric "Easy 4.8"), or Lift, Ride, Swim, Cardio, HYROX, Walk; a race shows its name */
@@ -12795,7 +12822,7 @@ function calMonthHtml(ix, at){
     const date = pre + String(k).padStart(2, "0"), d = dayOf(date);
     if (!d){ h += '<span class="cd off"><b>' + k + '</b></span>'; continue; }
     const wb = wkBlocks(d, dayMatches(date));
-    h += '<button type="button" class="cd' + (date === TODAY ? ' now' : '') + '" data-act="calday" data-date="' + date + '" aria-label="' + DAYF[dow(date)] + ' ' + fmtD(date) + (wb.lab ? ': ' + esc(wb.lab) : ': rest') + '"><b>' + k + '</b>' + calChips(d, wb.bl) + '</button>';
+    h += '<button type="button" class="cd' + (date === TODAY ? ' now' : '') + '" data-act="calday" data-date="' + date + '"' + (isNativeIOS && scr === "cal" ? ' aria-pressed="' + (date === calSelDay()) + '"' : '') + ' aria-label="' + DAYF[dow(date)] + ' ' + fmtD(date) + (wb.lab ? ': ' + esc(wb.lab) : ': rest') + '"><b>' + k + '</b>' + (isNativeIOS ? calMks(d, wb.bl) : calChips(d, wb.bl)) + '</button>';
   }
   return h + '</div>';
 }
@@ -12812,9 +12839,45 @@ function calHtml(inPlan){   // inPlan: the Plan tab's month, whose arrows are th
   } else {
     const ixs = [mcal.ix - 1, mcal.ix, mcal.ix + 1].filter(i => i >= lo && i <= hi), at = ixs.indexOf(mcal.ix);
     h += '<div class="cal-wd" aria-hidden="true">' + DAYS.map(x => '<span>' + x.slice(0, 1) + '</span>').join("") + '</div><div class="cal-vp"><div class="cal-track" data-at="' + at + '" style="transform:translateX(' + (-100 * at) + '%)">' + ixs.map(i => calMonthHtml(i, i === mcal.ix)).join("") + '</div></div>' +
-      (keyOn() && !inPlan ? '<div class="cal-key">' + wkLegendHtml().replace(/<p class="wkkey-h">[^]*?<\/p>/, "") + '</div>' : '');
+      (isNativeIOS && !inPlan ? calDayHtml() : '') +
+      (keyOn() && !inPlan ? '<div class="cal-key">' + (isNativeIOS ? calLegend() : wkLegendHtml()).replace(/<p class="wkkey-h">[^]*?<\/p>/, "") + '</div>' : '');
   }
   return '<div class="cal">' + h + '</div>';
+}
+/* iPhone (Jan 1, 2027): the month like Apple's Calendar. Each date has the week row's small marks; the chosen day's sessions are plain rows
+   under the month. It opens on today, another month on its first day with the plan. A row goes where a day tap went before. tests/ios_month.mjs */
+/* a day's marks: one round picture a session, so the kind reads without its color (shoe easy, bolt fast, winding road long, dumbbell strength, flag race).
+   Filled is done, an outline is planned, struck through is missed or skipped. Two fit; more is the first and +N. */
+const MK_IC = {easy: ic("run"), tempo: ic("bolt"), long: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="19" r="2.2"/><circle cx="18.5" cy="5" r="2.2"/><path d="M8 19h7.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H16"/></svg>', strength: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6.5v11M3.5 9.5v5M17 6.5v11M20.5 9.5v5M7 12h10"/></svg>', race: ic("flag"), away: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>', busy: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>'};
+function calMk(x, d){
+  const s = d && d.sessions[x.i], cat = x.state === "away" ? "away" : x.cat, crossIc = x.extra ? {Ride: "bike", Swim: "wave", Walk: "walk"}[x.t] : s && {bike: "bike", swim: "wave", walk: "walk"}[s.type];
+  return '<em class="mk c-' + cat + ' s-' + x.state + '">' + (MK_IC[cat] || ic(crossIc || "timer")) + '</em>';
+}
+const calMks = (d, bl) => '<span class="mks" aria-hidden="true">' + (d.pre || d.preJoin ? '' : !bl.length ? '<em class="mk c-rest"></em>' : bl.length > 2 ? calMk(bl[0], d) + '<i>+' + (bl.length - 1) + '</i>' : bl.map(x => calMk(x, d)).join("")) + '</span>';
+function calLegend(){
+  const li = (m, t) => '<li>' + m + '<span>' + t + '</span></li>', m = (cat, state) => '<em class="mk c-' + cat + ' s-' + state + '">' + (MK_IC[cat] || ic("timer")) + '</em>';
+  return '<div class="wkkey-p mk-key" id="wkkey-p"><ul class="wkkey-l" aria-label="Kinds of session">' + HP.WK_CATS.map(c => li(m(c, "planned"), WK_KEY[c])).join("") + li('<em class="mk c-rest"></em>', "Rest") + '</ul><ul class="wkkey-l" aria-label="What each mark shows">' + li(m("easy", "planned"), "Planned") + li(m("easy", "done"), "Done") + li(m("easy", "missed"), "Missed") + li(m("easy", "skipped"), "Skipped") + li(m("away", "away"), "Time off") + li(m("busy", "busy"), "Busy") + '</ul></div>';
+}
+function calSelDay(){
+  if (mcal.sel && mIx(mcal.sel) === mcal.ix) return mcal.sel;
+  if (mcal.ix === mIx(TODAY) && dayOf(TODAY)) return mcal.sel = TODAY;
+  let date = Math.floor(mcal.ix / 12) + "-" + String(mcal.ix % 12 + 1).padStart(2, "0") + "-01"; for (let i = 0; i < 31 && mIx(date) === mcal.ix; i++, date = addDays(date, 1)) if (dayOf(date)) return mcal.sel = date;
+  return null;
+}
+function calDayHtml(){
+  const date = calSelDay(), d = date && dayOf(date); if (!d) return '';
+  const bl = wkBlocks(d, dayMatches(date)).bl, REST = '<em class="mk c-rest"></em>', cap = t => t ? t[0].toUpperCase() + t.slice(1) : "", row = (mk, title, sub) => '<button class="cal-r" type="button" data-act="calgo" data-date="' + date + '"><i class="cal-i" aria-hidden="true">' + mk + '</i><span><b>' + title + '</b><small>' + sub + '</small></span>' + CS_CHEV + '</button>';
+  const rows = d.preJoin || d.pre ? row(REST, d.preJoin ? 'Before you joined' : 'Before your start day', 'Your plan begins ' + fmtD(d.preJoin || plan.profile.startOn)) : !bl.length ? row(REST, 'Rest', 'Walk, stretch, sleep') : bl.map(x => { const s = d.sessions[x.i], mk = calMk(x, d);
+    if (x.state === "away") return row(mk, 'Time off', x.why && PZ_WHY[x.why] ? esc(PZ_WHY[x.why]) : 'Plan paused. Rest up.');
+    if (x.cat === "busy") return row(mk, 'Busy', "Can't train");
+    if (x.extra || !s) return row(mk, esc(x.t || WK_LAB[x.cat]), 'Extra, done');
+    const ttl = uX(s.title), am = pv6Amt(s); return row(mk, esc(am && ttl.endsWith(" · " + am) ? ttl.slice(0, -am.length - 3) : ttl), esc([am, cap(WK_ST[x.state] || x.state)].filter(Boolean).join(" · "))); }).join("");
+  return '<section class="cal-day" aria-live="polite"><h2>' + (date === TODAY ? 'Today' : DAYF[dow(date)]) + ', ' + fmtD(date) + '</h2><div class="cal-rs">' + rows + '</div></section>';
+}
+function calPick(date){
+  if (!mcal || mcal.sel === date) return; mcal.sel = date; haptic("selection");
+  qa(".cal-m.at .cd[data-date]").forEach(e => e.setAttribute("aria-pressed", String(e.dataset.date === date)));
+  const o = $(".cal-day"); if (o) o.outerHTML = calDayHtml();
 }
 /* the buttons at the right of the screen's title bar: Today (only off the current month) and the ••• */
 function calTop(){
@@ -12823,7 +12886,7 @@ function calTop(){
 }
 function calCommit(dir){
   const vp = calTrk() && calTrk().parentNode, h0 = vp ? vp.offsetHeight : 0; mcal.ix += dir; const y = window.scrollY; render(); window.scrollTo(0, y);
-  const v2 = scr !== "cal" && calTrk() && calTrk().parentNode, h1 = v2 ? v2.offsetHeight : 0;   // on Plan a month is as tall as its weeks: glide from five rows to six
+  const v2 = (scr !== "cal" || isNativeIOS) && calTrk() && calTrk().parentNode, h1 = v2 ? v2.offsetHeight : 0;   // on Plan a month is as tall as its weeks: glide from five rows to six
   if (h0 && h1 && h0 !== h1 && !reduceMotion) v2.animate([{height: h0 + "px"}, {height: h1 + "px"}], {duration: 200, easing: WK_EASE});
 }
 const calTrk = () => qa(".cal-track").find(t => !t.closest(".pane.off")) || null;
@@ -13206,8 +13269,8 @@ function pv6Day(d, k){
    way to the Calendar screen (time off, races, busy days, moving, weekly totals). It opens on the shown week's month. */
 let planCal = false, pcBusy = false;
 function pv6Month(wi){
-  if (!mcal || mcal.wi !== wi) mcal = {ix: mIx(addDays(plan.weeks[wi].start, 3)), pick: false, py: 0, wi};
-  return '<div class="pv6-mo" role="region" aria-label="Month calendar">' + calHtml(true).replace(/data-act="calday"/g, 'data-act="pv6calday"') + wkKey() +
+  if (!mcal || mcal.wi !== wi) mcal = {ix: calWkIx(wi), pick: false, py: 0, wi};
+  return '<div class="pv6-mo" role="region" aria-label="Month calendar">' + calHtml(true).replace(/data-act="calday"/g, 'data-act="pv6calday"') + wkKey(true) +
     '<button class="pv6-calo" type="button" data-act="calopen"><span>Time off, races and busy days</span>' + D_CHEV + '</button></div>';
 }
 const pcWi = () => wkSel != null ? wkSel : Math.max(0, weekOf(TODAY));
@@ -20490,7 +20553,7 @@ const onbIsMeta = () => { try { return localStorage.getItem("hp-src") === "meta_
 const HAP_RANK = {light: 0, selection: 1, soft: 2, medium: 3, heavy: 4, success: 5, warning: 6, error: 7, finish: 8};
 /* buttons that gave nothing, or only after their screen had redrawn: the tick comes with the tap */
 const HAP_ACT = {};
-for (const [k, l] of [["selection", "wk calmon fday goday calday pv6calday pcal calyr caltoday fmeal feel rpe aplrpe rckind rspick wtpick wtperiod wrange recm recn progm memf theme units gunit ciset cycsym daskday d1pick gpick mvsel bzd q7pick heardpick hauto srcpick sleepset pzstep pzpick chgtab mapkind venue afilt intent skpick gp-sunit autopace aiset cmpick cmaud cmday"],
+for (const [k, l] of [["selection", "wk calmon fday goday calday pv6calday pcal calyr caltoday fmeal feel rpe aplrpe rckind rspick wtpick wtperiod wrange recm recn progm memf theme units gunit ciset cycsym daskday d1pick gpick mvsel bzd q7pick heardpick hauto srcpick sleepset pzstep pzpick chgtab mapkind venue afilt intent skpick gp-sunit autopace aiset cmpick cmaud cmday fpick calpm festsrv leach mvone"],
   ["heavy", "play gtstart wustart"], ["warning", "adel mywdel delacct"]]) l.split(" ").forEach(a => { HAP_ACT[a] = k; });
 let hapEl = null; var hapAt = 0, hapSuccessAt = 0, hapErrAt = -1e9, hapSel = 0, saveTapAt = 0, tapAt = -1e9, hapLast = -1, hapTapAt = -1e9;   // var: toast() reads it, and can run before this line
 async function haptic(kind){
@@ -23334,9 +23397,10 @@ document.addEventListener("click", ev => {
   if (act === "calpick"){ mcal.pick = !mcal.pick; mcal.py = Math.floor(mcal.ix / 12); const y = window.scrollY; render(); window.scrollTo(0, y); const t = $(".cal-t"); if (t) t.focus({preventScroll: true}); return; }
   if (act === "calyr"){ mcal.py += +a.dataset.dir; render(); const b2 = $('.cal-yr [data-dir="' + a.dataset.dir + '"]'); if (b2 && !b2.disabled) b2.focus({preventScroll: true}); return; }
   if (act === "calpm"){ mcal.ix = +a.dataset.ix; mcal.pick = false; render(); const t = $(".cal-t"); if (t) t.focus({preventScroll: true}); return; }
-  if (act === "caltoday"){ mcal.ix = mIx(TODAY); mcal.pick = false; render(); return; }
+  if (act === "caltoday"){ mcal.ix = mIx(TODAY); mcal.sel = null; mcal.pick = false; render(); return; }
   if (act === "pv6calday"){ if (performance.now() - wkNoClick < 400) return; const wi2 = weekOf(a.dataset.date); if (wi2 < 0) return; if (wi2 !== (wkSel != null ? wkSel : Math.max(0, weekOf(TODAY)))){ wkSel = wi2; if (mcal) mcal.wi = wi2; const y = window.scrollY; render(); window.scrollTo(0, y); } pdsOpen(a.dataset.date); return; }
-  if (act === "calday"){ if (performance.now() - wkNoClick < 400) return; calGoDay(a.dataset.date); return; }
+  if (act === "calday"){ if (performance.now() - wkNoClick < 400) return; if (isNativeIOS && scr === "cal") calPick(a.dataset.date); else calGoDay(a.dataset.date); return; }
+  if (act === "calgo"){ calGoDay(a.dataset.date); return; }
   if (act === "calkey"){ try { localStorage.setItem("hy-wkkey", keyOn() ? "0" : "1"); } catch(e){} closeMenu(); render(); return; }
   if (act === "calev"){ calEventOpen(); return; }
   if (act === "evgoal"){ const n = $("#ev-gn"); if (n) n.hidden = !a.checked; return; }
@@ -23347,7 +23411,7 @@ document.addEventListener("click", ev => {
   if (act === "bzsave"){ calBusySave(); return; }
   if (act === "calmv"){ calMoveOpen(); return; }
   if (act === "calwk"){ calTotalsOpen(); return; }
-  if (act === "wkkey"){ let on = false; try { on = localStorage.getItem("hy-wkkey") !== "1"; localStorage.setItem("hy-wkkey", on ? "1" : "0"); } catch(e){} const k = $(".wkkey"); if (k){ k.outerHTML = wkKey(); const t = $(".wkkey-t"); if (t) t.focus({preventScroll: true}); } return; }
+  if (act === "wkkey"){ let on = false; try { on = localStorage.getItem("hy-wkkey") !== "1"; localStorage.setItem("hy-wkkey", on ? "1" : "0"); } catch(e){} const k = $(".wkkey"); if (k){ k.outerHTML = wkKey(!!k.closest(".pv6-mo")); const t = $(".wkkey-t"); if (t) t.focus({preventScroll: true}); } return; }
   if (act === "pauseend"){ endPause(); return; }
   if (act === "mvopen"){ if (canMoveAny(a.dataset.date)) openMove(a.dataset.date); else closeMenu(); return; }
   if (act === "mvsel"){ if (mv){ mv.pick = mv.pick === a.dataset.d ? null : a.dataset.d; mvRender(); const c = $(".sheet.mvs .mvpv"); if (c) c.scrollIntoView({block: "nearest", behavior: "smooth"}); } return; }

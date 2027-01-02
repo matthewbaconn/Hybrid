@@ -965,7 +965,7 @@ final class DayView: UIControl {
 }
 
 // one number over time. A finger on it reads each day, with a tick per day, as in Apple's Health
-final class ChartCell: SheetCell, UIGestureRecognizerDelegate {
+final class ChartCell: SheetCell {
     private let num = UILabel(), day = UILabel(), plot = PlotView()
     private var x: SheetRow?, at: Int?
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {

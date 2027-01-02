@@ -44,6 +44,8 @@ const is = async (p, want, name, f, ms) => { const got = await after(p, f, ms); 
 const p = await open(true);
 await is(p, "selection", "a tab", tap(p, '#tabbar button[data-tab="plan"]'));
 await is(p, "selection", "the week arrow", tap(p, '[data-act="wk"][data-dir="1"]'));
+for (const [d, w] of [["fpick", "a day on Food"], ["calpm", "a month in the calendar's list"], ["festsrv", "servings of a food"], ["leach", "one line or each set"], ["mvone", "what to move"]])   // Jan 2, 2027: these five gave nothing
+  await is(p, "selection", w, () => p.evaluate(d => { const e = document.createElement("button"); e.dataset.act = d; e.dataset.d = "x"; document.querySelector(".view").appendChild(e); e.addEventListener("click", x => x.stopPropagation()); e.click(); e.remove(); }, d));
 await is(p, "", "opening a page", act(p, { act: "go", scr: "weight" }));
 await is(p, "SUCCESS", "saving a weight", () => p.evaluate(() => { document.querySelector("#w-lb").value = "171.4"; [...document.querySelectorAll('[data-act="wsave"]')].find(e => e.getBoundingClientRect().width > 0).click(); }));
 await is(p, "", "opening Settings", act(p, { act: "go", scr: "set-train" }));
