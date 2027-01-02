@@ -78,7 +78,7 @@ ok(REAL_KINDS.join() === "in-app,mobile,desktop" && ["other", "cloud", "scan", "
 const HOME = join(API, "..", "home");
 const files = readdirSync(HOME).filter(f => f.endsWith(".html") && !/^google[0-9a-f]+\.html$/.test(f) && f !== "404.html").map(f => f === "index.html" ? "/" : "/" + f.replace(/\.html$/, ""));
 ok(files.every(p => isSitePage(p)), "every page in home/ is counted (" + files.filter(p => !isSitePage(p)).join(", ") + ")");
-const missing = [...SITE_PAGES].filter(p => p !== "app:/" && p !== "/privacy" && !files.includes(p));
+const missing = [...SITE_PAGES].filter(p => p !== "app:/" && p !== "/privacy" && p !== "/app-store" && !files.includes(p));
 ok(!missing.length && existsSync(join(API, "..", "privacy.html")), "every listed page has its file (" + missing.join(", ") + ")");
 ok(isSitePage("/founding/vero-run-club") && !isSitePage("/founding/") && !isSitePage("/founding/a/b"), "partner pages (/founding/<slug>) count");
 // run the worker's own countView on fake requests and see which counters it writes

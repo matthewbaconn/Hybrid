@@ -28,6 +28,7 @@ import { REPLY_TO } from "./mail_look.mjs";
 import { parseNews, pickFeatures, editionFor } from "./weekly_features.mjs";   // the Friday email: light, personal, from Matthew (Dec 11)   // the Monday "Week done" push, in the plan's own unit (Dec 7)
 import { jan1Read, jan1Path } from "./jan1.mjs";   // Jan 1: the new app and its features, by date
 import { logoOn, logoPath, logoHtml } from "./logo_switch.mjs";   // Jan 1: the new logo, by date
+import { appStoreLink, storeTag } from "./app_store_link.mjs";
 import { SITE_HOSTS, isStoreHook, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW, sharedRoot, repoInternal } from "./domains.mjs";
 import { weekSleepAvg } from "./sleep_week.mjs";
 import { withRange } from "./range.mjs";   // parts of a video, for iPhone Safari
@@ -616,10 +617,13 @@ async function site(req, host, env, ctx){
   if (repoInternal(u.pathname)) return new Response("Not found", {status: 404});   // repo internals stay off the live domains
   if (/^\/jan1(\/|$)/i.test(u.pathname)) return new Response("Not found", {status: 404});   // handed out only at the app's own addresses, from midnight (api/jan1.mjs)
   const shared = sharedRoot(u.pathname);   // brand, icons and the privacy policy come from the root (api/domains.mjs)
+  const store = appStoreLink(host, u.pathname, u.search, req.headers.get("User-Agent"));   // the ads' App Store link (Jan 1, api/app_store_link.mjs)
+  if (store && store.redirect) return new Response(null, {status: 302, headers: {"Location": store.redirect, "Cache-Control": "no-store", "X-Robots-Tag": "noindex"}});
   await jan1Read(env);
   const next = host.startsWith("app.") ? jan1Path(u.pathname, env) : null;   // from midnight on January 1 the new web app (api/jan1.mjs)
   const target = PAGES + (next || logoPath((host.startsWith("app.") || shared ? "" : "/home") + u.pathname)) + u.search;
-  let r = await fetch(target, {headers: {"Accept": req.headers.get("Accept") || "*/*"}, redirect: "manual", cf: {cacheTtl: 60, cacheEverything: true}});
+  let r = store ? new Response(store.html, {headers: {"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex"}}) :
+    await fetch(target, {headers: {"Accept": req.headers.get("Accept") || "*/*"}, redirect: "manual", cf: {cacheTtl: 60, cacheEverything: true}});
   const h = new Headers(r.headers);
   if (logoOn() && req.method === "GET" && (siteKind(host) === "site" || shared) && /html/i.test(h.get("Content-Type") || "")){   // the website's pages (never the app's): the new top bar and tab icons
     h.delete("Content-Length"); h.delete("ETag"); r = new Response(logoHtml(await r.text()), {status: r.status, headers: h}); }
@@ -734,6 +738,7 @@ function countView(env, ctx, req, host, u, r){
     if (own || !ua || BOT_UA.test(ua) || /prefetch|prerender/i.test(purpose) || !isRealKind(kind)) return;
     ctx.waitUntil(env.DB.prepare("INSERT INTO page_views (day, path, n) VALUES (?, ?, 1) ON CONFLICT(day, path) DO UPDATE SET n = n + 1")
       .bind(day, p).run().catch(() => {}));
+    if (p === "/app-store") ctx.waitUntil(logEvent(env, "beta_click", true, "src-" + (storeTag(u.searchParams.get("src")) || "none")));   // the App Store opened from an ad, under its tag
     // Dec 6 (Matthew: "Count unique visitors per day, not page loads"): the first real load of the day from a browser
     // is one visitor, filed under one fixed source label (api/visits.mjs visitSource). The date-only cookie returned
     // (ms_seen) makes the rest of that day's loads page views only. Website and app front door are counted apart.

@@ -63,6 +63,7 @@ export const SITE_PAGES = new Set(["/", "/how-it-works", "/pricing", "/devices",
   "/run-clubs", "/strava-plus-nutrition", "/support", "/terms", "/train-together", "/training-app-with-food-tracking", "/training-load-check",
   "/triathlon-training-plan", "/privacy",
   "/hybrid-training-plan", "/strength-training-for-runners", "/run-or-lift-first", "/how-long-to-train-for-hyrox", "/lose-weight-marathon-training", "/running-and-lifting-app",   // Dec 18 guide pages
+  "/app-store",   // the ads' App Store link: made by the Worker, no file in home/ (api/app_store_link.mjs)
   "app:/"]);
 export function isSitePage(p){ return SITE_PAGES.has(p) || /^\/founding\/[a-z0-9][a-z0-9-]{0,59}$/.test(String(p || "")); }
 
