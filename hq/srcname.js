@@ -9,7 +9,7 @@
 const own = o => Object.assign(Object.create(null), o);   // plain lookups: a tag like "constructor" is only a tag
 const SAID = own({ad: "Meta ads", instagram: "Instagram", tiktok: "TikTok", friend: "A friend", matthew: "Matthew", search: "Google search", gym: "A coach or gym", club: "A run club", creator: "A creator", other: "Somewhere else"});
 const PART = own({bio: "Bio link", dm: "Message", reel: "Reel", reels: "Reel", story: "Story", stories: "Story", post: "Post", carousel: "Post", comment: "Comment"});
-const UP = own({ai: "AI", hyrox: "HYROX", "5k": "5K", "10k": "10K", pdf: "PDF", qr: "QR", ios: "iPhone", jan: "January", cal: "calorie", carbload: "carb loading", tri: "triathlon"});
+const UP = own({ai: "AI", hyrox: "HYROX", scv: "SCV", "5k": "5K", "10k": "10K", pdf: "PDF", qr: "QR", ios: "iPhone", jan: "January", cal: "calorie", carbload: "carb loading", tri: "triathlon"});
 const NAMES = own({reddit: "Reddit", macrumors: "MacRumors", producthunt: "Product Hunt", hackernews: "Hacker News", hn: "Hacker News", intervals: "Intervals.icu", threads: "Threads", youtube: "YouTube", yt: "YouTube",
   tiktok: "TikTok", tt: "TikTok", facebook: "Facebook", fb: "Facebook", instagram: "Instagram", insta: "Instagram", ig: "Instagram", twitter: "X", linkedin: "LinkedIn", pinterest: "Pinterest", discord: "Discord", strava: "Strava",
   google: "Google search", bing: "Bing search", duckduckgo: "DuckDuckGo", search: "Google search", chatgpt: "ChatGPT", openai: "ChatGPT", perplexity: "Perplexity", claude: "Claude", gemini: "Gemini", appstore: "App Store", testflight: "TestFlight"});
@@ -26,9 +26,9 @@ function from(tag, x){ x = x || {}; const k = String(tag == null ? "" : tag).tri
   if (!k || /^(unknown|none|direct)$/.test(k)) return said ? out(SAID[said], said === "other" && x.note ? String(x.note) : "They told us") : out("Direct visit", "No link recorded");
   if ((m = k.match(/^said-([a-z]+)/))) return out(SAID[m[1]] || "Somewhere else", "They told us");
   if (META_AD.test(k)) return out("Meta ads", tidy(k.replace(/^(meta|x-scale|ig|fb)(?=[_-])|[_-]ad$/g, "")));
-  if ((m = k.match(/^creator_(.+)$/))) return out(tidy(m[1], true) || "A creator", "Creator");
-  if ((m = k.match(/^ambassador[_-](.+)$/))) return out(tidy(m[1], true) || "An ambassador", "Ambassador");
-  if ((m = k.match(/^(club|gym)_(.+)$/))) return out(m[2].split(/[-_]+/).map(cap).join(" "), m[1] === "gym" ? "Gym" : "Run club");
+  if ((m = k.match(/^(?:creator|cr)_(?:\d+_)?(.+)$/))) return out(tidy(m[1], true) || "A creator", "Creator");
+  if ((m = k.match(/^(?:ambassador|amb)[_-](.+)$/))) return out(tidy(m[1], true) || "An ambassador", "Ambassador");
+  if ((m = k.match(/^(club|gym)\d*_(.+)$/))) return out(m[2].split(/[-_]+/).map(w => UP[w] || cap(w)).join(" "), m[1] === "gym" ? "Gym" : "Run club");
   if ((m = k.match(/^member_invite_([a-z0-9]+)/))) return out("Friend's invite", "From " + cap(m[1]));
   if (/^(invite|referral|refer|ref|together|friend)([_-]|$)/.test(k)) return out("Friend's invite");
   if (/^(x-nudge|email|mail|weekly|newsletter|nudge)([_-]|$)/.test(k)) return out("Email", /nudge/.test(k) ? "Reminder" : "");

@@ -12,6 +12,7 @@ import { pixelId, pixelTag, capiReady, capiWarnOnce, capiSignupEvent, capiMatcha
 import { track, reportError, trackFirstRun, linkFirstRun, FR_VARIANTS, FR_STEP_NAMES } from "./growth_tools.mjs";
 import { appError, APP_ERRORS_DAY } from "./growth_tools.mjs";
 import { hqState, ID_ONLY } from "./hq_state.mjs";
+import { firstOpen, untoldOpens } from "./first_open.mjs";   // Jan 1: the first open of the iPhone app on a phone, counted and told to the owner
 import { launchState, fromApp, refusedDetail, noteDoor } from "./hq_launch.mjs";
 import { billsState, followUps, noteCharge, saveBill, storeRefresh } from "./hq_money.mjs";
 import { downloadsRefresh } from "./hq_downloads.mjs";
@@ -268,7 +269,7 @@ async function afterSignup(env, ctx, id, name, email, b){
   try { await env.DB.prepare("UPDATE users SET joined_on = ? WHERE id = ?").bind(on, id).run(); } catch(e){ console.log("joined_on", e && e.message); }
   const notMember = await env.DB.prepare("SELECT 1 FROM not_members WHERE user_id = ?").bind(id).first().catch(() => null);
   if (ctx && !/@example\.com$/.test(email) && !notMember){
-    ctx.waitUntil(tellOwnerSignup(env, name, src, heard, on).catch(e => console.log("signup notice", e && e.message)));
+    ctx.waitUntil(tellOwnerSignup(env, name, src, heard, on, b.heard_note, id).catch(e => console.log("signup notice", e && e.message)));
     ctx.waitUntil(welcomeMail(env, id, name, email).catch(e => console.log("welcome", e && e.message)));
     ctx.waitUntil(logEvent(env, "signup_from", true, on));   // Dec 31: iPhone app or website, a count for HQ's Launch day page
     // first-run variant (Dec 4): {variant, id} from the sign-up body. Both checked; anything else is ignored and never blocks the sign-up.
@@ -2828,6 +2829,7 @@ async function cron(env, ctx){
   await softMails(env).catch(e => logEvent(env, "soft_mail", false, "cron " + whyOf(e)));
   await trialEndReminders(env).catch(e => logEvent(env, "trial_end", false, "cron " + whyOf(e)));
   await paidCheck(env, {ownerId, pushTo, ownTag, foundingNo, logEvent, paywallOn}).catch(e => logEvent(env, "paid_check", false, "cron " + whyOf(e)));   // Dec 24: tells the owner if someone paid and has no Pro
+  await tellOwnerOpen(env).catch(e => logEvent(env, "first_open_notice", false, "cron " + whyOf(e)));
   await storeRefresh(env, env.APPLE_BUNDLE_ID || APPLE_BUNDLE_ID).catch(e => console.log("hq_store", e && e.message));   // Dec 31: App Store rating and reviews for HQ, every 3 hours
   await downloadsRefresh(env).catch(e => console.log("hq_downloads", e && e.message));   // Dec 31: App Store downloads for HQ, Apple's daily report (api/hq_downloads.mjs)
   await fillStrava(env).then(y => y ? logEvent(env, "strava_cache", true, "strava activities first") : null)
@@ -2959,22 +2961,39 @@ async function cron(env, ctx){
    and no email alert. The server sent every push, but his only phone subscription was from the old address's home-screen
    app (Nov 14), so the app.milesetapp.com app he uses never got them; he turns notifications on there once. The event log
    says how many of his devices it reached, so "sent to 0" shows up in HQ. tests/signup_alert.mjs */
-const SIGNUP_HEARD = {ad: "a Meta ad", instagram: "Instagram", tiktok: "TikTok", friend: "a friend", matthew: "you", search: "a search", gym: "their gym", club: "a run club", creator: "a creator", other: "something else"};
-function signupAlertText(name, src, heard, total, at, on){
+// Jan 1, 2027 (Boss: "I wanna be notified when anyone joins and where from in plain words and if it's the webapp or iOS"): sent the moment they join.
+// The names come from hq/srcname.js, the same ones HQ shows. Nothing known is said plainly, never guessed.
+const SIGNUP_HEARD = {ad: "an ad", instagram: "Instagram", tiktok: "TikTok", friend: "a friend", matthew: "you", search: "a search", gym: "their gym", club: "a run club", creator: "a creator"};
+function signupWhere(src, heard, note, inviter){
+  const f = globalThis.MilesetSrc.from(src, {}), d = f.detail, low = s => /^[A-Z][a-z]/.test(s) && !/comparison$/.test(s) ? s[0].toLowerCase() + s.slice(1) : s, told = SIGNUP_HEARD[heard];
+  const own = heard === "other" && String(note || "").replace(/\S*@\S*/g, "").trim().slice(0, 30), said = own ? "\"" + own + "\"" : told;
+  if (inviter || f.name === "Friend's invite") return "Invited by " + (inviter || (d ? d.replace(/^From /, "") : "a friend")) + ".";
+  if (f.name === "Direct visit") return said ? "They said they found us through " + said + "." : heard === "other" ? "We don't know where from: they picked \"Other\"." : "We don't know where from.";
+  const link = f.name === "Mileset website" ? "our website" + (d ? ", " + low(d) : "") : f.name === "Instagram" ? "our Instagram" + (d ? " " + low(d) : "") : f.name === "Meta ads" ? "our Instagram or Facebook ad"
+    : d === "Creator" || d === "Ambassador" ? "our " + low(d) + " " + f.name : d === "Run club" || d === "Gym" ? "the " + f.name + " " + low(d) : f.name === "Email" ? "one of our emails"
+    : d === "They told us" ? "" : f.name + (d && d !== "They told us" ? " (" + low(d) + ")" : "");
+  return link ? "Came from " + link + "." : "They said they found us through " + low(f.name) + "."; }
+function signupAlertText(name, src, heard, total, at, on, note, inviter){
   // Dec 17 (Matthew: "figure out why it says member on my scoreboard"): an email sign-up can leave the name blank, so the
   // alert says "New member #N" (their member number, which is the count right after they join), never "Someone" or an email.
   const first = String(name || "").replace(/[^\s@]*@\S*/g, "").trim().split(/\s+/)[0] || "New member #" + total;
   const time = new Date(at).toLocaleString("en-US", {timeZone: "America/New_York", hour: "numeric", minute: "2-digit"});
-  const said = SIGNUP_HEARD[heard], tag = String(src || "direct");
-  const from = said ? "said " + said + (tag !== "direct" ? " (link: " + tag + ")" : "") : (tag === "direct" ? "came straight to the site" : "link: " + tag);
-  return {first, title: "New sign-up: " + first, body: time + " · " + (on === "iphone" ? "iPhone app · " : on === "web" ? "web app · " : "") + from + " · " + total + " members now"};
+  return {first, title: first + " joined" + (on === "iphone" ? " on the iPhone app" : on === "web" ? " on the web app" : ""), body: signupWhere(src, heard, note, inviter) + " " + time + " · " + total + " members now"};
 }
-async function tellOwnerSignup(env, name, src, heard, on){
+async function tellOwnerSignup(env, name, src, heard, on, note, id){
   const own = await ownerId(env); if (!own) return;
   const total = (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL()).first()).n;
-  const a = signupAlertText(name, src, heard, total, Date.now(), on);
+  const by = await env.DB.prepare("SELECT r.name FROM users u JOIN users r ON r.id = u.ref WHERE u.id = ?").bind(id).first().catch(() => null), inviter = by && String(by.name || "").replace(/\S*@\S*/g, "").trim().split(/\s+/)[0];
+  const a = signupAlertText(name, src, heard, total, Date.now(), on, note, inviter);
   const n = await pushTo(env, own, {title: a.title, body: a.body, tag: ownTag("signup"), url: "./#members"}).catch(() => 0);
   await logEvent(env, "signup_notice", n > 0, "push sent to " + n + " device" + (n === 1 ? "" : "s"));
+}
+// Jan 1 (Boss: "i just want to know when someone downloads an app"): one push for the new phones that didn't sign up right away; those that did are in the sign-up alert (api/first_open.mjs)
+async function tellOwnerOpen(env){
+  const m = await untoldOpens(env); if (!m) return;
+  const own = await ownerId(env); if (!own) return;
+  const n = await pushTo(env, own, {...m, tag: ownTag("open"), url: "./#members"}).catch(() => 0);
+  await logEvent(env, "first_open_notice", n > 0, "push sent to " + n + " device" + (n === 1 ? "" : "s"));
 }
 /* Founding members: the first 100 real accounts made before Jan 1, 2027 get Mileset free for life when paid features come out */
 /* Dec 28, 2026 (Boss: "anyone before Jan 1st is free"): a real member who joined before FOUNDING_END but after spot 100 is free for
@@ -4530,7 +4549,7 @@ async function route(req, env, path, ctx){
     if (!GUEST_STEPS.includes(st)) return {ok: true};
     await env.DB.prepare("INSERT INTO guest_steps (day, src, step, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, src, step) DO UPDATE SET n = n + 1")
       .bind(new Date().toISOString().slice(0, 10), guestSrc(b.src), st).run();
-    return {ok: true};
+    return {ok: true, counted: true};
   }
   if (M === "POST" && path === "/api/beta-click"){
     // iPhone beta (Dec 14): a signed-out iPhone visitor tapped "Get the iPhone beta" (TestFlight). One beta_click event with the
@@ -5888,7 +5907,8 @@ export default {
       let said; if (watched(req.method, path)) ctx.waitUntil(watchSlow({work: new Promise(r => { said = r; }), method: req.method, route: routeOf(path),   // Dec 23: a sign-up or log-in left waiting is logged (api/slow_answers.mjs)
         ping: () => env.DB.prepare("SELECT 1").first(), log: d => logEvent(env, "slow_answer", false, d)}).catch(() => {}));
       let out; try { out = await route(req, env, path, ctx); } finally { if (said) said(); }
-      return out instanceof Response ? out : reply(h, out); }
+      const seen = await firstOpen(req, env, path, out);
+      return out instanceof Response ? out : reply(seen ? {...h, "Set-Cookie": seen} : h, out); }
     catch (e){
       /* Dec 11 (incident quiet-apple): an Apple Health post refused before its own log line (too many tries, a body Mileset
          can't read, too large, paused) left no trace, so a quiet week couldn't be told apart from Shortcuts that never ran.
