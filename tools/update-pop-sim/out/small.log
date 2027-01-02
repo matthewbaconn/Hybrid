@@ -1,0 +1,252 @@
+Command line invocation:
+    /Applications/Xcode_27.1.app/Contents/Developer/usr/bin/xcodebuild test-without-building "-only-testing:PopUITests/PopUITests/test_pop" -project PopTest.xcodeproj -scheme PopTest -destination id=C0F5DF84-A19D-4B93-9813-0BB03C4B9549 -derivedDataPath ddt -parallel-testing-enabled NO
+
+2027-01-02 04:13:22.984 xcodebuild[40372:128805] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2027-01-02 04:13:27.770601+0000 PopUITests-Runner[40709:129714] [Default] Running tests...
+objc[40709]: Class UIAccessibilityLoaderWebShared is implemented in both /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.rZ0m89/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x107788310) and /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.rZ0m89/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x10773c398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2027-01-02 04:13:39.901.
+Test Suite 'PopUITests.xctest' started at 2027-01-02 04:13:39.904.
+Test Suite 'PopUITests' started at 2027-01-02 04:13:39.906.
+Test Case '-[PopUITests.PopUITests test_pop]' started.
+    t =     0.08s Start Test at 2027-01-02 04:13:39.982
+    t =     0.19s Set Up
+    t =     0.19s Open com.milesetapp.app
+    t =     0.20s     Launch com.milesetapp.app
+    t =     2.04s         Setting up automation session
+    t =     5.81s         Wait for com.milesetapp.app to idle
+    t =     8.79s Waiting 60.0s for "Next" Button to exist
+    t =     9.86s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =     9.86s         Checking existence of `"Next" Button`
+    t =    10.41s         Capturing element debug description
+    t =    10.82s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    10.82s         Checking existence of `"Next" Button`
+    t =    10.83s         Capturing element debug description
+    t =    11.80s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    11.80s         Checking existence of `"Next" Button`
+    t =    12.87s         Capturing element debug description
+    t =    13.82s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    13.82s         Checking existence of `"Next" Button`
+    t =    14.35s         Capturing element debug description
+    t =    14.88s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    14.88s         Checking existence of `"Next" Button`
+    t =    14.98s         Capturing element debug description
+    t =    15.82s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    15.82s         Checking existence of `"Next" Button`
+    t =    15.83s         Capturing element debug description
+    t =    16.80s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    16.81s         Checking existence of `"Next" Button`
+    t =    16.82s         Capturing element debug description
+    t =    17.88s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    17.88s         Checking existence of `"Next" Button`
+    t =    17.90s         Capturing element debug description
+    t =    18.84s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    18.84s         Checking existence of `"Next" Button`
+    t =    18.87s         Capturing element debug description
+    t =    19.81s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    19.81s         Checking existence of `"Next" Button`
+    t =    19.83s         Capturing element debug description
+    t =    20.87s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    20.88s         Checking existence of `"Next" Button`
+    t =    20.90s         Capturing element debug description
+    t =    21.84s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    21.84s         Checking existence of `"Next" Button`
+    t =    21.85s         Capturing element debug description
+    t =    22.80s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    22.80s         Checking existence of `"Next" Button`
+    t =    22.81s         Capturing element debug description
+    t =    23.89s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    23.89s         Checking existence of `"Next" Button`
+    t =    24.35s         Capturing element debug description
+    t =    24.87s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    24.87s         Checking existence of `"Next" Button`
+    t =    25.03s         Capturing element debug description
+    t =    25.80s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    25.80s         Checking existence of `"Next" Button`
+RESULT ok the pop-up opens
+    t =    27.44s Tap "Next" Button
+    t =    27.44s     Wait for com.milesetapp.app to idle
+    t =    27.45s     Find the "Next" Button
+    t =    27.51s     Check for interrupting elements affecting "Next" Button
+    t =    27.68s     Synthesize event
+    t =    28.14s     Wait for com.milesetapp.app to idle
+    t =    30.13s Checking existence of `Button (First Match)`
+    t =    30.15s Tap Button (First Match)
+    t =    30.15s     Wait for com.milesetapp.app to idle
+    t =    30.15s     Find the Button (First Match)
+    t =    30.17s     Check for interrupting elements affecting "7 smaller updates" Button
+    t =    30.23s     Synthesize event
+    t =    30.53s     Wait for com.milesetapp.app to idle
+    t =    31.70s Waiting 8.0s for "Back" Button to exist
+    t =    32.71s     Checking `Expect predicate `existsNoRetry == 1` for object "Back" Button`
+    t =    32.71s         Checking existence of `"Back" Button`
+RESULT ok smaller updates open
+    t =    32.75s Tap "Back" Button
+    t =    32.75s     Wait for com.milesetapp.app to idle
+    t =    32.75s     Find the "Back" Button
+    t =    32.88s     Check for interrupting elements affecting "chevron.left" Button
+    t =    32.97s     Synthesize event
+    t =    33.29s     Wait for com.milesetapp.app to idle
+    t =    33.72s Waiting 8.0s for "Next" Button to exist
+    t =    34.77s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    34.77s         Checking existence of `"Next" Button`
+RESULT ok back to the same picture
+    t =    34.83s Find the Application 'com.milesetapp.app'
+    t =    34.87s Press Application 'com.milesetapp.app'[0.00, 0.00] -> (300.0, 266.8) for 0.1 seconds, then drag to Application 'com.milesetapp.app'[0.00, 0.00] -> (75.0, 266.8) with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =    34.87s     Wait for com.milesetapp.app to idle
+    t =    34.88s     Find the Application 'com.milesetapp.app'
+    t =    34.92s     Check for interrupting elements affecting "Mileset" Application
+    t =    34.98s     Synthesize event
+    t =    34.99s         Find the Application 'com.milesetapp.app'
+    t =    35.03s         Find the Application 'com.milesetapp.app'
+    t =    35.07s         Find the Application 'com.milesetapp.app'
+    t =    35.10s         Find the Application 'com.milesetapp.app'
+    t =    35.13s         Find the Application 'com.milesetapp.app'
+    t =    35.91s     Wait for com.milesetapp.app to idle
+    t =    35.93s Waiting 8.0s for "Done" Button to exist
+    t =    36.95s     Checking `Expect predicate `existsNoRetry == 1` for object "Done" Button`
+    t =    36.95s         Checking existence of `"Done" Button`
+RESULT ok a swipe goes to the last picture
+    t =    38.13s Tap "Done" Button
+    t =    38.13s     Wait for com.milesetapp.app to idle
+    t =    38.13s     Find the "Done" Button
+    t =    38.18s     Check for interrupting elements affecting "Done" Button
+    t =    38.25s     Synthesize event
+    t =    38.57s     Wait for com.milesetapp.app to idle
+    t =    39.72s Checking existence of `"Next" Button`
+    t =    39.77s Checking existence of `"Done" Button`
+RESULT ok Done closes it
+    t =    39.91s Terminate com.milesetapp.app:40888
+    t =    40.97s Open com.milesetapp.app
+    t =    40.97s     Launch com.milesetapp.app
+    t =    41.36s         Setting up automation session
+    t =    47.24s         Wait for com.milesetapp.app to idle
+    t =    62.89s Checking existence of `"Next" Button`
+    t =    63.06s Checking existence of `"Done" Button`
+RESULT ok it doesn't come back on the next open
+    t =    63.09s Tear Down
+Test Case '-[PopUITests.PopUITests test_pop]' passed (63.358 seconds).
+Test Suite 'PopUITests' passed at 2027-01-02 04:14:43.339.
+	 Executed 1 test, with 0 failures (0 unexpected) in 63.358 (63.433) seconds
+Test Suite 'PopUITests.xctest' passed at 2027-01-02 04:14:43.340.
+	 Executed 1 test, with 0 failures (0 unexpected) in 63.358 (63.436) seconds
+Test Suite 'Selected tests' passed at 2027-01-02 04:14:43.341.
+	 Executed 1 test, with 0 failures (0 unexpected) in 63.358 (63.440) seconds
+2027-01-02 04:14:43.603 xcodebuild[40372:128805] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2027-01-02 04:14:43.604 xcodebuild[40372:128805] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2027-01-02 04:14:43.609 xcodebuild[40372:128805] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2027-01-02 04:14:44.049 xcodebuild[40372:128805] [MT] IDETestOperationsObserverDebug: 82.437 elapsed -- Testing started completed.
+2027-01-02 04:14:44.049 xcodebuild[40372:128805] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2027-01-02 04:14:44.049 xcodebuild[40372:128805] [MT] IDETestOperationsObserverDebug: 82.437 sec, +82.437 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/Hybrid/Hybrid/tools/update-pop-sim/ddt/Logs/Test/Test-PopTest-2027.01.02_04-13-21-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
+Command line invocation:
+    /Applications/Xcode_27.1.app/Contents/Developer/usr/bin/xcodebuild test-without-building "-only-testing:PopUITests/PopUITests/test_x" -project PopTest.xcodeproj -scheme PopTest -destination id=C0F5DF84-A19D-4B93-9813-0BB03C4B9549 -derivedDataPath ddt -parallel-testing-enabled NO
+
+2027-01-02 04:15:03.354 xcodebuild[43438:137055] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2027-01-02 04:15:08.634902+0000 PopUITests-Runner[43661:137852] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2027-01-02 04:15:18.165.
+Test Suite 'PopUITests.xctest' started at 2027-01-02 04:15:18.166.
+Test Suite 'PopUITests' started at 2027-01-02 04:15:18.167.
+Test Case '-[PopUITests.PopUITests test_x]' started.
+    t =     0.04s Start Test at 2027-01-02 04:15:18.209
+    t =     0.11s Set Up
+    t =     0.12s Open com.milesetapp.app
+    t =     0.12s     Launch com.milesetapp.app
+    t =     0.55s         Setting up automation session
+objc[43661]: Class UIAccessibilityLoaderWebShared is implemented in both /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.rZ0m89/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x101b30310) and /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.rZ0m89/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x101b84398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =     5.85s         Wait for com.milesetapp.app to idle
+    t =     8.62s Waiting 60.0s for "Next" Button to exist
+    t =     9.71s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =     9.71s         Checking existence of `"Next" Button`
+    t =     9.79s         Capturing element debug description
+    t =    10.63s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    10.63s         Checking existence of `"Next" Button`
+    t =    10.65s         Capturing element debug description
+    t =    11.70s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    11.70s         Checking existence of `"Next" Button`
+    t =    11.72s         Capturing element debug description
+    t =    12.68s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    12.68s         Checking existence of `"Next" Button`
+    t =    12.69s         Capturing element debug description
+    t =    13.63s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    13.63s         Checking existence of `"Next" Button`
+    t =    13.65s         Capturing element debug description
+    t =    14.70s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    14.70s         Checking existence of `"Next" Button`
+    t =    14.72s         Capturing element debug description
+    t =    15.67s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    15.67s         Checking existence of `"Next" Button`
+    t =    15.77s         Capturing element debug description
+    t =    16.70s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    16.70s         Checking existence of `"Next" Button`
+    t =    16.72s         Capturing element debug description
+    t =    17.68s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    17.68s         Checking existence of `"Next" Button`
+    t =    17.70s         Capturing element debug description
+    t =    18.63s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    18.64s         Checking existence of `"Next" Button`
+    t =    18.66s         Capturing element debug description
+    t =    19.71s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    19.71s         Checking existence of `"Next" Button`
+    t =    19.72s         Capturing element debug description
+    t =    20.68s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    20.68s         Checking existence of `"Next" Button`
+    t =    20.69s         Capturing element debug description
+    t =    21.63s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    21.63s         Checking existence of `"Next" Button`
+    t =    21.64s         Capturing element debug description
+    t =    22.62s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    22.62s         Checking existence of `"Next" Button`
+    t =    23.18s         Capturing element debug description
+    t =    23.68s     Checking `Expect predicate `existsNoRetry == 1` for object "Next" Button`
+    t =    23.68s         Checking existence of `"Next" Button`
+RESULT ok X: the pop-up opens
+    t =    24.83s Waiting 8.0s for "Close" Button to exist
+    t =    25.88s     Checking `Expect predicate `existsNoRetry == 1` for object "Close" Button`
+    t =    25.88s         Checking existence of `"Close" Button`
+RESULT ok X: it's there
+    t =    25.91s Tap "Close" Button
+    t =    25.91s     Wait for com.milesetapp.app to idle
+    t =    25.92s     Find the "Close" Button
+    t =    25.93s     Check for interrupting elements affecting "xmark" Button
+    t =    26.00s     Synthesize event
+    t =    26.31s     Wait for com.milesetapp.app to idle
+    t =    27.46s Checking existence of `"Next" Button`
+    t =    27.53s Checking existence of `"Done" Button`
+RESULT ok X closes it
+    t =    27.58s Terminate com.milesetapp.app:44244
+    t =    28.65s Open com.milesetapp.app
+    t =    28.65s     Launch com.milesetapp.app
+    t =    29.16s         Setting up automation session
+    t =    34.50s         Wait for com.milesetapp.app to idle
+    t =    50.06s Checking existence of `"Next" Button`
+    t =    50.13s Checking existence of `"Done" Button`
+RESULT ok X: it stays closed on the next open
+    t =    50.14s Tear Down
+Test Case '-[PopUITests.PopUITests test_x]' passed (50.487 seconds).
+Test Suite 'PopUITests' passed at 2027-01-02 04:16:08.697.
+	 Executed 1 test, with 0 failures (0 unexpected) in 50.487 (50.530) seconds
+Test Suite 'PopUITests.xctest' passed at 2027-01-02 04:16:08.697.
+	 Executed 1 test, with 0 failures (0 unexpected) in 50.487 (50.531) seconds
+Test Suite 'Selected tests' passed at 2027-01-02 04:16:08.698.
+	 Executed 1 test, with 0 failures (0 unexpected) in 50.487 (50.533) seconds
+2027-01-02 04:16:09.007 xcodebuild[43438:137055] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2027-01-02 04:16:09.008 xcodebuild[43438:137055] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2027-01-02 04:16:09.015 xcodebuild[43438:137055] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2027-01-02 04:16:09.367 xcodebuild[43438:137055] [MT] IDETestOperationsObserverDebug: 66.205 elapsed -- Testing started completed.
+2027-01-02 04:16:09.367 xcodebuild[43438:137055] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2027-01-02 04:16:09.367 xcodebuild[43438:137055] [MT] IDETestOperationsObserverDebug: 66.205 sec, +66.205 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/Hybrid/Hybrid/tools/update-pop-sim/ddt/Logs/Test/Test-PopTest-2027.01.02_04-15-03-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
