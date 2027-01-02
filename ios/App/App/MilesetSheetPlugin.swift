@@ -1178,7 +1178,7 @@ final class TrioCell: SheetCell, UITextFieldDelegate, Typed {
         }
         boxes[0].autocapitalizationType = .sentences; boxes[0].autocorrectionType = .no
         gone.setImage(UIImage(systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(textStyle: .footnote)), for: .normal); gone.tintColor = .mSoft
-        gone.widthAnchor.constraint(equalToConstant: 40).isActive = true; gone.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+        gone.widthAnchor.constraint(equalToConstant: 44).isActive = true; gone.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
         gone.addAction(UIAction { [weak self] _ in self?.say?(nil) }, for: .touchUpInside)
         line.addArrangedSubview(gone); line.spacing = 8; line.alignment = .center
         pin(line, .init(top: 3, leading: 16, bottom: 3, trailing: 0))
