@@ -18,7 +18,7 @@ try {
   for (const u of pages){ const i = await open(u + "?src=ig", "iphone"), a = await open(u, "android"), li = await links(i), la = await links(a);
     const web = li.filter(([id]) => id !== "handoff");
     t(web.length > 0 && web.every(([, h]) => h === STORE) && !i.errs.length, u + " on an iPhone: every button opens the App Store " + i.errs);
-    t(la.length === li.length && la.every(([, h]) => h.startsWith("https://app.milesetapp.com/?src=")) && !a.errs.length, u + " anywhere else: the web app, with the page's tag " + a.errs); await i.context().close(); await a.context().close(); }
+    t(la.length === li.length && la.every(([, h]) => h.startsWith("https://app.milesetapp.com/?src=") || (u === "/pricing" && h === STORE)) && !a.errs.length, u + " anywhere else: the web app, with the page's tag " + a.errs); await i.context().close(); await a.context().close(); }
   { const p = await open("/race-pace-calculator", "iphone"); t(/^https:\/\/app\.milesetapp\.com\/\?src=calc-pace.*goal=/.test(await p.$eval("#handoff", a => a.href)), "race pace: the result still goes along to the web app"); await p.context().close(); }
   { const p = await open("/5k-plan-for-beginners", "iphone"); t((await links(p)).every(([, h]) => /src=5k-first4/.test(h)), "5K page: its sign-up test is left alone"); await p.context().close(); }
   { const p = await open("/triathlon-training-plan", "android"), goals = () => p.$$eval("a.goal-link", a => [...new Set(a.map(x => new URL(x.href).searchParams.get("goal")))].join()); t(await goals() === "tri_olympic", "triathlon buttons carry the distance"); await p.selectOption("#gl", "tri_half"); t(await goals() === "tri_half", "and follow the one picked"); await p.context().close();

@@ -115,7 +115,7 @@ try {
     if (tok) await ctx.addInitScript(t => { try { localStorage.setItem("hp-token", t); } catch(e){} }, tok);
     return {ctx, p, bad, sent}; };
   const PHONE = {viewport: {width: 393, height: 852}, deviceScaleFactor: 2, isMobile: true, hasTouch: true}, DESK = {viewport: {width: 1440, height: 900}, deviceScaleFactor: 2};
-  const go = async p => { await p.goto(HQURL + "#k=" + KEY); await p.click('#tabs [data-tab="growth"]'); await p.click('[data-subtab="emails"]'); };
+  const go = async p => { await p.goto(HQURL + "#k=" + KEY); await p.click('#tabs [data-tab="growth"]'); await p.click('#t-growth [data-go="#growth-emails"]'); };
   const fits = p => p.evaluate(() => { const bad = [...document.querySelectorAll("#em-next *, #em-sent *, #em-sheet *")].filter(e => { const r = e.getBoundingClientRect(); return r.width && ((!e.closest(".em-f") && r.right > innerWidth + 1) || (e.children.length === 0 && e.textContent.trim() && parseFloat(getComputedStyle(e).fontSize) < 12)); }).map(e => e.outerHTML.slice(0, 80)); return document.documentElement.scrollWidth <= innerWidth + 1 && !bad.length ? "" : "overflow " + bad.join(" "); });
   { const {ctx, p} = await mk(PHONE); await go(p); await p.waitForSelector("#mb-login"); ok(/your emails/.test(await p.innerText("#t-growth")) && !(await p.locator("#em-sent").count()), "without the owner's sign-in there's only the sign-in"); await ctx.close(); }
   for (const [n, opt] of [["phone", PHONE], ["desktop", DESK]]){
