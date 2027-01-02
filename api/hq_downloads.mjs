@@ -55,3 +55,19 @@ export async function downloadsState(env, nowMs = Date.now()){
   const v = await load(env), D = Object.entries(v.days).sort((a, b) => a[0] < b[0] ? -1 : 1), end = D.length ? D[D.length - 1][0] : null; let missing = 0;
   if (end) for (let d = FIRST_DAY; d < end; d = next(d)) if (!(d in v.days)) missing++;
   return {on: true, at: v.at || null, err: v.err || null, total: D.reduce((t, d) => t + d[1], 0), since: FIRST_DAY, missing, days: D.slice(-SHOWN)}; }
+
+/* Jan 2, 2027: Apple's count as one alert a day on Boss's phone, for days with downloads. TOLD holds the newest day already told. The first
+   run only sets it, so days from before this went live are never sent. Between 9 AM and 9 PM Eastern; a day that comes in at night waits. */
+const TOLD = "hq_downloads_told";
+const named = (d, o) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", {timeZone: "UTC", ...o}), count = n => n.toLocaleString("en-US") + " download" + (n === 1 ? "" : "s");
+/** {title, body} for the days not told yet, or null. Marks them told, so nothing is sent twice. */
+export async function downloadsNews(env, nowMs = Date.now()){
+  if (!downloadsReady(env)) return null;
+  const hour = Number(new Date(nowMs).toLocaleString("en-US", {timeZone: "America/New_York", hour: "numeric", hourCycle: "h23"})); if (hour < 9 || hour >= 21) return null;
+  const s = await downloadsState(env, nowMs), newest = s.days.length ? s.days[s.days.length - 1][0] : null; if (!newest) return null;
+  const r = await env.DB.prepare("SELECT value FROM app_config WHERE key = ?").bind(TOLD).first(), fresh = r ? s.days.filter(([d, n]) => d > r.value && n > 0) : [];
+  if (r && !fresh.length) return null;   // a day at zero isn't told or marked: Apple may still be filling it
+  await env.DB.prepare("INSERT INTO app_config (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at").bind(TOLD, r ? fresh[fresh.length - 1][0] : newest, iso(nowMs)).run();
+  if (!r) return null;
+  const [day, n] = fresh.pop(), before = fresh.slice(-2).map(([d, k]) => k.toLocaleString("en-US") + " on " + named(d, {weekday: "long"})).join(" and ");
+  return {title: count(n) + " on " + named(day, {weekday: "long"}), body: "Apple's count for " + named(day, {month: "long", day: "numeric"}) + "." + (before ? " Also " + before + "." : "") + (s.missing ? "" : " " + s.total.toLocaleString("en-US") + " since launch.")}; }
