@@ -1230,6 +1230,7 @@ html body a.linkbtn.stview.stview.stview{justify-self:center;color:var(--strava)
 .fdate{display:flex;align-items:center;gap:10px;background:var(--sunk);border-radius:var(--r-sm);padding:6px}
 .fdate > div{flex:1;text-align:center;min-width:0} .fdate b{display:block;font-weight:700} .fdate span{font-size:var(--fs-13);color:var(--muted)}
 .fdate .arrow{background:var(--surface)}
+.fdate-d{position:relative} .fdate-d > b::after{content:"";display:inline-block;width:7px;height:7px;margin:0 0 3px 8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)} .fdate-d > input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer} .fdate-d:focus-within{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-sm)}
 .coach{display:flex;gap:11px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:13px 14px} .coach > div{min-width:0;flex:1} .coach > .cav{margin-top:1px}
 .coach > .ic{color:var(--accent-2);margin-top:2px}
 .pa-ch-h h3 > .gq{margin-left:-2px}.gq.gq .gby{font:inherit;color:inherit}.gq.gq{font:400 var(--fs-13)/1.3 var(--f-body);letter-spacing:0;text-transform:none;color:var(--muted)}
@@ -5303,6 +5304,9 @@ const tokenStore = { get(){ try { const t = localStorage.getItem("hp-token"); if
     if (t){ try { (remembered() ? localStorage : sessionStorage).setItem("hp-token", t); } catch(e){ try { localStorage.setItem("hp-token", t); } catch(e2){} } } } };
 function setRemember(on){ try { if (on) localStorage.removeItem(REMEMBER); else { localStorage.setItem(REMEMBER, "0"); localStorage.removeItem("hp-last-email"); } } catch(e){} }
 document.addEventListener("change", e => { if (e.target && e.target.id === "a-remember") setRemember(e.target.checked); });
+// the Food day: any day in the member's history from the phone's own calendar, instead of up to 120 taps on the arrow (Dec 31)
+document.addEventListener("click", e => { if (e.target && e.target.id === "fday-d" && e.target.showPicker) try { e.target.showPicker(); } catch(err){} });
+document.addEventListener("change", e => { const i = e.target; if (!i || i.id !== "fday-d" || !i.value || i.value < i.min || i.value > i.max) return; captureFood(); fdate = i.value; fs.err = ""; fs.note = ""; render(); });
 // Dec 14 (Matthew: "Save my info" at sign-in): the last email that logged in on this phone, filled in on "Welcome back".
 // Passwords stay with the phone's own password manager (autocomplete + webcredentials); Mileset never stores one.
 const LAST_EMAIL = "hp-last-email";
@@ -6547,7 +6551,7 @@ function workoutCard(){
   return h + '</section>';
 }
 /* ---------- activities feed with route maps (like Strava) ---------- */
-let actSel = null, actFilter = "all";
+let actSel = null, actFilter = "all", actN = 40;   // actN: how many workouts the list draws; Show older adds 40
 /* Rename a workout (shown when /api/me says features.rename). Like Strava: open the workout, tap the pencil, type your own name.
    The name from Strava/Garmin is kept underneath, so "Use the original name" always works and a sync never undoes a rename. */
 let actName = null;   // {id, v, err, busy} while the name of the open workout is being edited
@@ -6779,8 +6783,10 @@ function renderActivities(){
     }
   }
   else {
-    if (cl) h += '<div class="a6-list">' + actCard(list[0], all) + '</div>' + actRows(list.slice(1, 40), all, ws, list[0].date) + (mode === "account" ? histLock() : '');
-    else h += '<div class="a6-list">' + list.slice(0, 40).map(a => actCard(a, all)).join("") + '</div>' + (mode === "account" ? histLock() : '');
+    // the list stopped at 40 for good, so someone training twice a day never saw the 120 days they have (Dec 31)
+    const older = list.length > actN ? '<button class="btn block act-row-btn" type="button" data-act="actmore">Show older workouts</button>' : '';
+    if (cl) h += '<div class="a6-list">' + actCard(list[0], all) + '</div>' + actRows(list.slice(1, actN), all, ws, list[0].date) + older + (mode === "account" ? histLock() : '');
+    else h += '<div class="a6-list">' + list.slice(0, actN).map(a => actCard(a, all)).join("") + '</div>' + older + (mode === "account" ? histLock() : '');
   }
   // the list's footer: sync, export and the Strava mark read as one group, not three loose lines (Dec 6)
   let ft = '';
@@ -8902,7 +8908,8 @@ function foodCard(inner){
   const list = food[fdate] || [], ai = aiOn(), meal = fs.meal || mealNow();
   const back = daysBetween(fdate, TODAY), dayLbl = back === 0 ? "Today" : back === 1 ? "Yesterday" : DAYF[dow(fdate)] + ", " + fmtD(fdate);
   const e = eaten(fdate), tgt = plan ? fuelFor(plan.profile, dayOf(fdate), fdate).cal : 0;
-  const nav = '<div class="fdate"><button class="arrow" type="button" data-act="fday" data-dir="-1" aria-label="Previous day"' + (back >= 30 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div><b>' + dayLbl + '</b><span>' + comma(e.cal) + ' of ' + comma(tgt) + ' cal</span></div><button class="arrow" type="button" data-act="fday" data-dir="1" aria-label="Next day"' + (back <= 0 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>';
+  const far = planLimits.history_days || 120;   // as far back as the member's history goes: 30 days on Free, 120 on Pro
+  const nav = '<div class="fdate"><button class="arrow" type="button" data-act="fday" data-dir="-1" aria-label="Previous day"' + (back >= far ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="fdate-d"><b>' + dayLbl + '</b><input type="date" id="fday-d" aria-label="Pick a day" value="' + fdate + '" min="' + addDays(TODAY, -far) + '" max="' + TODAY + '"><span>' + comma(e.cal) + ' of ' + comma(tgt) + ' cal</span></div><button class="arrow" type="button" data-act="fday" data-dir="1" aria-label="Next day"' + (back <= 0 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>';
   let rows = '';
   MEALS.forEach(m => { const xs = list.filter(x => x.meal === m); if (!xs.length) return;
     rows += '<div class="mealh">' + (MEAL_H[m] || m) + '</div><ul class="fl">' + xs.map(x => '<li><div class="fi"><b>' + esc(x.name) + '</b><span>P ' + n0(x.protein) + ' · C ' + n0(x.carbs) + ' · F ' + n0(x.fat) + '</span></div><span class="fc">' + comma(n0(x.cal)) + '</span><button class="x" type="button" data-act="fdel" data-id="' + esc(x.id) + '" aria-label="Remove ' + esc(x.name) + '">✕</button></li>').join("") + '</ul>'; });
@@ -11249,7 +11256,8 @@ function firstCard(day){
    Tapping the picked answer again clears it. Members who signed up before that, with no ?src= tag, get it once here on Today, optional (features.source). */
 /* Dec 15 (Matthew: "Make that a fix"): "An Instagram or Facebook ad" is its own answer, so someone who taps a Meta ad and then
    installs the iPhone app (an App Store or TestFlight install can't carry the ad tag) still counts under Meta ads in HQ. */
-const SRC_Q = [["ad", "An Instagram or Facebook ad"], ["instagram", "Instagram post or Reel"], ["tiktok", "TikTok"], ["friend", "A friend"], ["matthew", "Mileset's founder"], ["search", "Google search"], ["gym", "A coach or gym"], ["club", "A run club"], ["creator", "A creator or ambassador"], ["other", "Other"]];
+/* Jan 1, 2027 (Matthew said yes to the picture): "Mileset's founder" is off the list. The server still takes "matthew": members who picked it keep it, and iPhone 1.1 still offers it. */
+const SRC_Q = [["ad", "An Instagram or Facebook ad"], ["instagram", "Instagram post or Reel"], ["tiktok", "TikTok"], ["friend", "A friend"], ["search", "Google search"], ["gym", "A coach or gym"], ["club", "A run club"], ["creator", "A creator or ambassador"], ["other", "Other"]];
 function srcAsk(a){
   return '<div class="q" id="a-heard"><span class="ql" id="a-heard-l">Where did you hear about Mileset? <small>Optional</small></span><div class="chips" role="group" aria-labelledby="a-heard-l">' +
     SRC_Q.map(([k, l]) => '<button type="button" data-act="heardpick" data-v="' + k + '" aria-pressed="' + (a.heard === k) + '">' + l + '</button>').join("") + '</div>' +
@@ -18209,7 +18217,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "482";
+const APP_VERSION = "483";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -18313,12 +18321,12 @@ const BRAND_LOGOS = {garmin: "brand/garmin-connect-tile-480.png", "apple-health"
    black field, so it is shown with mix-blend-mode: screen: the black field drops out on the dark page and the logo's own pixels are untouched. */
 function worksWith(){
   return '<p class="ww"><span class="ww-row">' +
-    '<img class="ww-s ww-dk" src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37">' +
-    '<img class="ww-s ww-lt" src="brand/compatible-strava-orange.svg" alt="Compatible with Strava" width="437" height="37">' +   // Strava's own badge for light backgrounds
     '<img class="ww-g" src="brand/garmin-tag-on-black.png" alt="Garmin" width="842" height="290">' +
     '<img class="ww-w" src="brand/whoop-wordmark-white.svg" alt="WHOOP" width="200" height="32">' +
     '<img class="ww-o" src="brand/oura-white.svg" alt="Oura" width="2215" height="697">' +
     '<b class="ww-ot">Oura</b>' +
+    '<img class="ww-s ww-dk" src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37">' +
+    '<img class="ww-s ww-lt" src="brand/compatible-strava-orange.svg" alt="Compatible with Strava" width="437" height="37">' +   // Strava's own badge for light backgrounds
     '</span>' +
     /* Dec 15 (Matthew accepted Apple's Developer Artwork License for Works with Apple Health and sent the files: "I wanna use
        apples logo, it's more profesional"). brand/works-with-apple-health.svg is Apple's own on-screen English file, byte for byte
@@ -18636,9 +18644,10 @@ async function pushOn(set){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2027-01-01.2";
-const NEWS_PRO = ["Low recovery days adjust themselves", "Strength that builds", "Your week adjusts when you miss a day"];   // the Pro ones get the Pro label
+const NEW_ID = "2027-01-02";
+const NEWS_PRO = ["Look back 120 days", "Low recovery days adjust themselves", "Strength that builds", "Your week adjusts when you miss a day"];   // the Pro ones get the Pro label
 const NEWS = [
+  ["cal", "Look back 120 days", "Pro shows your food, check-ins and sleep for the last 120 days, the same as your workouts. In Food targets, tap the day to pick a date.", "fuel", null, "2027-01-02"],
   ["plus", "A new bottom bar", "Today is on the left and your coach is right above it. Tap + from any tab to add food, a workout or your weight. The tabs fold as you scroll; tap the round button to open them.", "today", null, "2027-01-01.2"],
   ["check", "Cleaner screens", "Each screen shows the main thing on top, then short rows with a number each. Tap a row for the details.", "training", null, "2027-01-01.2"],
   ["heart", "Sleep, HRV and resting heart rate", "Each has its own page now, with your week, month and 3 months. Open Progress, then Recovery, and tap one.", "training", null, "2027-01-01.2"],
@@ -20091,7 +20100,7 @@ function rcRows(rows, tiles, x){
    look into the depth of things"). Last night and your normal on top, a week, a month or 3 months, what it means, sleep stages when the
    tracker sends them, what it did to the plan and food, and every night. Only stored numbers: a night with nothing stays empty.
    The points off are plan.js's own (devSignals), and a plan change shows only when the plan really changed (profile.autoEz and the
-   eased workout itself). dpOld: the nights before the 60 days /api/me sends, asked for once when 3 months is opened. ----- */
+   eased workout itself). dpOld: nights older than what /api/me sent, asked for once when 3 months is opened (none since /api/me sends 120 days). ----- */
 const DP_M = {"t-sleep": "sleep", "t-hrv": "hrv", "t-rhr": "rhr"};
 const DP = {sleep: {f: hm, s: hm, bars: 1, nm: "sleep"}, hrv: {f: x => Math.round(x) + ' ms', s: x => String(Math.round(x)), nm: "HRV"}, rhr: {f: x => Math.round(x) + ' bpm', s: x => String(Math.round(x)), nm: "resting heart rate"}};
 let dpR = "w", dpOld = null, dpRead = [];
@@ -20177,7 +20186,7 @@ const dpSrc = (k, d) => { const w = dpAt(d); if (k === "sleep" && !(w && w.sleep
   return s === "sample" ? "Sample" : k !== "sleep" && w && w.source === "garmin" && w.sleep_src && w.sleep_src !== "garmin" ? sleepName(w.sleep_src) + " and Garmin" : s ? sleepName(s) : ""; };
 function dpNights(){
   const k = DP_M[scr]; if (!k) return ''; dpLoad();
-  const days = paDays(92).reverse(), v = dpVals(k, days), got = days.map((d, i) => [d, v[i]]).filter(x => paN(x[1])); if (!got.length) return '<p class="qx-mut">No nights saved yet.</p>';
+  const days = paDays(121).reverse(), v = dpVals(k, days), got = days.map((d, i) => [d, v[i]]).filter(x => paN(x[1])); if (!got.length) return '<p class="qx-mut">No nights saved yet.</p>';
   const one = new Set(got.map(([d]) => dpSrc(k, d))).size === 1;
   return '<p class="qx-mut">' + got.length + (got.length === 1 ? ' night' : ' nights') + (one && dpSrc(k, got[0][0]) ? ' from ' + esc(dpSrc(k, got[0][0])) : '') + '</p>' + qxList(got.map(([d, q]) => { const w = dpAt(d), sc = k === "sleep" && w && w.sleep_h > 0 && w.sleep_score != null; return qxRow({t: d === TODAY ? "Today" : dpDay(d), by: one ? '' : esc(dpSrc(k, d)), v: DP[k].f(q), w: sc ? 'Score ' + w.sleep_score : ''}); })) + (dpOld === "wait" ? '<p class="qx-mut">Loading older nights…</p>' : '') + histLock();
 }
@@ -20926,7 +20935,8 @@ document.addEventListener("click", ev => {
   if (act === "anedit"){ const x = acts.find(y => y.id === actSel); if (x && canRename(x)){ actName = {id: x.id, v: x.name, err: "", busy: false}; render(); const q = $("#an-q"); if (q){ q.focus(); q.select(); } } return; }
   if (act === "ancancel"){ actName = null; render(); return; }
   if (act === "anreset"){ if (actName) saveActName(actName.id, ""); return; }
-  if (act === "afilt"){ if (actFilter !== a.dataset.k) haptic("light"); actFilter = a.dataset.k; render(); return; }
+  if (act === "afilt"){ if (actFilter !== a.dataset.k) haptic("light"); actFilter = a.dataset.k; actN = 40; render(); return; }
+  if (act === "actmore"){ actN += 40; render(); return; }
   if (act === "actcsv"){ exportCsv(); return; }
   if (act === "gwsync"){
     gwBusy = true; render(); swRender();

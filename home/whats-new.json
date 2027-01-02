@@ -1,10 +1,10 @@
 {
   "note": "The weekly Friday job edits ONLY this file: set week, replace the items. Each item: title, line, img (file in assets/), alt. Nothing else on the page changes.",
-  "week": "Dec 25, 2026",
+  "week": "Jan 1, 2027",
   "items": [
-    {"title": "Train with friends and run clubs", "line": "Add friends in Activities, share a workout when you want to, and join a club with one link. Your sleep, heart rate and food are never shown.", "img": "new-friends.webp", "alt": "Friends tab with an invite to run and a friend's workout"},
-    {"title": "Low recovery days adjust themselves", "line": "When your recovery is low, Mileset Pro makes today's workout easier and tells you why. Tap Undo to keep the original.", "img": "new-lowday.webp", "alt": "Today showing an easier run after a short night"},
-    {"title": "Make this week easy", "line": "Tired? One tap in Plan turns the next 7 days into up to 3 short, easy runs. Then your full plan comes back.", "img": "new-easyweek.webp", "alt": "Plan with an easy week switched on"},
-    {"title": "Work on more than one goal", "line": "Keep your main goal, strength, a weight goal and other races in one place, and your plan is built around the main one.", "img": "new-goals.webp", "alt": "Goals page with a half marathon, strength, weight and a 10K"}
+    {"title": "Mileset is on the App Store", "line": "Get the app on your iPhone. Already a member? Log in with the same account, and your plan and food log are there.", "img": "new-iphone-app.webp", "alt": "Today in the Mileset iPhone app with a run and a strength workout"},
+    {"title": "A new look", "line": "Each screen shows the main thing on top, then short rows with a number each. Tap + from any tab to add food, a workout or your weight.", "img": "new-look.webp", "alt": "The Progress and Food screens in the new look"},
+    {"title": "Your race day plan", "line": "Running a race? See a pace for every mile, your fuel and what to do that morning.", "img": "new-race-day.webp", "alt": "Race day plan for a half marathon with paces and gels"},
+    {"title": "What to eat, in your plan", "line": "Plan shows how many calories to eat each day, with more on training days. Food shows how big your next meal should be.", "img": "new-eat-plan.webp", "alt": "Plan with the calories to eat each day"}
   ]
 }
