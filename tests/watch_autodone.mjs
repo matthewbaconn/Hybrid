@@ -69,6 +69,10 @@ ok(!pendingKinds("19:00", {}, [], "Tue").includes("evening"), "after 18:15 the e
 // copy, against a real plan
 const mon0 = HP.mondayOf(day(0)), start = HP.addDays(mon0, -14);
 const profile = {name: "T", goal: "half", start, raceDate: day(70), goalSec: 6240, weekly: 20, longest: 8, prDist: "10k", prSec: 2910, weight: 178, goalWeight: 172, lifts: 3, liftExp: "Some", days: [0, 1, 2, 3, 4, 5, 6], longDay: 6};
+// The sample plan needs a run today. Some weeks rest today (Saturdays did from Jan 2, 2027), so then the long run moves to another weekday.
+const isRun = (p, d) => ["easy", "long", "workout"].includes((HP.dayOf(HP.applyAuto(HP.buildPlan(p, d), [], d), d)?.sessions[0] || {}).type);
+const runToday = d => [6, 5, 4, 3, 2, 1, 0].map(longDay => ({...profile, longDay})).find(p => isRun(p, d)) || profile;
+Object.assign(profile, runToday(day(0)));
 const T = day(0), plan = HP.applyAuto(HP.buildPlan(profile, T), [], T), s0 = HP.dayOf(plan, T).sessions[0];
 ok(sessionPhrase({title: "Easy run · 3 mi"}) === "easy 3 mi run" && sessionPhrase({title: "Easy run · 3 mi"}, "metric") === "easy 4.8 km run", "session phrase: easy 3 mi run (metric: km)");
 ok(sessionPhrase({title: "Strength · lower body · light"}) === "light lower body strength session", "session phrase: lifts");
@@ -194,11 +198,11 @@ try {
   for (const [k, t] of Object.entries(tokOf)) ok((await call("POST", "/api/push/ios", tk[k], {token: t})).status === 200, "iPhone token for " + k);
 
   // fixtures: a plan two weeks in, everyone at noon local; Comeback joined 3 days ago
-  const LT = localDay(0), LY = localDay(-1), p = JSON.stringify({...profile, start, raceDate: day(70)}).replace(/'/g, "''");
+  const LT = localDay(0), LY = localDay(-1), lp = {...runToday(localDay(0)), start}, p = JSON.stringify(lp).replace(/'/g, "''");
   for (const k of ["Owner", ...names]) sql(`INSERT INTO profiles (user_id, data, updated) VALUES ('${id[k]}', '${p}', '${day(-5)}T12:00:00.000Z');`);
   for (const k of names) await call("PUT", "/api/settings", tk[k], {tz, n_recap: false, ...(k === "Third" ? {n_morning: false} : {})});
   sql(`UPDATE users SET created = '${day(-3)}T00:00:00.000Z' WHERE id = '${id.Comeback}'; UPDATE users SET created = '${day(-10)}T00:00:00.000Z' WHERE id = '${id.Owner}';`);   // the owner stays the oldest account
-  const lplan = HP.applyAuto(HP.buildPlan({...profile, start}, LT), [], LT), today0 = HP.dayOf(lplan, LT).sessions[0];
+  const lplan = HP.applyAuto(HP.buildPlan(lp, LT), [], LT), today0 = HP.dayOf(lplan, LT).sessions[0];
   ok(today0 && ["easy", "long", "workout"].includes(today0.type), "today's first session is a run (" + (today0 && today0.title) + ")");
   const act = (k, n, date, type, mi, min) => `INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, created) VALUES ('wa-${k}-${n}', '${id[k]}', 'garmin', 'g-${k}-${n}', '${date}', '${type}', 'Run', ${mi}, ${min}, '${new Date().toISOString()}');`;
   // Own ticked today's run in the app BEFORE its watch run synced; Budget already had two pushes today
