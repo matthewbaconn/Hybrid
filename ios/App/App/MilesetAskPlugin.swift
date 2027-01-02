@@ -123,13 +123,7 @@ final class PickList: UITableViewController, UIAdaptivePresentationControllerDel
         tableView.alwaysBounceVertical = false
         navigationItem.rightBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in self?.end(nil) })
         navigationItem.rightBarButtonItem?.tintColor = .pickInk
-        let bar = UINavigationBarAppearance()
-        bar.configureWithDefaultBackground()
-        bar.backgroundColor = .pickPage
-        bar.shadowColor = .clear
-        bar.titleTextAttributes = [.foregroundColor: UIColor.pickInk]
-        navigationItem.standardAppearance = bar
-        navigationItem.scrollEdgeAppearance = bar
+        softBar()
     }
 
     override func viewDidLayoutSubviews() {

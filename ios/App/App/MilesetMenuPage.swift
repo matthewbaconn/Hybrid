@@ -152,6 +152,7 @@ final class TileCell: UICollectionViewCell {
         line.axis = tile ? .vertical : .horizontal; line.spacing = tile ? 8 : big ? 13 : 8
         line.distribution = .fill
         name.textAlignment = tile ? .center : .natural
+        name.numberOfLines = tile ? 1 : 0; name.adjustsFontSizeToFitWidth = tile; name.minimumScaleFactor = tile ? 0.5 : 1   // "Describe" stays one word at the largest text
         words.setContentHuggingPriority(big ? .defaultLow : .required, for: .horizontal)
         contentView.layoutMargins = .zero
         accessibilityLabel = big ? [x.t, x.s].filter { !$0.isEmpty }.joined(separator: ", ") : x.v.isEmpty ? x.t : x.v

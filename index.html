@@ -20774,7 +20774,8 @@ if (typeof MutationObserver === "function") new MutationObserver(recs => {
    As above, for whole sheets: shMap reads what is on the page's sheet, the iPhone draws it with Apple's parts (MilesetSheetPlugin.swift), and
    every tap or letter comes back as {k, v} and is done to the page's own button or box. After that, and whenever the page changes its sheet,
    the new one goes over. A part Apple can't draw (the live camera) makes shMap answer null, and ours shows for as long. tests/own_sheets.mjs */
-const OWN_SHEET = ".fadd, .fed, .asks:not(.nask), .chg:not(.cnt), .rsearch, .myws, .back > .paywall:not(.pw-web)";
+const OWN_SHEET = ".fadd, .fed, .asks:not(.nask), .chg:not(.cnt), .rsearch, .myws, .back > .paywall:not(.pw-web), .hpk, .cals, .pzs, .dhs:not(.skp), .mvs:not(.chg), .del-sheet, .legal, .dvs, .qx-sh, .ldone, .cms";
+const SH_GO = {"Join the club": "Join", "Start the club": "Start", "Start time off": "Start", "Pick a friend": "Invite", "One moment…": "…"};   // a form's button, short enough for the title bar
 let sh = null;   // {b: the .back, refs: key -> element, up, sent, ob, tm, typed}
 const shIcons = new Map();   // the icon's drawing -> its picture, "" while it's being made
 function shIcon(v){ if (!v) return ""; const k = v.innerHTML; if (!shIcons.has(k)){ shIcons.set(k, ""); svgPic(v).then(p => { shIcons.set(k, p); shSoon(); }, () => {}); } return shIcons.get(k); }
@@ -20836,7 +20837,7 @@ function shMap(s, refs, page){
   const open = (id, o) => { part = {id: "p" + parts.length + (id || ""), head, foot: "", rows: [], ...o}; if (page){ if (page.side && head) part.side = page.side; if (page.lead) part.lead = page.lead; page.side = page.lead = ""; } head = ""; parts.push(part); return part; };
   const add = (r, loose) => { if (!part || !!loose !== !!part.loose || head || (page && page.lead)) open("", {loose}); if (!r.id) r.id = r.k || r.kind + ":" + r.t + "~" + parts.length + "." + part.rows.length; part.rows.push(r); };
   const btn = e => { const b = e.querySelector("b"), sm = [...e.querySelectorAll("small, div > span:not(.ty)")].filter(x => x !== b).map(say).filter(Boolean).join("\n"), v = say(e.querySelector(".fd-c, .chip2")), i = e.querySelector("svg.ic"), t = say(b) || say(e) || e.getAttribute("aria-label") || "";
-    return {kind: "tap", k: key(e), t, s: b ? sm : "", v, icon: shIcon(i), o: say(e.querySelector(".ty")), tint: !!i && !!i.closest(".cw-ic"), off: !!e.disabled, red: e.matches(".fed-del, .danger, [data-act=mywdel]"), link: e.matches(".linkbtn"), chev: !v && (e.matches(".srow") || !!e.querySelector(".rchev")), on: e.getAttribute("aria-checked") === "true" || e.getAttribute("aria-pressed") === "true"}; };
+    return {kind: "tap", k: key(e), t, s: b ? sm : "", v, icon: shIcon(i), o: say(e.querySelector(".ty")), tint: !!i && !!i.closest(".cw-ic"), off: !!e.disabled, red: e.matches(".fed-del, .danger, [data-act=mywdel], [data-act=gp-rm]"), link: e.matches(".linkbtn"), chev: !v && (e.matches(".srow") || !!e.querySelector(".rchev")), on: e.getAttribute("aria-checked") === "true" || e.getAttribute("aria-pressed") === "true"}; };
   const box = (e, l, u) => { const k = key(e), lab = e.getAttribute("aria-label") || "";
     if (e.tagName === "SELECT") return {kind: "menu", k, t: l || lab, v: e.value, off: e.disabled, items: [...e.options].filter(o => !o.hidden).map(o => ({k: o.value, t: say(o), on: o.selected}))};
     if (e.tagName === "TEXTAREA") return {kind: "area", k, t: l, s: lab, v: e.value, ph: e.placeholder};
@@ -20875,9 +20876,54 @@ function shMap(s, refs, page){
     if (T === "BUTTON" && e.matches(".btn:not(.primary)")){ const t = say(e); part = null; add({kind: "tap", k: key(e), t, off: !!e.disabled, link: !/^(Delete|Turn off|Disconnect)/.test(t), red: /^(Delete|Turn off|Disconnect)/.test(t)}); return 1; }
     return 0;
   };
+  /* the slide-ups made of plain words, rows and buttons: the calendar's, time off, moving, a race, Friends and clubs, an app, a document */
+  const neo = !page && s.matches(".hpk, .cals, .pzs, .dhs, .mvs:not(.chg), .del-sheet, .legal, .dvs, .qx-sh, .ldone, .cms"), form = neo && !s.matches(".hpk, .ldone, .up-sh, .mvs") && !!s.querySelector(".btn.primary") && !!s.querySelector("input:not([type=file]), select, textarea, .bz-g, [role=radio], .pzch");
+  const row = r => { if (part && part.loose || head) part = null; add({id: "w:" + r.t + "~" + parts.length + "." + (part ? part.rows.length : 0), kind: "say", plain: true, ...r}); }, para = t => { part = null; add({kind: "say", id: "w:" + parts.length, t}, true); part = null; }, links = e => e.querySelectorAll("button, a").forEach(x => { part = null; add({kind: "tap", k: key(x), t: say(x), link: true}); part = null; });
+  const RED = /^(Delete|Remove|Stop|Leave|Disconnect|Block|Skip this workout|Cancel this plan|I can't make it|Turn off my)/, rgb = e => { const m = e && /rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/.exec(getComputedStyle(e).backgroundColor); return m && m[4] !== "0" ? m.slice(1, 4).join() : ""; };
+  const walkNeo = (e, T) => {
+    if (e.matches(".nask-i, .wh-band, .eds-cap, .pzr-x")) return 1;
+    if (e.matches(".dvh")){ F.title = say(e.querySelector("h2")); row({t: F.title, s: say(e.querySelector("h2 + span")), ...tile(e.querySelector(".atile")), ring: true}); part = null; return 1; }
+    if (e.matches(".qx-shh")){ const x = e.querySelector("button"); F.title = say(e.querySelector("h2")); F.right = {k: key(x), t: say(x), strong: true}; return 1; }
+    if (T === "H2" && !F.title){ F.title = say(e); return 1; }
+    if (e.matches(".legal h3, .legal h2")){ head = say(e); part = null; return 1; }
+    if (s.matches(".legal") && /^(UL|OL|P)$/.test(T)){ for (const l of T === "P" ? [e] : e.children) if (say(l)) add({kind: "text", id: "tx" + parts.length + "." + (part && !head ? part.rows.length : 0), lines: T === "P" ? runs(l) : [{k: "", t: "•  ", on: false}, ...runs(l)]}); return 1; }
+    if (e.matches(".srcl")){ part = null; for (const a of e.querySelectorAll("a")) add({kind: "tap", k: key(a), t: say(a.querySelector("b")) || say(a), s: [...a.querySelectorAll("b ~ span, b ~ small")].map(say).join("\n"), chev: true, wide: true}); part = null; return 1; }
+    if (T === "BUTTON" && e.matches("[data-act=close]")){ const t = say(e); if (s.matches(".del-sheet")){ part = null; add({kind: "tap", k: key(e), t}); part = null; } else if (form) F.left = F.left || {k: key(e), t: t === "Close" || !t ? "x" : t}; else if (!F.left) F.right = F.right || {k: key(e), t: /^(Cancel|Keep|Not now|Report without)/.test(t) ? t : "x"}; return 1; }
+    if (T === "BUTTON" && form && e.matches(".btn.primary")){ const t = say(e); F.right = {k: key(e), t: SH_GO[t] || (/^Invite /.test(t) ? "Invite" : t), s: t, off: !!e.disabled, strong: true}; return 1; }
+    if (T === "BUTTON" && e.matches(".btn, .linkbtn, .up-l") && !(e.matches(".primary") && !s.matches(".dhs"))){ const t = say(e), red = RED.test(t); if (!s.matches(".dhs")) part = null; add({kind: "tap", k: key(e), t, off: !!e.disabled, red, link: !red}); if (!s.matches(".dhs")) part = null; return 1; }
+    if (e.matches(".g-grp, .dhs-acts, .cw-l, .ldl, .cs-ev")){ part = null; open("", {}); walkIn(e); if (!part.rows.length) parts.pop(); part = null; return 1; }
+    if (e.matches("button.g-r")){ const sp = e.querySelector("span"); add({kind: "tap", k: key(e), t: own(sp) || say(sp), s: say(sp.querySelector("small")), v: say(e.querySelector("b")), off: !!e.disabled, on: e.getAttribute("aria-current") === "true", chev: !!e.querySelector(".rchev")}); if (e.getAttribute("aria-current") === "true") F.at = part.rows[part.rows.length - 1].id; return 1; }
+    if (e.matches(".ed-h, .cs-h, .gh")){ head = say(e); part = null; return 1; }
+    if (e.matches(".wheels")){ open("", {}); const cap = e.parentElement.querySelector(".eds-cap"); part.rows.push({id: "wheel", kind: "wheel", items: cap ? [...cap.children].map(x => ({k: "", t: say(x)})) : [], lines: [...e.querySelectorAll(".wh")].map(w => { const o = [...w.children]; return {k: key(w), t: w.getAttribute("aria-label"), s: o.map(say).join("\n"), ph: String(Math.max(0, o.findIndex(x => x.getAttribute("aria-selected") === "true")))}; })}); part = null; return 1; }
+    if (e.matches(".eds-chips, .mvone")){ const t = e.getAttribute("aria-label"), B = [...e.querySelectorAll("button")].map(x => ({k: key(x), t: say(x), on: x.getAttribute("aria-pressed") === "true"})); if (e.matches(".mvone")){ open("", {}); part.rows.push({id: "seg:" + t, kind: "seg", t, items: B}); } else add({id: "chips:" + t, kind: "chips", items: B}, true); part = null; return 1; }
+    if (e.matches(".eds-seg")){ const t = e.getAttribute("aria-label"); open("", {}); part.rows.push({id: "seg:" + t, kind: "seg", t, items: [...e.querySelectorAll("button")].map(x => ({k: key(x), t: say(x), on: x.getAttribute("aria-pressed") === "true"}))}); part = null; return 1; }
+    if (e.matches(".ed-ds, .cm-wd, .mvcal, .bz-g")){ const heads = e.matches(".mvcal") ? [...e.querySelectorAll(".dh")] : e.matches(".bz-g") ? [...s.querySelectorAll(".bz-wd span")] : []; open("", {}); part.rows.push({id: "grid:" + (e.getAttribute("aria-label") || ""), kind: "grid", lines: heads.map(x => ({k: "", t: say(x)})), items: [...e.querySelectorAll("button")].map(x => ({k: key(x), t: say(x.querySelector("b")) || say(x), ph: say(x.querySelector("small")), s: x.getAttribute("aria-label") || "", on: /true/.test(x.getAttribute("aria-pressed") + x.getAttribute("aria-checked")), off: !!x.disabled, c: rgb(x.querySelector("i"))}))}); part = null; return 1; }
+    if (e.matches(".bz-wd")) return 1;
+    if (e.matches(".eds-n, .eds-e, #eds-e, .bz-n, .pzramp, .mvhint")){ part = null; if (say(e)) add({kind: "say", id: "n:" + e.className, t: say(e), ...(e.id === "eds-e" ? {bold: true, red: true} : {})}, true); part = null; return 1; }
+    if (e.matches(".pzf") && e.querySelector(".pzch")){ const B = [...e.querySelectorAll(".pzch button")], t = say(e.querySelector(":scope > span")), x = B.find(b => b.getAttribute("aria-pressed") === "true"); add({id: "pz:" + t, kind: "menu", mode: "tap", t, v: x ? say(x) : "Choose", items: B.map(b => ({k: key(b), t: say(b), on: b === x}))}); for (const c of e.children) if (!c.matches("span, .pzch")) walk(c); return 1; }
+    if (e.matches(".cw-r")){ const b = e.querySelector("b"), now = e.matches(".now"); row({t: own(b) + (now ? " · " + say(b.querySelector("em")) : ""), s: say(e.querySelector("b + span")) + "\n" + say(e.querySelector(".cw-n span")), v: say(e.querySelector(".cw-n b"))}); if (now) F.at = part.rows[part.rows.length - 1].id; return 1; }
+    if (e.matches(".cs-er")){ const b = e.querySelector("button"); row({t: say(e.querySelector("b")), s: say(e.querySelector("b + span")), items: [{k: key(b), t: say(b), s: b.getAttribute("aria-label")}]}); return 1; }
+    if (e.matches(".up-t")){ head = say(e.querySelector(".up-h span")); part = null; const h = [...e.querySelectorAll(".up-h span")].map(say); e.querySelectorAll(".up-r:not(.up-h)").forEach(x => { const c = [...x.children].map(say); row({t: c[0], s: h[1] + ": " + c[1] + "\n" + h[2] + ": " + c[2]}); }); part = null; return 1; }
+    if (e.matches(".mvpv")){ head = say(e.querySelector(".mvpv-h")); part = null; e.querySelectorAll(".mvr").forEach(x => row({t: say(x.querySelector("b")), s: say(x.querySelector("span"))})); const ok = e.querySelector(".okm"); if (ok) row({t: say(ok), tick: "on"}); e.querySelectorAll("em").forEach(x => para(say(x))); part = null; return 1; }
+    if (T === "LI"){ const b = e.querySelector("b"); row(b ? {t: say(b), s: [...e.querySelectorAll("b ~ span")].map(say).join("\n")} : {t: say(e)}); return 1; }
+    if (e.matches(".sseg")){ head = say(e.querySelector("b")); part = null; const g = e.querySelector("[role=radiogroup]"), t = g.getAttribute("aria-label"); open("", {}); part.rows.push({id: "seg:" + t, kind: "seg", t, items: [...g.querySelectorAll("button")].map(x => ({k: key(x), t: say(x), on: x.getAttribute("aria-checked") === "true"}))}); part = null; return 1; }
+    /* Friends and clubs */
+    if (e.matches(".cm-row, .cm-kv") && T !== "LABEL"){ const sw = e.querySelector("input"), b = e.querySelector("b"), x = T === "BUTTON" ? null : e.querySelector("button"), a = e.querySelector(".cm-av"), i = a && a.querySelector("img"), pic = a ? i ? {pic: shPic(i), face: " "} : {face: say(a)} : {};
+      if (e.matches(".cm-kv")) row({t: say(e.querySelector("span")), v: say(b)}); else if (sw) add({kind: "switch", k: key(sw), t: say(b), s: say(e.querySelector("b + span")), on: sw.checked, off: sw.disabled});
+      else if (T === "BUTTON") add({kind: "tap", k: key(e), t: say(b), s: say(e.querySelector("b + span")), red: !!b.querySelector(".cm-red") || b.matches(".cm-red") || /^Block/.test(say(b)), chev: !!e.querySelector(".cm-ch"), on: e.getAttribute("aria-checked") === "true", off: !!e.disabled, ...pic}); else row({t: say(b), s: say(e.querySelector("b + span")), ...pic, items: x ? [{k: key(x), t: say(x), off: !!x.disabled}] : []}); return 1; }
+    if (T === "LABEL" && e.matches(".cm-row")){ const i = e.querySelector("input"); add({kind: "tap", k: key(i), t: say(e.querySelector("b")), chev: true}); return 1; }
+    if (e.matches(".cm-c") && e.querySelector(".cm-av")){ const a = e.querySelector(".cm-av"), i = a.querySelector("img"); row({t: (cm.me && cm.me.name) || "You", ring: true, ...(i ? {pic: shPic(i), face: " "} : {face: say(a)})}); part = null; return 1; }
+    if (e.matches(".cm-qr")){ const v = e.querySelector("svg"); open("", {}); part.rows.push({id: "qr", kind: "pic", mode: "fit", src: shQr(v), t: "QR code", k: ""}); part = null; return 1; }
+    if (e.matches(".cm-pick")){ open("", {}); for (const x of e.children){ const a = x.querySelector(".cm-av"), i = a && a.querySelector("img"); part.rows.push({id: "fr:" + x.dataset.k, kind: "tap", k: key(x), t: say(x.querySelector(":scope > span:last-child")), on: x.getAttribute("aria-checked") === "true", ...(i ? {pic: shPic(i), face: " "} : {face: say(a)})}); } part = null; return 1; }
+    if (e.matches(".skb, .skbox, [aria-busy=true]:not(button)")) return 0;
+    if (e.matches(".err, .cs-err")){ if (say(e)){ part = null; add({kind: "say", id: "err", t: say(e), bold: true, red: true}, true); part = null; } return 1; }
+    if (e.matches(".cm-fine, .thm-n, .fine, .tips-n") || (e.matches(".sub, .cm-sub, .up-p, .up-s, .mvsub") || T === "P")){ const t = say(e); if (!t) return 1; if (e.matches(".cm-fine, .thm-n") && parts.length && !head) foot(t); else para(t); links(e); return 1; }
+    if (T === "DIV" && [...e.children].some(c => c.matches(".cm-row, .cm-kv"))){ open("", {}); walkIn(e); if (!part.rows.length) parts.pop(); part = null; return 1; }
+    return 0;
+  };
   const walk = e => {
     if (gone(e)) return; const T = e.tagName;
-    if (page){ if (walkPage(e, T)) return; }
+    if (page){ if (walkPage(e, T)) return; } else if (neo && walkNeo(e, T)) return;
     if (e.matches(".fa-hd")){ const h = e.querySelector("h2"), sm = h.querySelector("small"), B = [...e.querySelectorAll("button")]; F.title = own(h) || say(h); F.sub = say(sm); if (s.matches(".fed-q")) B.length = 1;   // asking "You're fasting": Save waits
      
       B.forEach((x, i) => { const last = i === B.length - 1 && i > 0; F[last ? "right" : "left"] = {k: key(x), t: x.matches(".fa-tb") ? say(x) : "x", off: !!x.disabled, strong: last}; }); return; }
@@ -20890,7 +20936,7 @@ function shMap(s, refs, page){
     if (T === "SVG" || T === "svg") return;
     if (e.matches('[role="radiogroup"], .fa-srv, .chgtabs')){ const t = e.getAttribute("aria-label") || head; if (e.matches(".fa-srv")) head = t; open("", {}); part.rows.push({id: "seg:" + t, kind: "seg", t, items: [...e.querySelectorAll("button")].map(x => ({k: key(x), t: say(x), on: x.getAttribute("aria-checked") === "true" || x.getAttribute("aria-pressed") === "true"}))}); part = null; return; }
     if (e.matches(".fa-gh, h3")){ head = say(e); part = null; return; }
-    if (e.matches(".err, .fa-fail > b, .fa-consent > b")){ if (say(e)) add({kind: "say", t: say(e), bold: true, red: e.matches(".err")}, true); return; }
+    if (e.matches(".err, .fa-fail > b, .fa-consent > b")){ if (say(e)){ part = null; add({kind: "say", t: say(e), bold: true, red: e.matches(".err")}, true); part = null; } return; }
     if (e.matches(".fine, .fa-gf, .fnote, .fa-fail > p, .fa-consent > p, .sub")){ const t = say(e); if (!t) return; const l = parts[parts.length - 1]; if (l && !l.loose && !l.foot && !head) l.foot = t; else add({kind: "say", t}, true); return; }
     if (e.matches(".thumb")){ const x = e.querySelector("button"), i = e.querySelector("img"); open("", {}); part.rows.push({id: "pic", kind: "pic", src: sh.pic === i.src && sh.up ? "=" : sh.pic = i.src, t: i.alt, k: x ? key(x) : "", s: x ? x.getAttribute("aria-label") : ""}); part = null; return; }
     if (e.matches(".sk, .skbox, [aria-busy='true']:not(button)")){ add({kind: "busy", t: e.getAttribute("aria-label") || say(e) || "Loading"}, true); return; }
@@ -20906,11 +20952,15 @@ function shMap(s, refs, page){
   const walkIn = e => { for (const c of e.children) walk(c); };
   walkIn(s); parts.forEach(p => { const x = p.rows.findIndex(r => r.red && /^Remove/.test(r.t)); if (x >= 0) p.rows.push(...p.rows.splice(x, 1)); delete p.loose; });   // Remove goes under what it removes
   if (page) return F;
-  F.full = s.matches(".fa-full, .fed, .chg, .rsearch, .myws"); F.view = s.className + "/" + (s.dataset.v || ""); F.n = sh.n;
+  if (neo && !F.left && !F.right){ refs.set("shut", {matches: () => false, click: () => closeTop(s.parentElement)}); F.right = {k: "shut", t: "x"}; }   // ours closed with a tap beside it only
+  F.full = s.matches(".fa-full, .fed, .chg, .rsearch, .myws, .legal") || (neo && parts.reduce((n, p) => n + p.rows.length, 0) > 12); F.view = s.className + "/" + (s.dataset.v || ""); F.n = sh.n;
   const f = s.matches(".fadd") && s.querySelector("textarea#food-text, #m-name"); if (f && !f.value) F.focus = "#" + f.id;
   if (sh.want) for (const [k, e] of refs) if (e === sh.want) F.focus = k;
   return F.title ? F : null;
 }
+const shQrs = new Map();
+function shQr(v){ const k = v.outerHTML; if (!shQrs.has(k)){ shQrs.set(k, ""); const c = v.cloneNode(true), im = new Image(); c.setAttribute("xmlns", "http://www.w3.org/2000/svg"); c.setAttribute("width", 720); c.setAttribute("height", 720); c.style.color = "#000"; im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(c.outerHTML);
+  im.decode().then(() => { const d = document.createElement("canvas"); d.width = d.height = 720; const g = d.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(im, 0, 0, 720, 720); shQrs.clear(); shQrs.set(k, d.toDataURL("image/png")); shSoon(); }).catch(() => {}); } return shQrs.get(k); }
 const shSoon = () => { if (sh && !sh.tm) sh.tm = setTimeout(() => { if (sh){ sh.tm = 0; shSync(); } }, 16); };
 function shSync(){
   if (!sh) return; if (!sh.b.isConnected || sh.b.classList.contains("out")){ shEnd(); return; } const P = capPlugin("MilesetSheet"), me = sh, s = me.b.querySelector(".sheet"), refs = new Map(), top = qa("body > .back:not(.out)").pop() === me.b, F = s && top ? shMap(s, refs) : null;
@@ -20932,7 +20982,9 @@ function shEv(e){
   if (!sh || !e) return; const me = sh; if (e.n) me.n = e.n;
   if (e.k === "close"){ me.up = false; me.sent = ""; me.pic = ""; shSoon(); const x = me.b.querySelector('[data-act="close"], [data-act="askclose"]'); if (x) x.click(); else closeTop(me.b); return; }   // swiped down
   if (e.k === "move"){ let [a, z] = String(e.v).split(",").map(Number); for (; a !== z; a += a > z ? -1 : 1){ const x = me.b.querySelector('[data-act="' + (a > z ? "mywup" : "mywdn") + '"][data-i="' + a + '"]'); if (!x) break; x.click(); } me.sent = ""; shSync(); return; }   // an exercise dragged to its place: the page's own arrows, one step at a time
+  if (me.spin && e.v == null){ const wait = me.spin; me.spin = 0; requestAnimationFrame(() => requestAnimationFrame(() => shEv(e))); if (wait) return; }   // a wheel's last turn is read before the button after it
   const x = me.refs.get(e.k); if (!x) return;
+  if (x.matches(".wh")){ me.spin = 1; hapAt = hapTapAt = performance.now(); hapLast = 1; x.scrollTop = +e.v * WH; x.dispatchEvent(new Event("scroll")); setTimeout(shSoon, 60); return; }   // Apple's wheel ticks by itself
   if (e.v === "\n"){ if (x.form) x.form.requestSubmit(); shSync(); return; }   // Search on the keyboard
   if (e.v == null){ if (me.typed){ me.typed.dispatchEvent(new Event("change", {bubbles: true})); me.typed = null; } x.click(); }
   else if (x.type === "checkbox"){ if (x.checked !== !!e.v) x.click(); }

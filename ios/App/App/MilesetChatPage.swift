@@ -7,6 +7,7 @@ final class ChatPage: UIViewController, UITableViewDelegate, UITextViewDelegate,
     private var rows: [String: SheetRow] = [:]
     private var data: UITableViewDiffableDataSource<Int, String>!
     private let table = UITableView(frame: .zero, style: .plain), glow = GlowView(), logo = UIImageView(), disc = UIView(), name = UILabel(), what = UILabel()
+    private let talk = UIView(), fade = CAGradientLayer()   // the messages fade out under the header
     private let box = UITextView(), hint = UILabel(), send = UIButton(type: .system), pill = UIView(), err = UILabel()
     private var boxHigh: NSLayoutConstraint!
     var sent = 0
@@ -19,7 +20,9 @@ final class ChatPage: UIViewController, UITableViewDelegate, UITextViewDelegate,
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .mPage
-        for v in [glow, table, disc, name, what, err, pill] { v.translatesAutoresizingMaskIntoConstraints = false; view.addSubview(v) }
+        for v in [glow, talk, disc, name, what, err, pill] { v.translatesAutoresizingMaskIntoConstraints = false; view.addSubview(v) }
+        table.translatesAutoresizingMaskIntoConstraints = false; talk.addSubview(table)
+        fade.colors = [UIColor.clear.cgColor, UIColor.black.cgColor]; talk.layer.mask = fade
         let close = UIButton(type: .close, primaryAction: UIAction { [weak self] _ in guard let self = self, let k = self.face.left?.k else { return }; self.view.endEditing(true); self.tell?(k, nil) })
         close.translatesAutoresizingMaskIntoConstraints = false
         close.accessibilityLabel = "Close"
@@ -33,7 +36,7 @@ final class ChatPage: UIViewController, UITableViewDelegate, UITextViewDelegate,
         for l in [name, what, err] { l.adjustsFontForContentSizeCategory = true; l.numberOfLines = 0; l.textAlignment = .center }
         name.maximumContentSizeCategory = .accessibilityMedium; what.maximumContentSizeCategory = .accessibilityMedium
         table.backgroundColor = .clear; table.separatorStyle = .none; table.keyboardDismissMode = .interactive; table.delegate = self; table.allowsSelection = false
-        table.contentInset = UIEdgeInsets(top: 8, left: 0, bottom: 10, right: 0)
+        table.contentInset = UIEdgeInsets(top: 26, left: 0, bottom: 10, right: 0)
         table.register(ChatCell.self, forCellReuseIdentifier: "c")
         data = UITableViewDiffableDataSource(tableView: table) { [weak self] t, at, id in
             let c = t.dequeueReusableCell(withIdentifier: "c", for: at)
@@ -44,7 +47,7 @@ final class ChatPage: UIViewController, UITableViewDelegate, UITextViewDelegate,
         pill.backgroundColor = .mCard; pill.layer.cornerRadius = 24; pill.layer.cornerCurve = .continuous
         box.font = .preferredFont(forTextStyle: .body); box.adjustsFontForContentSizeCategory = true; box.textColor = .mInk; box.tintColor = .mLink; box.backgroundColor = .clear
         box.textContainerInset = UIEdgeInsets(top: 11, left: 0, bottom: 11, right: 0); box.textContainer.lineFragmentPadding = 0; box.delegate = self; box.returnKeyType = .send
-        hint.font = box.font; hint.adjustsFontForContentSizeCategory = true; hint.textColor = UIColor.mSoft.withAlphaComponent(0.8); hint.isAccessibilityElement = false
+        hint.font = box.font; hint.adjustsFontForContentSizeCategory = true; hint.textColor = UIColor.mSoft.withAlphaComponent(0.8); hint.isAccessibilityElement = false; hint.adjustsFontSizeToFitWidth = true; hint.minimumScaleFactor = 0.5
         var c = UIButton.Configuration.filled()
         c.image = UIImage(systemName: "arrow.up", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .bold)); c.cornerStyle = .capsule; c.baseBackgroundColor = .mRed; c.baseForegroundColor = .white
         send.configuration = c; send.accessibilityLabel = "Send"
@@ -59,7 +62,8 @@ final class ChatPage: UIViewController, UITableViewDelegate, UITextViewDelegate,
             logo.centerXAnchor.constraint(equalTo: disc.centerXAnchor), logo.centerYAnchor.constraint(equalTo: disc.centerYAnchor), logo.widthAnchor.constraint(equalToConstant: 32), logo.heightAnchor.constraint(equalToConstant: 32),
             name.topAnchor.constraint(equalTo: disc.bottomAnchor, constant: 7), name.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 24), name.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -24),
             what.topAnchor.constraint(equalTo: name.bottomAnchor, constant: 2), what.leadingAnchor.constraint(equalTo: name.leadingAnchor), what.trailingAnchor.constraint(equalTo: name.trailingAnchor),
-            table.topAnchor.constraint(equalTo: what.bottomAnchor, constant: 6), table.leadingAnchor.constraint(equalTo: view.leadingAnchor), table.trailingAnchor.constraint(equalTo: view.trailingAnchor), table.bottomAnchor.constraint(equalTo: err.topAnchor, constant: -4),
+            talk.topAnchor.constraint(equalTo: what.bottomAnchor), talk.leadingAnchor.constraint(equalTo: view.leadingAnchor), talk.trailingAnchor.constraint(equalTo: view.trailingAnchor), talk.bottomAnchor.constraint(equalTo: err.topAnchor, constant: -4),
+            table.topAnchor.constraint(equalTo: talk.topAnchor), table.bottomAnchor.constraint(equalTo: talk.bottomAnchor), table.leadingAnchor.constraint(equalTo: talk.leadingAnchor), table.trailingAnchor.constraint(equalTo: talk.trailingAnchor),
             err.leadingAnchor.constraint(equalTo: name.leadingAnchor), err.trailingAnchor.constraint(equalTo: name.trailingAnchor), err.bottomAnchor.constraint(equalTo: pill.topAnchor, constant: -6),
             pill.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12), pill.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12), low,
             box.topAnchor.constraint(equalTo: pill.topAnchor, constant: 2), box.bottomAnchor.constraint(equalTo: pill.bottomAnchor, constant: -2), box.leadingAnchor.constraint(equalTo: pill.leadingAnchor, constant: 18), box.trailingAnchor.constraint(equalTo: send.leadingAnchor, constant: -8), boxHigh,
@@ -82,7 +86,7 @@ final class ChatPage: UIViewController, UITableViewDelegate, UITextViewDelegate,
         shot.appendSections([0]); shot.appendItems(list.map { $0.id })
         shot.reconfigureItems(list.filter { old[$0.id] != nil && old[$0.id] != $0 }.map { $0.id })
         let more = list.contains { old[$0.id] == nil } || list.contains { old[$0.id] != nil && old[$0.id] != $0 }
-        data.apply(shot, animatingDifferences: !first && view.window != nil && !UIAccessibility.isReduceMotionEnabled) { [weak self] in if more { self?.down(!first) } }
+        data.apply(shot, animatingDifferences: !first && view.window != nil && !UIAccessibility.isReduceMotionEnabled) { [weak self] in if more { self?.down(!first, from: first ? nil : list.firstIndex { old[$0.id] == nil && $0.kind != "busy" }) } }
         if let x = next.input {
             if box.text != x.v && box.markedTextRange == nil && !(box.isFirstResponder && next.n < sent) { box.text = x.v }
             hint.text = x.ph; box.accessibilityLabel = x.s.isEmpty ? x.ph : x.s
@@ -90,8 +94,12 @@ final class ChatPage: UIViewController, UITableViewDelegate, UITextViewDelegate,
         if !first, let new = list.last(where: { old[$0.id] == nil && $0.kind == "it" }) { UIAccessibility.post(notification: .announcement, argument: new.t) }
         fitBox()
     }
-    private func down(_ move: Bool) {
+    private func down(_ move: Bool, from new: Int? = nil) {
         let n = table.numberOfRows(inSection: 0)
+        if let i = new, i < n {   // an answer longer than the room there is starts at its first line
+            table.layoutIfNeeded()
+            if table.rect(forSection: 0).maxY - table.rectForRow(at: IndexPath(row: i, section: 0)).minY > table.bounds.height - 36 { table.scrollToRow(at: IndexPath(row: i, section: 0), at: .top, animated: move && !UIAccessibility.isReduceMotionEnabled); return }
+        }
         if n > 0 { table.scrollToRow(at: IndexPath(row: n - 1, section: 0), at: .bottom, animated: move && !UIAccessibility.isReduceMotionEnabled) }
     }
     private func fitBox() {
@@ -101,7 +109,13 @@ final class ChatPage: UIViewController, UITableViewDelegate, UITextViewDelegate,
         let h = min(max(44, ceil(box.sizeThatFits(CGSize(width: box.bounds.width, height: .greatestFiniteMagnitude)).height)), 132)
         if abs(h - boxHigh.constant) > 1 { boxHigh.constant = h }
     }
-    override func viewDidLayoutSubviews() { super.viewDidLayoutSubviews(); fitBox() }
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        fade.frame = talk.bounds; fade.locations = [0, NSNumber(value: Double(min(1, 24 / max(24, talk.bounds.height))))]
+        CATransaction.commit()
+        fitBox()
+    }
     override func viewDidAppear(_ animated: Bool) { super.viewDidAppear(animated); down(false); UIAccessibility.post(notification: .screenChanged, argument: name) }
     func textViewDidChange(_ t: UITextView) { fitBox(); if let k = face.input?.k { tell?(k, t.text) } }
     func textViewDidBeginEditing(_ t: UITextView) { DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in self?.down(true) } }
@@ -214,7 +228,7 @@ final class ChatCell: UITableViewCell {
         case "chip":
             side(true)
             var c = UIButton.Configuration.plain()
-            c.baseForegroundColor = .mLink; c.cornerStyle = .capsule; c.background.strokeColor = .mLink; c.background.strokeWidth = 1.5
+            c.baseForegroundColor = .mLink; c.cornerStyle = .fixed; c.background.cornerRadius = 22; c.background.strokeColor = .mLink; c.background.strokeWidth = 1.5
             c.contentInsets = .init(top: 9, leading: 16, bottom: 9, trailing: 16)
             stack.addArrangedSubview(button(SheetItem(x.k, x.t), c, tap))
         case "card":
