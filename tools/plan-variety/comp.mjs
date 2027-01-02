@@ -1,0 +1,9 @@
+import {createRequire} from "node:module"; import fs from "node:fs"; const {chromium}=createRequire("/opt/node-tools/node_modules/x.js")("playwright"); const S="/tmp/w/s/",O="/mnt/project-files/launch/plan-variety/"; fs.mkdirSync(O,{recursive:true});
+const i=f=>`<img src="data:image/png;base64,${fs.readFileSync(S+f).toString("base64")}">`; const b=await chromium.launch(),p=await b.newPage({viewport:{width:860,height:900},deviceScaleFactor:2});
+const css=`<style>body{margin:0;background:#F5F0E8;font-family:Inter,Helvetica,Arial,sans-serif;color:#111;padding:28px}h1{font-size:30px;margin:0 0 4px}p{font-size:17px;color:#555;margin:0 0 18px}.g{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px}.g h2{font-size:22px;margin:0}.w{font-size:17px;font-weight:600;grid-column:1/3;margin-top:12px}img{width:100%;border-radius:14px;display:block}</style>`;
+const go=async(n,h)=>{await p.setContent(css+h);await p.waitForTimeout(200);await p.screenshot({path:O+n,fullPage:true});};
+for(const [g,n,t,d] of [["tri","1-70.3-before-after.png","70.3, weeks 1 to 3","39 weeks out, 8 hours a week. Same days, lengths and miles."],["hyrox","2-hyrox-before-after.png","HYROX, weeks 1 to 3","15 weeks out. Same days, lengths and miles."]])
+ await go(n,`<h1>${t}</h1><p>${d}</p><div class=g><h2>Now</h2><h2>With variety</h2>${[1,2,3].map(w=>`<div class=w>Week ${w}</div>${i(`${g}-0-w${w}.png`)}${i(`${g}-1-w${w}.png`)}`).join("")}</div>`);
+await go("3-inside-a-workout.png",`<h1>Inside a workout</h1><p>Week 2, Tuesday</p><div class=g><h2>70.3</h2><h2>HYROX</h2>${i("tri-open.png")}${i("hyrox-open.png")}</div>`);
+await go("4-other-plans.png",`<h1>Week 2 of the other plans</h1><p>Same days, lengths and miles.</p><div class=g><h2>Now</h2><h2>With variety</h2>${[["oly","Olympic triathlon"],["bike","62 mile ride"],["swim","1500 m swim"]].map(([g,t])=>`<div class=w>${t}</div>${i(g+"-0-w2.png")}${i(g+"-1-w2.png")}`).join("")}</div>`);
+await b.close();

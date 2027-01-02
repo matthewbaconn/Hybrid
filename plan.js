@@ -179,7 +179,7 @@ function buildPlan0(p, today){
   p = cleanTimes(p);
   // no long day saved (running is optional, Dec 7): the usual weekend default. A saved long day is never changed.
   if (p && p.longDay == null && Array.isArray(p.days) && p.days.length) p = {...p, longDay: p.days.includes(6) ? 6 : p.days.includes(5) ? 5 : Math.max(...p.days)};
-  if (isMulti(p.goal)) return finishPlan(applyClasses(fillGap(buildMulti(p, today), p, today), p));   // fillGap: Dec 11
+  if (isMulti(p.goal)) return finishPlan(applyClasses(varyPlan(fillGap(buildMulti(p, today), p, today), p), p));   // fillGap: Dec 11
   if (v3On(p)) return finishPlan(applyClasses(fillGap(buildRun3(p, today), p, today), p));   // plan engine v3 (Dec 10)
   const goal = p.goal, fit = fitnessFrom(p), P = {...fit.pace};
   const goalSec = p.goal !== "fitness" && p.goalSec ? p.goalSec : null;
@@ -852,6 +852,9 @@ function fitSwim(y, mk){
 }
 function fitSteps(s, step){
   if (!s.mk) return s;
+  if (s.mk.k === "v"){ const m = s.mk, v = s.type === "swim" ? s.yd >= V_YD && VS[m.id](s.yd, m.L, m.nw, m.kk) : s.min >= V_MIN && VR[m.id](s.min, m.L);
+    if (v && !/-\d/.test(v[1].join("|"))){ s.steps = v[1].map(x => [x, null, null]); s.title = (/^(Lighter|Easier)/.test(s.title) ? s.title.split(" · ")[0] : v[0]) + " · " + (s.type === "swim" ? s.yd + " yd" : hm(s.min)); return s; }
+    s.mk = {...m.was}; s.title = m.ot.replace(/ · [^·]*$/, " · " + (s.type === "swim" ? s.yd + " yd" : hm(s.min))); }
   s.mk = {...s.mk}; s.steps = (s.type === "swim" ? fitSwim(s.yd, s.mk) : fitRide(s.min, s.mk, step || 0)).map(x => [x, null, null]);
   if (s.type === "bike") s.title = s.title.replace(/ · [^·]*$/, " · " + hm(s.min));   // a 40 min interval ride was called "45 min"
   return s;
@@ -3957,6 +3960,99 @@ function gapSession(s, date, k, f){
     c.title = c.title.replace(GAP_MI_RE, "· " + mi + " mi"); c.steps[0][1] = mi; c.mi = mi;
   }
   return c;
+}
+/* ============ Varied race plans (prototype, Jan 2, 2027; p.vary only) ============
+   Each session keeps its day, length, distance and job. Only what is inside it changes: three different sets in a block, a simpler one in the
+   lighter week, and the next block brings the same three back a step bigger. Members past beginner only get the harder ones. */
+const vFill = (T, on, off, max, edge) => { let n = Math.max(2, Math.min(max, Math.floor((T - edge + off) / (on + off)))); const left = T - n * on - (n - 1) * off; return [n, left]; };
+const vRide = (T, on, off, max, say, easy) => { const big = T >= 60, e = big ? 25 : 15; let [n, left] = vFill(T, on, off, max, e); if (left < 10) return ["Warm up 10 min", (T - 15) + " min at a steady, focused effort (6 of 10)", "Cool down 5 min"];
+  const wu = Math.min(15, Math.ceil(left * .55)), x = left - wu > 15 ? left - wu - 10 : 0; return ["Warm up " + wu + " min", n + " × " + on + " min " + say + ", " + off + " min " + (easy || "easy between"), ...(x ? [x + " min easy (zone 2)"] : []), "Cool down " + (left - wu - x) + " min"]; };
+const lv = (a, L) => { const i = Math.min(3, Math.floor(L)); return Math.round(a[i] + ((a[Math.min(3, i + 1)] - a[i]) * (L - i))); };
+const V_YD = 1000, V_MIN = 45;   // shorter than this there isn't room for more than the plain set
+const VR = {   // rides: (minutes, step 0-3) => [title, lines, why]
+  spin: (T, L) => { const n = Math.round(lv([6, 8, 8, 10], L) / 2) * 2; return ["Spin-ups ride", [(T - n * 2.5 + 2) + " min easy riding", n + " × 30 s fast cadence, 2 min easy between"], "Fast, light pedalling teaches smooth legs without tiring you."]; },
+  low: (T, L) => ["Low-gear ride", vRide(T, lv([4, 5, 6, 8], L), 3, lv([4, 4, 5, 5], L), "in a big gear at 55–65 rpm (effort 5 of 10)", "easy spinning between"), "Pushing a big gear slowly builds leg strength on the bike. Ease off if your knees complain."],
+  cad: (T, L) => { const n = lv([4, 5, 6, 6], L); return ["Cadence ladder ride", vRide(T, 3, 2, n, "at 90, 100, then 110 rpm, a minute each", "easy between"), "Holding form as the pedals speed up makes your normal cadence feel easy."]; },
+  sweet: (T, L) => ["Tempo ride", vRide(T, lv([8, 10, 12, 15], L), 4, lv([2, 2, 2, 2], L), "at a steady, focused effort (6 of 10)"), "The effort just under race pace: comfortable enough to repeat, hard enough to move your fitness."],
+  ez: T => ["Easy ride", ["Easy the whole way: you can talk in full sentences", "Smooth cadence, around 85–90 rpm"], "A lighter week. Let the last three weeks sink in."],
+  long8: (T, L) => ["Threshold ride", vRide(T, lv([8, 8, 10, 12], L), 4, 4, "hard (effort 7–8 of 10)"), "Longer hard blocks raise the power you can hold for hours."],
+  hills: (T, L) => ["Hill repeats", vRide(T, lv([4, 5, 5, 6], L), 4, lv([5, 5, 6, 6], L), "uphill or in a big gear, hard (effort 8 of 10)", "easy back down"), "Climbing hard builds strength and power you will feel on every rise."],
+  overs: (T, L) => ["Over-under ride", vRide(T, lv([6, 9, 9, 12], L), 5, lv([4, 3, 3, 3], L), "hard, switching every minute and a half between effort 7 and 8 of 10"), "Going a little over, then settling without stopping, is what passing and hills ask of you."],
+  race: (T, L) => ["Race-effort ride", vRide(T, lv([12, 15, 20, 20], L), 5, lv([3, 3, 2, 3], L), "at race effort, in your race position"), "Race effort should start to feel like home. Practice eating and drinking in the blocks."],
+};
+const vSwimEnd = (left, cd0) => left + cd0;
+const VS = {   // swims: (yards, step, new swimmer) => [title, lines, why]
+  reps: (y, L, nw) => { const r = (nw ? [50, 100, 100, 200] : [100, 200, 300, 400])[Math.floor(L)], m = y - 400, n = Math.max(2, Math.floor(m / r)); return ["Endurance swim: " + r + "s", ["Warm up 200 easy", n + " × " + r + " steady, " + (r > 200 ? 30 : 20) + " s rest", "Cool down " + (y - 200 - n * r)], "The repeats get longer as the plan goes on, so race distance stops feeling far."]; },
+  ladder: y => { const ls = [[100, 200, 300, 400, 300, 200, 100], [100, 200, 300, 300, 200, 100], [100, 200, 300, 200, 100], [100, 200, 200, 100], [50, 100, 150, 100, 50]], g = ls.find(a => a.reduce((x, z) => x + z, 0) <= y - 400) || ls[4], s = g.reduce((x, z) => x + z, 0); return ["Ladder swim", ["Warm up 200 easy", ...g.map(x => x + " steady, then 20 s rest"), "Cool down " + (y - 200 - s)], "Up and back down: hold the same pace on every rung."]; },
+  pull: (y, L) => { const m = y - 600, r = L > 1 ? 200 : 100, n = Math.max(2, Math.floor(m / r)); return ["Pull swim", ["Warm up 200 easy", "4 × 50 kick, 20 s rest", n + " × " + r + " pull buoy steady, 20 s rest", "Cool down " + (y - 400 - n * r)], "A pull buoy between your legs puts the work on your arms. No buoy? Swim it with a light kick."]; },
+  drill: (y, L, nw, k) => { const d = [["catch-up", "one hand waits for the other, for a longer stroke"], ["fingertip drag", "fingertips skim the water, for high elbows"], ["six kicks and switch", "on your side, for balance and breathing"], ["closed fist", "feel the water on your forearm"]][k % 4], n = Math.max(2, Math.floor((y - 800) / 100)); return ["Technique swim: " + d[0], ["Warm up 200 easy", "8 × 50 " + d[0] + " drill/swim by 25, 15 s rest", n + " × 100 steady, 20 s rest", "Cool down " + (y - 600 - n * 100)], d[0].charAt(0).toUpperCase() + d[0].slice(1) + ": " + d[1] + ". One thing to fix at a time. The 100s are for keeping the new feel."]; },
+  quick: (y, L) => { const q = lv([8, 10, 12, 12], L), n = Math.max(2, Math.floor((y - 400 - q * 50) / 100)); return ["Speed swim: 50s", ["Warm up 200 easy", q + " × 50 quick and smooth, 20 s rest", n + " × 100 easy, 15 s rest", "Cool down " + (y - 200 - q * 50 - n * 100)], "Short and quick with plenty of rest, so your form holds while you go faster."]; },
+  css: (y, L) => { const r = L > 1 ? 200 : 100, n = Math.max(3, Math.floor((y - 600) / r)); return ["Threshold swim: " + r + "s", ["Warm up 400 easy", n + " × " + r + " at threshold (fast but repeatable), 15 s rest", "Cool down " + (y - 400 - n * r)], "The pace you could just hold for about 30 minutes. It lifts every other pace."]; },
+  broken: (y, L) => { const r = y >= 2200 ? 400 : y >= 1600 ? 300 : 200, n = Math.max(2, Math.floor((y - 600) / r)); return ["Race-effort swim: " + r + "s", ["Warm up 400 easy", n + " × " + r + " race effort, 20 s rest", "Cool down " + (y - 400 - n * r)], "Look up to sight twice each length. Race effort in pieces, with just enough rest to keep your form."]; },
+  easy: y => { const n = Math.max(2, Math.floor((y - 400) / 100)); return ["Easy swim", ["Warm up 200 easy", n + " × 100 easy, 20 s rest", "Cool down " + (y - 200 - n * 100)], "A lighter week. Relaxed, long strokes."]; },
+};
+const vMi = (mi, parts) => parts.map(x => x.slice());
+const VQ = {   // base runs, always easy miles
+  strides: (m, L) => ["Strides run", [["Easy " + m + " mi", m, "E"], [lv([4, 6, 8, 8], L) + " × 20 s strides, walk back", null, null]], "Short strides keep your legs quick before the harder weeks."],
+  hills: (m, L) => ["Hill sprints", [["Easy " + m + " mi", m, "E"], [lv([5, 6, 8, 10], L) + " × 12 s hill sprints, walk back down", null, null]], "A few seconds uphill builds strength and form with little impact."],
+  fart: (m, L) => ["Fartlek run", [["Easy " + m + " mi", m, "E"], ["In the middle: " + lv([5, 6, 7, 8], L) + " × 1 min a little quicker, 2 min easy", null, null]], "A few quicker minutes inside an easy run wake your legs up."],
+  easy: m => ["Easy run", [["Easy, you should be able to talk", m, "E"]], "A lighter week. Keep it short of any effort."],
+};
+const VT = {   // threshold runs: t = the miles at threshold the plan already had
+  cont: t => ["Tempo run", t + " mi at threshold (comfortably hard)"],
+  mile: t => t % 1 ? ["Cruise 800s", t * 2 + " × 800 m at threshold, 45 s jog between"] : ["Threshold miles", t + " × 1 mi at threshold, 1 min jog between"],
+  two: t => t >= 4 && t % 2 === 0 ? ["Threshold blocks", "2 × " + t / 2 + " mi at threshold, 2 min jog between"] : t === 3 ? ["Threshold blocks", "2 × 1.5 mi at threshold, 2 min jog between"] : ["Cruise Ks", Math.round(t / .621) + " × 1 km at threshold, 1 min jog between"],
+};
+const VH = {   // HYROX: which stations the rounds use
+  first: ["HYROX intervals: stations 1–4", "SkiErg 500 m · sled push 2 × 25 m · sled pull 2 × 25 m · 15 burpee broad jumps", "The first half of the race, in order."],
+  last: ["HYROX intervals: stations 5–8", "row 500 m · farmers carry 100 m · sandbag lunges 50 m · 30 wall balls", "The second half of the race, in order: the part where people slow down."],
+  legs: ["HYROX intervals: heavy legs", "sled push 2 × 25 m · sandbag lunges 50 m · sled pull 2 × 25 m · 30 wall balls", "The four stations that hurt the run after them most."],
+};
+const VSK = [["ergs", "SkiErg 250 m · row 250 m · SkiErg 250 m · row 250 m", "Long strokes, steady breathing"], ["wall balls and burpees", "20 wall balls · 10 burpee broad jumps · 15 wall balls · 10 burpee broad jumps", "Find a pace you never have to stop"],
+  ["sleds and lunges", "sled push 25 m · sandbag lunges 20 m · sled pull 25 m · sandbag lunges 20 m", "Short steps, low hips"], ["carries and grip", "farmers carry 100 m · row 250 m · farmers carry 100 m · 20 wall balls", "Tall chest, quick feet"]];
+function varyPlan(plan, p){
+  if (!(p.vary || globalThis.VARY) || !NEW22 || !plan || !Array.isArray(plan.weeks)) return plan;
+  const kind = plan.multi; if (!["tri", "hyrox", "swim", "bike"].includes(kind)) return plan;
+  const nw = p.fitLevel === "new", nwS = p.swimLevel === "new" || nw, base = w => w.phase.split(" ·")[0], nB = plan.weeks.filter(w => base(w) === "Base").length;
+  let bi = 0, bu = 0, k = -1;
+  plan.weeks.forEach(w => {
+    const ph = base(w), light = /lighter/.test(w.phase) || ph === "Taper"; if (ph === "Race week") return;
+    k++; const inB = ph === "Base", i = inB ? (light ? bi : bi++) : light ? bu : bu++, r = i % 3, L = Math.min(3, inB ? Math.floor(i / 3) * 3 / Math.max(3, Math.ceil(nB / 4) - 1) : Math.floor(i / 3) + (ph === "Peak" ? 1 : 0)), late = inB && nB > 6 && k >= nB / 2;
+    const all = w.days.flatMap(d => d.sessions).filter(s => !s.skipped), set = (s, v, unit, mk) => { s.title = v[0] + unit; s.steps = v[1].map(x => Array.isArray(x) ? x : [x, null, null]); s.why = v[2]; if (mk) s.mk = mk; };
+    const swims = all.filter(s => s.type === "swim"), top = swims.slice().sort((a, b) => b.yd - a.yd)[0];
+    const had = new Set(); if (top && !inB && r !== 1) had.add("broken"); swims.filter(s => s !== top).concat(top || []).forEach((s, j, a) => {
+      const long = s === top, job = long ? "end" : j === 0 ? "tech" : "speed"; let id;
+      if (light) id = long && !inB ? null : j === 0 && !long ? "drill" : long ? "reps" : "easy";
+      else if (inB) id = job === "end" ? ["reps", "ladder", "pull"][r % 3] : job === "tech" ? "drill" : nwS ? ["drill", "pull", "quick"][r % 3] : late ? ["css", "quick", "pull"][r % 3] : ["quick", "pull", "quick"][r % 3];
+      else id = job === "end" ? [null, "broken", null][r] : job === "tech" ? ["css", "drill", "css"][r] : ["quick", "css", "pull"][r];
+      if (id && had.has(id)) id = ["quick", "pull", "ladder", "reps", "drill"].find(x => !had.has(x)) || id; if (id) had.add(id); if (!id || s.yd < V_YD || !s.mk) return; s.mk = {k: "v", id, L: light ? Math.max(0, L - 1) : L, nw: nwS, kk: k + j, was: s.mk, ot: s.title}; fitSteps(s); s.why = VS[id](s.yd, s.mk.L, nwS, k + j)[2];
+    });
+    const rides = all.filter(s => s.type === "bike" && !s.long && !/^(Easy ride|Recovery spin)/.test(s.title));
+    rides.forEach((s, j) => { let id;
+      if (/^Tempo ride/.test(s.title)) id = light ? "ez" : inB && r !== 1 ? "sweet" : null;
+      else id = inB ? (light ? "ez" : nw ? ["spin", "cad", "spin"][r % 3] : late && kind === "tri" ? ["low", "sweet", "cad"][r % 3] : ["spin", "low", "cad"][r % 3]) : ph === "Peak" ? ["race", "overs", "race"][i % 3] : light ? "long8" : nw ? ["long8", "race", "long8"][i % 3] : ["long8", "hills", "overs"][i % 3];
+      if (!id || s.min < V_MIN || !s.mk) return; s.mk = {k: "v", id, L: light ? Math.max(0, L - 1) : L, was: s.mk, ot: s.title}; fitSteps(s); s.why = VR[id](s.min, s.mk.L)[2]; });
+    const lr = all.find(s => s.type === "bike" && s.long && /^Long ride/.test(s.title));
+    if (lr && !light && lr.min >= 75 && !nw){ const t = lr.min, st = (x, nm) => { lr.steps[1] = [x, null, null]; lr.title = lr.title.replace("Long ride", "Long ride: " + nm); };
+      if (inB) [null, () => st("Pick a hilly route: stay seated and steady on the climbs", "hills"), () => st("Last " + r5(lv([10, 15, 20, 30], L)) + " min a little stronger (effort 6 of 10)", "strong finish")][r % 3]?.();
+      else if (kind === "tri"){ const q = Math.round(t * .3 / 3 / 5) * 5; [null, () => st("In the middle: 3 × " + q + " min at race effort, 10 min easy between", "race blocks"), () => st("Last " + q * 2 + " min at race effort, then straight into your running shoes if you have a brick", "race finish")][i % 3]?.(); } }
+    const q = all.find(s => s.type === "workout");
+    if (q && kind === "tri"){ if (q.base){ const v = light ? VQ.easy(q.mi) : VQ[["strides", "hills", "fart"][r % 3]](q.mi, L); set(q, v, " · " + q.mi + " mi"); }
+      else { const t = q.steps[1][1], v = VT[light ? "cont" : ["cont", "mile", "two"][i % 3]](t); q.steps[1] = [v[1], t, "T"]; q.title = (ph === "Peak" && v[0] === "Tempo run" ? "Race-effort run" : v[0]) + " · " + q.mi + " mi"; } }
+    const long = all.find(s => s.type === "long");
+    if (long && !light && !nw && long.mi >= 6 && (+p.weekly || 0) >= 10){ const f = Math.min(3, 1 + Math.floor(L / 2));
+      const nm = x => { long.title = long.title.replace("Long run", "Long run: " + x); }; if (r) nm(r === 1 ? "hills" : "quicker finish");
+      if (r % 3 === 1) long.steps = [["Easy on a hilly or trail route, conversational the whole way", long.mi, "L"]];
+      if (r % 3 === 2) long.steps = [["Easy, conversational", long.mi - f, "L"], ["Last " + f + " mi a little quicker, still comfortable", f, "E"]]; }
+    if (kind === "hyrox"){
+      const hy = all.find(s => /^HYROX intervals/.test(s.title)), sk = all.find(s => /^Station skills/.test(s.title)), li = all.find(s => /^HYROX strength/.test(s.title));
+      if (hy && !light && !(r === 0 && !inB)){ const v = VH[["first", "last", "legs"][r % 3]]; hy.title = v[0] + " · " + hy.title.split(" · ")[1]; hy.steps[1] = ["Rotate stations: " + v[1], null, null]; hy.why = v[2] + " Running on tired legs is the skill HYROX tests."; }
+      if (q && !q.base && q.k === "T"){ const t = q.steps[1][1], v = (t <= 3 ? ["6 × 800 m at threshold, " + r5(lv([90, 75, 60, 60], L)) + " s rest", "5 × 1 km at threshold, " + r5(lv([90, 75, 60, 60], L)) + " s rest", "3 × 1 mi at threshold, 2 min rest"] : ["8 × 1 km at threshold, " + r5(lv([60, 60, 45, 45], L)) + " s rest", "5 × 1 mi at threshold, 90 s rest", "10 × 800 m at threshold, 45 s rest"])[light ? 0 : r % 3]; q.steps[1] = [v, t, "T"]; q.title = v.split(" at ")[0] + (t <= 3 || v[0] !== "8" ? " at threshold" : " at race effort"); q.why = "About the same running at the same effort each week, cut a different way. The rests shrink as you get fitter."; }
+      if (sk){ const v = VSK[k % 4]; sk.title = "Station skills: " + v[0] + " · 40 min"; sk.steps = [[[3, 3, 4, 4][Math.floor(L)] + " rounds, moderate: " + v[1], null, null], [v[2], null, null]]; }
+      if (li && !light && !/light/.test(li.title)) li.title = "HYROX strength: " + (k % 2 ? "pull and grip" : "squat and press");
+      if (li && !light && k % 2){ li.steps = ["Back squat 4 × 6", "Romanian deadlift 4 × 6", "Step-ups 3 × 10 / leg", "Barbell row 3 × 8", "Farmer's carry 3 × 40 m"].map(x => [x, null, null]); li.why = "The other half of HYROX strength: pulling, grip and one leg at a time. It alternates with the squat and press week."; } }
+  });
+  return plan;
 }
 function fillGap(plan, p, today){
   if (!plan || !Array.isArray(plan.weeks) || !plan.weeks.length || !plan.raceDate) return plan;
