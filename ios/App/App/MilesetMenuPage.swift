@@ -115,7 +115,7 @@ final class MenuPage: UIViewController, UICollectionViewDelegate, UIAdaptivePres
 }
 
 final class TileCell: UICollectionViewCell {
-    private let pic = UIImageView(), round = UIView(), name = UILabel(), more = UILabel(), next = UIImageView(image: UIImage(systemName: "chevron.right", withConfiguration: UIImage.SymbolConfiguration(textStyle: .footnote, scale: .medium))), words = UIStackView(), line = UIStackView()
+    private let pic = UIImageView(), round = UIView(), name = UILabel(), more = UILabel(), arrow = UIImageView(image: UIImage(systemName: "chevron.right", withConfiguration: UIImage.SymbolConfiguration(textStyle: .footnote, scale: .medium))), words = UIStackView(), line = UIStackView()
     private var at = 0
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -123,9 +123,9 @@ final class TileCell: UICollectionViewCell {
         round.addSubview(pic); round.layer.cornerRadius = 21
         for l in [name, more] { l.adjustsFontForContentSizeCategory = true; l.numberOfLines = 0; words.addArrangedSubview(l) }
         words.axis = .vertical; words.spacing = 3
-        for v in [round, words, next] { line.addArrangedSubview(v) }
+        for v in [round, words, arrow] { line.addArrangedSubview(v) }
         line.alignment = .center; line.translatesAutoresizingMaskIntoConstraints = false
-        next.tintColor = .white; next.setContentHuggingPriority(.required, for: .horizontal); next.setContentCompressionResistancePriority(.required, for: .horizontal)
+        arrow.tintColor = .white; arrow.setContentHuggingPriority(.required, for: .horizontal); arrow.setContentCompressionResistancePriority(.required, for: .horizontal)
         contentView.addSubview(line)
         let low = line.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -12)
         low.priority = .init(999)
@@ -145,7 +145,7 @@ final class TileCell: UICollectionViewCell {
         pic.image = SheetPics.icon(x.icon); pic.tintColor = big ? .white : tile ? .mLink : .mSoft
         side.constant = size; disc.constant = room; disc2.constant = room; tall.constant = big ? 76 : tile ? 84 : 50
         round.backgroundColor = big ? UIColor.white.withAlphaComponent(0.18) : .clear
-        name.text = x.t; more.text = x.s; more.isHidden = x.s.isEmpty; next.isHidden = !big
+        name.text = x.t; more.text = x.s; more.isHidden = x.s.isEmpty; arrow.isHidden = !big
         name.font = big ? UIFontMetrics(forTextStyle: .title3).scaledFont(for: .systemFont(ofSize: 20, weight: .bold)) : UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: .systemFont(ofSize: 15, weight: .semibold))
         more.font = .preferredFont(forTextStyle: .footnote)
         name.textColor = big ? .white : .mInk; more.textColor = .white

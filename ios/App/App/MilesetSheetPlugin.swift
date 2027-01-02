@@ -91,25 +91,27 @@ protocol FacePage: UIViewController, UIAdaptivePresentationControllerDelegate {
 // ---- what the page sends ----
 struct SheetItem: Equatable {
     let k: String, t: String, on: Bool, off: Bool
+    var ph = "", s = ""
     init(_ k: String, _ t: String, off: Bool = false) { self.k = k; self.t = t; on = false; self.off = off }
     init?(_ o: JSObject) {
         guard let k = o["k"] as? String, let t = o["t"] as? String else { return nil }
         self.k = k; self.t = t; on = o["on"] as? Bool ?? false; off = o["off"] as? Bool ?? false
+        ph = o["ph"] as? String ?? ""; s = o["s"] as? String ?? ""
     }
 }
 struct SheetRow: Equatable {
-    // tap, field, area, seg, menu, date, switch, pic, say, busy, big
-    let id: String, kind: String, k: String, t: String, s: String, v: String, u: String, ph: String, num: String, icon: String, src: String
+    // tap, field, search, area, seg, menu, date, switch, pic, say, busy, big, cols and trio (an exercise with its sets and reps), ord (dragged into order)
+    let id: String, kind: String, k: String, t: String, s: String, v: String, u: String, ph: String, num: String, icon: String, src: String, o: String
     let min: String, max: String, mode: String
-    let off: Bool, red: Bool, link: Bool, on: Bool, fill: Bool, chev: Bool, bold: Bool
+    let off: Bool, red: Bool, link: Bool, on: Bool, fill: Bool, chev: Bool, bold: Bool, tint: Bool
     let items: [SheetItem], lines: [SheetItem]   // lines: what a coach card lists, k at the left
     init?(_ o: JSObject) {
         guard let id = o["id"] as? String, let kind = o["kind"] as? String else { return nil }
         func s(_ n: String) -> String { o[n] as? String ?? "" }
         func b(_ n: String) -> Bool { o[n] as? Bool ?? false }
-        self.id = id; self.kind = kind; k = s("k"); t = s("t"); self.s = s("s"); v = s("v"); u = s("u"); ph = s("ph"); num = s("num"); icon = s("icon"); src = s("src")
+        self.id = id; self.kind = kind; k = s("k"); t = s("t"); self.s = s("s"); v = s("v"); u = s("u"); ph = s("ph"); num = s("num"); icon = s("icon"); src = s("src"); o = s("o")
         min = s("min"); max = s("max"); mode = s("mode")
-        off = b("off"); red = b("red"); link = b("link"); on = b("on"); fill = b("fill"); chev = b("chev"); bold = b("bold")
+        off = b("off"); red = b("red"); link = b("link"); on = b("on"); fill = b("fill"); chev = b("chev"); bold = b("bold"); tint = b("tint")
         func list(_ n: String) -> [SheetItem] { (o[n] as? [JSValue] ?? []).compactMap { ($0 as? JSObject).flatMap { SheetItem($0) } } }
         items = list("items"); lines = list("lines")
     }
@@ -133,7 +135,7 @@ struct SheetFace {
     let flash: String, n: Int
     let menu: Bool   // the + (MilesetMenuPage.swift)
     let chat: Bool, busy: Bool, logo: String, err: String, input: SheetRow?   // the coach (MilesetChatPage.swift)
-    let title: String, sub: String, left: SheetButton?, right: SheetButton?, full: Bool, view: String, focus: String, search: String?, parts: [SheetPart]
+    let title: String, sub: String, left: SheetButton?, right: SheetButton?, full: Bool, view: String, focus: String, names: [String], parts: [SheetPart]
     init?(_ o: JSObject) {
         guard let title = o["title"] as? String else { return nil }
         self.title = title; sub = o["sub"] as? String ?? ""
@@ -142,7 +144,7 @@ struct SheetFace {
         chat = o["chat"] as? Bool ?? false; busy = o["busy"] as? Bool ?? false; logo = o["logo"] as? String ?? ""; err = o["err"] as? String ?? ""
         input = (o["input"] as? JSObject).flatMap { SheetRow($0) }
         flash = o["flash"] as? String ?? ""; n = (o["n"] as? NSNumber)?.intValue ?? 0
-        full = o["full"] as? Bool ?? false; view = o["view"] as? String ?? ""; focus = o["focus"] as? String ?? ""; search = o["search"] as? String
+        full = o["full"] as? Bool ?? false; view = o["view"] as? String ?? ""; focus = o["focus"] as? String ?? ""; names = (o["names"] as? [JSValue] ?? []).compactMap { $0 as? String }
         parts = (o["parts"] as? [JSValue] ?? []).compactMap { ($0 as? JSObject).flatMap { SheetPart($0) } }.filter { !$0.rows.isEmpty || !$0.foot.isEmpty || !$0.head.isEmpty }
         var seen = Set<String>()   // Apple's list stops the app on a name used twice, so such a page is refused and the web one shows
         for id in parts.flatMap({ $0.rows.map { $0.id } }) where !seen.insert(id).inserted { return nil }
@@ -189,12 +191,13 @@ final class SheetPage: UITableViewController, UIAdaptivePresentationControllerDe
         tableView.keyboardDismissMode = .interactive
         tableView.separatorColor = UIColor.mSoft.withAlphaComponent(0.25)
         if #available(iOS 15.0, *) { tableView.sectionHeaderTopPadding = 8 }
-        for (name, kind) in [("tap", UITableViewCell.self), ("field", FieldCell.self), ("area", AreaCell.self), ("seg", SegCell.self), ("menu", MenuCell.self), ("date", DateCell.self),
+        for (name, kind) in [("tap", UITableViewCell.self), ("field", FieldCell.self), ("search", SearchCell.self), ("cols", ColsCell.self), ("trio", TrioCell.self), ("area", AreaCell.self), ("seg", SegCell.self), ("menu", MenuCell.self), ("date", DateCell.self),
                              ("switch", SwitchCell.self), ("pic", PicCell.self), ("big", BigCell.self)] as [(String, UITableViewCell.Type)] {
             tableView.register(kind, forCellReuseIdentifier: name)
         }
         data = SheetData(tableView: tableView) { [weak self] table, at, id in self?.cell(table, at, id) ?? UITableViewCell() }
         data.defaultRowAnimation = .fade
+        data.moved = { [weak self] a, b in self?.tell?("move", "\(a),\(b)") }
         let bar = UINavigationBarAppearance()
         bar.configureWithDefaultBackground()
         bar.backgroundColor = .mPage
@@ -217,6 +220,8 @@ final class SheetPage: UITableViewController, UIAdaptivePresentationControllerDe
         var shot = NSDiffableDataSourceSnapshot<String, String>()
         for p in next.parts { shot.appendSections([p.id]); shot.appendItems(p.rows.map { $0.id }, toSection: p.id) }
         data.parts = next.parts
+        let order = next.parts.contains { $0.rows.first?.kind == "ord" }
+        if tableView.isEditing != order { tableView.setEditing(order, animated: !first) }
         let same = !first && was.parts.map { $0.id } == next.parts.map { $0.id } && was.parts.map { $0.rows.map { $0.id } } == next.parts.map { $0.rows.map { $0.id } }
         if same {
             // the same rows: only what changed, in place, so the box being typed in keeps its keyboard
@@ -263,9 +268,10 @@ final class SheetPage: UITableViewController, UIAdaptivePresentationControllerDe
         focus()
     }
     private func focus() {   // the box the page would put the cursor in, once per screen
-        guard !face.focus.isEmpty, focused != face.focus, let at = data.indexPath(for: face.focus), let cell = tableView.cellForRow(at: at) as? Typed else { return }
+        guard !face.focus.isEmpty, focused != face.focus, let id = rows.first(where: { $0.key == face.focus || $0.value.lines.contains { $0.k == face.focus } })?.key, let at = data.indexPath(for: id) else { return }
         focused = face.focus
-        cell.type()
+        if tableView.cellForRow(at: at) == nil { tableView.scrollToRow(at: at, at: .middle, animated: false); tableView.layoutIfNeeded() }
+        (tableView.cellForRow(at: at) as? Typed)?.type(face.focus)
     }
 
     // ---- title bar ----
@@ -289,6 +295,17 @@ final class SheetPage: UITableViewController, UIAdaptivePresentationControllerDe
         item.tintColor = b.strong ? .mLink : .mInk
         item.isEnabled = !b.off
         return item
+    }
+
+    override func tableView(_ t: UITableView, editingStyleForRowAt at: IndexPath) -> UITableViewCell.EditingStyle { .none }
+    override func tableView(_ t: UITableView, shouldIndentWhileEditingRowAt at: IndexPath) -> Bool { false }
+    override func tableView(_ t: UITableView, targetIndexPathForMoveFromRowAt from: IndexPath, toProposedIndexPath to: IndexPath) -> IndexPath {
+        from.section == to.section ? to : IndexPath(row: to.section < from.section ? 0 : t.numberOfRows(inSection: from.section) - 1, section: from.section)
+    }
+    override func tableView(_ t: UITableView, trailingSwipeActionsConfigurationForRowAt at: IndexPath) -> UISwipeActionsConfiguration? {   // an exercise also goes by swiping, like a row in Apple's own apps
+        guard let id = data.itemIdentifier(for: at), let x = rows[id], x.kind == "trio" else { return nil }
+        let gone = UIContextualAction(style: .destructive, title: "Remove") { [weak self] _, _, done in self?.tell?(x.k, nil); done(true) }
+        return UISwipeActionsConfiguration(actions: [gone])
     }
 
     // ---- height: as tall as its rows, or the whole screen for the ones you type in ----
@@ -315,13 +332,13 @@ final class SheetPage: UITableViewController, UIAdaptivePresentationControllerDe
     // ---- rows ----
     private func cell(_ table: UITableView, _ at: IndexPath, _ id: String) -> UITableViewCell? {
         guard let row = rows[id] else { return nil }
-        let name = ["field", "area", "seg", "menu", "date", "switch", "pic", "big"].contains(row.kind) ? row.kind : "tap"
+        let name = ["field", "search", "cols", "trio", "area", "seg", "menu", "date", "switch", "pic", "big"].contains(row.kind) ? row.kind : "tap"
         let cell = table.dequeueReusableCell(withIdentifier: name, for: at)
         dress(cell, row)
         return cell
     }
     private func dress(_ cell: UITableViewCell, _ x: SheetRow) {
-        let clear = ["seg", "big", "pic"].contains(x.kind) || (x.kind == "say" && !x.bold) || x.kind == "busy"
+        let clear = ["seg", "big", "pic", "search"].contains(x.kind) || (x.kind == "say" && !x.bold) || x.kind == "busy"
         cell.configurationUpdateHandler = { cell, state in
             var b = clear ? UIBackgroundConfiguration.clear() : .listGroupedCell()
             if !clear { b.backgroundColor = state.isHighlighted || state.isSelected ? .mDown : .mCard }
@@ -333,12 +350,18 @@ final class SheetPage: UITableViewController, UIAdaptivePresentationControllerDe
             own.say = { [weak self] v in self?.tell?(x.k, v) }
             own.sayTo = { [weak self] k, v in self?.tell?(k, v) }
             own.behind = face.n < sent
+            (own as? TrioCell)?.names = face.names
             own.draw(x)
             return
         }
         var c = UIListContentConfiguration.subtitleCell()
         if x.kind == "tap", !x.v.isEmpty, x.s.isEmpty { c = .valueCell(); c.secondaryText = x.v } else { c.secondaryText = x.s.isEmpty ? nil : x.s }
         c.text = x.t.isEmpty ? nil : x.t
+        if !x.o.isEmpty {   // the small word over the name, as "Run workout"
+            let all = NSMutableAttributedString(string: x.o + "\n", attributes: [.font: UIFont.preferredFont(forTextStyle: .footnote), .foregroundColor: UIColor.mLink])
+            all.append(NSAttributedString(string: x.t, attributes: [.font: UIFont.preferredFont(forTextStyle: .headline), .foregroundColor: UIColor.mInk]))
+            c.attributedText = all
+        }
         c.textProperties.color = x.off ? .mSoft : x.red ? .systemRed : x.link ? .mLink : x.kind == "say" && !x.bold ? .mSoft : .mInk
         if x.kind == "say" { c.textProperties.font = .preferredFont(forTextStyle: x.bold ? .headline : .subheadline) }
         c.secondaryTextProperties.color = .mSoft
@@ -346,7 +369,7 @@ final class SheetPage: UITableViewController, UIAdaptivePresentationControllerDe
         c.textToSecondaryTextVerticalPadding = 2
         if let pic = SheetPics.icon(x.icon) {
             c.image = pic
-            c.imageProperties.tintColor = x.off ? .mSoft : .mInk
+            c.imageProperties.tintColor = x.off ? .mSoft : x.tint ? .mLink : .mInk
             c.imageProperties.reservedLayoutSize = CGSize(width: 28, height: 28)
             c.imageProperties.maximumSize = CGSize(width: 24, height: 24)
         }
@@ -391,7 +414,21 @@ final class SheetPage: UITableViewController, UIAdaptivePresentationControllerDe
         return view
     }
 }
-final class SheetData: UITableViewDiffableDataSource<String, String> { var parts: [SheetPart] = [] }
+final class SheetData: UITableViewDiffableDataSource<String, String> {
+    var parts: [SheetPart] = []
+    var moved: ((Int, Int) -> Void)?
+    private func part(_ at: IndexPath) -> SheetPart? { parts.indices.contains(at.section) ? parts[at.section] : nil }
+    override func tableView(_ t: UITableView, canMoveRowAt at: IndexPath) -> Bool { part(at)?.rows.first?.kind == "ord" }
+    override func tableView(_ t: UITableView, canEditRowAt at: IndexPath) -> Bool { part(at)?.rows.first?.kind == "ord" }
+    override func tableView(_ t: UITableView, moveRowAt from: IndexPath, to: IndexPath) {
+        guard from != to, let a = itemIdentifier(for: from), let b = itemIdentifier(for: to) else { return }
+        var s = snapshot()
+        if from.row < to.row { s.moveItem(a, afterItem: b) } else { s.moveItem(a, beforeItem: b) }
+        apply(s, animatingDifferences: false)
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        moved?(from.row, to.row)
+    }
+}
 
 enum SheetPics {
     private static var kept: [String: UIImage] = [:]
@@ -409,7 +446,7 @@ enum SheetPics {
     }
 }
 
-protocol Typed { func type() }
+protocol Typed { func type(_ k: String) }
 class SheetCell: UITableViewCell {
     var say: ((String?) -> Void)?
     var behind = false   // an answer from before the last letter: the box being typed in keeps what was typed
@@ -462,7 +499,7 @@ final class FieldCell: SheetCell, UITextFieldDelegate, Typed {
     @objc private func typed() { say?(box.text ?? "") }
     func textFieldShouldReturn(_ box: UITextField) -> Bool { box.resignFirstResponder(); return true }
     func textFieldDidBeginEditing(_ box: UITextField) { if box.keyboardType != .default { DispatchQueue.main.async { box.selectAll(nil) } } }   // a number is replaced, not added to
-    func type() { box.becomeFirstResponder() }
+    func type(_ k: String) { box.becomeFirstResponder() }
 }
 
 final class AreaCell: SheetCell, UITextViewDelegate, Typed {
@@ -489,7 +526,7 @@ final class AreaCell: SheetCell, UITextViewDelegate, Typed {
         say?(box.text)
         if let table = sequence(first: superview, next: { $0?.superview }).first(where: { $0 is UITableView }) as? UITableView { UIView.performWithoutAnimation { table.beginUpdates(); table.endUpdates() } }
     }
-    func type() { box.becomeFirstResponder() }
+    func type(_ k: String) { box.becomeFirstResponder() }
 }
 
 final class SegCell: SheetCell {
@@ -641,5 +678,117 @@ final class BigCell: SheetCell {
         c.image = SheetPics.icon(x.icon); c.imagePadding = 8
         big.configuration = c
         big.isEnabled = !x.off
+    }
+}
+
+final class SearchCell: SheetCell, UITextFieldDelegate, Typed {
+    private let box = UISearchTextField()
+    override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+        super.init(style: style, reuseIdentifier: reuseIdentifier)
+        box.font = .preferredFont(forTextStyle: .body); box.adjustsFontForContentSizeCategory = true; box.textColor = .mInk; box.tintColor = .mLink; box.backgroundColor = .mCard
+        box.returnKeyType = .search; box.autocorrectionType = .no; box.delegate = self
+        box.addAction(UIAction { [weak self] _ in self?.say?(self?.box.text ?? "") }, for: .editingChanged)
+        pin(box, .init(top: 2, leading: 0, bottom: 2, trailing: 0))
+        box.heightAnchor.constraint(greaterThanOrEqualToConstant: 40).isActive = true
+    }
+    required init?(coder: NSCoder) { nil }
+    override func draw(_ x: SheetRow) {
+        if box.text != x.v && !(box.isFirstResponder && behind) { box.text = x.v }
+        box.attributedPlaceholder = NSAttributedString(string: x.ph, attributes: [.foregroundColor: UIColor.mSoft])
+        box.accessibilityLabel = x.s
+    }
+    func textFieldShouldReturn(_ b: UITextField) -> Bool { b.resignFirstResponder(); say?("\n"); return true }
+    func type(_ k: String) { box.becomeFirstResponder() }
+}
+
+// Exercise, Sets, Reps over their boxes
+final class ColsCell: SheetCell {
+    private let line = UIStackView()
+    override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+        super.init(style: style, reuseIdentifier: reuseIdentifier)
+        line.spacing = 8
+        pin(line, .init(top: 8, leading: 16, bottom: 6, trailing: 44))
+    }
+    required init?(coder: NSCoder) { nil }
+    override func draw(_ x: SheetRow) {
+        for v in line.arrangedSubviews { v.removeFromSuperview() }
+        for (n, i) in x.items.prefix(3).enumerated() {
+            let l = label(.footnote, .mSoft)
+            l.text = i.t; l.numberOfLines = 1; l.maximumContentSizeCategory = .accessibilityMedium
+            if n > 0 { l.textAlignment = .center; l.widthAnchor.constraint(equalToConstant: 52).isActive = true }
+            line.addArrangedSubview(l)
+        }
+    }
+}
+final class TrioCell: SheetCell, UITextFieldDelegate, Typed {
+    private let boxes = [UITextField(), UITextField(), UITextField()], gone = UIButton(type: .system), line = UIStackView()
+    private var keys = ["", "", ""]
+    private lazy var hints = HintBar { [weak self] name in
+        guard let self = self else { return }
+        UISelectionFeedbackGenerator().selectionChanged()
+        self.boxes[0].text = name; self.sayTo?(self.keys[0], name); self.boxes[1].becomeFirstResponder()
+    }
+    var names: [String] = []
+    override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+        super.init(style: style, reuseIdentifier: reuseIdentifier)
+        for (n, b) in boxes.enumerated() {
+            b.font = .preferredFont(forTextStyle: .body); b.adjustsFontForContentSizeCategory = true; b.textColor = .mInk; b.tintColor = .mLink; b.delegate = self; b.returnKeyType = n == 0 ? .next : .done; b.tag = n
+            b.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+            if n > 0 { b.textAlignment = .center; b.keyboardType = .numberPad; b.backgroundColor = .mPage; b.layer.cornerRadius = 8; b.layer.cornerCurve = .continuous; b.widthAnchor.constraint(equalToConstant: 52).isActive = true; b.maximumContentSizeCategory = .accessibilityMedium }
+            b.addAction(UIAction { [weak self, weak b] _ in guard let self = self, let b = b else { return }; self.sayTo?(self.keys[b.tag], b.text ?? ""); if b.tag == 0 { self.hint() } }, for: .editingChanged)
+            line.addArrangedSubview(b)
+        }
+        boxes[0].autocapitalizationType = .sentences; boxes[0].autocorrectionType = .no
+        gone.setImage(UIImage(systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(textStyle: .footnote)), for: .normal); gone.tintColor = .mSoft
+        gone.widthAnchor.constraint(equalToConstant: 40).isActive = true; gone.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+        gone.addAction(UIAction { [weak self] _ in self?.say?(nil) }, for: .touchUpInside)
+        line.addArrangedSubview(gone); line.spacing = 8; line.alignment = .center
+        pin(line, .init(top: 3, leading: 16, bottom: 3, trailing: 0))
+    }
+    required init?(coder: NSCoder) { nil }
+    override func draw(_ x: SheetRow) {
+        for (n, i) in x.lines.prefix(3).enumerated() {
+            let b = boxes[n]
+            keys[n] = i.k
+            if b.text != i.t && !(b.isFirstResponder && behind) { b.text = i.t }
+            b.attributedPlaceholder = NSAttributedString(string: i.ph, attributes: [.foregroundColor: UIColor.mSoft.withAlphaComponent(0.75)])
+            b.accessibilityLabel = i.s
+        }
+        gone.accessibilityLabel = x.t
+    }
+    private func hint() {
+        let q = (boxes[0].text ?? "").trimmingCharacters(in: .whitespaces).lowercased()
+        let fit = q.count < 2 ? [] : names.filter { $0.lowercased().contains(q) && $0.lowercased() != q }.sorted { a, b in (a.lowercased().hasPrefix(q) ? 0 : 1, a) < (b.lowercased().hasPrefix(q) ? 0 : 1, b) }
+        hints.show(Array(fit.prefix(8)))
+        let want: UIView? = fit.isEmpty ? nil : hints
+        if boxes[0].inputAccessoryView !== want { boxes[0].inputAccessoryView = want; boxes[0].reloadInputViews() }
+    }
+    func textFieldDidBeginEditing(_ b: UITextField) { if b.tag > 0 { DispatchQueue.main.async { b.selectAll(nil) } } else { hint() } }
+    func textFieldShouldReturn(_ b: UITextField) -> Bool { if b.tag == 0 { boxes[1].becomeFirstResponder() } else { b.resignFirstResponder() }; return true }
+    func textField(_ b: UITextField, shouldChangeCharactersIn r: NSRange, replacementString s: String) -> Bool { ((b.text ?? "") as NSString).length - r.length + (s as NSString).length <= [60, 2, 3][b.tag] }
+    func type(_ k: String) { (keys.firstIndex(of: k).map { boxes[$0] } ?? boxes[0]).becomeFirstResponder() }
+}
+
+// names to tap over the keyboard, as the page's own list did
+final class HintBar: UIInputView {
+    private let row = UIStackView(), scroll = UIScrollView(), pick: (String) -> Void
+    init(pick: @escaping (String) -> Void) {
+        self.pick = pick
+        super.init(frame: CGRect(x: 0, y: 0, width: 320, height: 48), inputViewStyle: .keyboard)
+        scroll.showsHorizontalScrollIndicator = false; row.spacing = 8
+        for v in [scroll, row] { v.translatesAutoresizingMaskIntoConstraints = false }
+        addSubview(scroll); scroll.addSubview(row)
+        NSLayoutConstraint.activate([scroll.topAnchor.constraint(equalTo: topAnchor), scroll.bottomAnchor.constraint(equalTo: bottomAnchor), scroll.leadingAnchor.constraint(equalTo: leadingAnchor), scroll.trailingAnchor.constraint(equalTo: trailingAnchor),
+                                     row.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 4), row.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -4), row.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 12), row.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -12), row.heightAnchor.constraint(equalTo: scroll.frameLayoutGuide.heightAnchor, constant: -8)])
+    }
+    required init?(coder: NSCoder) { nil }
+    func show(_ names: [String]) {
+        for v in row.arrangedSubviews { v.removeFromSuperview() }
+        for n in names {
+            var c = UIButton.Configuration.gray()
+            c.title = n; c.cornerStyle = .capsule; c.baseForegroundColor = .mInk; c.contentInsets = .init(top: 8, leading: 14, bottom: 8, trailing: 14)
+            row.addArrangedSubview(UIButton(configuration: c, primaryAction: UIAction { [weak self] _ in self?.pick(n) }))
+        }
+        scroll.contentOffset = .zero
     }
 }

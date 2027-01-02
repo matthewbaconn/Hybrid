@@ -13311,6 +13311,7 @@ function chgRender(){
       '<div class="two"><label class="f">Distance (' + uDU() + ')<input id="co-mi" inputmode="decimal" value="' + esc(String(o.mi || "")) + '" placeholder="optional"></label><label class="f">Time (min)<input id="co-min" inputmode="numeric" value="' + esc(String(o.min || "")) + '" placeholder="optional"></label></div>' +
       '<label class="f">Steps<textarea id="co-steps" maxlength="1600" placeholder="One per line. For strength, write Back squat 4 × 5 to track your progress.">' + esc(o.steps) + '</textarea></label>';
   }
+  el.dataset.v = chg.tab + (chg.ex == null ? "" : "x");
   el.innerHTML = '<h2 id="chg-h">Change workout</h2><p class="sub">' + DAYF[dow(chg.key.slice(0, 10))] + ', ' + fmtD(chg.key.slice(0, 10)) + ': <b style="color:var(--ink)">' + escU(s.title) + '</b>' + (s.was ? ' (planned: ' + escU(s.was) + ')' : '') + '</p>' +
     '<div class="chgtabs" role="group" aria-label="How to change it">' + tabs.map(([k, l]) => '<button type="button" data-act="chgtab" data-k="' + k + '" aria-pressed="' + (chg.tab === k) + '">' + l + '</button>').join("") + '</div>' +
     (chg.err ? '<p class="err" role="alert">' + esc(chg.err) + '</p>' : '') + body +
@@ -20772,7 +20773,7 @@ if (typeof MutationObserver === "function") new MutationObserver(recs => {
    As above, for whole sheets: shMap reads what is on the page's sheet, the iPhone draws it with Apple's parts (MilesetSheetPlugin.swift), and
    every tap or letter comes back as {k, v} and is done to the page's own button or box. After that, and whenever the page changes its sheet,
    the new one goes over. A part Apple can't draw (the live camera) makes shMap answer null, and ours shows for as long. tests/own_sheets.mjs */
-const OWN_SHEET = ".fadd, .fed, .asks";
+const OWN_SHEET = ".fadd, .fed, .asks:not(.nask), .chg:not(.cnt), .rsearch, .myws";
 let sh = null;   // {b: the .back, refs: key -> element, up, sent, ob, tm, typed}
 const shIcons = new Map();   // the icon's drawing -> its picture, "" while it's being made
 function shIcon(v){ if (!v) return ""; const k = v.innerHTML; if (!shIcons.has(k)){ shIcons.set(k, ""); svgPic(v).then(p => { shIcons.set(k, p); shSoon(); }, () => {}); } return shIcons.get(k); }
@@ -20799,20 +20800,26 @@ function shMap(s, refs){
   const gone = e => e.hidden || e.type === "hidden" || getComputedStyle(e).display === "none";
   let head = "", part = null;
   const open = (id, o) => { part = {id: "p" + parts.length + (id || ""), head, foot: "", rows: [], ...o}; head = ""; parts.push(part); return part; };
-  const add = (r, loose) => { if (!part || (loose && !part.loose) || head) open("", {loose}); if (!r.id) r.id = r.k || r.kind + ":" + r.t + "~" + parts.length + "." + part.rows.length; part.rows.push(r); };
-  const btn = e => { const b = e.querySelector("b"), sm = [...e.querySelectorAll("small, div > span")].filter(x => x !== b).map(say).join(" "), v = say(e.querySelector(".fd-c")), t = say(b) || say(e) || e.getAttribute("aria-label") || "";
-    return {kind: "tap", k: key(e), t, s: b ? sm : "", v, icon: shIcon(e.querySelector("svg.ic")), off: !!e.disabled, red: e.matches(".fed-del, .danger"), link: e.matches(".linkbtn"), chev: e.matches(".srow") && !v, on: e.getAttribute("aria-checked") === "true" || e.getAttribute("aria-pressed") === "true"}; };
+  const add = (r, loose) => { if (!part || !!loose !== !!part.loose || head) open("", {loose}); if (!r.id) r.id = r.k || r.kind + ":" + r.t + "~" + parts.length + "." + part.rows.length; part.rows.push(r); };
+  const btn = e => { const b = e.querySelector("b"), sm = [...e.querySelectorAll("small, div > span:not(.ty)")].filter(x => x !== b).map(say).filter(Boolean).join("\n"), v = say(e.querySelector(".fd-c, .chip2")), i = e.querySelector("svg.ic"), t = say(b) || say(e) || e.getAttribute("aria-label") || "";
+    return {kind: "tap", k: key(e), t, s: b ? sm : "", v, icon: shIcon(i), o: say(e.querySelector(".ty")), tint: !!i && !!i.closest(".cw-ic"), off: !!e.disabled, red: e.matches(".fed-del, .danger, [data-act=mywdel]"), link: e.matches(".linkbtn"), chev: !v && (e.matches(".srow") || !!e.querySelector(".rchev")), on: e.getAttribute("aria-checked") === "true" || e.getAttribute("aria-pressed") === "true"}; };
   const box = (e, l, u) => { const k = key(e), lab = e.getAttribute("aria-label") || "";
     if (e.tagName === "SELECT") return {kind: "menu", k, t: l || lab, v: e.value, off: e.disabled, items: [...e.options].filter(o => !o.hidden).map(o => ({k: o.value, t: say(o), on: o.selected}))};
     if (e.tagName === "TEXTAREA") return {kind: "area", k, t: l, s: lab, v: e.value, ph: e.placeholder};
     if (/^(date|time|datetime-local)$/.test(e.type)) return {kind: "date", k, t: l || lab, v: e.value, min: e.min, max: e.max, mode: e.type === "time" ? "time" : e.type === "date" ? "date" : "both", off: e.disabled};
     if (e.type === "checkbox") return {kind: "switch", k, t: l || lab, on: e.checked, off: e.disabled};
+    if (e.type === "search") return {kind: "search", k, s: lab, v: e.value, ph: e.placeholder};
     return {kind: "field", k, t: l || "", s: lab, v: e.value, ph: e.placeholder, u: u || "", num: e.inputMode === "decimal" ? "d" : e.inputMode === "numeric" || e.type === "number" ? "n" : "", off: e.disabled}; };
   const walk = e => {
     if (gone(e)) return; const T = e.tagName;
     if (e.matches(".fa-hd")){ const h = e.querySelector("h2"), sm = h.querySelector("small"), B = [...e.querySelectorAll("button")]; F.title = own(h) || say(h); F.sub = say(sm); if (s.matches(".fed-q")) B.length = 1;   // asking "You're fasting": Save waits
      
       B.forEach((x, i) => { const last = i === B.length - 1 && i > 0; F[last ? "right" : "left"] = {k: key(x), t: x.matches(".fa-tb") ? say(x) : "x", off: !!x.disabled, strong: last}; }); return; }
+    if (e.matches(".myws-h")){ const x = e.querySelector("button"); F.title = say(e.querySelector("b")); F.sub = say(e.querySelector("b + span")); if (x) F.right = {k: key(x), t: "x"}; return; }
+    if (e.matches(".sx[data-act=close]") && !F.left && !F.right){ F.right = {k: key(e), t: "x"}; return; }
+    if (e.matches(".mywe")){ open("x", {}); for (const r of e.children){ if (r.matches(".mywe-h")) part.rows.push({id: "cols", kind: "cols", items: [...r.children].map(c => ({k: "", t: say(c)}))}); else { const q = [...r.querySelectorAll("input")], x = r.querySelector("button"), k = key(x); part.rows.push({id: k, kind: "trio", k, t: x.getAttribute("aria-label"), lines: q.map(i => ({k: key(i), t: i.value, ph: i.placeholder, s: i.getAttribute("aria-label"), on: i.inputMode === "numeric"}))}); } }
+      const dl = s.querySelector("datalist"); if (dl) F.names = [...dl.options].map(o => o.value); part = null; return; }
+    if (e.matches(".mywo")){ open("o", {}); part.rows.push(...[...e.children].map((l, i) => ({id: "ord:" + say(l.querySelector("span")) + "~" + i, kind: "ord", t: say(l.querySelector("span"))}))); part = null; return; }
     if (T === "H2" && !F.title){ F.title = own(e) || say(e); return; }
     if (T === "SVG" || T === "svg") return;
     if (e.matches('[role="radiogroup"], .fa-srv, .chgtabs')){ const t = e.getAttribute("aria-label") || head; if (e.matches(".fa-srv")) head = t; open("", {}); part.rows.push({id: "seg:" + t, kind: "seg", t, items: [...e.querySelectorAll("button")].map(x => ({k: key(x), t: say(x), on: x.getAttribute("aria-checked") === "true" || x.getAttribute("aria-pressed") === "true"}))}); part = null; return; }
@@ -20823,8 +20830,8 @@ function shMap(s, refs){
     if (e.matches(".sk, .skbox, [aria-busy='true']:not(button)")){ add({kind: "busy", t: e.getAttribute("aria-label") || say(e) || "Loading"}, true); return; }
     if (e.matches(".fa-tot")){ add({kind: "say", t: say(e.querySelector("span")), s: say(e.querySelector("b")), bold: true}, true); return; }
     if (e.matches(".fa-item")){ open("i", {}); walkIn(e); part = null; return; }
-    if (e.matches(".fa-grp, .slist")){ open("", {}); walkIn(e); part = null; return; }
-    if (T === "LABEL"){ const i = e.querySelector("input, select, textarea"); if (i){ if (i.type === "file"){ const b = e.querySelector("b"), r = {kind: e.matches(".srow") ? "tap" : "big", k: key(i), t: say(b) || say(e), s: b ? say(e.querySelector("div > span")) : "", icon: shIcon(e.querySelector("svg.ic")), chev: e.matches(".srow")}; add(r, r.kind === "big"); return; } let l = say(e.querySelector("span")) || own(e), u = say(e.querySelector("i")); const g = / g$/.test(l); add(box(i, g ? l.slice(0, -2) : l, u || (g ? "g" : ""))); return; } }
+    if (e.matches(".fa-grp, .slist, .mvl, .rs-list")){ open("", {}); walkIn(e); part = null; return; }
+    if (T === "LABEL"){ const i = e.querySelector("input, select, textarea"); if (i){ if (i.type === "file"){ const b = e.querySelector("b"), r = {kind: e.matches(".srow") ? "tap" : "big", k: key(i), t: say(b) || say(e), s: b ? say(e.querySelector("div > span")) : "", icon: shIcon(e.querySelector("svg.ic")), chev: e.matches(".srow")}; add(r, r.kind === "big"); return; } let l = say(e.querySelector("span")) || own(e), u = say(e.querySelector("i")); const g = / g$/.test(l); if (i.tagName === "TEXTAREA"){ if (l){ head = l; part = null; } add(box(i, "")); part = null; return; } add(box(i, g ? l.slice(0, -2) : l, u || (g ? "g" : ""))); return; } }
     if (/^(INPUT|SELECT|TEXTAREA)$/.test(T)){ add(box(e, "")); return; }
     if (T === "BUTTON"){ const r = btn(e); if (e.matches(".btn, .cam")){ r.kind = "big"; r.fill = e.matches(".primary"); add(r, true); } else if (e.matches(".fd-x")){ r.t = r.t || "Remove"; r.red = true; r.icon = ""; add(r); } else if (e.matches(".linkbtn")){ part = null; add(r); part = null; } else add(r); return; }
     if (!e.children.length){ if (say(e)) add({kind: "say", t: say(e)}, true); return; }
@@ -20832,8 +20839,9 @@ function shMap(s, refs){
   };
   const walkIn = e => { for (const c of e.children) walk(c); };
   walkIn(s); parts.forEach(p => { const x = p.rows.findIndex(r => r.red && /^Remove/.test(r.t)); if (x >= 0) p.rows.push(...p.rows.splice(x, 1)); delete p.loose; });   // Remove goes under what it removes
-  F.full = s.matches(".fa-full, .fed"); F.view = s.className + "/" + (s.dataset.v || ""); F.n = sh.n;
+  F.full = s.matches(".fa-full, .fed, .chg, .rsearch, .myws"); F.view = s.className + "/" + (s.dataset.v || ""); F.n = sh.n;
   const f = s.matches(".fadd") && s.querySelector("textarea#food-text, #m-name"); if (f && !f.value) F.focus = "#" + f.id;
+  if (sh.want) for (const [k, e] of refs) if (e === sh.want) F.focus = k;
   return F.title ? F : null;
 }
 const shSoon = () => { if (sh && !sh.tm) sh.tm = setTimeout(() => { if (sh){ sh.tm = 0; shSync(); } }, 16); };
@@ -20848,13 +20856,17 @@ function shSync(){
 function shEnd(){ if (!sh) return; clearTimeout(sh.tm); sh.ob.disconnect(); const up = sh.up; sh = null; if (up) Promise.resolve(capPlugin("MilesetSheet").hide()).catch(() => {}); }
 function shStart(b){
   sh = {b, refs: new Map(), up: false, sent: "", tm: 0, n: 0, pic: ""}; sh.ob = new MutationObserver(shSoon); sh.ob.observe(b, {subtree: true, childList: true, attributes: true, characterData: true});
+  const a = document.activeElement; if (a && b.contains(a) && a.matches("input, textarea")){ sh.want = a; a.blur(); }   // the box the page put the cursor in
+  if (!shStart.on){ shStart.on = true; const f = HTMLElement.prototype.focus; HTMLElement.prototype.focus = function(o){ if (sh && sh.b.contains(this)){ if (this.matches("input, textarea")) sh.want = this; return; } f.call(this, o); }; }
   shListen(capPlugin("MilesetSheet")); shSync();
 }
 function shListen(P){ if (!shListen.on && P.addListener){ shListen.on = true; P.addListener("ev", e => { if (e && nxUp) nxTap(e); else shEv(e); }); } }
 function shEv(e){
   if (!sh || !e) return; const me = sh; if (e.n) me.n = e.n;
   if (e.k === "close"){ me.up = false; me.sent = ""; me.pic = ""; shSoon(); const x = me.b.querySelector('[data-act="close"], [data-act="askclose"]'); if (x) x.click(); else closeTop(me.b); return; }   // swiped down
+  if (e.k === "move"){ let [a, z] = String(e.v).split(",").map(Number); for (; a !== z; a += a > z ? -1 : 1){ const x = me.b.querySelector('[data-act="' + (a > z ? "mywup" : "mywdn") + '"][data-i="' + a + '"]'); if (!x) break; x.click(); } me.sent = ""; shSync(); return; }   // an exercise dragged to its place: the page's own arrows, one step at a time
   const x = me.refs.get(e.k); if (!x) return;
+  if (e.v === "\n"){ if (x.form) x.form.requestSubmit(); shSync(); return; }   // Search on the keyboard
   if (e.v == null){ if (me.typed){ me.typed.dispatchEvent(new Event("change", {bubbles: true})); me.typed = null; } x.click(); }
   else if (x.type === "checkbox"){ if (x.checked !== !!e.v) x.click(); }
   else { x.value = e.v; x.dispatchEvent(new Event("input", {bubbles: true})); if (x.tagName === "SELECT" || /^(date|time|datetime-local)$/.test(x.type)) x.dispatchEvent(new Event("change", {bubbles: true})); else me.typed = x; }
