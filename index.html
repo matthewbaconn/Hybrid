@@ -5335,9 +5335,11 @@ html.native-ios :is(#app,.still-pg) .qx-food{margin-top:12px} html.native-ios :i
 html.native-ios :is(#app,.still-pg) .ci-log{padding:0;overflow:hidden}
 html.native-ios :is(#app,.still-pg) .ci-log .fz-in{background:none;border:0;box-shadow:none;border-radius:0;min-height:54px}
 html.native-ios :is(#app,.still-pg) .ci-log .fz-in:has(:is(#fz-text,[data-sid="fz-text"]):placeholder-shown) .fz-go{display:none}
-html.native-ios :is(#app,.still-pg) .ci-log .fz-ways{display:flex;gap:0;margin:0;border-top:1px solid var(--line)}
+html.native-ios :is(#app,.still-pg) .ci-log .fz-ways{position:relative;display:flex;gap:0;margin:0;border-top:0}
+html.native-ios :is(#app,.still-pg) .ci-log .fz-ways::before{content:"";position:absolute;left:0;right:0;top:0;height:.5px;background:var(--line)}
 html.native-ios :is(#app,.still-pg) .ci-log .fz-way{flex:1;min-height:48px;border:0;border-radius:0;background:none;box-shadow:none}
-html.native-ios :is(#app,.still-pg) .ci-log .fz-way+.fz-way{border-left:1px solid var(--line)}
+html.native-ios :is(#app,.still-pg) .ci-log .fz-way+.fz-way{position:relative;border-left:0}
+html.native-ios :is(#app,.still-pg) .ci-log .fz-way+.fz-way::before{content:"";position:absolute;left:0;top:0;bottom:0;width:.5px;background:var(--line)}
 html.native-ios :is(#app,.still-pg) .qx-food .fz-rec .fz-rc svg{color:var(--muted)}
 /* Activities and the workout page */
 html.native-ios :is(#app,.still-pg) .ci-fh{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-bottom:-8px}
@@ -5443,7 +5445,7 @@ html.native-ios :is(#app,.still-pg) .preds>div{position:relative;display:flex;al
 html.native-ios :is(#app,.still-pg) .preds>div+div::before{content:"";position:absolute;inset:0 0 auto;height:.5px;background:var(--line)}
 html.native-ios :is(#app,.still-pg) .preds span{font-size:var(--fs-17);color:var(--ink)} html.native-ios :is(#app,.still-pg) .preds b{font:400 var(--fs-17)/1.3 var(--f-body);letter-spacing:0;font-variant-numeric:tabular-nums} html.native-ios :is(#app,.still-pg) .preds .goal :is(span,b){font-weight:600}
 html.native-ios :is(#app,.still-pg) .preds+.sub{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
-.fuel-log .fd-box>.qx-r{border-top:1px solid var(--line)} .inv-l .rchev{display:none}
+html.native-ios .fuel-log .fd-box>.qx-r{border-top:0} html.native-ios .fuel-log .fd-box>.qx-r::before{content:"";position:absolute;left:0;right:0;top:0;height:.5px;background:var(--line)} .inv-l .rchev{display:none}
 .fuel-log,.inv-l{display:grid;gap:12px;min-width:0} .inv-l .sub{margin:0}
 html.native-ios :is(#app,.still-pg) .mealh{margin:12px 0 0;font:600 var(--fs-15)/1.3 var(--f-body);color:var(--ink)}
 html.native-ios :is(#app,.still-pg) .fdate{background:none;padding:0} html.native-ios :is(#app,.still-pg) .fdate .arrow{background:var(--sunk)}
@@ -5470,6 +5472,22 @@ html.native-ios :is(#app,.still-pg) .mp-gi input{position:relative;appearance:no
 html.native-ios .ed-cw .ed-wk.ed-wk{position:relative;padding:12px 12px 10px} html.native-ios .ed-cw .ed-wk + .ed-wk::before{content:"";position:absolute;left:16px;right:0;top:0;height:.5px;background:var(--line)}
 html.native-ios .ed-cw .ed-wh{margin-bottom:4px;font-size:var(--fs-17)} html.native-ios .ed-cw .ed-wh b{font-weight:400} html.native-ios .ed-cw .ed-wh em{font-size:var(--fs-15)}
 html.native-ios .ed-cw .ed-d[aria-pressed="false"]{background:none}
+/* Food & workout look pass (Jan 2, 2027): consistent card corners, Food targets hero, pressed looks, Guided Lift parity, and route loading bars. tests/ios_food_workout.mjs */
+html.native-ios :is(#app,.still-pg) :is(.fz .fd-box,.fz .scards,.fz-in){border-radius:var(--r-card)}
+html.native-ios :is(#app,.still-pg) :is(.fd-r:not(.swg),.ci-log .fz-way,.fz-addrow):active:where(:not(.np)){background:var(--press);transform:none}
+html.native-ios :is(#app,.still-pg) :is(.fz-rc,.fz-log,.fz-ib):active:where(:not(.np)){opacity:.5;transform:none}
+html.native-ios :is(#app,.still-pg) .left .big b{font:700 min(var(--fs-56),17vw)/1.05 var(--f-num);font-variant-numeric:tabular-nums}
+html.native-ios :is(#app,.still-pg) .left .bar,html.native-ios :is(#app,.still-pg) .mac .bar{height:6px;border-radius:var(--r-xs)}
+html.native-ios :is(#app,.still-pg) .mac b{font:700 var(--fs-17)/1.375rem var(--f-num);color:var(--ink)}
+html.native-ios #gtimer{padding-top:calc(var(--sat) + 16px);padding-bottom:calc(env(safe-area-inset-bottom) + 20px)}
+html.native-ios #gtimer .gt-now .pl-big{font-weight:700;font-variant-numeric:tabular-nums}
+html.native-ios :is(#gtimer .gt-row button,#gtimer .gt-lh button,#gtimer .gt-end .gt-sec):active:where(:not(.np)){background:var(--press)}
+html.native-ios :is(#gtimer .gt-main,#gtimer .gt-ic,#gtimer .gt-st button):active:where(:not(.np)){opacity:.5}
+@media (min-width:360px){html.native-ios .gt-st{grid-template-columns:48px 1fr 48px}}
+html.native-ios .rc-wait .rc-p .sk{height:44px;width:76px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--ink) 12%,transparent)}
+html.native-ios .rc-wait .rc-k{display:grid;gap:8px;align-content:start}
+html.native-ios .rc-wait .rc-k .sk{height:14px;border-radius:var(--r-sm);background:color-mix(in srgb,var(--ink) 12%,transparent)}
+html.native-ios .rc-wait .rc-k .sk.w60{width:60%} html.native-ios .rc-wait .rc-k .sk.w85{width:85%}
 </style>
 </head>
 <body>
@@ -7327,9 +7345,10 @@ function rcTop(a, pts){
   const K = rcKinds(a), r = rcT.get(a.id), wait = rcWant(a) && (!r || r.s === "load"), V = K.length ? HP.trackView(r.t, rcKind(a, K), rcOpt(a)) : null;
   const ly = mapVia() ? '<button class="rc-ly" type="button" data-act="maplayer" aria-haspopup="menu" aria-label="Map type"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 5-9 5-9-5z"/><path d="M3 14l9 5 9-5"/></svg></button>' : '';
   if (!wait && !V) return ly ? '<div class="rc-m">' + map + ly + '</div>' : map;
-  return '<div class="rc' + (wait ? ' rc-wait' : '') + '" data-rc="' + esc(a.id) + '">' + (V ? rcPills(a, K, V.kind) : '<div class="rc-p" aria-hidden="true"></div>') +
+  const waitPills = isNativeIOS && wait ? '<div class="rc-p" role="status" aria-busy="true"><span class="sr">Loading route…</span><i class="sk"></i><i class="sk"></i><i class="sk"></i></div>' : '<div class="rc-p" aria-hidden="true"></div>';
+  return '<div class="rc' + (wait ? ' rc-wait' : '') + '" data-rc="' + esc(a.id) + '">' + (V ? rcPills(a, K, V.kind) : waitPills) +
     '<div class="rc-m">' + map + (V ? '<button class="rc-x" type="button" data-act="rcfull" data-id="' + esc(a.id) + '" aria-label="Open the map full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button>' : '') + ly + '</div>' +
-    '<div class="rc-k">' + (V ? rcKey(a, V) : '') + '</div></div>';
+    '<div class="rc-k">' + (V ? rcKey(a, V) : isNativeIOS && wait ? '<i class="sk w60"></i><i class="sk w85"></i>' : '') + '</div></div>';
 }
 // no route (pool, treadmill, trainer): the laps as bars in the same colours. '' when the watch sent no laps.
 function rcLaps(a){
@@ -9711,7 +9730,7 @@ function foodSheetRender(){
   else if (v === "recent") body = '<div class="slist">' + rec.map((x, i) => '<button class="srow" type="button" data-act="frecent" data-i="' + i + '"><div><b>' + esc(x.name) + '</b><span>P ' + n0(x.protein) + ' · C ' + n0(x.carbs) + ' · F ' + n0(x.fat) + '</span></div><span class="fd-c">' + comma(n0(x.cal)) + '</span></button>').join("") + '</div>';
   else body = '<div class="fform">' + manual + foodFailHtml() + '</div>';
   // the header's Add does what the view's own main button did; it is greyed out where there is nothing to add yet
-  const addAct = v === "manual" ? "fsave" : v === "describe" ? (fs.busy ? "" : "fadd") : v === "estimate" && fs.est ? (fs.saving ? "" : "festsave") : "";
+  const addAct = v === "manual" ? "fsave" : v === "describe" && !isNativeIOS ? (fs.busy ? "" : "fadd") : v === "estimate" && fs.est ? (fs.saving ? "" : "festsave") : "";
   el.dataset.v = v; el.classList.toggle("fa-full", v !== "menu"); el.classList.toggle("fa-half", v === "menu");
   el.innerHTML = '<div class="fa-hd">' + (el.closest(".t6detail") ? t6CloseButton() : '<button class="fa-tb" type="button" data-act="close">Cancel</button>') +
     '<h2 id="fa-h">Add food<small>' + esc(foodDayWord(fdate)) + '</small></h2>' +
