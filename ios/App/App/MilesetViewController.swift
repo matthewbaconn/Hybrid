@@ -13,6 +13,15 @@ class MilesetViewController: CAPBridgeViewController {
             : UIColor(red: 7.0 / 255.0, green: 8.0 / 255.0, blue: 11.0 / 255.0, alpha: 1.0)
     }
 
+    // The camera, the share sheet and Safari open from here. With one of Apple's slide-ups up (MilesetSheetPlugin) they open over it,
+    // and closing them closes only them.
+    override func present(_ next: UIViewController, animated: Bool, completion: (() -> Void)? = nil) {
+        if let up = presentedViewController, up !== next, !up.isBeingDismissed { up.present(next, animated: animated, completion: completion) } else { super.present(next, animated: animated, completion: completion) }
+    }
+    override func dismiss(animated: Bool, completion: (() -> Void)? = nil) {
+        if let up = presentedViewController, up.presentedViewController != nil, !up.isBeingDismissed { up.dismiss(animated: animated, completion: completion) } else { super.dismiss(animated: animated, completion: completion) }
+    }
+
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(MilesetHealthKitPlugin())
         bridge?.registerPluginInstance(MilesetWatchPlugin())
@@ -29,6 +38,7 @@ class MilesetViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(MilesetRunPlugin())
         bridge?.registerPluginInstance(MilesetBarPlugin())
         bridge?.registerPluginInstance(MilesetAskPlugin())
+        bridge?.registerPluginInstance(MilesetSheetPlugin())
 
         // Dark until the page says otherwise (Settings > Appearance can pick Light or System; see MilesetAppearancePlugin).
         overrideUserInterfaceStyle = .dark

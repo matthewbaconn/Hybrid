@@ -9626,7 +9626,7 @@ function foodSheetRender(){
   else body = '<div class="fform">' + manual + foodFailHtml() + '</div>';
   // the header's Add does what the view's own main button did; it is greyed out where there is nothing to add yet
   const addAct = v === "manual" ? "fsave" : v === "describe" ? (fs.busy ? "" : "fadd") : v === "estimate" && fs.est ? (fs.saving ? "" : "festsave") : "";
-  el.classList.toggle("fa-full", v !== "menu"); el.classList.toggle("fa-half", v === "menu");
+  el.dataset.v = v; el.classList.toggle("fa-full", v !== "menu"); el.classList.toggle("fa-half", v === "menu");
   el.innerHTML = '<div class="fa-hd">' + (el.closest(".t6detail") ? t6CloseButton() : '<button class="fa-tb" type="button" data-act="close">Cancel</button>') +
     '<h2 id="fa-h">Add food<small>' + esc(foodDayWord(fdate)) + '</small></h2>' +
     '<button class="fa-tb fa-add" type="button"' + (addAct ? ' data-act="' + addAct + '"' : ' disabled') + '>Add</button></div>' +
@@ -13550,8 +13550,9 @@ function nvAt(){   // each screen comes back as it was left
    tests/apple_bar.mjs */
 let apb = null, apbBusy = false;   // apb: {last, tm} while Apple's bar is up
 const apbWant = () => isNativeIOS && !!nv && !!(feat && feat.applebar) && !nvTiny() && innerWidth < 700;
-async function apbIcon(b){   // the tab's own icon, as a picture Apple's bar can colour
-  const v = b.querySelector("svg"), c = v.cloneNode(true), st = getComputedStyle(v), n = 78; c.removeAttribute("class"); c.setAttribute("xmlns", "http://www.w3.org/2000/svg"); c.setAttribute("width", n); c.setAttribute("height", n);
+const apbIcon = b => svgPic(b.querySelector("svg"));
+async function svgPic(v){   // an icon as a picture Apple's parts can colour
+  const c = v.cloneNode(true), st = getComputedStyle(v), n = 78; c.removeAttribute("class"); c.setAttribute("xmlns", "http://www.w3.org/2000/svg"); c.setAttribute("width", n); c.setAttribute("height", n);
   c.setAttribute("style", "color:black;stroke-width:" + st.strokeWidth + ";stroke-linecap:" + st.strokeLinecap + ";stroke-linejoin:" + st.strokeLinejoin + ";fill:" + (st.fill === "none" ? "none" : "black") + ";stroke:" + (st.stroke === "none" ? "none" : "black"));
   const i = new Image(); i.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(c.outerHTML); await i.decode(); const k = document.createElement("canvas"); k.width = k.height = n; k.getContext("2d").drawImage(i, 0, 0, n, n); return k.toDataURL("image/png");
 }
@@ -20750,17 +20751,96 @@ if (typeof MutationObserver === "function") new MutationObserver(recs => {
    The page still builds its box, which stays in charge but unseen (.own). The iPhone shows the same words as an Apple alert or a list on an
    Apple sheet (ios/App/App/MilesetAskPlugin.swift) and a pick there presses our button, so what a button does lives in one place. On the web,
    in an older build or if the iPhone can't show it, ours is simply what you see. tests/own_pops.mjs */
+/* ---------- Apple's own slide-ups for what you type or scroll in ----------
+   As above, for whole sheets: shMap reads what is on the page's sheet, the iPhone draws it with Apple's parts (MilesetSheetPlugin.swift), and
+   every tap or letter comes back as {k, v} and is done to the page's own button or box. After that, and whenever the page changes its sheet,
+   the new one goes over. A part Apple can't draw (the live camera) makes shMap answer null, and ours shows for as long. tests/own_sheets.mjs */
+const OWN_SHEET = ".fadd, .fed";
+let sh = null;   // {b: the .back, refs: key -> element, up, sent, ob, tm, typed}
+const shIcons = new Map();   // the icon's drawing -> its picture, "" while it's being made
+function shIcon(v){ if (!v) return ""; const k = v.innerHTML; if (!shIcons.has(k)){ shIcons.set(k, ""); svgPic(v).then(p => { shIcons.set(k, p); shSoon(); }, () => {}); } return shIcons.get(k); }
+function shMap(s, refs){
+  if (s.querySelector("video, .bcam")) return null;
+  const say = e => e ? e.textContent.replace(/\s+/g, " ").trim() : "", seen = {}, parts = [], F = {title: "", sub: "", parts, full: false, view: "", focus: ""};
+  const own = e => [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join("").replace(/\s+/g, " ").trim();
+  const key = e => { let k = e.id ? "#" + e.id : [e.tagName, ...Object.entries(e.dataset).map(x => x.join("="))].join("|"); seen[k] = (seen[k] || 0) + 1; if (seen[k] > 1) k += "~" + seen[k]; refs.set(k, e); return k; };
+  const gone = e => e.hidden || e.type === "hidden" || getComputedStyle(e).display === "none";
+  let head = "", part = null;
+  const open = (id, o) => { part = {id: "p" + parts.length + (id || ""), head, foot: "", rows: [], ...o}; head = ""; parts.push(part); return part; };
+  const add = (r, loose) => { if (!part || (loose && !part.loose) || head) open("", {loose}); if (!r.id) r.id = r.k || r.kind + ":" + r.t + "~" + parts.length + "." + part.rows.length; part.rows.push(r); };
+  const btn = e => { const b = e.querySelector("b"), sm = [...e.querySelectorAll("small, div > span")].filter(x => x !== b).map(say).join(" "), v = say(e.querySelector(".fd-c")), t = say(b) || say(e) || e.getAttribute("aria-label") || "";
+    return {kind: "tap", k: key(e), t, s: b ? sm : "", v, icon: shIcon(e.querySelector("svg.ic")), off: !!e.disabled, red: e.matches(".fed-del, .danger"), link: e.matches(".linkbtn"), chev: e.matches(".srow") && !v, on: e.getAttribute("aria-checked") === "true" || e.getAttribute("aria-pressed") === "true"}; };
+  const box = (e, l, u) => { const k = key(e), lab = e.getAttribute("aria-label") || "";
+    if (e.tagName === "SELECT") return {kind: "menu", k, t: l || lab, v: e.value, off: e.disabled, items: [...e.options].filter(o => !o.hidden).map(o => ({k: o.value, t: say(o), on: o.selected}))};
+    if (e.tagName === "TEXTAREA") return {kind: "area", k, t: l, s: lab, v: e.value, ph: e.placeholder};
+    if (/^(date|time|datetime-local)$/.test(e.type)) return {kind: "date", k, t: l || lab, v: e.value, min: e.min, max: e.max, mode: e.type === "time" ? "time" : e.type === "date" ? "date" : "both", off: e.disabled};
+    if (e.type === "checkbox") return {kind: "switch", k, t: l || lab, on: e.checked, off: e.disabled};
+    return {kind: "field", k, t: l || "", s: lab, v: e.value, ph: e.placeholder, u: u || "", num: e.inputMode === "decimal" ? "d" : e.inputMode === "numeric" || e.type === "number" ? "n" : "", off: e.disabled}; };
+  const walk = e => {
+    if (gone(e)) return; const T = e.tagName;
+    if (e.matches(".fa-hd")){ const h = e.querySelector("h2"), sm = h.querySelector("small"), B = [...e.querySelectorAll("button")]; F.title = own(h) || say(h); F.sub = say(sm); if (s.matches(".fed-q")) B.length = 1;   // asking "You're fasting": Save waits
+     
+      B.forEach((x, i) => { const last = i === B.length - 1 && i > 0; F[last ? "right" : "left"] = {k: key(x), t: x.matches(".fa-tb") ? say(x) : "x", off: !!x.disabled, strong: last}; }); return; }
+    if (T === "H2" && !F.title){ F.title = own(e) || say(e); return; }
+    if (T === "SVG" || T === "svg") return;
+    if (e.matches('[role="radiogroup"], .fa-srv, .chgtabs')){ const t = e.getAttribute("aria-label") || head; if (e.matches(".fa-srv")) head = t; open("", {}); part.rows.push({id: "seg:" + t, kind: "seg", t, items: [...e.querySelectorAll("button")].map(x => ({k: key(x), t: say(x), on: x.getAttribute("aria-checked") === "true" || x.getAttribute("aria-pressed") === "true"}))}); part = null; return; }
+    if (e.matches(".fa-gh, h3")){ head = say(e); part = null; return; }
+    if (e.matches(".err, .fa-fail > b, .fa-consent > b")){ if (say(e)) add({kind: "say", t: say(e), bold: true, red: e.matches(".err")}, true); return; }
+    if (e.matches(".fine, .fa-gf, .fnote, .fa-fail > p, .fa-consent > p, .sub")){ const t = say(e); if (!t) return; const l = parts[parts.length - 1]; if (l && !l.loose && !l.foot && !head) l.foot = t; else add({kind: "say", t}, true); return; }
+    if (e.matches(".thumb")){ const x = e.querySelector("button"), i = e.querySelector("img"); open("", {}); part.rows.push({id: "pic", kind: "pic", src: sh.pic === i.src && sh.up ? "=" : sh.pic = i.src, t: i.alt, k: x ? key(x) : "", s: x ? x.getAttribute("aria-label") : ""}); part = null; return; }
+    if (e.matches(".sk, .skbox, [aria-busy='true']:not(button)")){ add({kind: "busy", t: e.getAttribute("aria-label") || say(e) || "Loading"}, true); return; }
+    if (e.matches(".fa-tot")){ add({kind: "say", t: say(e.querySelector("span")), s: say(e.querySelector("b")), bold: true}, true); return; }
+    if (e.matches(".fa-item")){ open("i", {}); walkIn(e); part = null; return; }
+    if (e.matches(".fa-grp, .slist")){ open("", {}); walkIn(e); part = null; return; }
+    if (T === "LABEL"){ const i = e.querySelector("input, select, textarea"); if (i){ if (i.type === "file"){ const b = e.querySelector("b"), r = {kind: e.matches(".srow") ? "tap" : "big", k: key(i), t: say(b) || say(e), s: b ? say(e.querySelector("div > span")) : "", icon: shIcon(e.querySelector("svg.ic")), chev: e.matches(".srow")}; add(r, r.kind === "big"); return; } let l = say(e.querySelector("span")) || own(e), u = say(e.querySelector("i")); const g = / g$/.test(l); add(box(i, g ? l.slice(0, -2) : l, u || (g ? "g" : ""))); return; } }
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(T)){ add(box(e, "")); return; }
+    if (T === "BUTTON"){ const r = btn(e); if (e.matches(".btn, .cam")){ r.kind = "big"; r.fill = e.matches(".primary"); add(r, true); } else if (e.matches(".fd-x")){ r.t = r.t || "Remove"; r.red = true; r.icon = ""; add(r); } else if (e.matches(".linkbtn")){ part = null; add(r); part = null; } else add(r); return; }
+    if (!e.children.length){ if (say(e)) add({kind: "say", t: say(e)}, true); return; }
+    walkIn(e);
+  };
+  const walkIn = e => { for (const c of e.children) walk(c); };
+  walkIn(s); parts.forEach(p => { const x = p.rows.findIndex(r => r.red && /^Remove/.test(r.t)); if (x >= 0) p.rows.push(...p.rows.splice(x, 1)); delete p.loose; });   // Remove goes under what it removes
+  F.full = s.matches(".fa-full, .fed"); F.view = s.className + "/" + (s.dataset.v || ""); F.n = sh.n;
+  const f = s.matches(".fadd") && s.querySelector("textarea#food-text, #m-name"); if (f && !f.value) F.focus = "#" + f.id;
+  return F.title ? F : null;
+}
+const shSoon = () => { if (sh && !sh.tm) sh.tm = setTimeout(() => { if (sh){ sh.tm = 0; shSync(); } }, 16); };
+function shSync(){
+  if (!sh || !sh.b.isConnected || sh.b.classList.contains("out")) return; const P = capPlugin("MilesetSheet"), me = sh, s = me.b.querySelector(".sheet"), refs = new Map(), top = qa("body > .back:not(.out)").pop() === me.b, F = s && top ? shMap(s, refs) : null;
+  const ours = () => { if (sh === me) me.b.classList.remove("own"); };
+  if (!F){ if (me.up){ me.up = false; me.sent = me.pic = ""; Promise.resolve(P.hide()).catch(() => {}); } if (top) ours(); return; }
+  me.refs = refs; const ts = $(".toast:not(.has-undo)"); F.flash = ts ? ts.textContent : ""; const j = JSON.stringify(F); if (j === me.sent) return; me.sent = j;
+  if (me.up){ Promise.resolve(P.update(F)).catch(() => {}); return; }
+  me.up = true; me.b.classList.add("own"); Promise.resolve(P.show(F)).catch(() => { if (sh !== me) return; shEnd(); me.b.dataset.mine = "1"; me.b.classList.remove("own"); });
+}
+function shEnd(){ if (!sh) return; clearTimeout(sh.tm); sh.ob.disconnect(); const up = sh.up; sh = null; if (up) Promise.resolve(capPlugin("MilesetSheet").hide()).catch(() => {}); }
+function shStart(b){
+  sh = {b, refs: new Map(), up: false, sent: "", tm: 0, n: 0, pic: ""}; sh.ob = new MutationObserver(shSoon); sh.ob.observe(b, {subtree: true, childList: true, attributes: true, characterData: true});
+  const P = capPlugin("MilesetSheet"); if (!shStart.on && P.addListener){ shStart.on = true; P.addListener("ev", shEv); }
+  shSync();
+}
+function shEv(e){
+  if (!sh || !e) return; const me = sh; if (e.n) me.n = e.n;
+  if (e.k === "close"){ me.up = false; me.sent = ""; me.pic = ""; shSoon(); const x = me.b.querySelector('[data-act="close"]'); if (x) x.click(); else closeTop(me.b); return; }   // swiped down
+  const x = me.refs.get(e.k); if (!x) return;
+  if (e.v == null){ if (me.typed){ me.typed.dispatchEvent(new Event("change", {bubbles: true})); me.typed = null; } x.click(); }
+  else if (x.type === "checkbox"){ if (x.checked !== !!e.v) x.click(); }
+  else { x.value = e.v; x.dispatchEvent(new Event("input", {bubbles: true})); if (x.tagName === "SELECT" || /^(date|time|datetime-local)$/.test(x.type)) x.dispatchEvent(new Event("change", {bubbles: true})); else me.typed = x; }
+  shSync();
+}
 const OWN_SURE = ".lgout, .sheet:has(#mvgo)", OWN_PICK = ".fls:has(> #fl-h), .tds, .skp, .cnt";
 let own = null;   // the .back that Apple's one is standing in for
 function ownTop(){
-  if (!isNativeIOS) return; const P = capPlugin("MilesetAsk"); if (!P) return;
+  if (!isNativeIOS) return; const P = capPlugin("MilesetAsk");
   if (own && (!own.isConnected || own.classList.contains("out"))){ own = null; Promise.resolve(P.hide()).catch(() => {}); }
-  const b = qa("body > .back:not(.out)").pop(), sh = b && b.querySelector(".sheet"); if (!sh || own || b.dataset.mine) return;
-  const sure = sh.matches(OWN_SURE), pick = !sure && sh.matches(OWN_PICK); if (!sure && !pick) return;
-  const say = e => e ? e.textContent.replace(/\s+/g, " ").trim() : "", no = sh.querySelector('[data-act="close"], #mvno'), all = [...sh.querySelectorAll("button")].filter(x => x !== no), title = say(sh.querySelector("h2"));
+  if (sh && (!sh.b.isConnected || sh.b.classList.contains("out"))) shEnd(); else if (sh) shSync();
+  const b = qa("body > .back:not(.out)").pop(), s = b && b.querySelector(".sheet"); if (!s || own || b.dataset.mine) return;
+  if (s.matches(OWN_SHEET) && capPlugin("MilesetSheet")){ if (!sh) shStart(b); return; }
+  if (!P) return; const sure = s.matches(OWN_SURE), pick = !sure && s.matches(OWN_PICK); if (!sure && !pick) return;
+  const say = e => e ? e.textContent.replace(/\s+/g, " ").trim() : "", no = s.querySelector('[data-act="close"], #mvno'), all = [...s.querySelectorAll("button")].filter(x => x !== no), title = say(s.querySelector("h2"));
   const mine = () => { if (own === b) own = null; b.dataset.mine = "1"; b.classList.remove("own"); };   // ours after all
-  const asked = sure ? P.sure({title, text: say(sh.querySelector("p")), yes: say(all[0]), no: say(no), red: !!sh.closest(".lgout")})
-    : P.pick({title, text: say(sh.querySelector(".sub")), note: say(sh.querySelector(".fine")), rows: all.map(x => { const t = x.querySelector("b"); return {title: say(t || x), text: t ? [...x.querySelectorAll("small, div > span, em")].map(say).join(" ") : "", off: x.disabled, act: !x.closest(".fll, .mvl, .dhs-acts")}; })});
+  const asked = sure ? P.sure({title, text: say(s.querySelector("p")), yes: say(all[0]), no: say(no), red: !!s.closest(".lgout")})
+    : P.pick({title, text: say(s.querySelector(".sub")), note: say(s.querySelector(".fine")), rows: all.map(x => { const t = x.querySelector("b"); return {title: say(t || x), text: t ? [...x.querySelectorAll("small, div > span, em")].map(say).join(" ") : "", off: x.disabled, act: !x.closest(".fll, .mvl, .dhs-acts")}; })});
   own = b; b.classList.add("own");
   Promise.resolve(asked).then(q => {
     if (own !== b) return; own = null; if (!b.isConnected || b.classList.contains("out")) return;
