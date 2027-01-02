@@ -1,0 +1,6 @@
+{
+  "_": "The iPhone app people can download right now. Change all three on the day a new version is out in the App Store (commit = what that build was made from).",
+  "version": "1.1",
+  "build": 16,
+  "commit": "60404854780c4ec17a18aa49f8e28e98efee4311"
+}

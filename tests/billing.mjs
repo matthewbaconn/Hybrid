@@ -135,7 +135,7 @@ const tables = {
   strava_waitlist: [], oauth_states: [], reviews: [], coach_notes: [], push_subs: [], notif_log: [],
   import_keys: [], reports: [], link_keys: [], lift_logs: [], meal_plans: [], crew_members: [],
   plan_reviews: [], gear: [], move_codes: [], device_links: [], cal_tokens: [], apple_setup: [],
-  pw_resets: [], garmin_workouts: [], admin_log: [], events: [], crews: []
+  pw_resets: [], garmin_workouts: [], admin_log: [], events: [], crews: [], apple_notices: []
 };
 
 function makeMockDb(){
@@ -180,7 +180,11 @@ function makeMockDb(){
           tables.sessions.push({token_hash: p[0], user_id: p[1], created: p[2], expires: p[3]});
           return {meta: {changes: 1}};
         }
-        if (/INSERT OR IGNORE INTO subscription_payments/i.test(sql)){
+        if (/INSERT OR IGNORE INTO apple_notices/i.test(sql)){
+          if (!tables.apple_notices.some(x => x.id === p[0])) tables.apple_notices.push({id: p[0], sub_id: p[1], tx_id: p[2], kind: p[3], subtype: p[4], effect: p[6], period_end: p[7], trial: p[8], signed_ms: p[9]});
+          return {meta: {changes: 1}};
+        }
+        if (/INSERT (OR IGNORE )?INTO subscription_payments/i.test(sql)){
           if (!tables.subscription_payments.some(x => x.tx_id === p[2])){
             tables.subscription_payments.push({id: p[0], user_id: p[1], tx_id: p[2], source: p[3], product_id: p[4], referral_code: p[5], amount_cents: p[6], net_cents: p[7], currency: p[8], commission_cents: p[9], commission_eligible: p[10], paid_at: p[11], period_end: p[12]});
           }
@@ -246,6 +250,7 @@ function makeMockDb(){
         }
         if (/FROM activities WHERE user_id = \? AND date >=/i.test(sql)) return {results: tables.activities.filter(x => x.user_id === p[0])};
         if (/FROM settings WHERE user_id = \?/i.test(sql)) return {results: tables.settings.filter(x => x.user_id === p[0])};
+        if (/FROM apple_notices WHERE sub_id = \?/i.test(sql)) return {results: tables.apple_notices.filter(x => x.sub_id === p[0]).sort((a, b) => a.signed_ms - b.signed_ms)};
         if (/FROM subscription_payments WHERE tx_id = \?/i.test(sql)) return {results: tables.subscription_payments.filter(x => x.tx_id === p[0])};
         return {results: []};
       }

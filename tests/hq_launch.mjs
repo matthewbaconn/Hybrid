@@ -96,7 +96,7 @@ try {
 
   // ---------- the page ----------
   // Made-up numbers for the pictures: a busy but healthy launch day, then one with things to look at
-  const good = {v: 1, now: iso(now), day_start: iso(S0), db_ms: 21, people: {signups: 42, hour: 6, plan: 31, workout: 9, yesterday: {by_now: 5, whole: 7}, sources: {ig: 14, "app-store": 11, direct: 9, google: 5, ref: 3}, iphone: 27, web: 15},
+  const good = {v: 1, iphone_builds: [["17", 3], ["16", 24]], now: iso(now), day_start: iso(S0), db_ms: 21, people: {signups: 42, hour: 6, plan: 31, workout: 9, yesterday: {by_now: 5, whole: 7}, sources: {ig: 14, "app-store": 11, direct: 9, google: 5, ref: 3}, iphone: 27, web: 15},
     money: {charging: true, trials: {n: 8, iphone: 6, web: 2}, paid: {n: 0, iphone: 0, web: 0, cents: 0, refunds: 0}, no_pro: 0, checked: iso(now - 6 * 6e4)},
     health: {server_errors: 0, server_errors_hour: 0, routes: [], door_errors: 0, door_slow: 0, slow: 0, db_busy: 0, refused: {signup: {409: 2, 400: 1}, login: {401: 5}}, refused_why: {signup: {used: 2, pw_short: 1}, login: {wrong: 5}}, app_errors_web: 0, app_errors_iphone: 0, links: {}, links_ok: 12, mail_failed: 0, welcome_ok: 42, welcome_failed: 0, reset_failed: 0, push_failed: 0, iphone_errors_on: false},
     cron_last_ok: iso(now - 4 * 6e4), ai: {today_usd: 2.35, cap_usd: 10, stopped: {cap: 0, person: 0, busy: 0}}};

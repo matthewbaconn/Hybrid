@@ -191,5 +191,5 @@ export function appError(b){
       ? "at " + (/^[\w$.]{1,15}$/.test(String(x.f || "")) ? x.f : "?") + " (" + (["index.html", "plan.js", "share.js", "share_looks.js", "units.js"].includes(x.file) ? x.file : "app") + " v" + v + ":" + x.l + ":" + x.c + ")" : ""; }).filter(Boolean);
   if (!lines.length) return null;   // nothing to look up
   const says = String(o.says || "").slice(0, 160);
-  return {err: {name, message: APP_SAYS.some(r => r.test(says)) ? says : "", stack: lines.join("\n")}, where: "app/" + from + "/" + tab, detail: from + " " + name + " " + tab};
+  return {err: {name, message: APP_SAYS.some(r => r.test(says)) ? says : "", stack: lines.join("\n")}, where: "app/" + from + "/" + tab, detail: from + " " + name + " " + tab + (v === "0" ? "" : " " + v)};   // v (Jan 1): the app version, so an error only an old iPhone version has shows as that
 }

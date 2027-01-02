@@ -48,6 +48,9 @@ jobs:
           cd api && npm install --no-audit --no-fund >/dev/null && npm install --no-save --no-audit --no-fund wrangler@4 >/dev/null
           node ../tests/leaving_reasons.mjs
           node ../tests/account_delete.mjs
+      # Jan 1: people keep an old iPhone version for weeks. The one in the App Store (tests/store_app.json) must keep working with every server change.
+      - name: The App Store app still works with this server
+        run: NODE_NO_WARNINGS=1 node tests/store_app.mjs
       # Dec 15 (Matthew, "Yes, add both"): the floating Message your coach bar never covers the end of a page on any tab.
       - name: Coach bar never covers the end of a page
         if: always()

@@ -127,7 +127,7 @@ for (shape of ["new", "old"]){
   const m = await join("iphone"), t0 = tx("A1", 7, {offerType: 1, price: 0}), r = await send(m, t0); t(r.s === 200 && r.j.entitlement.tier === "paid" && r.j.entitlement.trial && money(m) === 0, "iPhone: the trial opens Pro and costs $0");
   await note("SUBSCRIBED", t0, "INITIAL_BUY"); await note("DID_CHANGE_RENEWAL_STATUS", t0, "AUTO_RENEW_DISABLED"); t((await ent(m)).active, "iPhone: cancel during the trial keeps Pro until it ends");
   go(7.1); t((await ent(m)).tier === "free", "iPhone: a canceled trial ends by itself, even if Apple's notice never comes"); await note("EXPIRED", t0, "VOLUNTARY"); t((await ent(m)).tier === "free" && money(m) === 0, "iPhone: nothing was charged");
-  const p = await join("iphonepayer"), a = tx("B1", 7, {offerType: 1, price: 0}); await send(p, a); go(7); const b1 = tx("B1", 30); await note("DID_RENEW", b1); await send(p, b1);
+  const p = await join("iphonepayer"), a = tx("B1", 7, {offerType: 1, price: 0}); await send(p, a); go(7.01); const b1 = tx("B1", 30); await note("DID_RENEW", b1); await send(p, b1);
   t((await ent(p)).trial === false && money(p) === 1299, "iPhone: the first $12.99 is counted once, from the app and from Apple"); t((await send(await join("other"), b1)).s === 409, "iPhone: one purchase can't open a second account");
   await note("REFUND", {...b1, revocationDate: Date.now()}); t((await ent(p)).tier === "free" && money(p) === 0, "iPhone: a refund ends Pro and brings the money to zero");
   t((await send(p, {...b1, revocationDate: Date.now()})).j.entitlement.tier === "free", "iPhone: Restore can't bring a refunded purchase back");
