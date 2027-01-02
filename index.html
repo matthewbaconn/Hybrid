@@ -5424,6 +5424,11 @@ html.native-ios :is(#app,.still-pg) .preds+.sub{margin-top:16px;padding-top:12px
 .fuel-log,.inv-l{display:grid;gap:12px;min-width:0} .inv-l .sub{margin:0}
 html.native-ios :is(#app,.still-pg) .mealh{margin:12px 0 0;font:600 var(--fs-15)/1.3 var(--f-body);color:var(--ink)}
 html.native-ios :is(#app,.still-pg) .fdate{background:none;padding:0} html.native-ios :is(#app,.still-pg) .fdate .arrow{background:var(--sunk)}
+/* Sign-up with email (Jan 2, 2027): one row for where you heard of us, a switch for 18 or older, the password rules as one quiet line. tests/signup_ios.mjs */
+html.native-ios .lgA-pk{cursor:pointer;justify-content:space-between} html.native-ios .lgA-pk>span:first-child{width:auto;white-space:nowrap} html.native-ios #authform .auth-sec{border:0;background:none;box-shadow:none;color:var(--accent-2)} html.native-ios .lgA-row[hidden]{display:none}
+html.native-ios .lgA-pk select{-webkit-appearance:none;appearance:none;flex:1 1 8rem;min-width:0;min-height:44px;margin:0;padding:0 20px 0 8px!important;border:0!important;border-radius:0;box-shadow:none!important;color:var(--muted);font:400 var(--fs-17)/1.2 var(--f-body);text-align:right;text-align-last:right;text-overflow:ellipsis;background:no-repeat right center/12px 18px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 18' fill='none' stroke='%23918b82' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.5L6 3l3.5 3.5M2.5 11.5L6 15l3.5-3.5'/%3E%3C/svg%3E")!important}
+html.native-ios #authform .agree.remember.lgA-card{display:flex;gap:16px;margin:0 16px;padding:12px 16px!important;font-size:var(--fs-15);overflow:visible} html.native-ios .agree.lgA-card .linkbtn.inl{text-decoration:none}
+html.native-ios .lgA-pw .pw-chk{display:flex;flex-wrap:wrap;gap:4px 14px} html.native-ios .lgA-pw .pw-chk li{gap:5px} html.native-ios .lgA-pw .pw-chk li:not(.met)>i{display:none}
 /* Edit workout (Jan 2, 2027): Save at the top, effort on a slider, one row each for type, tag and shoes. tests/edit_workout_ios.mjs */
 html.native-ios .ios-sl{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;margin:0;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;touch-action:pan-y}
 html.native-ios .ios-sl::-webkit-slider-runnable-track{height:5px;border-radius:var(--r-pill);background:linear-gradient(to right,var(--accent) calc(14px + (100% - 28px)*var(--p)),var(--mark) 0)}
@@ -5434,7 +5439,7 @@ html.native-ios .apls .apl-mb{gap:0;padding-bottom:0} html.native-ios .apls .apl
 html.native-ios .apls .apl-mb :is(textarea,.manual-measures input){background:none!important;border:0!important;box-shadow:none!important;border-radius:0;padding-inline:0;font:400 var(--fs-17)/1.35 var(--f-body)} html.native-ios .apls .apl-mb .apl-note textarea{padding-left:32px} html.native-ios .apls .apl-note svg{left:0}
 html.native-ios .apls .apl-row{min-height:48px;padding:0;gap:12px;font:400 var(--fs-17)/1.3 var(--f-body);color:var(--ink)} html.native-ios .apls .apl-row span{flex:none} html.native-ios .apls .apl-row select{-webkit-appearance:none;appearance:none;min-height:48px;padding:0 20px 0 8px;font:400 var(--fs-17)/1.3 var(--f-body);color:var(--muted);text-align:right;text-align-last:right;background:no-repeat right center/12px 18px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 18' fill='none' stroke='%23918b82' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.5L6 3l3.5 3.5M2.5 11.5L6 15l3.5-3.5'/%3E%3C/svg%3E")!important}
 html.native-ios .apls .apl-add{width:100%;min-height:48px;padding:0;justify-content:flex-start;font:400 var(--fs-17)/1.3 var(--f-body);color:var(--accent-2)} html.native-ios .apls .apl-shoe{padding:8px 0}
-html.native-ios .apls .apl-more summary span,html.native-ios .apls .apl-fh span{font-size:var(--fs-17)} html.native-ios .apls .apl-fh b{font:400 var(--fs-15)/1.3 var(--f-body)}
+html.native-ios .apls .apl-more summary span,html.native-ios .apls .apl-fh span{font-size:var(--fs-17)} html.native-ios .apls .apl-fh b{margin-left:auto;font:400 var(--fs-15)/1.3 var(--f-body)} html.native-ios #apl-rx{text-decoration:none} html.native-ios #apl-rx[hidden]{display:none}
 html.native-ios .apls .apl-ask .apl-g button{border-color:transparent;background:var(--sunk);color:var(--ink);font-weight:500;font-size:var(--fs-15)} html.native-ios .apls .apl-ask .apl-g button[aria-pressed="true"]{background:var(--ink);color:var(--on-ink)}
 html.native-ios .mp-tip{margin:0;font:400 var(--fs-15)/1.4 var(--f-body)!important;color:var(--ink)}
 html.native-ios .mp-gi{gap:12px;min-height:48px;padding:6px 16px!important;font:400 var(--fs-17)/1.3 var(--f-body)!important} html.native-ios .mp-gi span{flex:1}
@@ -7848,7 +7853,7 @@ function aplAsk(a, f){
   return '<section class="svb-card apl-ask" aria-labelledby="apl-ah"><h3 class="svb-h" id="apl-ah">What was this?</h3>' + (apl.last && f.said ? '<p class="svb-fine apl-last">Filled in from last time. Tap another if this one was different.</p>' : '') +
     '<div class="apl-g" role="group" aria-labelledby="apl-ah">' + HP.SAID.map(([key, l]) => '<button type="button" data-act="aplsaid" data-k="' + key + '" aria-pressed="' + (f.said === key) + '">' + l + '</button>').join("") + '</div><p class="apl-say" role="status">' + say + '</p></section>';
 }
-document.addEventListener("input", e => { const r = e.target; if (r.id !== "apl-r" || !apl) return; const n = +r.value; r.style.setProperty("--p", (n - 1) / 9); if (apl.f.rpe === n && !r.dataset.off) return; delete r.dataset.off; apl.f.rpe = n; haptic("selection"); r.setAttribute("aria-valuetext", n + " of 10, " + FEEL[n]); const w = $(".apls .apl-fh b"); if (w) w.textContent = n + "/10 · " + FEEL[n]; });
+document.addEventListener("input", e => { const r = e.target; if (r.id !== "apl-r" || !apl) return; const n = +r.value; r.style.setProperty("--p", (n - 1) / 9); if (apl.f.rpe === n && !r.dataset.off) return; delete r.dataset.off; apl.f.rpe = n; haptic("selection"); r.setAttribute("aria-valuetext", n + " of 10, " + FEEL[n]); const w = $(".apls .apl-fh b"); if (w) w.textContent = n + "/10 · " + FEEL[n]; const x = $("#apl-rx"); if (x) x.hidden = false, x.dataset.n = n; });
 document.addEventListener("click", e => { const r = e.target; if (r.id === "apl-r" && r.dataset.off) r.dispatchEvent(new Event("input", {bubbles: true})); });   // a tap on the middle means 5
 function aplKeep(){   // copy what's typed into the open sheet before it's redrawn
   if (!apl) return; const v = id => { const e = document.getElementById(id); return e ? e.value : null; };
@@ -8015,7 +8020,7 @@ function aplDraw(a){
     (apl.acts ? '<div class="svb-tiles svb-more" id="svb-more" role="group" aria-label="More actions">' + (lift ? '' : tile("svbshoe", "run", "Shoes", "Pick shoes")) +
       (D.cmp ? tile("svbcmp", "bars", "Compare", "Compare with your last runs like this") : '') + tile("aplopen", "watch", lift ? "Full session" : "Full " + kind.toLowerCase(), "See the full workout") + '</div>' : '') +
     (lift ? svbStrength(a, D) : svbCards(a, D, f)) +
-    '<div class="apl-feel svb-card"><div class="apl-fh"><span>How did it feel?</span><b>' + (f.rpe ? f.rpe + '/10 · ' + FEEL[f.rpe] : ni ? 'Not set' : '') + '</b></div>' + (ni ? '<input id="apl-r" class="ios-sl" type="range" min="1" max="10" step="1" value="' + (f.rpe || 5) + '"' + (f.rpe ? '' : ' data-off="1"') + ' style="--p:' + ((f.rpe || 5) - 1) / 9 + '" aria-label="How hard it felt, 1 to 10" aria-valuetext="' + (f.rpe ? f.rpe + ' of 10, ' + FEEL[f.rpe] : 'Not set') + '">' : '<div class="apl-scale" role="group" aria-label="How hard it felt, 1 to 10">' +
+    '<div class="apl-feel svb-card"><div class="apl-fh"><span>How did it feel?</span><b>' + (f.rpe ? f.rpe + '/10 · ' + FEEL[f.rpe] : ni ? 'Not set' : '') + '</b>' + (ni ? '<button class="linkbtn inl" type="button" id="apl-rx" data-act="aplrpe" data-n="' + (f.rpe || 0) + '"' + (f.rpe ? '' : ' hidden') + ' aria-label="Clear how it felt">Clear</button>' : '') + '</div>' + (ni ? '<input id="apl-r" class="ios-sl" type="range" min="1" max="10" step="1" value="' + (f.rpe || 5) + '"' + (f.rpe ? '' : ' data-off="1"') + ' style="--p:' + ((f.rpe || 5) - 1) / 9 + '" aria-label="How hard it felt, 1 to 10" aria-valuetext="' + (f.rpe ? f.rpe + ' of 10, ' + FEEL[f.rpe] : 'Not set') + '">' : '<div class="apl-scale" role="group" aria-label="How hard it felt, 1 to 10">' +
       [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => '<button type="button" class="' + zt(n) + (f.rpe && n <= f.rpe ? ' fill' : '') + '" data-act="aplrpe" data-n="' + n + '" aria-pressed="' + (f.rpe === n) + '" aria-label="' + n + ' of 10, ' + FEEL[n] + '">' + n + '</button>').join("") + '</div>') +
       '<div class="apl-ends"><span>Very easy</span><span>All-out</span></div></div>' +
     (sh ? svbCard("svb-shoe", "Shoes", '<div class="svb-kv"><span><b>' + esc(sh.name) + '</b><small>' + (sh.retired ? 'Retired' : 'In rotation') + '</small></span><em>' + comma(Math.round(uDn(sh.mi, 0))) + ' ' + uDU() + '</em></div>') : '') +
@@ -11857,6 +11862,7 @@ function firstCard(day){
     '<button class="btn' + (now ? '' : ' primary') + '" type="button" data-act="fwsee" data-date="' + nx.date + '">' + ic("cal") + 'See it in your plan</button>' +
     (watchAsk() ? '<button class="btn" type="button" data-act="go" data-scr="set-watch">' + ic("watch") + 'Link your watch</button>' : '') + '</div></section>';
 }
+document.addEventListener("change", e => { if (e.target.id !== "a-heard-s" || !authv) return; authv.heard = e.target.value; const n = document.getElementById("a-heard-note"), w = n && n.closest("label"); if (w) w.hidden = authv.heard !== "other"; if (w && !w.hidden) n.focus(); });
 /* Where did this member hear about Mileset? Asked at sign-up of every new member (Nov 29; srcAsk below). Optional since
    Nov 29 (Matthew: "yes" to letting new members skip it): no pick sends "skip", so Today doesn't ask again.
    Tapping the picked answer again clears it. Members who signed up before that, with no ?src= tag, get it once here on Today, optional (features.source). */
@@ -11865,6 +11871,8 @@ function firstCard(day){
 /* Jan 1, 2027 (Matthew said yes to the picture): "Mileset's founder" is off the list. The server still takes "matthew": members who picked it keep it, and iPhone 1.1 still offers it. */
 const SRC_Q = [["ad", "An Instagram or Facebook ad"], ["instagram", "Instagram post or Reel"], ["tiktok", "TikTok"], ["friend", "A friend"], ["search", "Google search"], ["gym", "A coach or gym"], ["club", "A run club"], ["creator", "A creator or ambassador"], ["other", "Other"]];
 function srcAsk(a){
+  if (isNativeIOS) return '<div class="lgA-card" id="a-heard"><label class="lgA-row lgA-pk"><span>Heard of us from</span><select id="a-heard-s" aria-label="Where did you hear about Mileset? Optional"><option value="">Optional</option>' + SRC_Q.map(([k, l]) => '<option value="' + k + '"' + (a.heard === k ? ' selected' : '') + '>' + l + '</option>').join("") + '</select></label>' +
+    '<label class="lgA-row"' + (a.heard === "other" ? '' : ' hidden') + '><span>Where?</span><input id="a-heard-note" type="text" maxlength="60" placeholder="Optional" aria-label="Where did you hear about Mileset?" value="' + esc(a.heardNote || "") + '"></label></div>';   // the iPhone app: one row, Apple's own list (Jan 2, 2027)
   return '<div class="q" id="a-heard"><span class="ql" id="a-heard-l">Where did you hear about Mileset? <small>Optional</small></span><div class="chips" role="group" aria-labelledby="a-heard-l">' +
     SRC_Q.map(([k, l]) => '<button type="button" data-act="heardpick" data-v="' + k + '" aria-pressed="' + (a.heard === k) + '">' + l + '</button>').join("") + '</div>' +
     '<input id="a-heard-note" maxlength="60" placeholder="Where? Optional" aria-label="Where did you hear about Mileset?" value="' + esc(a.heardNote || "") + '"' + (a.heard === "other" ? '' : ' hidden') + '></div>';
@@ -17537,10 +17545,10 @@ function checkPwClient(pw, email){
 function pwStrengthHtml(pw, email){
   const s = String(pw || "");
   const rules = [
-    [s.length >= 10, "At least 10 characters"],
-    [/[A-Z]/.test(s), "One capital letter"],
-    [/[^A-Za-z0-9\s]/.test(s), "One special character"]
-  ];
+    [s.length >= 10, isNativeIOS ? "10 characters" : "At least 10 characters"],
+    [/[A-Z]/.test(s), isNativeIOS ? "1 capital" : "One capital letter"],
+    [/[^A-Za-z0-9\s]/.test(s), isNativeIOS ? "1 symbol" : "One special character"]
+  ];   // the iPhone app says it in one quiet line
   const err = s && rules.every(r => r[0]) ? checkPwClient(s, email) : null;
   const chk = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.4L6.4 11.6L12.8 4.8"/></svg>';
   return '<div class="pw-str" id="pw-str"><ul class="pw-chk" aria-label="Password requirements">' +
@@ -17593,7 +17601,7 @@ function renderAuth(){
     (up ? '' : '<label class="agree remember"><input type="checkbox" id="a-remember"' + (remembered() ? ' checked' : '') + '><span>Remember me</span></label>') +
     (up ? '<div class="lgA-card"><label class="lgA-row" for="a-name"><span>First name</span><input id="a-name" type="text" autocomplete="given-name" enterkeyhint="done" maxlength="30" aria-required="true" placeholder="Required" value="' + esc(a.name || (pendingProf && pendingProf.name) || "") + '"></label></div>' : '') +
     (up ? srcAsk(a) : '') +
-    (up ? '<label class="agree"><input type="checkbox" id="a-agree"' + (a.agree ? ' checked' : '') + '><span>I\'m 18 or older, and I agree to the <button class="linkbtn inl" type="button" data-act="doc" data-k="terms">Terms</button> and the <button class="linkbtn inl" type="button" data-act="doc" data-k="health">Health and safety notice</button>.</span></label>' : '') +
+    (up ? '<label class="agree' + (isNativeIOS ? ' remember lgA-card' : '') + '"><input type="checkbox" id="a-agree"' + (a.agree ? ' checked' : '') + '><span>I\'m 18 or older, and I agree to the <button class="linkbtn inl" type="button" data-act="doc" data-k="terms">Terms</button> and the <button class="linkbtn inl" type="button" data-act="doc" data-k="health">Health and safety notice</button>.</span></label>' : '') +
     '<p class="err" role="alert">' + esc(a.err || "") + '</p>' +
     '<button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'One moment…' : up ? 'Create account' : 'Log in') + '</button>' +
     (up ? '' : '<button class="auth-subbtn" type="button" data-act="authforgot">Forgot your password?</button>') +

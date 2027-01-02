@@ -63,7 +63,7 @@ for (const [w, h, tp, bt] of [[393, 852, 59, 34], [375, 667, 20, 0], [440, 956, 
   await o.pull(a.top + 30, h * .85); t(!(await info()), n + ": pulling down closes it"); await o.ctx.close();
 }
 // rings
-const css = src.slice(src.indexOf("<style"), src.lastIndexOf("</style>")), loose = css.match(/:active(?![\w-])(?!:where\(:not\(\.np\)\))/g) || []; t(!loose.length, "every pressed style lets go during a drag (write :active:where(:not(.np)))", loose.length);
+const css = src.slice(src.indexOf("<style"), src.lastIndexOf("</style>")).replace(/\/\*[\s\S]*?\*\//g, ""), loose = css.match(/:active(?![\w-])(?!:where\(:not\(\.np\)\))/g) || []; t(!loose.length, "every pressed style lets go during a drag (write :active:where(:not(.np)))", loose.length);
 t(!/stroke-dasharray="' \+ \((?:c|C|f)\b/.test(src), "no ring draws its own dash: ringArc does it");
 if (src.includes("function ringArc(")){ const i = src.indexOf("function ringArc("), ringArc = new Function(src.slice(i, src.indexOf("\n}", i) + 2) + ";return ringArc")();
   for (const [r, sw] of [[78, 14], [31, 7], [28, 6], [52, 9]]){ const cap = sw / (2 * Math.PI * r) * 100, seen = f => { const m = /dasharray="([\d.]+) 200"(?: stroke-dashoffset="(-?[\d.]+)")?/.exec(ringArc(f, r, sw)); return m[2] ? +m[1] + cap : 100; };

@@ -57,7 +57,7 @@ for (const theme of ["dark", "light"]){
 }
 /* 7 the save sheet asks "What was this?" itself (Matthew, Dec 22: one pop-up, not two), and only when the workout isn't the planned one */
 const ROW = act("aaaaaaaaaaaaaaaaaaaa", today, "other", "rowing", "Rowing", 56), RP = {...PROF, goal: "bike", raceDate: null, days: [0, 1, 3, 5], liftDays: [1, 3], bikeLong: 60}, ask = p => txt(p, ".apl-ask"), sheet = p => has(p, ".sheet.apls");
-const tapS = async (p, s) => { await p.evaluate(s => document.querySelector(s).click(), s); await p.waitForTimeout(500); }, said = puts => puts.filter(x => /details$/.test(x.path)).map(x => x.body);
+const tapS = async (p, s) => { await p.evaluate(s => { const e = document.querySelector(s), r = !e && /data-n="(\d+)"/.exec(s), i = r && document.querySelector("#apl-r"); if (i){ i.value = r[1]; i.dispatchEvent(new Event("input", {bubbles: true})); } else e.click(); }, s);   /* the iPhone app has a slider (Jan 2) */ await p.waitForTimeout(500); }, said = puts => puts.filter(x => /details$/.test(x.path)).map(x => x.body);
 for (const theme of ["dark", "light"]){
   { const {ctx, p, errs, puts} = await open({acts: [ROW], theme, sheet: 1, prof: RP, rename: 1}); let h = await ask(p);
     t(await sheet(p) && /What was this\?/.test(h) && await p.evaluate(() => document.querySelector('.apl-ask [aria-pressed="true"]').innerText) === "Cardio machine" && await p.evaluate(() => document.querySelectorAll(".back:not(.out)").length) === 1, "7 " + theme + ": one sheet, it asks, the likely answer is picked", h);
