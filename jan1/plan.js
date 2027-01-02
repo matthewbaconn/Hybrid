@@ -61,7 +61,7 @@ const LOWVOL_FROM = "2026-11-16";   // first week with the low-mileage run-day c
 // Plan version, stamped on a profile when its plan is built (p.pv). 2 (Nov 18): runners under 8 mi/week start at about
 // what they run now (week 1 at most +20% or +2 mi), with shorter runs and walk breaks, instead of a flat 8-9 mi week.
 // Plans built before keep their shape (members' check-offs are keyed to their sessions) until they rebuild.
-const PLAN_V = 7;   // 3: run3. 4: NEW22 grid fixes. 5 (Build 13): shorter easy runs on 3- and 4-day plans. 6 (Build 13): NEW24, four plan fixes. 7: NEW25, HYROX leg days (hyroxLegs).
+const PLAN_V = 8;   // 3: run3. 4: NEW22 grid fixes. 5 (Build 13): shorter easy runs on 3- and 4-day plans. 6 (Build 13): NEW24, four plan fixes. 7: NEW25, HYROX leg days (hyroxLegs). 8: NEW26, a walk-run says how long its steps take.
 // Shorter base for seasoned runners (Dec 8, 2026). A runner who gave a race time and already runs 20+ mi a week spends the
 // first 15% of the build in base weeks (at least one) instead of 40%, so real workouts start in week 2 or 3, not week 4 or 5.
 // Only weeks starting on or after SHORT_BASE_FROM follow it, so no week that has already started changes for anyone.
@@ -157,8 +157,8 @@ function daysFallback(p){
   return {...p, days: out.sort((a, b) => a - b), longDay: long};
 }
 function buildPlan(p, today){
-  const was = NEW21, was2 = NEW22, was4 = NEW24, was5 = NEW25; NEW21 = !(p && /^\d{4}-\d{2}-\d{2}$/.test(p.built || "") && p.built < SAFE21); NEW22 = NEW21 && !!p && (+p.pv || 1) >= 4; NEW24 = NEW22 && +p.pv >= 6; NEW25 = NEW24 && +p.pv >= 7;
-  try { return buildPlan0(p, today); } finally { NEW21 = was; NEW22 = was2; NEW24 = was4; NEW25 = was5; }
+  const was = NEW21, was2 = NEW22, was4 = NEW24, was5 = NEW25, was6 = NEW26; NEW21 = !(p && /^\d{4}-\d{2}-\d{2}$/.test(p.built || "") && p.built < SAFE21); NEW22 = NEW21 && !!p && (+p.pv || 1) >= 4; NEW24 = NEW22 && +p.pv >= 6; NEW25 = NEW24 && +p.pv >= 7; NEW26 = NEW25 && +p.pv >= 8;
+  try { return buildPlan0(p, today); } finally { NEW21 = was; NEW22 = was2; NEW24 = was4; NEW25 = was5; NEW26 = was6; }
 }
 function buildPlan0(p, today){
   p = daysFallback(p);
@@ -395,7 +395,7 @@ const DAYS30 = "2026-12-30";
    the week, no heavy leg lift the day before a hard run in multisport plans, and a note when a low weekly setting keeps a long race's
    long run short. Gated on the plan version stamped when a plan is built (p.pv >= 4 from Build 11 on), not on a date, so a plan
    built before this code reached the member never changes shape on its own: they get these on their next "Edit goals and rebuild". */
-let NEW22 = false, NEW24 = false, NEW25 = false;
+let NEW22 = false, NEW24 = false, NEW25 = false, NEW26 = false;
 const LONG_OK = {half: [20, 10], marathon: [30, 16], "50k": [35, 18]};   // [weekly miles a safe finish wants, longest run it gives]
 const ML3 = {"5k": 10, "10k": 11, half: 12, fitness: 10};               // easy runs in a big week on a short-race goal (NEW22): the rest comes as second runs
 const isRun3 = p => !!p && RUN_GOALS.includes(p.goal);
@@ -1430,7 +1430,9 @@ function buildMulti(p, today){
         else if (mode === "bike") ss = S("bike", (lng ? "Long ride" : "Easy ride") + " · " + hm(m), m, ["Easy to steady: you can talk in sentences", lng ? "Outdoors or an indoor bike both count" : "Last 10 minutes a little stronger if you feel good"], "Cycling builds fitness with very little stress on your knees.", isLong ? {long: true} : {});
         else if (lvl === "regular"){ const mi = half(Math.max(2, Math.min(isLong ? 8 : 5, m * 60 / easyPace))); ss = {...runEasy(mi, isLong ? "Long easy run" : "Easy run", "Easy running builds your engine. Keep it conversational."), ...(isLong ? {long: true} : {})}; }
         else { const wk_ = Math.min(8, 1 + Math.floor(i / 2)), run = Math.min(5, Math.max(1, Math.round(wk_ * .6))), walk = Math.max(1, 3 - Math.floor(wk_ / 3)), rounds = Math.max(4, Math.round((m - 10) / (run + walk)));
-          ss = {type: "easy", title: "Walk-run · " + hm(m), mi: 0, k: "E", min: m, steps: [["Warm up: 5 min brisk walk", null, null], [rounds + " × (run " + run + " min easy, walk " + walk + " min)", null, null], ["Cool down: 5 min walk", null, null]], why: "Short runs with walking breaks build up your running safely. The runs get longer every couple of weeks.", ...(isLong ? {long: true} : {})}; }
+          // NEW26 (Jan 1, 2027): the time is what the steps add up to. At least 4 rounds made a "21 min" walk-run 26 min long
+          const wr = NEW26 ? 10 + rounds * (run + walk) : m, wrT = !NEW26 ? hm(m) : wr < 60 ? wr + " min" : Math.floor(wr / 60) + " h" + (wr % 60 ? " " + wr % 60 + " min" : "");
+          ss = {type: "easy", title: "Walk-run · " + wrT, mi: 0, k: "E", min: wr, steps: [["Warm up: 5 min brisk walk", null, null], [rounds + " × (run " + run + " min easy, walk " + walk + " min)", null, null], ["Cool down: 5 min walk", null, null]], why: "Short runs with walking breaks build up your running safely. The runs get longer every couple of weeks.", ...(isLong ? {long: true} : {})}; }
         list.push({s: ss, ...(isLong && nC > 1 ? {long: true} : {})});
       }
     } else {

@@ -10,12 +10,15 @@
 // Who can read it: whoever holds an HQ mailbox name (the SHA-256 that HQ derives from its private key) that Vesper is
 // actually writing to. That is Matthew's HQ and Vesper's own server; a stranger with a made-up name gets a 404.
 // It only reads: nothing here sends, spends, merges or changes anything.
+import { downloadsState } from "./hq_downloads.mjs";
 import { publicEventsSQL } from "./events_safe.mjs";
 import { metaBlock, metaStats } from "./meta_pixel.mjs";
 import { SITE_PAGES, REAL_KINDS } from "./visits.mjs";
 import { trainedIn, trainedEver, trainedCounts } from "./trained.mjs";
 import { revenueState } from "./revenue.mjs";
 import { aiCosts } from "./ai_costs.mjs";
+import { activeState } from "./active_today.mjs";
+import { billsState, storeState, weekBefore } from "./hq_money.mjs";
 
 export const HQ_STATE_VERSION = 2;
 // a real person's visit: one of the REAL_KINDS on one of the site's pages (fixed strings from api/visits.mjs, never input)
@@ -176,6 +179,7 @@ export async function hqState(env, box, d, nowMs = Date.now()){
                  rate: f.signed_up ? Math.round(1000 * n(f.trained) / f.signed_up) / 10 : null,
                  within_72h: {eligible: n(f.act72_eligible), trained: n(f.act72)}},
     training: tc ? {trained_ever: n(tc.trained_ever), trained_7d: n(tc.trained_7d), workouts_7d: n(tc.workouts_7d), synced_7d: tc.synced_7d || {}} : null,
+    active_today: await safe(() => activeState(env, REAL, nowMs), null),   // Dec 30: who is active today against yesterday by the same time (api/active_today.mjs); counts only
     retention: ret ? {eligible: n(ret.eligible), week1: n(ret.w1), week2: n(ret.w2)} : null,
     stalled_72h: stalled ? {total: n(stalled.total), with_plan: n(stalled.with_plan), app_emailed: n(stalled.app_emailed)} : null,
     signups: signups ? {d1: n(signups.d1), d7: n(signups.d7), last_at: signups.last_at || null} : null,
@@ -198,6 +202,10 @@ export async function hqState(env, box, d, nowMs = Date.now()){
     left_after_delete: await leftAfterDelete(DB),   // Dec 22: ID-only rows from accounts deleted before the delete cleared them (counts only)
     creators: await safe(() => d.creatorStats ? d.creatorStats(env) : [], []),   // Dec 9: per-creator visits, sign-ups and started (counts only)
     revenue: await safe(() => revenueState(env, d, nowMs), null),   // Dec 21: MRR, paying members, trials (api/revenue.mjs); counts and totals only
+    week_before: await safe(() => weekBefore(env, REAL, nowMs), null),   // Dec 31: joined and trained in the 7 days before these, to compare (api/hq_money.mjs)
+    bills: await safe(() => billsState(env), null),   // Dec 31: the regular bills he typed in HQ > Money
+    store: await safe(() => storeState(env), null),   // Dec 31: the App Store's public rating and reviews, no reviewer names
+    downloads: await safe(() => downloadsState(env, nowMs), null),   // Dec 31: first downloads a day from Apple's sales report (api/hq_downloads.mjs)
     app_ai: await safe(() => aiCosts(env, nowMs), null),   // Dec 22: what the app's own AI calls cost, its own estimate (api/ai_costs.mjs); dollars and counts only
     not_connected: NOT_CONNECTED.map(([key, what, why]) => ({key, what, why})),
   };

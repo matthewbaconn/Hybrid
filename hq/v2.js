@@ -66,26 +66,33 @@ const ROLE = r => HQ.ROLE[r] || String(r || "").replace(/[-_]/g, " ").replace(/^
 
 // his decisions on this device (so a card leaves at once and says what happened), kept a day
 const DEC = HQ.ls.get("hq2-dec", {}); for (const k of Object.keys(DEC)) if (Date.now() - DEC[k].at > 864e5) delete DEC[k];
+// Dec 31 (Boss: "debloat my hq"): six tabs, each one page. A third value of 1 marks a page behind a link: it isn't a tab, it has
+// a way back instead. "office" is only the full-screen office at /hq/?office. The pages themselves are drawn by hq/pages.js.
 const SECTIONS = {
-  overview: {title: "Home", subs: [["overview", "Overview"], ["launch", "Launch day"], ["incidents", "What's broken"]]},
-  approvals: {title: "Approvals", subs: [["queue", "Waiting"], ["approved", "Going live"]]},
-  members: {title: "Members", subs: [["people", "Everyone"], ["all", "Sign-up steps"], ["training", "Training"], ["quiet", "Quiet"], ["problems", "Problems"]]},
-  app: {title: "App", subs: [["builds", "Changes"], ["shipped", "Shipped"], ["checks", "Checks"], ["store", "App Store"]]},
-  growth: {title: "Growth", subs: [["revenue", "Revenue"], ["emails", "Emails"], ["founding", "Founding 100"], ["social", "Social"], ["outreach", "Outreach"], ["search", "Search"], ["ads", "Ads"]]},
-  leads: {title: "Creators", subs: [["list", "List"]]},
-  office: {title: "Team", subs: [["agents", "Agents"], ["live", "Live office"], ["workers", "Growth workers"], ["usage", "Usage"]]},
-  system: {title: "Settings", subs: [["budgets", "Budgets"], ["devices", "Devices"], ["keys", "Keys"], ["logs", "Logs"]]}
+  overview: {title: "Home", subs: [["overview", "Overview"], ["launch", "Today"], ["incidents", "Needs a look", 1]]},
+  approvals: {title: "Approvals", subs: [["queue", "Approvals"]]},
+  money: {title: "Money", subs: [["main", "Money"], ["follow", "Follow up", 1], ["bills", "Your bills", 1]]},
+  members: {title: "Members", subs: [["all", "Members"], ["people", "Everyone", 1], ["problems", "Problem reports", 1]]},
+  app: {title: "App", subs: [["main", "App"], ["checks", "Server and tests", 1], ["ai", "App AI", 1], ["shipped", "Went live", 1]]},
+  growth: {title: "Growth", subs: [["main", "Growth"], ["sources", "Where they come from", 1], ["emails", "Emails", 1], ["creators", "Creators and clubs", 1], ["social", "Social posts", 1], ["search", "Google search", 1], ["ads", "Ads", 1]]},
+  system: {title: "Behind the scenes", subs: [["main", "Behind the scenes"], ["agents", "All workers", 1], ["workers", "Scores", 1], ["usage", "Worker runs", 1], ["devices", "Computers", 1], ["keys", "Passcode and keys", 1], ["budgets", "Vesper's AI budget", 1], ["missing", "What HQ can't see", 1], ["logs", "Activity log", 1]]},
+  office: {title: "The office", subs: [["live", "The office", 1]]}
 };
-// Where each card lives, so a link to a card ("growth#search", a tapped heartbeat, "#socials") opens the right sub-tab.
-const WHERE = {launch: ["overview", "launch"], incidents: ["overview", "incidents"], apv: ["approvals", "queue"], passcode: ["approvals", "queue"], addkey: ["approvals", "queue"], "ap-approved": ["approvals", "approved"],
-  people: ["members", "people"], problems: ["members", "problems"], "member-funnel": ["members", "all"], syncs: ["members", "training"], quiet: ["members", "quiet"],
-  "app-builds": ["app", "builds"], "app-shipped": ["app", "shipped"], server: ["app", "checks"], appstore: ["app", "store"],
-  revenue: ["growth", "revenue"], pulse: ["growth", "founding"], socials: ["growth", "social"], channels: ["growth", "social"], partners: ["growth", "outreach"], creators: ["growth", "outreach"], sources: ["growth", "outreach"],
-  search: ["growth", "search"], "growth-emails": ["growth", "emails"], leads: ["leads", "list"], adscard: ["growth", "ads"], pixel: ["growth", "ads"],
-  "team-ops": ["office", "agents"], live: ["office", "live"], ao: ["office", "live"], office: ["office", "live"], score: ["office", "workers"], directive: ["office", "workers"], usage: ["office", "usage"],
-  money: ["system", "budgets"], pnl: ["system", "budgets"], "app-ai": ["system", "budgets"], devices: ["system", "devices"], mailbox: ["system", "devices"], missing: ["system", "keys"], "ads-setup": ["system", "keys"], tools: ["system", "keys"], history: ["system", "logs"], rawfeed: ["system", "logs"]};
-const UI = {tab: HQ.OPEN === "approvals" ? "approvals" : (SECTIONS[HQ.ls.get("hq2-tab", "overview")] ? HQ.ls.get("hq2-tab", "overview") : "overview"),
-  sub: {}, open: new Set(), q: "", arm: "", armT: 0};
+// Where each card lives, so a link to a card ("growth#search", a tapped heartbeat, "#socials", an old alert) opens the right page.
+const WHERE = {launch: ["overview", "launch"], incidents: ["overview", "incidents"], apv: ["approvals", "queue"], "ap-approved": ["approvals", "queue"], "app-builds": ["approvals", "queue"],
+  revenue: ["money", "main"], pnl: ["money", "main"], costs: ["money", "main"], follow: ["money", "follow"], bills: ["money", "bills"],
+  "member-funnel": ["members", "all"], quiet: ["members", "all"], pulse: ["members", "all"], people: ["members", "people"], "active-today": ["members", "people"], problems: ["members", "problems"],
+  "app-now": ["app", "main"], appstore: ["app", "main"], server: ["app", "checks"], syncs: ["app", "checks"], "app-ai": ["app", "ai"], "app-shipped": ["app", "shipped"],
+  sources: ["growth", "sources"], "growth-emails": ["growth", "emails"], leads: ["growth", "creators"], partners: ["growth", "creators"], creators: ["growth", "creators"], socials: ["growth", "social"], channels: ["growth", "social"],
+  search: ["growth", "search"], adscard: ["growth", "ads"], pixel: ["growth", "ads"],
+  "team-ops": ["system", "agents"], live: ["system", "agents"], ao: ["system", "agents"], office: ["system", "agents"], score: ["system", "workers"], directive: ["system", "workers"], usage: ["system", "usage"],
+  money: ["system", "budgets"], devices: ["system", "devices"], mailbox: ["system", "devices"], passcode: ["system", "keys"], addkey: ["system", "keys"], missing: ["system", "missing"], "ads-setup": ["system", "missing"], tools: ["system", "main"], daily: ["system", "main"], history: ["system", "logs"], rawfeed: ["system", "logs"], inbox: ["system", "logs"]};
+// tabs and pages that had another name before Dec 31: a phone that remembers one, or an old link, still lands in the right place
+const WAS = {leads: ["growth", "creators"], office: ["system", "agents"], "approvals#approved": ["approvals", "queue"], "members#training": ["app", "checks"], "members#quiet": ["members", "all"], "app#builds": ["approvals", "queue"], "app#store": ["app", "main"],
+  "growth#revenue": ["money", "main"], "growth#founding": ["members", "all"], "growth#outreach": ["growth", "creators"], "office#agents": ["system", "agents"], "office#live": ["system", "agents"], "office#workers": ["system", "workers"], "office#usage": ["system", "usage"], "leads#list": ["growth", "creators"]};
+const OFFICE = (() => { try { return /(?:^|[?&])office\b/.test(location.search) || sessionStorage.getItem("ao-amb") === "1"; } catch(e){ return false; } })();
+const START = HQ.OPEN === "approvals" ? ["approvals"] : OFFICE ? ["office"] : WAS[HQ.ls.get("hq2-tab", "overview")] || [SECTIONS[HQ.ls.get("hq2-tab", "overview")] ? HQ.ls.get("hq2-tab", "overview") : "overview"];
+const UI = {tab: START[0], sub: START[1] ? {[START[0]]: START[1]} : {}, back: null, open: new Set(), q: "", arm: "", armT: 0};
 const activeSub = (tab = UI.tab) => { const S0 = SECTIONS[tab] && SECTIONS[tab].subs; if (!S0) return "";
   const cur = UI.sub && UI.sub[tab]; return S0.some(([k]) => k === cur) ? cur : S0[0][0]; };
 // What the installed Vesper can carry out, from its heartbeat (vesper/hqfloor.py `can`). A button whose command Vesper
@@ -203,27 +210,11 @@ function bars(days, valIdx, cls, what){ const v = days.map(d => +d[valIdx] || 0)
       `<div class="col" title="${esc(lbl(i) + ": " + fmt(x))}"><span class="val${x ? "" : " z"}">${esc(fmt(x))}</span><i class="${x ? "" : "zero"}" style="height:${x ? Math.max(3, Math.round(top * x / mx)) : 1.5}%"></i></div>`).join("")}</div>
     <div class="axis"><span>${esc(lbl(0))}</span>${n > 4 ? `<span>${esc(lbl(mid))}</span>` : ""}<span>${esc(lbl(n - 1))}</span></div></figure>`; }
 
-function drawBar(){ $("#beats").hidden = UI.tab !== "overview" || activeSub("overview") !== "overview"; morph($("#beats"), M.beats.map(b => dotb(b.h, b.name, b.note, b.id)).join(""));
-  const a = S.hsAt || S.telAt || S.at; $("#synced").textContent = S.busy ? "Syncing…" : a ? "Updated " + ago(a) : "";
-  { const al = $("#alerts"), onHome = UI.tab === "overview" && activeSub("overview") === "overview" && !!HQ.home; if (al.hidden !== onHome){ al.hidden = onHome; al.style.display = onHome ? "none" : ""; } }   // Dec 9: Home lists them under Needs you
+function drawBar(){ const a = S.hsAt || S.telAt || S.at; $("#synced").textContent = S.busy ? "Syncing…" : a ? "Updated " + ago(a) : "";
+  { const al = $("#alerts"), onHome = UI.tab === "overview" && activeSub("overview") !== "launch" && !!HQ.home; if (al.hidden !== onHome){ al.hidden = onHome; al.style.display = onHome ? "none" : ""; } }   // Dec 9: Home lists them under Needs you
   morph($("#alerts"), M.alerts.map(x => `<div class="alert ${x.h === "warn" ? "warn" : ""}" data-h="${x.h}" role="alert"><i class="dot"></i><div>${esc(x.text)}</div></div>`).join("")); }
 
 // ---------- Tab 1: Overview ----------
-function vBrief(){ const g = M.gate.length, urgent = M.alerts.filter(a => a.h === "bad").length, night = new Date(); night.setHours(-3, 0, 0, 0);
-  const shipped = (M.m.shipped || []).filter(p => Date.parse(p.m) >= night.getTime()).length, runs = ((M.m.pub && M.m.pub.tl) || []).filter(r => toMs(r[0]) >= night.getTime());
-  const runBad = runs.filter(r => r[2] === false || r[2] === 0).length;
-  const parts = [];
-  parts.push(urgent ? urgent + " urgent issue" + (urgent > 1 ? "s" : "") + " below." : "Everything that reports to HQ is running.");
-  parts.push(g ? g + " thing" + (g > 1 ? "s need" : " needs") + " your OK in " + (apvLive() ? "Approvals." : "the Ship Gate.") : "Nothing needs your OK.");
-  if (M.sp.known) parts.push("Spend today is " + money(M.sp.today) + " of " + money(M.spCap) + ".");
-  const lines = M.h2.brief && Array.isArray(M.h2.brief.lines) ? M.h2.brief.lines : [];
-  return `<section class="card" id="brief"><p class="say">${esc(parts.join(" "))}</p><div class="tiles">
-    <div class="tile"><span>Overnight</span><b class="num">${shipped + runs.length}</b><em>${esc(shipped + " change" + (shipped === 1 ? "" : "s") + " went live, " + runs.length + " background run" + (runs.length === 1 ? "" : "s") + (runBad ? " (" + runBad + " failed)" : ""))}</em></div>
-    <div class="tile" data-h="${g ? "warn" : "ok"}"><span>Waiting for your OK</span><b class="num">${g}</b><em>${g ? (apvLive() ? "in Approvals" : "in the Ship Gate below") : "all clear"}</em></div>
-    <div class="tile" data-h="${M.spPct == null ? "off" : hOf(M.spPct)}"><span>Spend today</span><b class="num">${M.sp.known ? esc(money(M.sp.today)) : "–"}</b><em>${M.sp.known ? "of the " + esc(money(M.spCap)) + " cap (" + M.spPct + "%)" : "arrives with Vesper's heartbeat"}</em></div>
-    <div class="tile" data-h="${urgent ? "bad" : "ok"}"><span>Urgent issues</span><b class="num">${urgent}</b><em>${urgent ? "see the red notes above" : "none"}</em></div>
-  </div>${lines.length ? `<p class="mut sm" style="margin:12px 0 0">${esc(lines.slice(0, 2).map(plain).join(" "))}</p>` : ""}</section>`; }
-
 function checksLine(it){ if (it.kind !== "pr") return "";
   if (!it.pr.sha) return `<div class="k"><span class="pill" data-h="off">Checks not available</span></div>`;
   const c = S.checks[it.pr.sha]; if (!c){ HQ.loadChecks(it.pr); return `<span class="pill" data-h="off">Checking the Ship Gate Guard…</span>`; }
@@ -266,36 +257,6 @@ function vMoney(){ const sp = M.sp, F = fin, hs = M.hs;
       <p class="xs mut" style="margin:6px 0 0">${L ? "Running. " : st ? "An ad waits for your Approve in the Ship Gate. " : "No engine ad running. "}${outsideLine(AD)}${esc(money(AD.spend_total || 0))} spent in all · ${esc(AD.clicks_total || 0)} clicks · ${esc(AD.signups_total || 0)} sign-ups · pauses itself at ${esc(money(AD.pause_at || 10))} with no sign-ups.</p></div>`; }
   const runners = hs && hs.activation ? hs.activation.first_workout : null;
   h += `<div class="kv" style="margin-top:12px"><div><span>AI cost per member who trained</span><b class="num">${F && runners ? esc(money(F.burn / runners)) : "–"}</b><span>${F && runners ? "30 days of AI spend split across the " + runners + " members who did a first workout" : runners === 0 ? "no member has done a first workout yet" : "shows once the spend and member numbers arrive"}</span></div></div>`;
-  return h + `</section>`; }
-
-// ---------- Money in and out (Dec 27, Boss: what the app and its AI cost next to what comes in) ----------
-// Every line says where its number comes from: Real (our own payment records), Estimate (worked out, not a bill) or Missing
-// (no system HQ reads has it). A missing cost is named and never given a number, and the total says it leaves them out.
-const FROM = {real: ["ok", "Real"], est: ["warn", "Estimate"], miss: ["off", "Missing"]};
-const NO_AMOUNT = [["Claude plan", "Runs Duet and the workers"], ["Codex", "Runs coding tasks"], ["Vesper's server", "Always on, billed monthly"], ["Cloudflare", "Runs the app, website and database"], ["Resend", "Sends every email"],
-  ["Apple developer membership", "Yearly, for the iPhone app"], ["Web address", "milesetapp.com, yearly"], ["GitHub", "Keeps the code and runs its checks"], ["TikTok ads", "Not connected to HQ"]];
-function vPnl(){ const hs = M.hs, R = hs && hs.revenue, A = hs && hs.app_ai, sp = M.sp, AD = M.h2.ads;
-  let h = `<section class="card" id="pnl"><h2>Money in and out</h2>`;
-  if (!R) return h + empty(!HQ.keyStr() ? "Unlock HQ to see money in and out." : hs ? "The app's server hasn't reported revenue yet." : "Waiting for the live numbers from the app.") + `</section>`;
-  const name = new Date(R.month + "-15T12:00:00Z").toLocaleDateString("en-US", {month: "long", timeZone: "UTC"}), mo = R.this_month || {}, from = Date.parse(R.charging_from || "") || 0;
-  const day = from ? new Date(from).toLocaleDateString("en-US", {month: "long", day: "numeric", timeZone: "America/New_York"}) : "";
-  const row = (l, c, src, note) => `<div class="mrow" data-src="${src}"><div class="tt"><b>${esc(l)}</b><span class="sm mut">${esc(note)}</span></div><span class="num pn">${c == null ? "" : `<b>${esc(cents(c))}</b>`}<span class="pill" data-h="${FROM[src][0]}">${FROM[src][1]}</span></span></div>`;
-  const total = (l, c, note) => `<div class="mrow pnt"><div class="tt"><b>${esc(l)}</b>${note ? `<span class="sm mut">${esc(note)}</span>` : ""}</div><span class="num"><b>${c == null ? "–" : esc(cents(c))}</b></span></div>`;
-  // costs in whole cents, so the lines on screen always add up to the total under them
-  const appC = A && A.month === R.month ? Math.round(100 * A.month_usd) : null, vesC = sp.month != null ? Math.round(100 * sp.month) : null, net = R.any ? +mo.net_cents || 0 : 0;
-  const known = appC != null && vesC != null, neg = c => c == null ? null : c ? -c : 0;
-  h += `<p class="sub">${esc(name)} so far. Each line says if its number is real, an estimate or missing.</p><h3>Money in</h3><div class="mrows">`
-    + row("Members paid", R.any ? +mo.gross_cents || 0 : 0, "real", R.any ? "From Mileset's payment records" : "Nobody has paid yet." + (!R.charging && day ? " Paid plans start " + day + "." : ""))
-    + (+mo.refunds_cents ? row("Refunds", -mo.refunds_cents, "real", "From Mileset's payment records") : "")
-    + (R.any ? row("Apple and Stripe fees", neg(+mo.fees_cents || 0), "est", "Apple " + R.apple_fee_pct + "%, Stripe 2.9% + 30¢") + total("Left after fees", net) : "") + `</div>`;
-  if (+R.other_currency) h += `<p class="xs mut">${esc(plural(R.other_currency, "member pays", "members pay"))} in another currency, which isn't in these totals.</p>`;
-  h += `<h3>Money out</h3><div class="mrows">`
-    + row("Mileset app AI", neg(appC), appC == null ? "miss" : "est", appC == null ? "The app hasn't sent this month's number" : "The app's own count, not the bill" + (A.since && A.since.slice(0, 7) === R.month && A.since.slice(8) !== "01" ? ". Counted since " + dayLbl(A.since) + "." : ""))
-    + row("Vesper's AI", neg(vesC), vesC == null ? "miss" : "est", vesC == null ? "Vesper hasn't sent this month's number" : "Vesper's spend log, not the bill")
-    + total("Left after these two costs", known ? net - appC - vesC : null, known ? "Not profit. The costs below aren't in it." : "Shows once both numbers arrive") + `</div>`;
-  const all = AD && AD.ready ? Math.round(100 * ((+AD.spend_total || 0) + (AD.outside || []).reduce((s, a) => s + (+((a.total || {}).spend) || 0), 0))) : 0;
-  h += `<h3>Costs with no amount yet</h3><p class="sm mut">No system HQ reads has these. Some may be free.</p><div class="mrows">`
-    + [["Meta ads", all ? "This month's part isn't sent. " + cents(all) + " so far in all." : "This month's amount isn't sent"], ...NO_AMOUNT].map(([l, n]) => row(l, null, "miss", n)).join("") + `</div>`;
   return h + `</section>`; }
 
 // ---------- The app's own AI spend (Dec 22, Boss: show what Mileset itself spends through the AI API) ----------
@@ -397,7 +358,7 @@ function vAdsSetup(){ const A = M.h2.ads || null; if (A && A.ready) return "";
 
 // ---------- How Mileset is doing (Dec 1, Matthew: "make the hq just a bit more interactive with bar graphs and things i can
 // read to see how we (mileset) is doing"). Real counts only, all from /api/hq-state: tap or hover a bar for its exact numbers.
-const PU = {range: HQ.ls.get("hq2-range", 14) === 28 ? 28 : 14, sel: {}};
+const PU = {sel: {}};
 // funnel_daily keeps running totals, one row a day; the day's new members / first workouts are the rise from the row before
 function dailyNew(hist){ const out = [];
   for (let i = 1; i < (hist || []).length; i++){ const a = hist[i - 1], b = hist[i]; out.push([b[0], Math.max(0, (+b[1] || 0) - (+a[1] || 0)), Math.max(0, (+b[3] || 0) - (+a[3] || 0))]); }
@@ -414,38 +375,6 @@ function vchart(id, rows, series, o){ o = o || {};
       <span class="grp">${series.map((s, k) => `<i class="${s.cls}${r.v[k] ? "" : " z"}" style="height:${r.v[k] ? Math.max(4, Math.round(100 * r.v[k] / mx)) : 0}%"></i>`).join("")}</span></button>`).join("")}</div>
     <div class="axis"><span>${esc(rows[0] ? dayLbl(rows[0].d) : "")}</span>${n > 4 ? `<span>${esc(dayLbl(rows[mid].d))}</span>` : ""}<span>${esc(rows[n - 1] ? dayLbl(rows[n - 1].d) : "")}</span></div>
     <div class="lgd">${series.map(s => `<span><i class="${s.cls}"></i>${esc(s.label)}</span>`).join("")}</div></figure>`; }
-function hrows(list, mxv){ const mx = Math.max(1, mxv || Math.max(...list.map(r => r.a)));
-  return `<div class="hb">${list.map(r => `<div class="hr" title="${esc(r.name + ": " + r.say)}"><span class="hn">${esc(r.name)}</span><span class="ht"><u class="a" style="width:${Math.round(100 * r.a / mx)}%"></u>${r.b != null ? `<u class="b" style="width:${Math.round(100 * r.b / mx)}%"></u>` : ""}</span><span class="hv num">${esc(r.v)}</span></div>`).join("")}</div>`; }
-function vPulse(){ const hs = M.hs;
-  let h = `<section class="card" id="pulse"><div class="phd"><div><h2>How Mileset is doing</h2><p class="sub">Live from the app, real members only. Tap a bar for that day's numbers.</p></div>
-    <div class="seg" role="group" aria-label="Days shown">${[14, 28].map(r => `<button type="button" data-range="${r}" aria-pressed="${PU.range === r}">${r === 14 ? "2 weeks" : "4 weeks"}</button>`).join("")}</div></div>`;
-  if (!hs) return h + empty(HQ.keyStr() ? "Waiting for the live numbers." : "Unlock HQ to see how Mileset is doing.") + `</section>`;
-  const D = dailyNew(hs.history).slice(-PU.range), f = hs.founding || {}, a = hs.activation || {}, V = hs.visits || {}, su = hs.signups || {};
-  h += `<div class="pg"><div class="pc"><h3>New members and first workouts</h3>` + (D.length >= 2 ? vchart("mem", D.map(r => ({d: r[0], v: [r[1], r[2]]})),
-      [{cls: "s-red", label: "Joined", one: "joined", many: "joined"}, {cls: "s-sky", label: "Did a first workout", one: "first workout"}], {span: "Last " + D.length + " days"})
-    : empty("The day-by-day history starts filling in after a couple of nights.")) + `</div>`;
-  const VD = (V.days || []).slice(-PU.range);
-  h += `<div class="pc"><h3>Visits per day</h3>` + (VD.length ? vchart("vis", VD.map(r => ({d: r[0], v: [+r[1] || 0, +r[2] || 0]})),
-      [{cls: "s-sky", label: "Website", one: "website visit"}, {cls: "s-ink", label: "App", one: "app visit"}], {stack: true, span: "Last " + VD.length + " days"})
-      + `<p class="xs dim" style="margin:8px 0 0">Real people only: robots, scanners, cloud browsers, our own tests and your devices are left out.` + (V.raw_7d != null ? ` All page loads, raw, last 7 days: ${esc(V.raw_7d)}.` : "") + ` The server keeps 14 days of visits.</p>` : empty("No visits counted yet.")) + `</div>`;
-  // Founding 100: one square per spot, and the pace at last week's rate
-  if (f.max){ const cl = +f.claimed || 0, left = +f.left || 0, wk = +su.d7 || 0, end = f.ends ? Date.parse(f.ends) : NaN;
-    let pace = wk ? "At last week's pace (" + plural(wk, "new member") + "), the last spot fills in about " + plural(Math.ceil(left / wk), "week") : "No new members in the last 7 days.";
-    if (wk && end > 0){ const fillAt = Date.now() + Math.ceil(left / wk) * 7 * 864e5; pace += fillAt <= end ? ", before the " + dayLbl(new Date(end).toISOString()) + " deadline." : ", after the " + dayLbl(new Date(end).toISOString()) + " deadline."; }
-    else if (wk) pace += ".";
-    if (end <= Date.now()) pace = "The offer ended " + dayLbl(new Date(end).toISOString()) + ".";
-    h += `<div class="pc"><h3>Founding 100</h3><p class="fbig num"><b>${esc(cl)}</b> claimed <span class="dim">·</span> <b class="mut">${esc(left)}</b> <span class="mut">left</span></p>
-      <div class="fgrid" role="img" aria-label="${esc(cl + " of " + f.max + " Founding spots claimed")}">${Array.from({length: f.max}, (_, i) => `<i${i < cl ? ' class="on"' : ""}></i>`).join("")}</div>
-      <p class="xs mut" style="margin:10px 0 0">${esc(pace)}</p></div>`; }
-  // where people drop off, then where they come from
-  if (a.signed_up){ const S0 = a.signed_up, row = (name, v) => ({name, a: v, v: v + " · " + Math.round(100 * v / S0) + "%", say: v + " of " + S0});
-    const src = srcGroups(hs.sources).map(r => ({name: r.name, s: r.signed_up, t: r.trained}));
-    const top = src.slice(0, 5), rest = src.slice(5).reduce((m, r) => ({name: "Everything else", s: m.s + r.s, t: m.t + r.t}), {name: "Everything else", s: 0, t: 0});
-    if (rest.s) top.push(rest);
-    h += `<div class="pc"><h3>Where members come from</h3>${top.length ? hrows(top.map(r => ({name: r.name, a: r.s, b: r.t, v: r.s + " · " + r.t + " trained", say: r.s + " joined, " + r.t + " trained"}))) +
-      `<div class="lgd"><span><i class="s-red"></i>Joined</span><span><i class="s-sky"></i>Trained</span></div>` : empty("No sign-up sources yet.")}</div>`; }
-  return h + `</div></section>`; }
-
 // ---------- The office (Dec 1, same ask: "a little office with my agents working"). Every desk is a real agent: Claude Duet,
 // Vesper, each scheduled worker in Vesper's roster, and the two computers. Paused and retired desks look paused, never broken
 // (same states as the heartbeat: Vesper sends p/r for roles he turned off, Dec 1).
@@ -520,29 +449,14 @@ function homeCtx(){ const L = apList(), A = S.tel && S.tel.apv; return {inbox: v
   apvW: A && Array.isArray(A.w) ? A.w.filter(i => i && i.st !== "approved") : null, going: goingLive(), gate: M.gate || [], incidents: M.m.incidents || [], runs: S.runs || [],
   social: social(), tasks: S.tel && Array.isArray(S.tel.tasks) ? S.tel.tasks : [], fails: M.fails, usage: usage(), duetToday: duetToday(M.P), blockers: blockers(), dailyNew, srcName, srcGroups, evKind, ago, isOpen: k => UI.open.has(k)}; }
 function vIncidents(){ const X = homeCtx(), B = HQ.home ? HQ.home.broken(X) : [];
-  return `<section class="card" id="incidents"><p class="sub">Open incidents, workers that stopped or failed, and failed checks on the live app and server. ${can("retry") ? "Retry runs one of them again, once an hour at most." : "Retry buttons turn on with Vesper's next upgrade."}</p>`
+  return (HQ.pages ? (l => l ? `<section class="card pg-c" id="look-all">${l}</section>` : "")(HQ.pages.lookList(pageX())) : "") + `<section class="card" id="incidents"><h2>What's broken</h2><p class="sub">Open incidents, workers that stopped or failed, and failed checks on the live app and server. ${can("retry") ? "Retry runs one of them again, once an hour at most." : "Retry buttons turn on with Vesper's next upgrade."}</p>`
     + (B.length ? `<div class="table-wrap"><table><thead><tr><th>What</th><th>State</th><th>When</th><th>Action</th></tr></thead><tbody>${B.map(x =>
       `<tr><td><div class="tt"><b>${esc(x.title)}</b>${x.note ? `<span class="sm mut">${esc(cut(x.note, 200))}</span>` : ""}</div></td><td data-lbl="State"><span class="badge ${x.h === "bad" ? "red" : "amber"}">${esc(x.state)}</span></td><td class="mut" data-lbl="When">${esc(x.when || "–")}</td><td data-lbl="Action"><div class="row-acts">${openBtn(x)}${x.retry ? retryBtn(x.kind, x.id, x.title) : ""}</div></td></tr>`).join("")}</tbody></table></div>` : empty("Nothing is broken right now.")) + (HQ.home && HQ.home.watchLine ? HQ.home.watchLine(X) : "") + `</section>`; }
 const openBtn = x => /^https:\/\//.test(x.url || "") ? `<a class="row-btn" href="${esc(x.url)}" target="_blank" rel="noopener">Open</a>` : x.go ? `<button type="button" class="row-btn" data-go="${esc(x.go)}">Open</button>` : "";
-function vOverview(){ if (activeSub("overview") === "incidents") return vIncidents();
-  if (activeSub("overview") === "launch") return HQ.launch ? HQ.launch.view() : "";   // hq/launch.js (Dec 31)
-  return (HQ.home ? HQ.home.html(homeCtx()) : vBrief() + vInbox() + `<div class="gap">${vPulse()}</div>`) + (apvLive() ? "" : `<div class="gap">${vGate()}</div>`); }
-// Dec 12 (Matthew: "one centralized App Store readiness checklist in HQ"): every requirement for Apple's first review,
-// marked verified, pending or blocked. Vesper sends it as hq2.appstore {at, items: [{id, area, text, status, proof, his}]}
-// from the relay's ceo/appstore-readiness.json. Nothing is marked verified there without the proof line that backs it.
-function vAppStore(){ const A = (M.h2 && M.h2.appstore) || null, L = A && Array.isArray(A.items) ? A.items : [];
-  if (!L.length) return "";
-  const ST = {blocked: ["Blocked", "var(--bad)"], pending: ["Pending", "var(--warn)"], verified: ["Verified", "var(--ok)"]};
-  const n = k => L.filter(x => x.status === k).length;
-  const row = x => { const s = ST[x.status] || ST.pending;
-    return `<div style="display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)"><span aria-hidden="true" style="flex:none;width:9px;height:9px;margin-top:6px;border-radius:50%;background:${s[1]}"></span>` +
-      `<div><b style="font-weight:600">${esc(x.text)}</b>${x.his ? ` <span class="badge">Your step</span>` : ""}` +
-      `<div class="xs mut">${esc(s[0])} · ${esc(x.area || "")}${x.proof ? " · " + esc(x.proof) : ""}</div></div></div>`; };
-  const open = L.filter(x => x.status !== "verified").sort((a, b) => (a.status === "blocked" ? 0 : 1) - (b.status === "blocked" ? 0 : 1)), done = L.filter(x => x.status === "verified");
-  return `<section class="card" id="appstore"><h2>App Store readiness</h2><p class="sub">${esc(n("verified"))} verified, ${esc(n("pending"))} pending, ${esc(n("blocked"))} blocked. ${esc(A.goal || "Submit by Dec 16 (Dec 18 at the latest), release by hand on Jan 1.")}</p>` +
-    open.map(row).join("") +
-    (done.length ? `<details class="fold" data-open="appstore-done"${UI.open.has("appstore-done") ? " open" : ""}><summary class="xs mut" style="padding:8px 0">Show the ${esc(done.length)} verified items</summary>${done.map(row).join("")}</details>` : "") +
-    (A.at ? `<p class="xs dim" style="margin:10px 0 0">Checked ${esc(when(A.at))}.</p>` : "") + `</section>`; }
+const pageX = () => ({M, C: homeCtx(), vchart, beat: b => dotb(b.h, b.name, b.note, b.id)});
+const page = (k, sub) => HQ.pages ? HQ.pages[k](pageX(), sub) : "";
+function vOverview(){ const sub = activeSub("overview");
+  return sub === "incidents" ? vIncidents() : sub === "launch" ? (HQ.launch ? HQ.launch.view() : "") : page("home"); }
 
 // ---------- Tab 2: Growth & Money ----------
 // Dec 1 (Matthew's master directive): the roadmap's Directive checklist, inside the Growth workers card (no new board).
@@ -695,43 +609,22 @@ function vSocialSec(){ const soc = M.P && M.P.soc;
   h += `<div class="pc"><h3>Instagram reach per day</h3>${R.length ? bars(R.slice(-30), 1, "", "Instagram accounts reached per day") + `<p class="xs mut">Accounts that saw Mileset's posts or profile each day.</p>` : empty("No daily reach read yet.")}</div></div>`;
   return h + `</section>`; }
 const kpis = L => HQ.home ? HQ.home.kpis(L) : "";
-const share = (a, b) => b > 0 && a != null ? Math.round(100 * a / b) : null;
-function vMembers(){
-  const sub = activeSub("members"), hs = M.hs;
-  if (sub === "people" || sub === "problems") return HQ.members ? (sub === "people" ? HQ.members.view() : HQ.members.problems()) : "";   // hq/members.js (Dec 22)
-  if (!hs) return `<section class="card" id="members-empty">${empty(HQ.keyStr() ? "Waiting for the live numbers from the app." : "Unlock HQ to see member numbers.")}</section>`;
-  const a = hs.activation || {}, su = hs.signups || {}, tr = hs.training || null, r = hs.retention || {}, st = hs.stalled_72h || null, w = a.within_72h || {}, mem = +a.signed_up || 0;
-  if (sub === "training"){
-    const ev = (hs.server && Array.isArray(hs.server.events_24h) ? hs.server.events_24h : []).filter(e => /garmin|strava|workout|oura|whoop|apple/i.test(e.kind || ""));
-    return `<section class="card" id="syncs"><h2>Workouts and watch syncs</h2><div class="kv"><div><span>Workouts this week</span><b class="num">${tr ? esc(nf(tr.workouts_7d)) : "–"}</b><span>${tr ? "finished in the last 7 days" : "not reported yet"}</span></div><div><span>Plans tried before sign-up</span><b class="num">${hs.guest_steps_7d != null && typeof hs.guest_steps_7d !== "object" ? esc(nf(hs.guest_steps_7d)) : "–"}</b><span>last 7 days</span></div></div>
-      ${ev.length ? `<h3>Syncs, last 24 hours</h3><div class="table-wrap"><table><thead><tr><th>Sync</th><th class="num">Worked</th><th class="num">Failed</th><th>State</th></tr></thead><tbody>${ev.map(e => `<tr><td>${esc(evKind(e.kind))}</td><td class="num" data-lbl="Worked">${esc(e.ok)}</td><td class="num" data-lbl="Failed">${esc(e.failed)}</td><td data-lbl="State"><span class="badge ${+e.failed ? "amber" : "green"}">${+e.failed ? "Some failed" : "Working"}</span></td></tr>`).join("")}</tbody></table></div>` : empty("No watch syncs in the last 24 hours.")}</section>`; }
-  if (sub === "quiet") return `<section class="card" id="quiet"><h2>Joined but haven't trained</h2><p class="sub">Members who signed up 3 or more days ago and have no first workout yet. Counts only, no names.</p>
-      <div class="kv"><div><span>Stalled members</span><b class="num">${st ? esc(nf(st.total)) : "–"}</b><span>${st ? (+st.total ? "no first workout yet" : "nobody is stalled") : "not reported yet"}</span></div>
-      ${st && st.with_plan != null ? `<div><span>Built a plan, then stopped</span><b class="num">${esc(nf(st.with_plan))}</b><span>of ${esc(nf(st.total))} stalled</span></div>` : ""}${st && st.app_emailed != null ? `<div><span>Already emailed</span><b class="num">${esc(nf(st.app_emailed))}</b><span>by the app's reminder</span></div>` : ""}</div></section>`;
-  const wk = share(tr && tr.trained_7d, mem), w2 = share(r.week2, r.eligible);
-  const strip = kpis([
-    {label: "Members", val: nf(a.signed_up), meta: "all time", series: (hs.history || []).map(x => +x[1] || 0)},
-    {label: "New this week", val: su.d7 != null ? nf(su.d7) : "–", meta: "signed up in 7 days", series: dailyNew(hs.history).slice(-14).map(x => x[1])},
-    {label: "Active this week", val: tr ? nf(tr.trained_7d) : "–", meta: tr ? (wk == null ? "did a workout" : wk + "% of members") : "not reported yet", pct: wk},
-    {label: "Still training in week 2", val: w2 == null ? "–" : w2 + "%", meta: r.eligible ? nf(r.week2) + " of " + nf(r.eligible) + " with a plan" : "no one 14 days in yet", pct: w2}]);
-  const step = (name, n, of, note) => `<tr><td><div class="tt"><b>${esc(name)}</b><span class="sm mut">Out of ${esc(note)}</span></div></td><td class="num" data-lbl="Members">${esc(n != null ? nf(n) : "–")}</td><td data-lbl="Share"><span class="shr">${share(n, of) == null ? "–" : `<b class="num">${share(n, of)}%</b>${meter(share(n, of))}`}</span></td></tr>`;
-  return strip + `<section class="card" id="member-funnel"><h2>From sign-up to first workout</h2><div class="table-wrap"><table><thead><tr><th>Step</th><th class="num">Members</th><th>Share</th></tr></thead><tbody>${
-    step("Built a plan", a.plan, mem, "all members") + step("Did a first workout", a.first_workout, mem, "all members") + step("First workout within 3 days", w.trained, w.eligible, w.eligible ? nf(w.eligible) + " who joined 3+ days ago" : "members 3 days in, none yet") + (a.first_meal != null ? step("Logged a first meal", a.first_meal, mem, "all members") : "")}</tbody></table></div></section>`; }
+function vMembers(){ const sub = activeSub("members"), hs = M.hs;
+  if (sub === "people") return HQ.members ? HQ.members.view(hs && hs.active_today, vchart, UI.open.has("aw:more")) : "";   // hq/members.js (Dec 22)
+  return sub === "problems" ? (HQ.members ? HQ.members.problems() : "") : page("members"); }
 
-function vApp(){
-  const sub = activeSub("app"), Q = (M.m && M.m.queue) || [], shipped = (M.m && M.m.shipped) || [];
-  const prLink = p => /^https:\/\//.test(p.url || "") ? `<a class="row-btn" href="${esc(p.url)}" target="_blank" rel="noopener">Open</a>` : "";
-  if (sub === "checks") return vServer();
-  if (sub === "store") return vAppStore() || `<section class="card" id="appstore"><h2>App Store readiness</h2>${empty("Vesper hasn't sent the App Store checklist yet.")}</section>`;
+const prLink = p => /^https:\/\//.test(p.url || "") ? `<a class="row-btn" href="${esc(p.url)}" target="_blank" rel="noopener">Open</a>` : "";
+function vApp(){ const sub = activeSub("app"), shipped = (M.m && M.m.shipped) || [];
+  if (sub === "checks") return vServer(); if (sub === "ai") return vAppAi();
   if (sub === "shipped") return `<section class="card" id="app-shipped">` + (shipped.length ? `<div class="table-wrap"><table><thead><tr><th>Change</th><th>Went live</th><th>Action</th></tr></thead><tbody>${shipped.slice(0, 15).map(p =>
       `<tr><td><div class="tt"><b>${esc(plain(p.t))}</b><span class="sm mut">#${esc(p.n)}</span></div></td><td class="mut" data-lbl="Went live">${esc(p.m ? ago(toMs(p.m)) : "–")}</td><td data-lbl="Action"><div class="row-acts">${prLink(p)}</div></td></tr>`).join("")}</tbody></table></div>` : empty(HQ.keyStr() ? "Nothing has gone live recently." : "Unlock HQ to see what went live.")) + `</section>`;
-  const prs = (S.order || []).filter(p => p.open), L = apList(), ok = apCan(L), pos = n => Q.findIndex(x => x.n === n);
-  const yours = p => L && Array.isArray(L.items) ? L.items.find(i => i.st === "waiting" && (i.id === "ship:" + p.n || i.id === "golive:" + p.n)) : null;
-  const rows = prs.map(p => { const it = yours(p), k = pos(p.n); return {p, it, k, st: it ? ["Waiting for you", "amber"] : p.draft ? ["Draft", ""] : k === 0 ? ["Next to go live", "blue"] : k > 0 ? [(k + 1) + " in line", "blue"] : ["Not in line yet", ""], o: it ? -1 : k >= 0 ? k : 99}; }).sort((a, b) => a.o - b.o);
-  return `<section class="card" id="app-builds"><p class="sub">${esc(plural(prs.length, "open change"))} to the app and site.${Q.length ? " " + esc(plural(Q.length, "is", "are")) + " in line to go live." : ""}${M.m && M.m.nextRun ? " Next release check " + esc(HQ.when(M.m.nextRun)) + "." : ""}</p>`
-    + (rows.length ? `<div class="table-wrap"><table><thead><tr><th>Change</th><th>State</th><th>Action</th></tr></thead><tbody>${rows.slice(0, 30).map(({p, it, st}) =>
-      `<tr><td><div class="tt"><b>${esc(plain(p.t))}</b><span class="sm mut">#${esc(p.n)}</span></div></td><td data-lbl="State"><span class="badge ${st[1]}">${esc(st[0])}</span></td><td data-lbl="Action"><div class="row-acts">${prLink(p)}${it ? (ok && !it.own_tap ? `<button type="button" class="row-btn primary" data-ap-row="yes" data-apid="${esc(it.id)}">Approve</button><button type="button" class="row-btn" data-ap-row="no" data-apid="${esc(it.id)}">Decline</button>` : `<button type="button" class="row-btn" data-go="approvals">Review</button>`) : ""}</div></td></tr>`).join("")}</tbody></table></div>`
-      + (rows.length > 30 ? `<p class="sm mut">${esc(rows.length - 30)} more on GitHub.</p>` : "") : empty("No open changes right now.")) + `</section>`; }
+  return page("app"); }
+/** Beside what waits for him on Approvals: what he approved that isn't live yet, then the other open changes. Nothing to tap but Open. */
+function vGoing(){ const G = goingLive(), Q = (M.m && M.m.queue) || [], L = apList(), mine = p => L && Array.isArray(L.items) && L.items.some(i => i.st === "waiting" && (i.id === "ship:" + p.n || i.id === "golive:" + p.n));
+  const R = (S.order || []).filter(p => p.open && !mine(p) && !G.some(g => g.n === p.n)).map(p => { const k = Q.findIndex(x => x.n === p.n); return {p, st: p.draft ? ["Draft", ""] : k === 0 ? ["Next to go live", "blue"] : k > 0 ? [(k + 1) + " in line", "blue"] : ["Not in line yet", ""], o: k >= 0 ? k : 99}; }).sort((a, b) => a.o - b.o);
+  const T = (rows, more) => `<div class="table-wrap"><table><thead><tr><th>Change</th><th>State</th><th>Action</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>${more || ""}`, tr = (t, n, st, cls, act) => `<tr><td><div class="tt"><b>${esc(t)}</b><span class="sm mut">#${esc(n)}</span></div></td><td data-lbl="State"><span class="badge ${cls}">${esc(st)}</span></td><td data-lbl="Action"><div class="row-acts">${act}</div></td></tr>`;
+  return `<section class="card" id="ap-approved"><h2>Going live</h2><p class="sub">Changes you approved that aren't live yet.</p>` + (G.length ? T(G.map(x => tr(x.title, x.n, x.state, x.h === "ok" ? "green" : x.h === "bad" ? "red" : "amber", `<a class="row-btn" href="https://github.com/matthewbaconn/Hybrid/pull/${esc(x.n)}" target="_blank" rel="noopener">Open</a>`))) : empty("Nothing is on its way. A change you approve shows here until it's live.")) + `</section>`
+    + (R.length ? `<section class="card" id="app-builds"><details class="fold" data-open="app-builds"${UI.open.has("app-builds") ? " open" : ""}><summary><h2>${esc(plural(R.length, "other open change"))}</h2><p class="sub">Not waiting for you.${M.m && M.m.nextRun ? " Next release check " + esc(HQ.when(M.m.nextRun)) + "." : ""}</p></summary>${T(R.slice(0, 30).map(({p, st}) => tr(plain(p.t), p.n, st[0], st[1], prLink(p))), R.length > 30 ? `<p class="sm mut">${esc(R.length - 30)} more on GitHub.</p>` : "")}</details></section>` : ""); }
 
 function vEmails(){
   const I = HQ.inbox, ready = !!I && I.badge().ready, all = ready ? I.all() : [], real = all.filter(r => r.st === "replied" || r.st === "inbound"), turn = all.filter(r => r.turn);
@@ -747,49 +640,14 @@ function vEmails(){
       `<tr><td><b>${esc(x.who || x.dom || "Unknown")}</b></td><td data-lbl="Subject">${esc(cut(x.s || "(no subject)", 80))}</td><td data-lbl="State"><span class="badge ${x.turn ? "amber" : "green"}">${x.turn ? "Your turn" : "Answered"}</span></td><td data-lbl="Action"><div class="row-acts"><button type="button" class="row-btn${x.turn && can("reply") ? " primary" : ""}" data-mail-open="${esc(x.id)}">${x.turn && can("reply") ? "Reply" : "Open"}</button></div></td></tr>`).join("")}</tbody></table></div>`
     : empty("Nobody has written back yet.")) + `</section>`; }
 
-// ---------- Revenue (Dec 21, Boss: "can you add a section for revenue") ----------
-// From /api/hq-state `revenue` (api/revenue.mjs): our own Apple and Stripe payment records, totals only. Before the first
-// real payment it says so in words; it never fills a number in.
-const cents = c => (c < 0 ? "−$" : "$") + (Math.abs(+c || 0) / 100).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
-function vRevenue(){ const hs = M.hs, R = hs && hs.revenue;
-  if (!R) return `<section class="card" id="revenue"><h2>Revenue</h2>${empty(!HQ.keyStr() ? "Unlock HQ to see revenue." : hs ? "The app's server hasn't reported revenue yet." : "Waiting for the live numbers from the app.")}</section>`;
-  const T = R.trials || {}, mo = R.this_month || {}, all = R.all_time || {}, name = new Date(R.month + "-15T12:00:00Z").toLocaleDateString("en-US", {month: "long", timeZone: "UTC"});
-  const from = Date.parse(R.charging_from || "") || 0, day = from ? new Date(from).toLocaleDateString("en-US", {month: "long", day: "numeric", timeZone: "America/New_York"}) : "";
-  const row = (l, v, note, b) => `<div class="mrow"><div class="tt"><b>${esc(l)}</b>${note ? `<span class="sm mut">${esc(note)}</span>` : ""}</div><span class="num">${b ? `<b>${esc(v)}</b>` : esc(v)}</span></div>`;
-  const trialRow = `<div class="kv"><div><span>Free trials running</span><b class="num">${esc(nf(T.running))}</b><span>${+T.running ? "not counted as paying yet" : "none right now"}</span></div>
-      <div><span>Trials that became paid</span><b class="num">${+T.finished ? esc(nf(T.became_paid)) + " of " + esc(nf(T.finished)) : "–"}</b><span>${+T.finished ? share(T.became_paid, T.finished) + "% of finished trials" : "no trial has finished yet"}</span></div></div>`;
-  const notes = [
-    +R.founding_charged ? plural(R.founding_charged, "Founding member was", "Founding members were") + " charged even though Mileset is free for them. Worth a refund; not counted here." : "",
-    +R.other_currency ? plural(R.other_currency, "paying member pays", "paying members pay") + " in another currency. They count as paying, but their money isn't in the dollar totals." : "",
-    +R.test_left_out ? plural(R.test_left_out, "test purchase") + " left out." : ""].filter(Boolean);
-  const C = R.pro_check;   // Dec 24 (api/paid_check.mjs): the phone gets the first one, the second is only shown here
-  if (C){
-    if (+C.missing) notes.unshift(plural(C.missing, "person", "people") + " paid or started a trial and " + (+C.missing === 1 ? "doesn't" : "don't") + " have Pro. Ask Duet to look.");
-    if (+C.extra) notes.push(plural(C.extra, "person", "people") + " still " + (+C.extra === 1 ? "has" : "have") + " Pro after a full refund or after their plan ended.");
-    if (C.stripe_checked) notes.push("Payments last compared with Stripe " + ago(C.stripe_checked) + ".");
-  }
-  const say = notes.map(n => `<p class="sm mut">${esc(n)}</p>`).join("");
-  if (!R.any) return `<section class="card" id="revenue"><h2>No revenue yet</h2><p class="sub">Nobody has paid for Mileset yet.${R.charging ? " Paid plans are on, and the first payment shows here within a few minutes." : day ? " Paid plans start " + esc(day) + "." : ""} Founding members stay free and never count as revenue.</p><button type="button" class="btn small gap" data-go="#pnl">See money in and out</button>${+T.running || +T.finished ? trialRow : ""}${say}</section>`;
-  const strip = kpis([
-    {label: "Monthly revenue (MRR)", val: cents(R.mrr_cents), meta: "before store fees, yearly plans as a twelfth"},
-    {label: "Paying members", val: nf(R.paying), meta: +R.paying_yearly ? nf(R.paying - R.paying_yearly) + " monthly, " + nf(R.paying_yearly) + " yearly" : "all monthly"},
-    {label: "New in " + name, val: nf(R.new_month), meta: "paid for the first time"},
-    {label: "Cancelled in " + name, val: nf(R.cancelled_month), meta: +R.leaving ? nf(R.leaving) + " still paid up, won't renew" : "renewal off, refunded or ended", h: +R.cancelled_month > +R.new_month ? "warn" : ""}]);
-  return strip + `<section class="card" id="revenue"><h2>Money in ${esc(name)}</h2><div class="mrows">${
-      row("Members paid", cents(mo.gross_cents)) + (+mo.refunds_cents ? row("Refunds", cents(-mo.refunds_cents)) : "") + row("Apple and Stripe fees", cents(-mo.fees_cents), "Estimate: Apple " + R.apple_fee_pct + "%, Stripe 2.9% + 30¢") + row("Left for Mileset", cents(mo.net_cents), cents(all.net_cents) + " since the first payment", true)}</div><button type="button" class="btn small gap" data-go="#pnl">See it next to costs</button></section>
-    <section class="card" id="rev-split"><h2>Apple and web</h2><div class="table-wrap"><table><thead><tr><th>Where they pay</th><th class="num">Members</th><th class="num">MRR</th><th class="num">After fees, ${esc(name)}</th></tr></thead><tbody>${
-      [["iPhone app (Apple)", R.paying_apple, R.mrr_apple_cents, mo.apple_net_cents], ["Website (Stripe)", R.paying_web, R.mrr_web_cents, mo.web_net_cents]].map(([l, n, m, net]) => `<tr><td><b>${esc(l)}</b></td><td class="num" data-lbl="Members">${esc(nf(n))}</td><td class="num" data-lbl="MRR">${esc(cents(m))}</td><td class="num" data-lbl="After fees">${esc(cents(net))}</td></tr>`).join("")}</tbody></table></div></section>
-    <section class="card" id="rev-trials"><h2>Free trials</h2>${trialRow}${say}</section>`; }
-
-function vGrowth(){
-  const sub = activeSub("growth");
-  if (sub === "revenue") return vRevenue();
+function vGrowth(){ const sub = activeSub("growth");
+  if (sub === "sources") return vSources();
   if (sub === "social") return vSocialSec() + vChannels();
-  if (sub === "outreach") return vPartners() + vCreators() + vSources();
+  if (sub === "creators") return (HQ.leads ? HQ.leads.view() : "") + vPartners() + vCreators();
   if (sub === "search") return HQ.search ? HQ.search.html() : empty("Waiting for the search worker's first run.");
   if (sub === "emails") return (HQ.emails ? HQ.emails.view() : "") + vEmails();   // hq/emails.js (Dec 25): going out and sent, then the conversations
   if (sub === "ads") return vAdsCard() + vPixel();
-  return vPulse(); }
+  return page("growth"); }
 // ---------- Duet usage (Dec 1, Matthew: "make sure that we're tracking the duet usage on my headquarters") ----------
 // How much of the Claude plan gets used: every scheduled Claude job's runs and minutes per day for the last 7 days,
 // today highlighted, from Vesper's run log (P.use, Vesper #381: start to finish per run, the source the Monday scorecard's
@@ -861,11 +719,6 @@ function vPartners(){ const hs = M.hs, L = partnerRows(hs && hs.sources, partner
   return h + `<p class="xs mut" style="margin:8px 0 0">${esc(L.length)} partner${L.length === 1 ? "" : "s"} · ${esc(tot[0])} signed up · ${esc(tot[1])} trained.</p></section>`; }
 
 // ---------- Tab 3: System & Logs ----------
-const TOOLS = [["read_ceo_state", "Read the whole business state"], ["read_worker_scorecard", "Read the worker scorecard"], ["refresh_scorecard", "Re-score the workers"], ["read_lessons", "Read lessons learned"],
-  ["read_roadmap", "Read the roadmap"], ["save_idea", "Park an idea"], ["read_next_moves", "Read the next moves"], ["mark_move_done", "Tick off a move"], ["read_stalled_members", "Count members with no first workout"],
-  ["log_experiment", "Log an experiment"], ["read_experiments", "Read experiments"], ["log_event", "Log an event"], ["read_recent_events", "Read recent events"], ["read_member_voice", "Read what members say"],
-  ["read_device_results", "Read Mac and Stark results"], ["trigger_mac", "Run a job on the Mac"], ["trigger_stark", "Run a job on Stark"], ["control_govee", "Control the Govee lights"], ["alert", "Alert you"],
-  ["meta_get_top_organic_posts", "Find the strongest organic post"], ["meta_stage_or_launch_ad", "Stage the $5.00/day Meta ad"], ["meta_sync_ad_insights", "Sync Meta ad numbers"]];
 function vDevices(){ const B = id => M.beats.find(b => b.id === id);
   const dev = (id, name, what, extra) => { const b = B(id); return `<div class="item" data-dev="${id}"><div class="k"><span class="pill" data-h="${b.h}">${esc(b.note)}</span></div><p class="t">${esc(name)}</p><p class="why">${esc(what)}</p>
     <div class="ctl"><input type="text" id="ask-${id}" placeholder="Ask the ${esc(name)} to…" autocomplete="off" aria-label="Job for the ${esc(name)}"></div><div class="ctl">${extra || ""}<button class="btn small" data-devsend="${id}">Send to Vesper</button></div></div>`; };
@@ -876,9 +729,6 @@ function vMailbox(){ const on = S.box.on, out = S.out.slice(0, 12);
   return `<section class="card" id="mailbox"><h2>Private line to Vesper</h2><p class="sub">Everything you tap here is locked with your key on this device before it's sent, so only Vesper can read it.</p>
     <div class="kv"><div><span>Connection</span><b>${on === true ? "Live" : on === false ? "Off" : "Checking"}</b></div><div><span>Key on this device</span><b>${HQ.keyStr() ? "Yes" : "No"}</b></div><div><span>Waiting to send</span><b class="num">${HQ.offlineCount()}</b></div></div>
     <h3>What you sent recently</h3>${out.length ? `<div class="rows">${out.map(r => `<div class="row"><div class="g"><b>${esc(r.label)}</b><span>${esc(cmdSt(r.st))} · ${esc(ago(r.at))}${r.say && plain(r.say).replace(/\.$/, "") !== cmdSt(r.st) ? " · " + esc(plain(r.say)) : ""}</span></div></div>`).join("")}</div>` : empty("No commands from this device in the last 3 days.")}</section>`; }
-function vTools(){ const relay = M.beats.find(b => b.id === "relay"), T = M.h2.tools || {};
-  return `<section class="card" id="tools"><h2>What Vesper can do</h2><p class="sub">The skills Vesper gives Claude. They're ready whenever Vesper is online.</p><div class="rows tools">${TOOLS.map(([k, w]) => { const t = T[k], h = t && t.ok === false ? "bad" : relay.h === "ok" ? "ok" : relay.h === "warn" ? "warn" : relay.h === "off" ? "off" : "bad";
-    return `<div class="row" data-tool="${esc(k)}"><div class="g"><b>${esc(w)}</b></div><span class="pill" data-h="${h}">${h === "ok" ? "Ready" : h === "warn" ? "Slow" : h === "off" ? "Unknown" : "Unavailable"}</span></div>`; }).join("")}</div></section>`; }
 function vServer(){ const sv = M.hs && M.hs.server, R = S.runs || [];
   return `<section class="card" id="server"><h2>Server and app checks</h2><p class="sub">The app server's own jobs, and the latest automatic tests on the live app.</p>
     <div class="kv"><div><span>Server's hourly job</span><b>${sv && sv.cron_last_ok ? esc(ago(sv.cron_last_ok)) : "–"}</b><span>last finished</span></div></div>
@@ -900,20 +750,16 @@ function vTeamTable(){ const late = new Set(M.late.map(x => x.d.id)), D = M.m.de
   return `<section class="card" id="team-ops">${K.length ? `<div class="table-wrap"><table><thead><tr><th>Agent</th><th>State</th><th>Doing</th><th>Next run</th><th>Action</th></tr></thead><tbody>${K.map(k => { const isLate = late.has(k.id);
       return `<tr><td><div class="tt"><b>${esc(k.name)}</b>${k.job ? `<span class="sm mut">${esc(k.job)}</span>` : ""}</div></td><td data-lbl="State"><span class="badge ${k.st === "stuck" ? "red" : k.st === "warn" || isLate ? "amber" : k.st === "work" ? "green" : ""}">${esc(isLate && k.st !== "stuck" ? "Late" : k.label)}</span></td><td class="mut" data-lbl="Doing">${esc(cut(k.line || "–", 120))}</td><td class="mut" data-lbl="Next run"${next(k) === "–" ? " data-nil" : ""}>${esc(next(k))}</td>
       <td data-lbl="Action"><div class="row-acts">${k.room === "team" && (k.st === "stuck" || k.st === "warn") ? retryBtn("run", k.id, k.name) : ""}<button type="button" class="row-btn" data-desk-day="${esc(k.id)}">Open</button></div></td></tr>`; }).join("")}</tbody></table></div>` : empty("No agent roster yet.")}</section>`; }
-function vOfficePane(){ const sub = activeSub("office");
-  return sub === "live" ? vOffice() : sub === "workers" ? vScore() : sub === "usage" ? vUsage() : vTeamTable(); }
 function vSystem(){ const sub = activeSub("system");
-  if (sub === "devices") return vDevices() + vMailbox();
-  if (sub === "keys") return vMissing() + vTools();
-  if (sub === "logs") return vHistory() + vFeed();
-  return vPnl() + vMoney() + vAppAi(); }
+  return sub === "agents" ? vTeamTable() : sub === "workers" ? vScore() : sub === "usage" ? vUsage() : sub === "devices" ? vDevices() + vMailbox() : sub === "missing" ? vMissing() : sub === "budgets" ? vMoney()
+    : sub === "keys" ? apPass(apList()) + apKeys(apList()) : sub === "logs" ? vInbox() + vHistory() + vFeed() : page("behind"); }
 
 // ---------- Tab 4: Approvals (Nov 29): everything waiting for his OK, answered here with his passcode ----------
 // The list is Vesper's (vesper/approvals.py): installs, NEEDS MATTHEW app changes and every Approve card Vesper shows.
 // Yes and no both need his owner passcode, typed for each tap (one prompt for Approve all); the HQ key alone can't approve or
 // reject (Dec 4). Money, public posts and deletes keep their own tap. Nothing here is stored on this device. Everything else in
 // HQ (lights, devices, refreshes, views) never asks for the passcode.
-const AP = {rec: null, last: null, at: 0, loading: false, sel: new Set(), busy: {}, done: new Set(), enr: null, arm: "", armT: 0, fresh: new Set(), pv: {}};
+const AP = {rec: null, last: null, at: 0, loading: false, sel: new Set(), busy: {}, done: new Set(), enr: null, arm: "", armT: 0, fresh: new Set(), read: new Set(), pv: {}};
 const apvLive = () => !!(S.tel && S.tel.apv);
 // Dec 2 (Matthew, 8:54pm: "It was buggy and not mobile friendly"): Vesper's answer stays on the tab instead of a toast that
 // vanishes; a batch Vesper hasn't answered in AP_LATE says so but keeps its buttons held (no double send) until AP_GIVEUP; on a
@@ -1039,10 +885,10 @@ function apItem(it, L){ const busy = AP.busy[it.id], held = !busy && apHeld(it.i
     <div class="acts"><button class="btn yes" data-apyes="${esc(it.id)}"${busy || !can ? " disabled" : ""}>${busy === "yes" ? "Waiting for your passcode…" : busy === "sent" ? "Approving…" : held ? "Getting the new version…" : "Approve"}</button>
       <button class="btn no" data-apno="${esc(it.id)}"${busy || !can ? " disabled" : ""}>${busy === "no" ? "Waiting for your passcode…" : armed ? "Tap again to decline" : "Decline"}</button></div></article>`; }
 /** The passcode status line: set over SSH only, so there is nothing to tap here. */
-function apPass(L){ const c = pcOf(L);
-  const say = c.locked ? `Locked until ${pcTime(c.until)}. Too many wrong tries; it opens by itself then.` : c.set ? "Passcode set. HQ asks for it when you approve or decline here, and nowhere else; nothing is remembered on this device."
-    : "Not set: set it over SSH, see docs. Until then nothing can be approved or declined here.";
-  return `<section class="card" id="passcode"><h2>Passcode</h2><p class="say ${c.set && !c.locked ? "ok" : "warn"}" role="status" id="pcstate">${esc(say)}</p></section>`; }
+const pcSay = c => c.locked ? `Locked until ${pcTime(c.until)}. Too many wrong tries; it opens by itself then.` : c.set ? "Passcode set. HQ asks for it when you approve or decline, and nowhere else; nothing is remembered on this device."
+  : "Not set: set it over SSH, see docs. Until then nothing can be approved or declined here.";
+const pcLine = c => `<p class="say ${c.set && !c.locked ? "ok" : "warn"}" role="status" id="pcstate">${esc(pcSay(c))}</p>`;
+function apPass(L){ return `<section class="card" id="passcode"><h2>Passcode</h2>${pcLine(pcOf(L))}</section>`; }
 function apKeys(L){ const can = apCan(L);
   return `<section class="card" id="addkey"><h2>Add a key</h2><p class="sub">Give Vesper a new API key or token. It goes sealed to Vesper and waits on your Approvals list; approve it there with your passcode and it's saved. It is never kept on this device.</p>
     <input id="ap-kname" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Name, like META_ADS_TOKEN" aria-label="Key name">
@@ -1051,14 +897,10 @@ function apKeys(L){ const can = apCan(L);
     <button class="btn yes" data-ap="addkey"${can ? "" : " disabled"} style="width:100%">Save</button></section>`; }
 function vApprovals(){
   if (!HQ.keyStr()) return empty("Unlock HQ to see what's waiting for you.");
-  if (!apvLive()) return `<section class="card" id="apv"><h2>Approvals</h2><p class="sub">This tab turns on once the Vesper upgrade that adds passcode approvals is installed. Until then, approve in the Ship Gate or in Telegram as before.</p></section>`;
+  if (!apvLive()) return `<section class="card" id="apv"><h2>Approvals</h2><p class="sub">This tab turns on once the Vesper upgrade that adds passcode approvals is installed. Until then, approve below or in Telegram as before.</p></section>` + vGate();
   loadApv(false);
   const L = apList();
   if (!L) return `<section class="card" id="apv"><h2>Approvals</h2>${empty(AP.rec && /failed|rejected/.test(AP.rec.st) ? "Vesper couldn't read the list just now." : "Asking Vesper for the list ($0, a few seconds).")}</section>`;
-  const sub = activeSub("approvals");
-  if (sub === "approved"){ const G = goingLive();
-    return `<section class="card" id="ap-approved"><p class="sub">App changes you approved that aren't live yet, and where each one stands.</p>`
-      + (G.length ? `<div class="table-wrap"><table><thead><tr><th>Change</th><th>State</th><th>Action</th></tr></thead><tbody>${G.map(x => `<tr><td><div class="tt"><b>${esc(x.title)}</b><span class="sm mut">#${esc(x.n)}</span></div></td><td data-lbl="State"><span class="badge ${x.h === "ok" ? "green" : x.h === "bad" ? "red" : "amber"}">${esc(x.state)}</span></td><td data-lbl="Action"><a class="row-btn" href="https://github.com/matthewbaconn/Hybrid/pull/${esc(x.n)}" target="_blank" rel="noopener">Open</a></td></tr>`).join("")}</tbody></table></div>` : empty("Nothing you approved is still on its way.")) + `</section>`; }
   const W = L.items.filter(i => i.st === "waiting"), bulk = apBulk(L, W), sel = bulk.filter(i => AP.sel.has(i.id));
   const can = apCan(L), past = L.items.filter(i => i.st !== "waiting").slice(0, 12);
   for (const id of [...AP.sel]) if (!bulk.some(i => i.id === id)) AP.sel.delete(id);
@@ -1072,12 +914,12 @@ function vApprovals(){
   if (W.length){
     h += `<div class="bulk"><button class="btn yes" data-ap="all"${bulk.length && can ? "" : " disabled"}>Approve all${bulk.length ? " " + bulk.length : ""} with passcode</button>
       ${L.lite ? "" : `<button class="btn" data-ap="sel"${sel.length && can ? "" : " disabled"}>Approve selected${sel.length ? " (" + sel.length + ")" : ""}</button>`}</div>`;
-    if (!apCan(L)) h += `<p class="xs mut">${pcOf(L).locked ? "The passcode is locked right now." : "No passcode is set yet."} Approving and declining wait for it. Hold in the Ship Gate still works.</p>`; }
+    if (!apCan(L)) h += pcLine(pcOf(L)); }
   if (W.length) h += `<div class="gate">${W.map(i => apItem(i, L)).join("")}</div>`;
   else h += empty("Nothing is waiting for you.");
   const prow = i => `<div class="row"><div class="g done"><b>${esc(apT(i))}</b><span>${esc((ASTW[i.st] || i.st) + (i.via ? " · " + i.via : "") + " · " + ago(toMs(i.upd || i.at)))}${i.note && i.st !== "approved" ? " · " + esc(i.note) : ""}</span></div></div>`;
   if (past.length) h += `<div class="apdone"><h3>Settled in the last two days</h3><div class="rows">${past.slice(0, 4).map(prow).join("")}</div>${past.length > 4 ? `<details class="pv" data-open="ap-past"${UI.open.has("ap-past") ? " open" : ""}><summary>${past.length - 4} more</summary><div class="rows">${past.slice(4).map(prow).join("")}</div></details>` : ""}</div>`;
-  return h + `</section></div><div class="stack">${apPass(L)}${apKeys(L)}</div></div>`; }
+  return h + `</section></div><div class="stack">${vGoing()}</div></div>`; }
 async function apApprove(ids){ const L = apList(); if (!L) return;
   const its = apOrder(ids.filter(i => !apHeld(i)).map(i => L.items.find(x => x.id === i && x.st === "waiting")).filter(i => i && apShortOk(L, i))); if (!its.length) return;
   if (its.length > 1 && its.some(i => i.own_tap)) return HQ.toast("Money, public posts and deletes need their own tap.", "warn");
@@ -1111,8 +953,9 @@ async function apAddKey(){ const n = $("#ap-kname"), v = $("#ap-kval"), name = S
   if (rec && n) n.value = ""; }
 // "From Vesper" (Nov 29): what Vesper used to say in Telegram now lands here (vesper/hqinbox.py). Reading the list counts
 // as delivered; an urgent message HQ doesn't pick up within 30 minutes also goes to Telegram. Kept in memory only.
-function vInbox(){ const L = apList(), N = (L && Array.isArray(L.inbox)) ? L.inbox : null, hdr = `<header class="hph"><h2>From Vesper</h2>${N ? `<button type="button" class="hgo" data-inbox-refresh>${AP.loading ? "Checking…" : "Refresh"}</button>` : ""}</header>`;
+function vInbox(){ const L = apList(), gone = new Set((M.P && M.P.chk && M.P.chk.finished) || []), N = (L && Array.isArray(L.inbox)) ? L.inbox.filter(n => !gone.has(n.id)) : null, hdr = `<header class="hph"><h2>From Vesper</h2>${N ? `<button type="button" class="hgo" data-inbox-refresh>${AP.loading ? "Checking…" : "Refresh"}</button>` : ""}</header>`;
   if (!N) return `<section class="hpan hinbox" id="inbox" aria-label="From Vesper">${hdr}<p class="h0">${apvLive() && HQ.keyStr() ? "Asking Vesper for the latest messages ($0, a few seconds)…" : HQ.keyStr() ? "Vesper's messages arrive once the approvals upgrade is installed." : "Unlock HQ to read Vesper's messages."}</p></section>`;
+  if (UI.tab === "system" && activeSub("system") === "logs") for (const n of N) AP.read.add(n.id);     // read here: Home stops pointing at it
   const row = n => `<div class="msg${n.urgent ? " urgent" : ""}"><div class="k">${n.urgent ? `<span class="pill" data-h="bad">Urgent</span> ` : ""}${AP.fresh.has(n.id) ? `<span class="pill" data-h="warn">New</span> ` : ""}${esc(ago(toMs(n.at)))}${n.tg ? " · also sent to Telegram" : ""}</div><p>${esc(n.text)}</p></div>`;
   const top = N.slice(0, 4), rest = N.slice(4), asked = AP.lastAt ? `<p class="xs mut hstamp">Checked ${esc(ago(AP.lastAt))}. Updates and alerts land here instead of Telegram; an urgent one not seen here in 30 minutes goes to Telegram too.</p>` : "";
   return `<section class="hpan hinbox" id="inbox" aria-label="From Vesper">${hdr}
@@ -1131,24 +974,29 @@ function tryUnlock(){ const inp = $("#ukey"), msg = $("#umsg"), m = String((inp 
   inp.value = ""; msg.textContent = "Unlocking…"; $("#lock").hidden = true; location.hash = "k=" + m[1]; }
 
 // ---------- draw ----------
-const PANES = {overview: vOverview, approvals: vApprovals, members: vMembers, app: vApp, growth: vGrowth, leads: () => HQ.leads ? HQ.leads.view() : "", office: vOfficePane, system: vSystem}, last = {};
+const PANES = {overview: vOverview, approvals: vApprovals, members: vMembers, app: vApp, growth: vGrowth, money: () => page("money", activeSub("money")), system: vSystem, office: vOffice}, last = {};
 let queued = false;
 function renderChrome(){
-  const sec = SECTIONS[UI.tab] || SECTIONS.overview, cur = activeSub(UI.tab), pt = $("#pageTitle"), sb = $("#subtabBar");
-  if (pt.textContent !== sec.title) pt.textContent = sec.title;
-  const h = sec.subs.length < 2 ? "" : sec.subs.map(([k, l]) => `<button type="button" role="tab" data-subtab="${esc(k)}" aria-selected="${k === cur}">${esc(l)}</button>`).join("");
-  if (sb.dataset.h === h) return; sb.dataset.h = h; sb.innerHTML = h;
+  const sec = SECTIONS[UI.tab] || SECTIONS.overview, cur = activeSub(UI.tab), me = sec.subs.find(([k]) => k === cur), pt = $("#pageTitle"), sb = $("#subtabBar"), hid = !!me[2], tabs = sec.subs.filter(x => !x[2]);
+  const title = hid ? me[1] : sec.title; if (pt.textContent !== title) pt.textContent = title;
+  $("#behind").setAttribute("aria-pressed", String(UI.tab === "system"));
+  const B = hid ? backTo() : null, role = B ? "group" : "tablist";
+  const h = B ? `<button type="button" class="back" data-back><i class="hchev" aria-hidden="true"></i>${esc(B.name)}</button>` : tabs.length < 2 ? "" : tabs.map(([k, l]) => `<button type="button" role="tab" data-subtab="${esc(k)}" aria-selected="${k === cur}">${esc(l)}</button>`).join("");
+  if (sb.dataset.h === h) return; sb.dataset.h = h; sb.setAttribute("role", role); sb.setAttribute("aria-label", B ? "Back" : "Pages in this section"); sb.innerHTML = h;
   const on = $("[aria-selected=true]", sb); if (on && sb.scrollWidth > sb.clientWidth) sb.scrollLeft = Math.max(0, on.offsetLeft - sb.offsetLeft - (sb.clientWidth - on.offsetWidth) / 2); }
+/** a page behind a link goes back to the page he came from, or to its own section */
+function backTo(){ const b = UI.back, own = UI.tab === "office" ? "system" : UI.tab, t = b && b.for === UI.tab + "#" + activeSub() ? b : {tab: own, sub: SECTIONS[own].subs[0][0]}, x = SECTIONS[t.tab].subs.find(([k]) => k === t.sub);
+  return {tab: t.tab, sub: t.sub, name: x === SECTIONS[t.tab].subs[0] ? SECTIONS[t.tab].title : x[1]}; }
 function draw(){ if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; M = build(); drawBar(); drawLock(); renderChrome();
   for (const b of $$("#tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === UI.tab));
   { const L = apList(), n = L ? apWaiting().length : S.tel && S.tel.apv ? +S.tel.apv.waiting || 0 : 0, b = $("#tabs [data-tab=approvals]");
     const c = b && $(".tn", b); if (c){ c.hidden = !n; if (c.textContent !== String(n)) c.textContent = n; c.setAttribute("aria-label", n + " waiting"); } }
   if (apvLive()) loadApv(false);
-  if (HQ.keyStr() && HQ.inbox && (UI.tab === "overview" || UI.tab === "office" || (UI.tab === "growth" && activeSub("growth") === "emails"))) HQ.inbox.warm();
+  if (HQ.keyStr() && HQ.inbox && (UI.tab === "overview" || UI.tab === "office" || (UI.tab === "system" && activeSub("system") === "agents") || (UI.tab === "growth" && activeSub("growth") === "emails"))) HQ.inbox.warm();
   for (const k of Object.keys(PANES)){ const el = $("#t-" + k); if (el) el.hidden = k !== UI.tab; }
   const el = $("#t-" + UI.tab), act = document.activeElement, keep = act && act.id && el.contains(act) && /^(q|ask-|ap-)/.test(act.id) ? {id: act.id, v: act.value, s: act.selectionStart} : null;
   const typed = {}; for (const i of $$("input[id^=ask-], input[id^=ap-]", el)) typed[i.id] = i.value;
-  const showBoard = UI.tab === "office" && activeSub("office") === "live";
+  const showBoard = UI.tab === "office";
   const box = UI.tab === "office" ? officeBox(el, showBoard) : el;
   const html = PANES[UI.tab](); if (last[UI.tab] !== html){ last[UI.tab] = html; morph(box, html);
     for (const id in typed){ const i = $("#" + id); if (i) i.value = typed[id]; }
@@ -1163,14 +1011,17 @@ function boardCtx(){ const L = apList(); return {M, desks: officeDesks(), waitin
 function loadFin(){ finRec = {st: "sending"}; HQ.ask({t: "read", q: "finance", range: "30d"}).then(r => { finRec = r || {st: "failed"}; if (!r) setTimeout(() => { finRec = null; draw(); }, 120e3); }); }
 HQ.on(() => { if (finRec && finRec.result && finRec.result.fin) fin = finRec.result.fin; apSettle(); retrySettle(); draw(); });
 
-function setTab(t, sub){ if (!PANES[t]) return; UI.tab = t; if (sub && SECTIONS[t] && SECTIONS[t].subs.some(([k]) => k === sub)){ UI.sub[t] = sub; } HQ.ls.set("hq2-tab", t); scrollTo(0, 0); draw(); }
+function setTab(t, sub){ if (t !== "office" && WAS[t]){ const w = WAS[t + "#" + (sub || "")] || WAS[t]; t = w[0]; sub = w[1]; } else if (WAS[t + "#" + sub]) [t, sub] = WAS[t + "#" + sub];
+  if (!PANES[t]) return; UI.tab = t; if (sub && SECTIONS[t] && SECTIONS[t].subs.some(([k]) => k === sub)){ UI.sub[t] = sub; } HQ.ls.set("hq2-tab", t); scrollTo(0, 0); draw(); }
 /** open a card by "tab", "tab#card" or "#card": its tab, its sub-tab, then the card itself in view */
-function goTo(to){ const [tab, card] = String(to || "").split("#"), w = WHERE[card] || (SECTIONS[tab] ? [tab, card] : null); if (!w) return;
+function goTo(to){ const [tab, card] = String(to || "").split("#"), w = WHERE[card] || WAS[tab + "#" + card] || (!card && WAS[tab]) || (SECTIONS[tab] ? [tab, card || SECTIONS[tab].subs[0][0]] : null); if (!w) return;
+  const p = SECTIONS[w[0]].subs.find(([k]) => k === w[1]), at = UI.tab + "#" + activeSub(); if (p && p[2] && at !== w.join("#")) UI.back = {for: w.join("#"), tab: UI.tab, sub: activeSub()};
   setTab(w[0], w[1]); if (WHERE[card]) requestAnimationFrame(() => requestAnimationFrame(() => { const el = document.getElementById(card), top = el ? el.getBoundingClientRect().top : 0; if (el && top > innerHeight * .5) el.scrollIntoView({block: "start"}); })); }
 function setSub(sub){ if (!SECTIONS[UI.tab] || !SECTIONS[UI.tab].subs.some(([k]) => k === sub)) return; UI.sub[UI.tab] = sub; scrollTo(0, 0); draw(); }
-$("#tabs").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b) setTab(b.dataset.tab, b.dataset.tab === UI.tab ? SECTIONS[UI.tab].subs[0][0] : ""); });   // tapping the open section goes back to its first page
-$("#tabs").addEventListener("keydown", e => { if (!/Arrow(Left|Right|Up|Down)/.test(e.key)) return; const T = Object.keys(PANES), i = T.indexOf(UI.tab), n = T[(i + (/Right|Down/.test(e.key) ? 1 : T.length - 1)) % T.length]; setTab(n); $(`#tabs [data-tab=${n}]`).focus(); });
-$("#subtabBar").addEventListener("click", e => { const b = e.target.closest("button[data-subtab]"); if (b) setSub(b.dataset.subtab); });
+$("#tabs").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b) setTab(b.dataset.tab, SECTIONS[b.dataset.tab].subs[0][0]); });   // a tab always opens on its own page, never on one left open behind a link
+$("#behind").addEventListener("click", () => setTab("system", "main"));
+$("#tabs").addEventListener("keydown", e => { if (!/Arrow(Left|Right|Up|Down)/.test(e.key)) return; const T = $$("#tabs button").map(b => b.dataset.tab), i = Math.max(0, T.indexOf(UI.tab)), n = T[(i + (/Right|Down/.test(e.key) ? 1 : T.length - 1)) % T.length]; setTab(n, SECTIONS[n].subs[0][0]); $(`#tabs [data-tab=${n}]`).focus(); });
+$("#subtabBar").addEventListener("click", e => { if (e.target.closest("[data-back]")){ const t = backTo(); return setTab(t.tab, t.sub); } const b = e.target.closest("button[data-subtab]"); if (b) setSub(b.dataset.subtab); });
 // Which folds are open is what the person tapped, recorded on the tap itself (a click on the summary; Enter and Space on it
 // click too). Dec 9, two HQ check failures: (1) "toggle" fires a task after the tap, so a redraw in between (draw() runs in the
 // next frame and morphs <details open> back to UI.open) shut the section again; (2) "toggle" also fires when a render opens a
@@ -1225,7 +1076,6 @@ document.addEventListener("click", e => {
   const ds = e.target.closest("[data-devsend]"); if (ds) return devSend(ds.dataset.devsend);
   const g = e.target.closest("[data-govee]"); if (g) HQ.send({t: "text", text: "From HQ, for the Govee lights (control_govee): turn the lights " + g.dataset.govee + "."}, "Govee lights " + g.dataset.govee);
   const b = e.target.closest("[data-beat]"); if (b) return goTo(b.dataset.beat === "workers" ? "#team-ops" : b.dataset.beat === "claude" ? "#usage" : b.dataset.beat === "relay" ? "#mailbox" : "#devices");
-  const rg = e.target.closest("[data-range]"); if (rg){ PU.range = +rg.dataset.range === 28 ? 28 : 14; PU.sel = {}; HQ.ls.set("hq2-range", PU.range); draw(); return; }
   const tp = e.target.closest("[data-tip]"); if (tp){ pickBar(tp, true); return; } });
 // a bar's numbers show in its chart's readout line; tap the same bar again to go back to the totals
 // a tap picks a day (tap it again for the totals); a mouse hover only previews, so it never undoes a click
@@ -1244,5 +1094,5 @@ let tt = null; HQ.setToast((t, kind) => { const el = $("#toast"); el.textContent
 setInterval(draw, 15e3); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible"){ loadApv(false); if (HQ.inbox) HQ.inbox.warm(); } });
                                     // ages and countdowns move even when nothing new arrives
 draw(); HQ.start();
-HQ.v2 = {redraw: () => draw(), build: () => build(), boardCtx: () => { M = build(); return boardCtx(); }, blockers: () => { M = build(); return blockers(); }, missing: ads => { M = build(); if (ads) M.h2 = {...M.h2, ads}; return vMissing(); }, approvals: () => apList(), morph, inbox: () => { const L = apList(); return L && L.inbox; }, refreshApprovals: () => { AP.loading = false; loadApv(true); }, setTab, setSub, goTo, can, retryBtn, openBtn, WHERE, SECTIONS, actRow: (id, dir) => dir === "yes" ? apApprove([id]) : apDecline([id]), retry: sendRetry, retryInfo, homeCtx: () => { M = build(); return homeCtx(); }};     // tests/hq_v2.mjs
+HQ.v2 = {redraw: () => draw(), pageCtx: () => { M = build(); return pageX(); }, build: () => build(), boardCtx: () => { M = build(); return boardCtx(); }, blockers: () => { M = build(); return blockers(); }, missing: ads => { M = build(); if (ads) M.h2 = {...M.h2, ads}; return vMissing(); }, approvals: () => apList(), morph, inbox: () => { const L = apList(); return L && L.inbox; }, urgent: () => { const L = apList(); return ((L && L.inbox) || []).filter(n => n.urgent && AP.fresh.has(n.id) && !AP.read.has(n.id)); }, refreshApprovals: () => { AP.loading = false; loadApv(true); }, setTab, setSub, goTo, can, retryBtn, openBtn, WHERE, SECTIONS, actRow: (id, dir) => dir === "yes" ? apApprove([id]) : apDecline([id]), retry: sendRetry, retryInfo, homeCtx: () => { M = build(); return homeCtx(); }};     // tests/hq_v2.mjs
 })();
