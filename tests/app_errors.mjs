@@ -11,7 +11,7 @@ const env = {SENTRY_DSN: "https://" + "0123456789abcdef0123456789abcdef" + "@o12
 // the server
 const good = {name: "TypeError", says: "Cannot read properties of undefined (reading 'sessions')", at: [{f: "dayCard", file: "index.html", l: 8123, c: 17}], tab: "plan", v: "418", from: "web"};
 const g = appError(good), sent = sentryRequest(env, g.err, g.where).init.body;
-ok(g.detail === "web TypeError plan" && safeDetail(g.detail) === g.detail, "the event log keeps the kind of error and the tab");
+ok(g.detail === "web TypeError plan 418" && safeDetail(g.detail) === g.detail, "the event log keeps the kind of error, the tab and the app version");
 ok(sent.includes("dayCard (index.html v418:8123:17)") && sent.includes("reading 'sessions'") && sent.includes("app/web/plan"), "Sentry gets the code line, the browser's sentence and the tab");
 for (const tab of ["today", "plan", "food", "progress", "activities", "zzz"]) for (const from of ["web", "iphone"])
   ok(!/removed/.test(safeDetail(appError({...good, tab, from}).detail)), "the event log accepts " + from + " " + tab);
@@ -39,7 +39,7 @@ let a = app();
 a.oopsSend(err("TypeError: x is not a function\n    at dayCard (https://app.milesetapp.com/?src=ig&t=secret#a:8123:17)\n    at https://app.milesetapp.com/plan.js:20:3"));
 ok(a.posts.length === 1 && JSON.stringify(a.posts[0][1].at) === JSON.stringify([{f: "dayCard", file: "index.html", l: 8123, c: 17}, {f: "", file: "plan.js", l: 20, c: 3}]), "Chrome's lines are read " + JSON.stringify(a.posts[0] && a.posts[0][1].at));
 ok(!JSON.stringify(a.posts).includes("secret") && a.posts[0][2].credentials === "omit" && !a.posts[0][2].headers.Authorization, "no address and no log-in goes along");
-ok(appError(a.posts[0][1]).detail === "web TypeError food", "the server takes what the app sends");
+ok(appError(a.posts[0][1]).detail === "web TypeError food " + a.posts[0][1].v, "the server takes what the app sends");
 a.oopsSend(err("x\n    at dayCard (https://app.milesetapp.com/:8123:17)"));
 ok(a.posts.length === 1, "the same error goes once");
 for (let i = 1; i < 9; i++) a.oopsSend(err("x\n    at f (https://app.milesetapp.com/:" + i + ":1)"));

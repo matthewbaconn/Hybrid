@@ -317,8 +317,10 @@ export async function recordSubscriptionRefund(env, {id, user, txId, originalTxI
     }));
   }
   await env.DB.prepare(
-    "INSERT OR IGNORE INTO subscription_payments (id, user_id, tx_id, source, product_id, referral_code, amount_cents, net_cents, currency, commission_cents, commission_eligible, paid_at, period_end, created, test) " +
-    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    "INSERT INTO subscription_payments (id, user_id, tx_id, source, product_id, referral_code, amount_cents, net_cents, currency, commission_cents, commission_eligible, paid_at, period_end, created, test) " +
+    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+    // once per refund; one Apple reversed (set to 0 below) and then refunded again counts again
+    "ON CONFLICT (tx_id) DO UPDATE SET amount_cents = excluded.amount_cents, net_cents = excluded.net_cents, commission_cents = excluded.commission_cents, paid_at = excluded.paid_at WHERE subscription_payments.amount_cents = 0"
   ).bind(
     id, user ? user.id : null, "refund:" + String(txId), source, pId, refCode,
     -gross, -Math.abs(netCents), String((orig && orig.currency) || currency || "USD").slice(0, 8),
@@ -327,6 +329,9 @@ export async function recordSubscriptionRefund(env, {id, user, txId, originalTxI
   return {amountCents: -gross, netCents: -Math.abs(netCents), commissionCents: -Math.abs(commissionCents)};
 }
 
+/** Apple reversed a refund (the member withdrew it): the money stayed with us, so the refund line counts for nothing. */
+export const undoSubscriptionRefund = (env, txId) => txId ? env.DB.prepare("UPDATE subscription_payments SET amount_cents = 0, net_cents = 0, commission_cents = 0 WHERE tx_id = ?").bind("refund:" + String(txId)).run() : null;
+
 // Parse price from StoreKit 2 JWS transaction payload (milliunits in price, or known USD catalog fallback)
 /** Apple marks sandbox, TestFlight and App Review purchases in the signed transaction; none of them is real money */
 export const isTestTx = tx => !!(tx && tx.environment && tx.environment !== "Production");
@@ -334,7 +339,7 @@ export const isTestTx = tx => !!(tx && tx.environment && tx.environment !== "Pro
 /* HQ Revenue (Dec 21): a subscription's trial dates and the day renewal was turned off (api/revenue.mjs). It only
    keeps a record: it never changes what a member can use, and a failure here never stops a purchase or a webhook.
    cancelledAt: a time = renewal is off (the first one is kept), null = it's on again, left out = no change. */
-export async function noteSubscription(env, {subId, userId, source, test = false, trialStarted = null, trialEnds = null, cancelledAt}){
+export async function noteSubscription(env, {subId, userId, source, test = false, trialStarted = null, trialEnds = null, cancelledAt, strict = false}){
   if (!subId || !userId) return;
   const id = source + ":" + subId, t = new Date().toISOString();
   const set = cancelledAt === undefined ? "cancelled_at" : cancelledAt === null ? "NULL" : "COALESCE(cancelled_at, excluded.cancelled_at)";
@@ -343,7 +348,7 @@ export async function noteSubscription(env, {subId, userId, source, test = false
       "ON CONFLICT (sub_id) DO UPDATE SET user_id = excluded.user_id, test = excluded.test, trial_started = COALESCE(trial_started, excluded.trial_started), " +
       "trial_ends = COALESCE(excluded.trial_ends, trial_ends), cancelled_at = " + set + ", updated = excluded.updated")
       .bind(id, userId, source, test ? 1 : 0, trialStarted, trialEnds, cancelledAt || null, t).run();
-  } catch(e){ console.log("subscription_status", e && e.message); }
+  } catch(e){ if (strict) throw e; console.log("subscription_status", e && e.message); }   // strict: a store message, which the store sends again if it fails
 }
 
 export function txGrossCents(tx){

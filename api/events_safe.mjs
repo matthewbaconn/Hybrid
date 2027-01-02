@@ -30,6 +30,9 @@ const WORDS = new Set(`
   api_error overloaded_error billing_error timeout_error
   invalid paused large load takeoff bad_method
   web iphone plan food progress
+  SUBSCRIBED INITIAL_BUY RESUBSCRIBE DID_RENEW BILLING_RECOVERY DID_CHANGE_RENEWAL_STATUS AUTO_RENEW_ENABLED AUTO_RENEW_DISABLED DID_CHANGE_RENEWAL_PREF UPGRADE DOWNGRADE
+  DID_FAIL_TO_RENEW GRACE_PERIOD GRACE_PERIOD_EXPIRED EXPIRED VOLUNTARY BILLING_RETRY PRICE_INCREASE PRODUCT_NOT_FOR_SALE REFUND REFUND_DECLINED REFUND_REVERSED REVOKE
+  OFFER_REDEEMED RENEWAL_EXTENDED RENEWAL_EXTENSION CONSUMPTION_REQUEST TEST PENDING ACCEPTED SUMMARY FAILURE unmatched mileset_monthly mileset_yearly
   bad_email pw_short pw_simple pw_common terms used wrong bad_code provider often unclear
 `.split(/\s+/).filter(Boolean));
 // Cloudflare's own words for a database that didn't answer (dbErr below), kept apart from the codes above

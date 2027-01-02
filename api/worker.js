@@ -13,10 +13,11 @@ import { track, reportError, trackFirstRun, linkFirstRun, FR_VARIANTS, FR_STEP_N
 import { appError, APP_ERRORS_DAY } from "./growth_tools.mjs";
 import { hqState, ID_ONLY } from "./hq_state.mjs";
 import { firstOpen, untoldOpens } from "./first_open.mjs";   // Jan 1: the first open of the iPhone app on a phone, counted and told to the owner
-import { launchState, fromApp, refusedDetail, noteDoor } from "./hq_launch.mjs";
+import { launchState, fromApp, iphoneBuild, refusedDetail, noteDoor } from "./hq_launch.mjs";
 import { billsState, followUps, noteCharge, saveBill, storeRefresh } from "./hq_money.mjs";
 import { downloadsRefresh } from "./hq_downloads.mjs";
 import { saveActive, activeState, activeMembers } from "./active_today.mjs";
+import { noteNotice, noteFromApp, isPaidNotice, effectOf, refundCents } from "./apple_notice.mjs";   // what an App Store subscription is worth now, from every message in signed order (Jan 1, migration 0090)
 import { paidCheck, noteApplePurchase } from "./paid_check.mjs";   // everyone who pays has Pro (Dec 24, migration 0080)
 import { isD1Busy, withExportRetry, answersBusy, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
 import {withDb, withoutDb, hold, release, takeMissed, Moving, PAUSE_RETRY} from "./db_move.mjs";   // Dec 24: which database is in use while it moves
@@ -36,7 +37,7 @@ import { normalize as appleNormalize, dayNumbers as appleDay, SYNC_DAYS as APPLE
 import {
   APPLE_BUNDLE_ID, APPLE_PRODUCTS, FREE_FOOD_PHOTOS_PER_DAY, PAID_FOOD_PHOTOS_PER_DAY,
   FREE_COACH_PER_WEEK, FREE_HISTORY_DAYS, PRO_HISTORY_DAYS, FREE_MAX_DEVICES, connectedDevicesFor, paywallOn, verifyAppleJws,
-  entitlementOf, compNow, recordSubscriptionPayment, recordSubscriptionRefund, noteSubscription, isTestTx, txGrossCents, verifyAppleIdToken,
+  entitlementOf, compNow, recordSubscriptionPayment, recordSubscriptionRefund, undoSubscriptionRefund, noteSubscription, isTestTx, txGrossCents, verifyAppleIdToken,
   verifyStripeSignature, stripePost, stripeSubEnd, stripeInvoiceLine, stripeRunning, stripeRefundPart, exchangeAppleAuthCode, revokeAppleToken
 } from "./billing.mjs";
 import { trainedIn, trainedEver, trained7d, trainedCounts, memberTraining, startedEver, COUNTED, COUNTED_DONE } from "./trained.mjs";
@@ -359,7 +360,7 @@ async function auth(req, env){
   ).bind(await sha256(m[1])).first();
   if (!row || row.expires < now()) throw new HttpError(401, "Your session ended. Please log in again.");
   // Build 13: the iPhone sent last night's sleep by itself. Nobody opened the app, so it isn't a visit (HQ's active members, quiet-member emails)
-  if (req.headers.get("X-Mileset-Background") !== "1") await touchSeen(env, row.id, fromApp(req) ? "iphone_at" : /^https?:/.test(req.headers.get("Origin") || "") ? "web_at" : "");
+  if (req.headers.get("X-Mileset-Background") !== "1") await touchSeen(env, row.id, fromApp(req) || iphoneBuild(req) ? "iphone_at" : /^https?:/.test(req.headers.get("Origin") || "") ? "web_at" : "", iphoneBuild(req));
   return row;
 }
 /* Source question (funnel question 1, Matthew Nov 17 1:35pm; product/log.md queued priority). The answer goes in
@@ -385,11 +386,11 @@ async function askSource(env, user){
 /* When the app last saw each member (Nov 17: "last active" only knew the last log-in, so anyone who stayed logged in
    looked inactive). One write per member per 10 minutes per worker; never blocks or breaks a request. */
 const seenAt = new Map();
-async function touchSeen(env, id, col){   // col (Dec 31): iphone_at or web_at, which app this was, for HQ's member list; empty when the request doesn't say
+async function touchSeen(env, id, col, build){   // col (Dec 31): iphone_at or web_at, which app this was, for HQ's member list; empty when the request doesn't say
   const t = Date.now(), k = col + id, at = now();
   if (t - (seenAt.get(k) || 0) < 600000) return;
   seenAt.set(k, t);
-  try { await env.DB.prepare("UPDATE users SET last_seen = ?1" + (col ? ", " + col + " = ?1" : "") + " WHERE id = ?2").bind(at, id).run(); }
+  try { await env.DB.prepare("UPDATE users SET last_seen = ?1" + (col ? ", " + col + " = ?1" : "") + (build ? ", iphone_build = ?3" : "") + " WHERE id = ?2").bind(...[at, id, build].filter(Boolean)).run(); }   // build (Jan 1): 0091, which iPhone version is in use
   catch(e){ if (col) try { await env.DB.prepare("UPDATE users SET last_seen = ? WHERE id = ?").bind(at, id).run(); } catch(x){} }   // before migration 0085 runs
 }
 const userOut = u => ({id: u.id, email: u.email, name: u.name});
@@ -3916,40 +3917,48 @@ async function route(req, env, path, ctx){
       const origId = String(tx.originalTransactionId || tx.transactionId || "");
       const u = origId ? await env.DB.prepare("SELECT * FROM users WHERE apple_orig_tx_id = ?").bind(origId).first()
         : (tx.appAccountToken ? await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(String(tx.appAccountToken)).first() : null);
-      if (!u){ await noteApplePurchase(env, String(outer.notificationType || ""), tx, isTestTx(tx)); await logEvent(env, "apple_webhook", true, String(outer.notificationType || "unknown") + ": unmatched"); return {ok: true}; }
-      const kind = String(outer.notificationType || "");
+      const kind = String(outer.notificationType || ""), subtype = outer.subtype ? String(outer.subtype) : "", test = isTestTx(tx), signedMs = +outer.signedDate || Date.now();
+      // Apple's Billing Grace Period: how long Pro stays while the card is retried is in the renewal info, never in the (already ended) purchase
+      let renewal = null;
+      if (data.signedRenewalInfo){
+        try { renewal = (await verifyAppleJws(data.signedRenewalInfo, env)).payload; }
+        catch { throw new HttpError(401, "Invalid Apple renewal signature."); }
+        if (renewal.originalTransactionId && String(renewal.originalTransactionId) !== origId) renewal = null;
+      }
+      const access = await noteNotice(env, {uuid: outer.notificationUUID, kind, subtype, signedMs, tx, graceEnds: renewal && +renewal.gracePeriodExpiresDate || null, test});
+      if (!u){ await noteApplePurchase(env, kind, tx, test); await logEvent(env, "apple_webhook", true, kind + ": unmatched"); return {ok: true}; }
       const expIso = tx.expiresDate ? new Date(tx.expiresDate).toISOString() : null;
       const paidIso = tx.purchaseDate ? new Date(tx.purchaseDate).toISOString() : now();
-      const isTrial = tx.offerType === 1;
+      const isTrial = tx.offerType === 1, effect = effectOf(kind, subtype), paid = isPaidNotice(kind, subtype);
       if (u.plan !== "founding" && !compNow(u)){
-        if (["SUBSCRIBED", "DID_RENEW", "OFFER_REDEEMED", "RENEWAL_EXTENDED"].includes(kind) || (kind === "DID_FAIL_TO_RENEW" && outer.subtype === "GRACE_PERIOD")){
+        // Jan 1: access comes from every message Apple signed about this subscription, so a late or repeated one can't undo a newer one
+        if (effect && access.open){
           await env.DB.prepare("UPDATE users SET plan = 'paid', source = 'apple', expires_at = ?, trial = ?, apple_orig_tx_id = COALESCE(apple_orig_tx_id, ?) WHERE id = ?")
-            .bind(expIso, isTrial ? 1 : 0, origId || null, u.id).run();
-          if (["SUBSCRIBED", "DID_RENEW", "OFFER_REDEEMED"].includes(kind)){
-            await recordSubscriptionPayment(env, {id: rand(12), user: u, txId: tx.transactionId, source: "apple", productId: tx.productId, grossCents: txGrossCents(tx), currency: tx.currency || "USD", paidAt: paidIso, periodEnd: expIso, isTrial, test: isTestTx(tx)});
-          }
-        } else if (["EXPIRED", "GRACE_PERIOD_EXPIRED", "REVOKE", "REFUND"].includes(kind)){
+            .bind(access.end, access.trial ? 1 : 0, origId || null, u.id).run();
+        } else if (effect){
           await env.DB.prepare("UPDATE users SET plan = 'free', trial = 0, expires_at = ? WHERE id = ?")
-            .bind(["REFUND", "REVOKE"].includes(kind) ? null : expIso, u.id).run();
-          if (["REFUND", "REVOKE"].includes(kind)){
-            await recordSubscriptionRefund(env, {
-              id: rand(12), user: u, txId: String(tx.transactionId || outer.notificationUUID || rand(8)),
-              originalTxId: tx.transactionId ? String(tx.transactionId) : null,
-              source: "apple", productId: tx.productId, refundCents: txGrossCents(tx),
-              currency: tx.currency || "USD", paidAt: tx.revocationDate ? new Date(tx.revocationDate).toISOString() : now(), test: isTestTx(tx)
-            });
-          }
+            .bind(effect === "revoke" ? null : access.end || expIso, u.id).run();
         }
+        if (paid) await recordSubscriptionPayment(env, {id: rand(12), user: u, txId: tx.transactionId, source: "apple", productId: tx.productId, grossCents: txGrossCents(tx), currency: tx.currency || "USD", paidAt: paidIso, periodEnd: expIso, isTrial, test});
+        if (effect === "revoke") await recordSubscriptionRefund(env, {
+          id: rand(12), user: u, txId: String(tx.transactionId || outer.notificationUUID || rand(8)),
+          originalTxId: tx.transactionId ? String(tx.transactionId) : null,
+          source: "apple", productId: tx.productId, refundCents: refundCents(tx, txGrossCents(tx)),
+          currency: tx.currency || "USD", paidAt: tx.revocationDate ? new Date(tx.revocationDate).toISOString() : now(), test
+        });
+        if (effect === "restore") await undoSubscriptionRefund(env, tx.transactionId);
         // HQ Revenue: when the trial runs and when renewal was turned off or on (DID_CHANGE_RENEWAL_STATUS changes no access)
-        if (kind === "DID_FAIL_TO_RENEW") await noteCharge(env, "apple", origId, new Date(outer.signedDate || Date.now()).toISOString());   // Dec 31: HQ Money's failed charges
-        else if (["SUBSCRIBED", "DID_RENEW", "OFFER_REDEEMED"].includes(kind)) await noteCharge(env, "apple", origId, null);
-        const at = new Date(outer.signedDate || Date.now()).toISOString(), offNow = kind === "DID_CHANGE_RENEWAL_STATUS" && outer.subtype === "AUTO_RENEW_DISABLED";
-        const over = ["EXPIRED", "GRACE_PERIOD_EXPIRED", "REVOKE", "REFUND"].includes(kind);
-        const onNow = ["SUBSCRIBED", "DID_RENEW", "OFFER_REDEEMED"].includes(kind) || (kind === "DID_CHANGE_RENEWAL_STATUS" && outer.subtype === "AUTO_RENEW_ENABLED");
-        if (offNow || over || onNow) await noteSubscription(env, {subId: origId, userId: u.id, source: "apple", test: isTestTx(tx),
-          trialStarted: isTrial ? paidIso : null, trialEnds: isTrial ? expIso : null, cancelledAt: onNow ? null : at});
+        const at = new Date(signedMs).toISOString(), offNow = kind === "DID_CHANGE_RENEWAL_STATUS" && subtype === "AUTO_RENEW_DISABLED";
+        const over = (effect === "end" || effect === "revoke") && !access.open;
+        const onNow = paid || (kind === "DID_CHANGE_RENEWAL_STATUS" && subtype === "AUTO_RENEW_ENABLED") || (effect === "restore" && access.open && !(renewal && renewal.autoRenewStatus === 0));
+        if (access.newest){
+          if (kind === "DID_FAIL_TO_RENEW") await noteCharge(env, "apple", origId, at);   // Dec 31: HQ Money's failed charges
+          else if (paid) await noteCharge(env, "apple", origId, null);
+        }
+        if (isTrial || (access.newest && (offNow || over || onNow))) await noteSubscription(env, {subId: origId, userId: u.id, source: "apple", test, strict: true,
+          trialStarted: isTrial ? paidIso : null, trialEnds: isTrial ? expIso : null, cancelledAt: !access.newest || !(offNow || over || onNow) ? undefined : onNow ? null : at});
       }
-      await logEvent(env, "apple_webhook", true, kind + (outer.subtype ? "/" + outer.subtype : ""));
+      await logEvent(env, "apple_webhook", true, kind + (subtype ? " " + subtype : ""));   // a space, so the event log keeps the words
       return {ok: true};
     });
   }
@@ -4942,7 +4951,7 @@ async function route(req, env, path, ctx){
     const founding = await foundingNo(env, user.id);
     const expIso = tx.expiresDate ? new Date(tx.expiresDate).toISOString() : null;
     const isRevoked = !!tx.revocationDate;
-    const isActive = !isRevoked && (!expIso || Date.parse(expIso) > Date.now());
+    const isActive = !isRevoked && (!expIso || Date.parse(expIso) > Date.now());   // this purchase on its own; access.open below is the whole subscription
     const isTrial = !isRevoked && tx.offerType === 1;
     const origId = String(tx.originalTransactionId || tx.transactionId || "");
     // Dec 14 security fix: one App Store purchase unlocks one account (the one that first sent it)
@@ -4950,9 +4959,11 @@ async function route(req, env, path, ctx){
       const other = await env.DB.prepare("SELECT id FROM users WHERE apple_orig_tx_id = ? AND id != ?").bind(origId, user.id).first();
       if (other) throw new HttpError(409, "This App Store subscription is already linked to another Mileset account.");
     }
+    // Jan 1: an iPhone can hand over an older purchase while Apple is still retrying the card, or one Apple has since refunded
+    const access = await noteFromApp(env, tx, isTestTx(tx));
     if (user.plan !== "founding" && founding == null && !compNow(user)){
       await env.DB.prepare("UPDATE users SET plan = ?, source = 'apple', expires_at = ?, trial = ?, apple_orig_tx_id = ? WHERE id = ?")
-        .bind(isActive ? "paid" : "free", isRevoked ? null : expIso, isTrial ? 1 : 0, origId || null, user.id).run();
+        .bind(access.open ? "paid" : "free", access.open ? access.end : isRevoked ? null : expIso, access.open && access.trial ? 1 : 0, origId || null, user.id).run();
     }
     if (isActive && isTrial) await noteSubscription(env, {subId: origId, userId: user.id, source: "apple", test: isTestTx(tx), trialStarted: tx.purchaseDate ? new Date(tx.purchaseDate).toISOString() : now(), trialEnds: expIso});
     if (isActive && !isTrial){

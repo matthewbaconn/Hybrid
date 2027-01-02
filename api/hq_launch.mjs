@@ -14,6 +14,9 @@ const sinceMidnight = t => { const p = Object.fromEntries(FMT.formatToParts(new 
 /** When the Eastern day of `t` began, in ms. Right on clock-change days too: the guess is moved until it reads midnight. */
 export function dayStart(t){ let s = t - sinceMidnight(t); const off = sinceMidnight(s); if (off) s += off > 432e5 ? 864e5 - off : -off; return s; }
 
+/** The iPhone app's build number ("16"), or "". Its own requests arrive as "App/16 CFNetwork/... Darwin/...", with no Origin. */
+export const iphoneBuild = req => !req.headers.get("Origin") && (/^App\/(\d{1,6}) CFNetwork\//.exec(req.headers.get("User-Agent") || "") || [])[1] || "";
+
 /** Did this sign-up come from the iPhone app? The app says so (ios), and its pages have their own address. */
 // Jan 1: the app in the App Store sends its requests itself, with no Origin, as "App/16 CFNetwork/... Darwin/...", and its email form doesn't say ios. People who
 // signed up by email on an iPhone were noted as "web".
@@ -71,7 +74,7 @@ export async function launchState(env, box, d, nowMs = Date.now()){
   await one("SELECT 1 AS x"); const dbMs = Date.now() - t0;
   // whose money counts is api/revenue.mjs's rule: real members who aren't free for life; a deleted account's payment was still real
   const PAYS = "(u.id IS NOT NULL AND " + R + " AND COALESCE(u.plan, '') NOT IN ('founding', 'comp') AND u.created >= '" + d.FOUNDING_END + "')";
-  const [ppl, before, src, via, trials, pays, pro, ev, cron, ai, stops] = await Promise.all([
+  const [ppl, before, src, via, trials, pays, pro, ev, cron, ai, stops, builds] = await Promise.all([
     one("SELECT COUNT(*) AS signups, COALESCE(SUM(u.created >= ?2), 0) AS hour, COALESCE(SUM(EXISTS(SELECT 1 FROM profiles p WHERE p.user_id = u.id)), 0) AS plan, COALESCE(SUM(" + trainedEver("u") + "), 0) AS workout FROM users u WHERE " + R + " AND u.created >= ?1", start, hour),
     one("SELECT COALESCE(SUM(u.created < ?2), 0) AS by_now, COUNT(*) AS whole FROM users u WHERE " + R + " AND u.created >= ?1 AND u.created < ?3", iso(yest), iso(yest + (nowMs - s0)), start),
     all("SELECT COALESCE(u.src, 'direct') AS k, COUNT(*) AS n FROM users u WHERE " + R + " AND u.created >= ? GROUP BY 1 ORDER BY 2 DESC", start),
@@ -84,9 +87,10 @@ export async function launchState(env, box, d, nowMs = Date.now()){
       "'garmin_connect', 'strava_connect', 'device_connect', 'push', 'push_ios', 'weekly_auto') OR kind LIKE '%!_mail' ESCAPE '!' OR detail = 'mail') GROUP BY kind, detail", start, hour),
     one("SELECT MAX(ts) AS at FROM events WHERE kind = 'cron' AND ok = 1"),
     safe(() => aiCosts(env, nowMs)),
-    one("SELECT COALESCE(SUM(detail = 'limited'), 0) AS cap, COALESCE(SUM(detail = 'user limited'), 0) AS person, COALESCE(SUM(detail IN ('busy', 'queue full')), 0) AS busy FROM events WHERE kind = 'ai_guard' AND ok = 0 AND ts >= ?", utc)]);
+    one("SELECT COALESCE(SUM(detail = 'limited'), 0) AS cap, COALESCE(SUM(detail = 'user limited'), 0) AS person, COALESCE(SUM(detail IN ('busy', 'queue full')), 0) AS busy FROM events WHERE kind = 'ai_guard' AND ok = 0 AND ts >= ?", utc),
+    all("SELECT u.iphone_build AS k, COUNT(*) AS n FROM users u WHERE " + R + " AND u.iphone_build IS NOT NULL AND u.iphone_at >= ? GROUP BY 1 ORDER BY CAST(u.iphone_build AS INTEGER) DESC LIMIT 6", iso(nowMs - 7 * 864e5))]);
   const of = (L, k, c = "n") => L ? L.filter(r => r.source === k).reduce((t, r) => t + n(r[c]), 0) : 0, tot = (L, c = "n") => L.reduce((t, r) => t + n(r[c]), 0), viaN = k => via.filter(r => r.detail === k).reduce((t, r) => t + n(r.n), 0);
-  return {v: 1, now: iso(nowMs), day_start: start, db_ms: dbMs,
+  return {v: 1, now: iso(nowMs), day_start: start, db_ms: dbMs, iphone_builds: builds && builds.map(r => [String(r.k), n(r.n)]),   // Jan 1: members on each iPhone build, last 7 days
     people: ppl && {signups: n(ppl.signups), hour: n(ppl.hour), plan: n(ppl.plan), workout: n(ppl.workout), yesterday: before && {by_now: n(before.by_now), whole: n(before.whole)},
       sources: src && Object.fromEntries(src.map(r => [String(r.k), n(r.n)])), iphone: via && viaN("iphone"), web: via && viaN("web")},
     money: {charging: !!d.charging, trials: trials && {n: tot(trials), iphone: of(trials, "apple"), web: of(trials, "stripe")},
