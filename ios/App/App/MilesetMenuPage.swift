@@ -112,6 +112,7 @@ final class MenuPage: UIViewController, UICollectionViewDelegate, UIAdaptivePres
         }
     }
     func presentationControllerDidDismiss(_ presentationController: UIPresentationController) { gone?() }
+    func presentationControllerWillDismiss(_ presentationController: UIPresentationController) { onLeaving(presentationController) { [weak self] in self?.gone?() } }
 }
 
 final class TileCell: UICollectionViewCell {

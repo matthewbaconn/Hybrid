@@ -17,6 +17,8 @@ public class MilesetSheetPlugin: CAPPlugin, CAPBridgedPlugin {
     private var nav: UINavigationController?
     private var page: FacePage?
     private var turn = 0, waiting: SheetFace?   // the sheet that waits for the last one to be gone, in its newest version
+    private weak var going: UINavigationController?   // swiped away, or told to go: still on its way down
+    private var held: UINavigationController?, drop: DispatchWorkItem?   // told to go, but the next sheet may take its place
 
     @objc func show(_ call: CAPPluginCall) {
         guard let face = SheetFace(call.jsObjectRepresentation) else { call.reject("nothing to show"); return }
@@ -26,12 +28,50 @@ public class MilesetSheetPlugin: CAPPlugin, CAPBridgedPlugin {
     private func present(_ call: CAPPluginCall, _ mine: Int, tries: Int = 0) {
         guard mine == turn, let face = waiting else { call.resolve(); return }   // closed again before it was up
         guard let host = bridge?.viewController, host.view.window != nil else { waiting = nil; call.reject("can't show"); return }
+        if let nav = held, nav.presentingViewController != nil, !nav.isBeingDismissed { take(nav, face, call); return }
         if let up = host.presentedViewController {
-            guard up.isBeingDismissed, tries < 30 else { waiting = nil; call.reject("can't show"); return }
+            guard up.isBeingDismissed || up === going, tries < 30 else { waiting = nil; call.reject("can't show"); return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.04) { self.present(call, mine, tries: tries + 1) }
             return
         }
         host.view.endEditing(true)
+        let page = make(face)
+        let nav = UINavigationController(rootViewController: page)
+        nav.modalPresentationStyle = .pageSheet
+        nav.overrideUserInterfaceStyle = host.traitCollection.userInterfaceStyle
+        if let sheet = nav.sheetPresentationController {
+            sheet.prefersGrabberVisible = true
+            sheet.prefersScrollingExpandsWhenScrolledToEdge = true
+        }
+        seat(page, in: nav, face)
+        waiting = nil
+        host.present(nav, animated: true) { call.resolve() }
+    }
+
+    // One sheet follows another: it changes into the next one where it is, instead of going down and coming up again with the bare page between them
+    private func take(_ nav: UINavigationController, _ face: SheetFace, _ call: CAPPluginCall) {
+        drop?.cancel(); drop = nil; held = nil; waiting = nil
+        if let over = nav.presentedViewController, !over.isBeingDismissed { over.dismiss(animated: false) }
+        nav.view.endEditing(true)
+        let page = make(face)
+        page.loadViewIfNeeded()
+        let swap = { nav.setViewControllers([page], animated: false); self.seat(page, in: nav, face); nav.view.layoutIfNeeded() }
+        if UIAccessibility.isReduceMotionEnabled { swap() } else { UIView.transition(with: nav.view, duration: 0.25, options: [.transitionCrossDissolve, .allowUserInteraction], animations: swap) }
+        UIAccessibility.post(notification: .screenChanged, argument: nil)
+        call.resolve()
+    }
+
+    private func seat(_ page: FacePage, in nav: UINavigationController, _ face: SheetFace) {
+        nav.isNavigationBarHidden = face.chat || face.menu || face.pay   // the coach has a header of its own, the + and Mileset Pro have none
+        nav.presentationController?.delegate = page
+        if let m = page as? MenuPage { m.fitSheet(nav) }
+        else if let s = page as? SheetPage { s.fitSheet(nav) }
+        else if nav.viewIfLoaded?.window != nil, let sheet = nav.sheetPresentationController { sheet.animateChanges { sheet.detents = [.large()] } }   // the coach is the whole screen, which is what a page sheet is
+        self.nav = nav
+        self.page = page
+    }
+
+    private func make(_ face: SheetFace) -> FacePage {
         let page: FacePage = face.chat ? ChatPage(face: face) : face.menu ? MenuPage(face: face) : face.pay ? PayPage(face: face, web: bridge?.webView) : SheetPage(face: face)
         page.tell = { [weak self, weak page] k, v in
             page?.sent += 1
@@ -41,25 +81,12 @@ public class MilesetSheetPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         page.gone = { [weak self, weak page] in
             guard let self = self, let page = page, self.page === page else { return }
+            self.going = self.nav
             self.page = nil
             self.nav = nil
             self.notifyListeners("ev", data: ["k": "close"])
         }
-        let nav = UINavigationController(rootViewController: page)
-        nav.isNavigationBarHidden = face.chat || face.menu || face.pay   // the coach has a header of its own, the + and Mileset Pro have none
-        nav.modalPresentationStyle = .pageSheet
-        nav.overrideUserInterfaceStyle = host.traitCollection.userInterfaceStyle
-        nav.presentationController?.delegate = page
-        if let sheet = nav.sheetPresentationController {
-            sheet.prefersGrabberVisible = true
-            sheet.prefersScrollingExpandsWhenScrolledToEdge = true
-        }
-        (page as? MenuPage)?.fitSheet(nav)
-        (page as? SheetPage)?.fitSheet(nav)   // the coach is the whole screen, which is what a page sheet is
-        self.nav = nav
-        self.page = page
-        waiting = nil
-        host.present(nav, animated: true) { call.resolve() }
+        return page
     }
 
     @objc func update(_ call: CAPPluginCall) {
@@ -73,6 +100,7 @@ public class MilesetSheetPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func hide(_ call: CAPPluginCall) {
+        let next = call.getBool("next") == true   // next: another sheet is being made right now
         DispatchQueue.main.async {
             let up = self.nav
             self.turn += 1
@@ -80,11 +108,26 @@ public class MilesetSheetPlugin: CAPPlugin, CAPBridgedPlugin {
             self.nav = nil
             self.page = nil
             guard let up = up, up.presentingViewController != nil, !up.isBeingDismissed else { call.resolve(); return }
-            up.view.endEditing(true)
-            if let over = up.presentedViewController, !over.isBeingDismissed { over.dismiss(animated: false) }
-            up.dismiss(animated: true) { call.resolve() }
+            self.drop?.cancel()
+            self.held = up
+            let go = DispatchWorkItem { [weak self] in
+                self?.held = nil; self?.drop = nil
+                guard up.presentingViewController != nil, !up.isBeingDismissed else { return }
+                self?.going = up
+                up.view.endEditing(true)
+                if let over = up.presentedViewController, !over.isBeingDismissed { over.dismiss(animated: false) }
+                up.dismiss(animated: true)
+            }
+            if next { self.drop = go; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: go) } else { go.perform() }
+            call.resolve()
         }
     }
+}
+
+// a sheet being swiped down is gone for the page when the finger lets go, so what is under it is back by the time it has left
+func onLeaving(_ c: UIPresentationController, _ done: @escaping () -> Void) {
+    guard let t = c.presentedViewController.transitionCoordinator else { return }
+    if t.isInteractive { t.notifyWhenInteractionChanges { if !$0.isCancelled { done() } } } else { done() }
 }
 
 protocol FacePage: UIViewController, UIAdaptivePresentationControllerDelegate {
@@ -248,6 +291,7 @@ final class SheetPage: UITableViewController, UIAdaptivePresentationControllerDe
         data = SheetData(tableView: tableView) { [weak self] table, at, id in self?.cell(table, at, id) ?? UITableViewCell() }
         data.defaultRowAnimation = .fade
         data.moved = { [weak self] a, b in self?.tell?("move", "\(a),\(b)") }
+        if #available(iOS 26.0, *) { tableView.topEdgeEffect.style = .soft }   // rows melt away under the title instead of being cut
         softBar()
         navigationItem.largeTitleDisplayMode = page ? .always : .never
         take(face, first: true)
@@ -289,7 +333,10 @@ final class SheetPage: UITableViewController, UIAdaptivePresentationControllerDe
             let swapped = shot.itemIdentifiers.filter { old[$0] != nil && old[$0]?.kind != rows[$0]?.kind }
             if !changed.isEmpty { shot.reconfigureItems(changed) }
             if !swapped.isEmpty { shot.reloadItems(swapped) }
-            data.apply(shot, animatingDifferences: !first && !UIAccessibility.isReduceMotionEnabled)
+            let ids = shot.itemIdentifiers, kept = ids.filter { old[$0] != nil }.count, other = turned || kept * 2 < max(ids.count, old.count)   // mostly new rows: they come in on their own, not through the old ones
+            let calm = first || UIAccessibility.isReduceMotionEnabled
+            data.apply(shot, animatingDifferences: !calm && !other)
+            if other, !calm, viewIfLoaded?.window != nil { tableView.alpha = 0; UIView.animate(withDuration: 0.22, delay: 0, options: [.curveEaseOut, .allowUserInteraction]) { self.tableView.alpha = 1 } }
             if turned { tableView.setContentOffset(CGPoint(x: 0, y: -tableView.adjustedContentInset.top), animated: false); focused = "" }
         }
         if turned || was.full != next.full { navigationController.map { fitSheet($0) } }
@@ -378,6 +425,7 @@ final class SheetPage: UITableViewController, UIAdaptivePresentationControllerDe
         }
     }
     func presentationControllerDidDismiss(_ presentationController: UIPresentationController) { gone?() }
+    func presentationControllerWillDismiss(_ presentationController: UIPresentationController) { onLeaving(presentationController) { [weak self] in self?.gone?() } }
     override func traitCollectionDidChange(_ was: UITraitCollection?) {   // pictures drawn for dark are drawn again for light
         super.traitCollectionDidChange(was)
         guard page, data != nil, was?.userInterfaceStyle != traitCollection.userInterfaceStyle else { return }
@@ -542,6 +590,7 @@ enum SheetPics {
     }
 }
 
+let rowSide: CGFloat = { if #available(iOS 26.0, *) { return 20 } else { return 16 } }()   // where Apple's own rows, headings and lines start
 protocol Typed { func type(_ k: String) }
 class SheetCell: UITableViewCell {
     var say: ((String?) -> Void)?
@@ -579,7 +628,7 @@ final class FieldCell: SheetCell, UITextFieldDelegate, Typed {
         for v in [name, pre, box, unit] { line.addArrangedSubview(v) }
         line.spacing = 10; line.alignment = .center; line.setCustomSpacing(1, after: pre)
         all.axis = .vertical; all.spacing = 3; all.addArrangedSubview(line); all.addArrangedSubview(more)
-        pin(all, .init(top: 8, leading: 16, bottom: 8, trailing: 16))
+        pin(all, .init(top: 8, leading: rowSide, bottom: 8, trailing: rowSide))
     }
     required init?(coder: NSCoder) { nil }
     override func draw(_ x: SheetRow) {
@@ -620,7 +669,7 @@ final class AreaCell: SheetCell, UITextViewDelegate, Typed {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
         box.font = .preferredFont(forTextStyle: .body); box.adjustsFontForContentSizeCategory = true; box.textColor = .mInk; box.tintColor = .mLink; box.backgroundColor = .clear
         box.isScrollEnabled = false; box.textContainerInset = .zero; box.textContainer.lineFragmentPadding = 0; box.delegate = self
-        pin(box, .init(top: 12, leading: 16, bottom: 12, trailing: 16))
+        pin(box, .init(top: 12, leading: rowSide, bottom: 12, trailing: rowSide))
         box.heightAnchor.constraint(greaterThanOrEqualToConstant: 88).isActive = true
         hint.font = .preferredFont(forTextStyle: .body); hint.adjustsFontForContentSizeCategory = true; hint.textColor = UIColor.mSoft.withAlphaComponent(0.75); hint.numberOfLines = 0; hint.isAccessibilityElement = false
         hint.translatesAutoresizingMaskIntoConstraints = false
@@ -675,7 +724,7 @@ final class MenuCell: SheetCell {
         pick.showsMenuAsPrimaryAction = true; pick.changesSelectionAsPrimaryAction = false
         pick.setContentHuggingPriority(.required, for: .horizontal)
         line.addArrangedSubview(name); line.addArrangedSubview(pick); line.spacing = 10; line.alignment = .center
-        pin(line, .init(top: 4, leading: 16, bottom: 4, trailing: 6))
+        pin(line, .init(top: 4, leading: rowSide, bottom: 4, trailing: 6))
         pick.heightAnchor.constraint(greaterThanOrEqualToConstant: 36).isActive = true
     }
     required init?(coder: NSCoder) { nil }
@@ -710,7 +759,7 @@ final class DateCell: SheetCell {
         line.addArrangedSubview(name); line.addArrangedSubview(pick); line.spacing = 10; line.alignment = .center
         more.font = .preferredFont(forTextStyle: .footnote); more.adjustsFontForContentSizeCategory = true; more.textColor = .mSoft; more.numberOfLines = 0
         all.axis = .vertical; all.spacing = 3; all.addArrangedSubview(line); all.addArrangedSubview(more)
-        pin(all, .init(top: 5, leading: 16, bottom: 5, trailing: 12))
+        pin(all, .init(top: 5, leading: rowSide, bottom: 5, trailing: 12))
     }
     required init?(coder: NSCoder) { nil }
     override func draw(_ x: SheetRow) {
@@ -739,7 +788,7 @@ final class SwitchCell: SheetCell {
         on.setContentHuggingPriority(.required, for: .horizontal); on.setContentCompressionResistancePriority(.required, for: .horizontal)
         pic.tintColor = .mInk; pic.contentMode = .scaleAspectFit; pic.widthAnchor.constraint(equalToConstant: 28).isActive = true; pic.heightAnchor.constraint(equalToConstant: 24).isActive = true
         line.addArrangedSubview(pic); line.addArrangedSubview(words); line.addArrangedSubview(on); line.spacing = 12; line.alignment = .center
-        pin(line, .init(top: 8, leading: 16, bottom: 8, trailing: 16))
+        pin(line, .init(top: 8, leading: rowSide, bottom: 8, trailing: rowSide))
     }
     required init?(coder: NSCoder) { nil }
     override func draw(_ x: SheetRow) {
@@ -925,7 +974,7 @@ final class ChartCell: SheetCell, UIGestureRecognizerDelegate {
         num.textColor = .mInk; day.textColor = .mSoft
         let all = UIStackView(arrangedSubviews: [num, day, plot])
         all.axis = .vertical; all.setCustomSpacing(14, after: day)
-        pin(all, .init(top: 14, leading: 16, bottom: 14, trailing: 16))
+        pin(all, .init(top: 14, leading: rowSide, bottom: 14, trailing: rowSide))
         plot.heightAnchor.constraint(equalToConstant: 170).isActive = true
         let hold = UILongPressGestureRecognizer(target: self, action: #selector(read(_:)))
         hold.minimumPressDuration = 0.08; hold.allowableMovement = 12; hold.delegate = self
@@ -999,7 +1048,7 @@ final class TimeCell: SheetCell, UIPickerViewDataSource, UIPickerViewDelegate {
         wheel.dataSource = self; wheel.delegate = self; wheel.isHidden = true
         let high = wheel.heightAnchor.constraint(equalToConstant: 180); high.priority = .init(998); high.isActive = true
         all.axis = .vertical; all.addArrangedSubview(line); all.addArrangedSubview(wheel)
-        pin(all, .init(top: 2, leading: 16, bottom: 2, trailing: 16))
+        pin(all, .init(top: 2, leading: rowSide, bottom: 2, trailing: rowSide))
     }
     required init?(coder: NSCoder) { nil }
     override func draw(_ x: SheetRow) {
@@ -1053,7 +1102,7 @@ final class SlideCell: SheetCell {
         bar.step = { [weak self] d in guard let self = self else { return }; self.go(min(10, max(1, (self.at == 0 ? 5 : self.at) + d))) }
         let top = UIStackView(arrangedSubviews: [name, word]), ends = UIStackView(arrangedSubviews: [low, high]), all = UIStackView(arrangedSubviews: [top, bar, ends])
         top.spacing = 10; ends.distribution = .fillEqually; all.axis = .vertical; all.spacing = 8
-        pin(all, .init(top: 12, leading: 16, bottom: 12, trailing: 16))
+        pin(all, .init(top: 12, leading: rowSide, bottom: 12, trailing: rowSide))
     }
     required init?(coder: NSCoder) { nil }
     override func draw(_ x: SheetRow) {
@@ -1145,7 +1194,7 @@ final class ColsCell: SheetCell {
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
         line.spacing = 8
-        pin(line, .init(top: 8, leading: 16, bottom: 6, trailing: 44))
+        pin(line, .init(top: 8, leading: rowSide, bottom: 6, trailing: 44))
     }
     required init?(coder: NSCoder) { nil }
     override func draw(_ x: SheetRow) {
@@ -1181,7 +1230,7 @@ final class TrioCell: SheetCell, UITextFieldDelegate, Typed {
         gone.widthAnchor.constraint(equalToConstant: 44).isActive = true; gone.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
         gone.addAction(UIAction { [weak self] _ in self?.say?(nil) }, for: .touchUpInside)
         line.addArrangedSubview(gone); line.spacing = 8; line.alignment = .center
-        pin(line, .init(top: 3, leading: 16, bottom: 3, trailing: 0))
+        pin(line, .init(top: 3, leading: rowSide, bottom: 3, trailing: 0))
     }
     required init?(coder: NSCoder) { nil }
     override func draw(_ x: SheetRow) {

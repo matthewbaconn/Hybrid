@@ -97,6 +97,7 @@ final class PayPage: UIViewController, UIAdaptivePresentationControllerDelegate,
         if let b = face.back { tell?(b.k, nil) }
     }
     func presentationControllerDidDismiss(_ presentationController: UIPresentationController) { gone?() }
+    func presentationControllerWillDismiss(_ presentationController: UIPresentationController) { onLeaving(presentationController) { [weak self] in self?.gone?() } }
 }
 
 class PayRow: UIView {

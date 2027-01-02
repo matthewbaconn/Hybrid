@@ -7,7 +7,7 @@ final class ChatPage: UIViewController, UITableViewDelegate, UITextViewDelegate,
     private var rows: [String: SheetRow] = [:]
     private var data: UITableViewDiffableDataSource<Int, String>!
     private let table = UITableView(frame: .zero, style: .plain), glow = GlowView(), logo = UIImageView(), disc = UIView(), name = UILabel(), what = UILabel()
-    private let talk = UIView(), fade = CAGradientLayer()   // the messages fade out under the header
+    private let talk = UIView(), fade = CAGradientLayer()   // the messages fade out under the header and above the box
     private let box = UITextView(), hint = UILabel(), send = UIButton(type: .system), pill = UIView(), err = UILabel()
     private var boxHigh: NSLayoutConstraint!
     var sent = 0
@@ -22,7 +22,7 @@ final class ChatPage: UIViewController, UITableViewDelegate, UITextViewDelegate,
         view.backgroundColor = .mPage
         for v in [glow, talk, disc, name, what, err, pill] { v.translatesAutoresizingMaskIntoConstraints = false; view.addSubview(v) }
         table.translatesAutoresizingMaskIntoConstraints = false; talk.addSubview(table)
-        fade.colors = [UIColor.clear.cgColor, UIColor.black.cgColor]; talk.layer.mask = fade
+        fade.colors = [UIColor.clear, .clear, .black, .black, .clear].map { $0.cgColor }; talk.layer.mask = fade
         let close = UIButton(type: .close, primaryAction: UIAction { [weak self] _ in guard let self = self, let k = self.face.left?.k else { return }; self.view.endEditing(true); self.tell?(k, nil) })
         close.translatesAutoresizingMaskIntoConstraints = false
         close.accessibilityLabel = "Close"
@@ -36,7 +36,7 @@ final class ChatPage: UIViewController, UITableViewDelegate, UITextViewDelegate,
         for l in [name, what, err] { l.adjustsFontForContentSizeCategory = true; l.numberOfLines = 0; l.textAlignment = .center }
         name.maximumContentSizeCategory = .accessibilityMedium; what.maximumContentSizeCategory = .accessibilityMedium
         table.backgroundColor = .clear; table.separatorStyle = .none; table.keyboardDismissMode = .interactive; table.delegate = self; table.allowsSelection = false
-        table.contentInset = UIEdgeInsets(top: 26, left: 0, bottom: 10, right: 0)
+        table.contentInset = UIEdgeInsets(top: 36, left: 0, bottom: 20, right: 0)
         table.register(ChatCell.self, forCellReuseIdentifier: "c")
         data = UITableViewDiffableDataSource(tableView: table) { [weak self] t, at, id in
             let c = t.dequeueReusableCell(withIdentifier: "c", for: at)
@@ -96,9 +96,10 @@ final class ChatPage: UIViewController, UITableViewDelegate, UITextViewDelegate,
     }
     private func down(_ move: Bool, from new: Int? = nil) {
         let n = table.numberOfRows(inSection: 0)
-        if let i = new, i < n {   // an answer longer than the room there is starts at its first line
+        if var i = new, i < n {   // an answer longer than the room there is starts at its first line, with the question over it
+            if i > 0, let id = data.itemIdentifier(for: IndexPath(row: i - 1, section: 0)), rows[id]?.kind == "me" { i -= 1 }
             table.layoutIfNeeded()
-            if table.rect(forSection: 0).maxY - table.rectForRow(at: IndexPath(row: i, section: 0)).minY > table.bounds.height - 36 { table.scrollToRow(at: IndexPath(row: i, section: 0), at: .top, animated: move && !UIAccessibility.isReduceMotionEnabled); return }
+            if table.rect(forSection: 0).maxY - table.rectForRow(at: IndexPath(row: i, section: 0)).minY > table.bounds.height - 56 { table.scrollToRow(at: IndexPath(row: i, section: 0), at: .top, animated: move && !UIAccessibility.isReduceMotionEnabled); return }
         }
         if n > 0 { table.scrollToRow(at: IndexPath(row: n - 1, section: 0), at: .bottom, animated: move && !UIAccessibility.isReduceMotionEnabled) }
     }
@@ -112,7 +113,8 @@ final class ChatPage: UIViewController, UITableViewDelegate, UITextViewDelegate,
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         CATransaction.begin(); CATransaction.setDisableActions(true)
-        fade.frame = talk.bounds; fade.locations = [0, NSNumber(value: Double(min(1, 24 / max(24, talk.bounds.height))))]
+        let h = max(80, talk.bounds.height)
+        fade.frame = talk.bounds; fade.locations = [0, 6 / h, 34 / h, 1 - 18 / h, 1].map { NSNumber(value: Double($0)) }
         CATransaction.commit()
         fitBox()
     }
@@ -125,6 +127,7 @@ final class ChatPage: UIViewController, UITableViewDelegate, UITextViewDelegate,
     }
     private func go() { if send.isEnabled, let k = face.right?.k { tell?(k, nil) } }
     func presentationControllerDidDismiss(_ presentationController: UIPresentationController) { gone?() }
+    func presentationControllerWillDismiss(_ presentationController: UIPresentationController) { onLeaving(presentationController) { [weak self] in self?.gone?() } }
 }
 
 final class GlowView: UIView {
