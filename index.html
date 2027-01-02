@@ -5348,6 +5348,7 @@ html.native-ios :is(#app,.still-pg) :is(.card:has(>.tgl),.card:has(>.card-h:firs
 html.native-ios .sheet:is(.fadd,.fed) .fa-gh{margin:6px 0 -6px;font:600 var(--fs-17)/1.3 var(--f-body);color:var(--ink);text-transform:none;letter-spacing:-.2px}   /* Add food and Edit food: the same headings as every other iPhone screen */
 html.native-ios[data-theme="light"] .sheet:is(.fadd,.fed){background:var(--bg)!important} html.native-ios[data-theme="light"] .sheet:is(.fadd,.fed) .fa-grp{background:var(--surface)}
 /* Pop-ups: a round X at the top right closes them, as in Apple's own; the web app keeps its button at the bottom */
+body.pg-up #app{visibility:hidden}   /* an Apple page is showing instead (pgSync) */
 .back.own{visibility:hidden}   /* Apple's own is showing instead (ownTop) */
 html.native-ios .sheet:has(.btn.sx){position:relative}
 html.native-ios .sheet .btn.sx.sx.sx{position:absolute;top:27px;right:16px;z-index:5;width:30px;min-width:0;height:30px;min-height:0;margin:0!important;padding:0;border:0;border-radius:50%;background:var(--sunk);color:var(--muted);font-size:0;line-height:0;overflow:visible}
@@ -8305,7 +8306,7 @@ function sampleActs(){
    (at most every 45 s), and every 10 min while it's open. A sync never redraws over something
    you're typing: it waits until you leave the field. */
 let syncing = false, pendingRender = false;
-function typing(){ const a = document.activeElement; return (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || aw.open || [...document.querySelectorAll(".back:not(.out)")].some(b => !b.querySelector(".dvs")); }   // a brand's sheet in Devices repaints itself, so a new link shows there and behind it
+function typing(){ const a = document.activeElement; return (pg && pg.edit) || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || aw.open || [...document.querySelectorAll(".back:not(.out)")].some(b => !b.querySelector(".dvs")); }   // a brand's sheet in Devices repaints itself, so a new link shows there and behind it
 /* Dec 22: a redraw that lands between finger down and finger up replaces the button being pressed, and the phone then drops the tap:
    Log in or Save did nothing. Redraws the member didn't ask for wait until the finger is up and its tap has run. tests/late_reply.mjs */
 let pressing = false; const afterTap = new Set();
@@ -20764,7 +20765,7 @@ const clearLeaving = () => qa("body > .back.out").forEach(x => x.remove());
   document.body.appendChild = n => { if (n && n.classList && n.classList.contains("back") && !n.classList.contains("out")) clearLeaving(); return ap(n); }; }
 if (typeof MutationObserver === "function") new MutationObserver(recs => {
   if (recs.some(r => [...r.addedNodes].some(n => n.classList && n.classList.contains("back") && !n.classList.contains("out")))) clearLeaving();   // and for a backdrop added any other way
-  syncSheetLock(); ownTop(); }).observe(document.body, {childList: true});
+  syncSheetLock(); ownTop(); if (pg) pgSoon(); }).observe(document.body, {childList: true});
 /* ---------- Apple's own boxes and short lists in the iPhone app (Boss, Jan 1, 2027: "the slide up and the pop ups are Apple native ones") ----------
    The page still builds its box, which stays in charge but unseen (.own). The iPhone shows the same words as an Apple alert or a list on an
    Apple sheet (ios/App/App/MilesetAskPlugin.swift) and a pick there presses our button, so what a button does lives in one place. On the web,
@@ -20821,7 +20822,9 @@ function shPay(s, refs){   // Mileset Pro: the top, the two plans, the button th
   F.foot = foot ? [...foot.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(" ").replace(/\s*·\s*/g, " ").trim() : ""; F.links = foot ? [...foot.querySelectorAll("button, a")].map((b, i) => btn("link" + i, b)) : [];
   return F.title && F.right ? F : null;
 }
-function shMap(s, refs){
+const shPics = new Map();   // a logo in full colour -> its picture, "" while it's being made
+function shPic(i){ const k = i.src; if (!shPics.has(k)){ shPics.set(k, ""); const im = new Image(); im.src = k; im.decode().then(() => { const c = document.createElement("canvas"); c.width = c.height = 132; c.getContext("2d").drawImage(im, 0, 0, 132, 132); shPics.set(k, c.toDataURL("image/png")); shSoon(); pgSoon(); }).catch(() => {}); } return shPics.get(k); }
+function shMap(s, refs, page){
   if (s.matches(".asks")) return shChat(s, refs);
   if (s.matches(".paywall")) return shPay(s, refs);
   if (s.querySelector("video, .bcam")) return null;
@@ -20830,8 +20833,8 @@ function shMap(s, refs){
   const key = e => { let k = e.id ? "#" + e.id : [e.tagName, ...Object.entries(e.dataset).map(x => x.join("="))].join("|"); seen[k] = (seen[k] || 0) + 1; if (seen[k] > 1) k += "~" + seen[k]; refs.set(k, e); return k; };
   const gone = e => e.hidden || e.type === "hidden" || getComputedStyle(e).display === "none";
   let head = "", part = null;
-  const open = (id, o) => { part = {id: "p" + parts.length + (id || ""), head, foot: "", rows: [], ...o}; head = ""; parts.push(part); return part; };
-  const add = (r, loose) => { if (!part || !!loose !== !!part.loose || head) open("", {loose}); if (!r.id) r.id = r.k || r.kind + ":" + r.t + "~" + parts.length + "." + part.rows.length; part.rows.push(r); };
+  const open = (id, o) => { part = {id: "p" + parts.length + (id || ""), head, foot: "", rows: [], ...o}; if (page){ if (page.side && head) part.side = page.side; if (page.lead) part.lead = page.lead; page.side = page.lead = ""; } head = ""; parts.push(part); return part; };
+  const add = (r, loose) => { if (!part || !!loose !== !!part.loose || head || (page && page.lead)) open("", {loose}); if (!r.id) r.id = r.k || r.kind + ":" + r.t + "~" + parts.length + "." + part.rows.length; part.rows.push(r); };
   const btn = e => { const b = e.querySelector("b"), sm = [...e.querySelectorAll("small, div > span:not(.ty)")].filter(x => x !== b).map(say).filter(Boolean).join("\n"), v = say(e.querySelector(".fd-c, .chip2")), i = e.querySelector("svg.ic"), t = say(b) || say(e) || e.getAttribute("aria-label") || "";
     return {kind: "tap", k: key(e), t, s: b ? sm : "", v, icon: shIcon(i), o: say(e.querySelector(".ty")), tint: !!i && !!i.closest(".cw-ic"), off: !!e.disabled, red: e.matches(".fed-del, .danger, [data-act=mywdel]"), link: e.matches(".linkbtn"), chev: !v && (e.matches(".srow") || !!e.querySelector(".rchev")), on: e.getAttribute("aria-checked") === "true" || e.getAttribute("aria-pressed") === "true"}; };
   const box = (e, l, u) => { const k = key(e), lab = e.getAttribute("aria-label") || "";
@@ -20841,8 +20844,40 @@ function shMap(s, refs){
     if (e.type === "checkbox") return {kind: "switch", k, t: l || lab, on: e.checked, off: e.disabled};
     if (e.type === "search") return {kind: "search", k, s: lab, v: e.value, ph: e.placeholder};
     return {kind: "field", k, t: l || "", s: lab, v: e.value, ph: e.placeholder, u: u || "", num: e.inputMode === "decimal" ? "d" : e.inputMode === "numeric" || e.type === "number" ? "n" : "", off: e.disabled}; };
+  /* a whole page (Settings and what's inside it): the same rows, and a few shapes only pages have */
+  const runs = e => { const out = []; e.childNodes.forEach(n => { const t = n.textContent.replace(/\s+/g, " "); if (t) out.push({k: n.nodeName === "A" || n.nodeName === "BUTTON" ? key(n) : "", t, on: n.nodeName === "B"}); }); return out; }, foot = t => { const l = parts[parts.length - 1]; if (l && !l.loose && !head){ l.foot += (l.foot ? "\n\n" : "") + t; part = null; } else add({kind: "say", t}, true); };
+  const tile = e => { const i = e && e.querySelector("img"), m = e && e.querySelector(".mono"), v = e && e.querySelector("svg"); return i ? {pic: shPic(i), face: " "} : m ? {face: say(m)} : v ? {icon: shIcon(v)} : {}; };
+  const walkPage = (e, T) => {
+    if (e.matches(".ibar")){ for (const b of e.querySelectorAll("button, a")) if (b.matches(".ibar-back")) F.left = {k: key(b), t: b.querySelector("span").dataset.full || say(b)}; else F.right = {k: key(b), t: say(b) || b.getAttribute("aria-label") || ""}; return 1; }
+    if (e.matches(".ibar-lt")) return 1;
+    if (e.matches(".legal, .about")){ const txt = l => add({kind: "text", id: "tx" + parts.length + "." + (part && !head ? part.rows.length : 0), lines: l});
+      for (const c of e.children){ if (c.tagName === "H3" || c.tagName === "H2"){ head = say(c); part = null; } else if (c.matches(".srcl")) [...c.children].forEach(walk); else if (/^(UL|OL)$/.test(c.tagName)) for (const l of c.children) txt([{k: "", t: "•  ", on: false}, ...runs(l)]); else if (c.matches(".srcb, button")) walk(c); else if (say(c)) txt(runs(c)); } part = null; return 1; }
+    if (e.matches(".card, .dvc, .gform, .apps, .fcard")){ part = null; const was = parts.length; if (e.matches(".fcard")) add({kind: "say", bold: true, t: say(e.querySelector("b")), s: say(e.querySelector("b + span")), ...tile(e)}); else { page.fresh = true; walkIn(e); page.fresh = false; if (page.lead){ const t = page.lead; page.lead = ""; add({kind: "say", t}, true); } } part = null; if (parts.length === was && head) head = ""; return 1; }
+    if (e.matches(".card-h")){ head = say(e.querySelector(".lbl")); page.side = say(e.querySelector(".r")); part = null; e.querySelectorAll("button, a").forEach(walk); return 1; }
+    if (T === "H2" || e.matches(".g-h")){ head = say(e); part = null; return 1; }
+    if (e.matches(".pf-me")){ const a = e.querySelector(".pf-me-av"), i = a && a.querySelector("img"); open("", {}); add({kind: "tap", k: key(e), t: say(e.querySelector("b")), s: [say(e.querySelector("b + span")), say(e.querySelector(".pf-fm"))].filter(Boolean).join("\n"), chev: true, ...(i ? {pic: shPic(i), face: " "} : {face: say(a)}), ring: true}); part = null; return 1; }
+    if (e.matches(".qx-l, .g-grp")){ open("", {}); walkIn(e); if (!part.rows.length) parts.pop(); part = null; return 1; }
+    if (e.matches(".qx-r, button.g-r")){ const t = e.querySelector(".qx-t, span"), v = e.querySelector(".qx-v, b"); add({kind: "tap", k: key(e), t: say(t) || say(e), v: say(v), icon: shIcon(e.querySelector("svg.ic")), chev: !!e.querySelector(".rchev, .dc") || e.tagName === "A", red: e.matches(".qx-out")}); return 1; }
+    if (e.matches(".srow") && e.querySelector("input")){ const i = e.querySelector("input"); add({kind: "switch", k: key(i), t: say(e.querySelector("b")), s: say(e.querySelector("b + span")), icon: shIcon(e.querySelector("svg.ic")), on: i.checked, off: i.disabled}); return 1; }
+    if (e.matches(".arow, .dvm, .mail-r")){ const m = e.matches(".dvm") ? e : e.querySelector(".dvm") || e, b = e.querySelector(".abtn"), t = m.tagName === "BUTTON"; add({kind: t ? "tap" : "say", plain: !t, ...(t ? {k: key(m)} : {id: "dv:" + say(m.querySelector("b:not(.mono)")) + "~" + parts.length + "." + (part ? part.rows.length : 0)}), t: say(m.querySelector("b:not(.mono)")), s: [...m.querySelectorAll("b:not(.mono) ~ span, b:not(.mono) ~ small")].map(say).join("\n"), good: !!m.querySelector(".dvok"), ...tile(m.querySelector(".atile")), chev: !!m.querySelector(".rchev"), items: b ? [{k: key(b), t: say(b), s: b.getAttribute("aria-label") || "", off: !!b.disabled}] : []}); return 1; }
+    if (e.matches(".dvf")){ for (const d of e.children) add({kind: "say", plain: true, id: "f:" + parts.length + say(d), t: say(d.querySelector("span")), v: say(d.querySelector("b"))}); return 1; }
+    if (e.matches("a.srow, button.srow, button.scard, a.scard, .srcl a")){ const b = e.querySelector("b"), v = e.querySelector(".sval, b ~ span"); add({kind: "tap", k: key(e), t: say(b) || say(e), v: v && !(v.closest("div") && e.contains(v.closest("div"))) ? say(v) : "", s: [...e.querySelectorAll("div > b ~ span, div > b ~ small")].map(say).join("\n"), icon: shIcon(e.querySelector("svg.ic")), chev: !!e.querySelector(".rchev, .dc") || e.matches("a, .scard:not(.sout)"), red: e.matches(".danger, .sout"), wide: e.matches(".srcl a")}); return 1; }
+    if (e.matches('.seg[role="group"]')){ const t = e.getAttribute("aria-label") || ""; open("", {}); part.rows.push({id: "seg:" + t, kind: "seg", t, items: [...e.querySelectorAll("button")].map(x => ({k: key(x), t: say(x), on: x.getAttribute("aria-pressed") === "true" || x.classList.contains("on")}))}); return 1; }
+    if (e.matches(".opt")){ const i = e.querySelector("input"); add({kind: "tap", k: key(i), t: say(e.querySelector("span")) || say(e), on: i.checked}); return 1; }
+    if (e.matches(".zr")){ const i = e.querySelector("input"), n = say(e.querySelector("i")) + "  " + say(e.querySelector("b")), m = say(e.querySelector("em")), sp = e.querySelector("div span"), z = getComputedStyle(e.querySelector("i")).color; if (i) add({...box(i, n), t: n, pre: sp.firstChild.textContent, u: sp.lastChild.textContent, d: m === "–" ? "" : m, num: "n"}); else add({kind: "say", plain: true, t: n, v: say(sp), s: m === "–" ? "" : m}); return 1; }
+    if (e.matches(".pzr")){ const i = e.querySelector("input"); add({...box(i, say(e.querySelector("b"))), d: [...e.querySelectorAll("b ~ span")].map(say).join("\n"), u: say(e.querySelector(".pzt"))}); return 1; }
+    if (e.matches(".pw-chk li")){ add({kind: "say", plain: true, id: "ck:" + say(e), t: say(e), tick: e.classList.contains("met") ? "on" : "off"}); return 1; }
+    if (T === "LABEL" && !e.matches(".srow, .opt")){ const i = e.querySelector("input:not([type=hidden]), select, textarea"); if (i && i.type !== "file" && i.tagName !== "TEXTAREA"){ const c = e.cloneNode(true); c.querySelectorAll("input, select, button, small, .pw-str, i").forEach(x => x.remove()); const sp = i.parentNode !== e && i.parentNode.tagName === "SPAN" ? own(i.parentNode) : "", t = say(c).slice(0, sp ? -sp.length : undefined).trim(); add({...box(i, t), d: say(e.querySelector("small")), ...(i.type === "password" || e.querySelector(".pwshow") ? {sec: true, v: "", mail: i.autocomplete} : {}), ...(i.type === "email" ? {mail: "email"} : {}), ...(sp || e.querySelector("i[aria-hidden]") ? {u: sp || say(e.querySelector("i[aria-hidden]"))} : {})}); const q = e.querySelector(".pw-chk"); if (q) walkIn(q); return 1; } }
+    if (T === "DETAILS"){ const m = e.querySelector("summary"); add({kind: "tap", k: key(m), t: say(m), fold: e.open ? "open" : "shut"}); if (e.open) for (const c of e.children) if (c !== m){ add({kind: "text", id: "tx:" + say(m) + c.tagName + [...e.children].indexOf(c), lines: runs(c)}); } return 1; }
+    if (e.matches(".srcb")){ part = null; add({kind: "tap", k: key(e), t: say(e), link: true}); part = null; return 1; }
+    if (e.matches(".sub, .apnote, .g-f, .fine, small")){ const t = say(e); if (!t) return 1; if (page.fresh && !(part && part.rows.length)) page.lead = [page.lead, t].filter(Boolean).join("\n"); else foot(t); e.querySelectorAll("button, a").forEach(x => { part = null; add({kind: "tap", k: key(x), t: say(x), link: true}); part = null; }); return 1; }
+    if (T === "BUTTON" && e.matches(".btn.primary") && /^(afsave|hrsave|pzsave|pfsave|rpsend)$/.test(e.dataset.act)){ const t = say(e); F.right = {k: key(e), t: /^Send/.test(t) ? "Send" : /…$/.test(t) ? t : "Save", s: t, off: !!e.disabled, strong: true}; return 1; }   // a form is saved at the top right, as in Apple's own
+    if (T === "BUTTON" && e.matches(".btn:not(.primary)")){ const t = say(e); part = null; add({kind: "tap", k: key(e), t, off: !!e.disabled, link: !/^(Delete|Turn off|Disconnect)/.test(t), red: /^(Delete|Turn off|Disconnect)/.test(t)}); return 1; }
+    return 0;
+  };
   const walk = e => {
     if (gone(e)) return; const T = e.tagName;
+    if (page){ if (walkPage(e, T)) return; }
     if (e.matches(".fa-hd")){ const h = e.querySelector("h2"), sm = h.querySelector("small"), B = [...e.querySelectorAll("button")]; F.title = own(h) || say(h); F.sub = say(sm); if (s.matches(".fed-q")) B.length = 1;   // asking "You're fasting": Save waits
      
       B.forEach((x, i) => { const last = i === B.length - 1 && i > 0; F[last ? "right" : "left"] = {k: key(x), t: x.matches(".fa-tb") ? say(x) : "x", off: !!x.disabled, strong: last}; }); return; }
@@ -20870,6 +20905,7 @@ function shMap(s, refs){
   };
   const walkIn = e => { for (const c of e.children) walk(c); };
   walkIn(s); parts.forEach(p => { const x = p.rows.findIndex(r => r.red && /^Remove/.test(r.t)); if (x >= 0) p.rows.push(...p.rows.splice(x, 1)); delete p.loose; });   // Remove goes under what it removes
+  if (page) return F;
   F.full = s.matches(".fa-full, .fed, .chg, .rsearch, .myws"); F.view = s.className + "/" + (s.dataset.v || ""); F.n = sh.n;
   const f = s.matches(".fadd") && s.querySelector("textarea#food-text, #m-name"); if (f && !f.value) F.focus = "#" + f.id;
   if (sh.want) for (const [k, e] of refs) if (e === sh.want) F.focus = k;
@@ -20902,6 +20938,47 @@ function shEv(e){
   else if (x.type === "checkbox"){ if (x.checked !== !!e.v) x.click(); }
   else { x.value = e.v; x.dispatchEvent(new Event("input", {bubbles: true})); if (x.tagName === "SELECT" || /^(date|time|datetime-local)$/.test(x.type)) x.dispatchEvent(new Event("change", {bubbles: true})); else me.typed = x; }
   shSync();
+}
+/* ---------- Apple's own pages: Settings and what's inside it ----------
+   The page still draws its screen, unseen, and stays in charge. shMap reads it and MilesetPagesPlugin.swift shows it as Apple's list in
+   Apple's navigation: the slide, the swipe back, the large title. Our bar, the + and the coach's line show through openings in it and
+   work as before. Anything of ours that comes up over the page (a sheet Apple doesn't draw) brings our own page back for as long.
+   A screen that isn't in PG_OWN, an older build and the web app are unchanged. tests/own_pages.mjs */
+const PG_OWN = /^(settings|set-(?!reports$|health$).+|faq)$/;
+let pg = null;   // {key, refs, up, sent, n, ob, tm, edit}
+const pgCan = () => isNativeIOS && !!capPlugin("MilesetPages"), pgView = () => document.querySelector("#app .pane:not(.off) > .view, #app > .view");
+function pgMap(refs){ if (!scr || !PG_OWN.test(scr) || loading || authv || setup || obPost) return null; const v = pgView(); if (!v || v.querySelector("canvas, video, iframe")) return null;
+  const was = sh; sh = sh || {n: 0}; let F = null; try { F = shMap(v, refs, {fresh: false, side: ""}); } catch(e){ console.error("page", e); } finally { sh = was; }
+  if (!F || !F.left || !F.parts.length) return null; F.title = scrTitle(scr); F.key = scr; F.n = pg ? pg.n : 0; F.view = scr; const ts = $(".toast:not(.has-undo)"); F.flash = ts ? ts.textContent : "";
+  F.holes = ["#tabbar", ".nv-add", ".nv-s", ".nv-m", ".askbar", ".toast.has-undo"].map(q => { const e = $(q), c = e && getComputedStyle(e); if (!e || e.hidden || c.display === "none" || c.visibility === "hidden" || +c.opacity < .05) return null; const b = e.getBoundingClientRect(); return b.width && b.top < innerHeight ? {x: b.left, y: b.top, w: b.width, h: b.height, r: Math.min(b.height / 2, parseFloat(c.borderTopLeftRadius) || 0)} : null; }).filter(Boolean);
+  F.low = F.holes.length ? innerHeight - Math.min(...F.holes.map(h => h.y)) + 10 : 0; return F; }
+const pgOver = () => qa("body > .back:not(.out)").some(b => !b.classList.contains("own")) || (document.body.classList.contains("nv-menu") && !(sh && sh.up)) || !!$("body > .npop, #splash");
+const pgSoon = () => { if (pg && !pg.tm) pg.tm = setTimeout(() => { if (pg){ pg.tm = 0; pgSync(); } }, 16); };
+/* after a screen change (dir, o: the still copy of the screen left behind) and after every change to the screen */
+function pgSync(dir, o){
+  if (!pgCan()) return false; const P = capPlugin("MilesetPages"), refs = new Map(), F = pgFail ? null : pgMap(refs);
+  if (!F){ if (pg) pgShut(dir && o ? "fade" : ""); return false; }
+  const over = pgOver(); if (!pg){ if (over) return false; pg = {key: "", up: false, sent: "", n: 0}; F.n = 0; pg.ob = new MutationObserver(pgSoon); const w = {subtree: true, childList: true, attributes: true, characterData: true}; pg.ob.observe(document.getElementById("app"), w); pg.ob.observe(document.body, {attributes: true, attributeFilter: ["class"]}); for (const q of ["#tabbar", "#askbar", ".nv-add"]){ const e = $(q); if (e){ pg.ob.observe(e, {attributes: true}); e.addEventListener("transitionend", pgSoon); } } if (!pgSync.on){ pgSync.on = true; P.addListener("ev", pgEv); } }
+  const me = pg, turn = me.key !== F.key; me.refs = refs; if (turn){ me.key = F.key; me.n = F.n = 0; me.edit = 0; }
+  if (over !== !!me.aside){ me.aside = over; document.body.classList.toggle("pg-up", me.up && !over); Promise.resolve(P.aside({on: over})).catch(() => {}); } if (over) return true;
+  const j = JSON.stringify(F); if (!turn && j === me.sent) return true; me.sent = j;
+  if (!turn){ Promise.resolve(P.update(F)).catch(() => {}); return true; }
+  F.dir = dir || ""; F.anim = !!dir && !noVT && !reduceMotion; let u = null;
+  if (o && !me.up){ u = o.u; u.classList.add("under"); u.style.zIndex = 3; stillBarsIn(u, o.bars); document.body.append(u); stillAt(u, o.y); }   // the screen left behind stays in view until Apple's slides over it
+  Promise.resolve(P.open(F)).then(() => { if (pg === me && !me.up){ me.up = true; document.body.classList.toggle("pg-up", !me.aside); } }, () => { pgFail = true; if (pg === me) pgShut(""); }).finally(() => { if (u) u.remove(); });
+  return true;
+}
+let pgFail = false;
+function pgShut(how){ const me = pg; if (!me) return; pg = null; me.ob.disconnect(); clearTimeout(me.tm); document.body.classList.remove("pg-up", "kb-open"); requestAnimationFrame(() => requestAnimationFrame(() => { if (!pg) Promise.resolve(capPlugin("MilesetPages").close({how})).catch(() => {}); })); }
+function pgEv(e){
+  const me = pg; if (!me || !e || (e.key && e.key !== me.key)) return; if (e.n) me.n = e.n;
+  const done = () => { me.edit = 0; if (me.typed){ me.typed.dispatchEvent(new Event("change", {bubbles: true})); me.typed = null; } };
+  if (e.k === "back"){ done(); const b = pgView() && pgView().querySelector(".ibar-back"); noVT = true; try { if (b) b.click(); } finally { noVT = false; } if (pg === me && me.key === e.key) pgSync("back"); return; }   // Apple's page already slid away
+  if (e.k === "keys"){ document.body.classList.toggle("kb-open", !!e.v); if (!e.v){ done(); if (pendingRender) safeRender(); } pgSoon(); return; }   // the keyboard came or went
+  const x = me.refs && me.refs.get(e.k); if (!x) return;
+  if (e.v == null || e.v === "\n"){ done(); x.click(); } else if (x.type === "checkbox"){ done(); if (x.checked !== !!e.v) x.click(); }
+  else { x.value = e.v; x.dispatchEvent(new Event("input", {bubbles: true})); if (x.tagName === "SELECT" || /^(date|time|datetime-local)$/.test(x.type)) x.dispatchEvent(new Event("change", {bubbles: true})); else { me.typed = x; me.edit = Date.now(); } }
+  pgSync();
 }
 const OWN_SURE = ".lgout, .sheet:has(#mvgo)", OWN_PICK = ".fls:has(> #fl-h), .tds, .skp, .cnt";
 let own = null;   // the .back that Apple's one is standing in for
@@ -21035,9 +21112,10 @@ function pushPlay(dir, o){
 }
 function nav(dir, fn){
   snapKeep(dir); pushEnd();
-  if (reduceMotion || noVT){ fn(); return; }
+  if (reduceMotion || noVT){ fn(); pgSync(dir); return; }
   const o = dir === "fwd" || dir === "back" ? pushTake() : null;
   navDir = dir; try { fn(); } finally { navDir = null; }
+  if (pgSync(dir, o)){ const v = pgView(); if (v) v.className = v.className.replace(/\bnav-\S+/g, "").trim(); return; }   // Apple's page does the sliding
   if (o) pushPlay(dir, o);
 }
 /* Dec 15 (Matthew: "make sure everything runs smooth and is smoothly transitions throughout the signing up and onboarding"): each

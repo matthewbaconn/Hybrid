@@ -30,6 +30,7 @@
 		AC3300E12FE994000072D4E8 /* MilesetBarPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC3300E22FE994000072D4E8 /* MilesetBarPlugin.swift */; };
 		AC3300A12FE994000072D4E8 /* MilesetAskPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC3300A22FE994000072D4E8 /* MilesetAskPlugin.swift */; };
 		AC3300B12FE994000072D4E8 /* MilesetSheetPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC3300B22FE994000072D4E8 /* MilesetSheetPlugin.swift */; };
+		AC3301B12FE994000072D4E8 /* MilesetPagesPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC3301B22FE994000072D4E8 /* MilesetPagesPlugin.swift */; };
 		AC3300D12FE994000072D4E8 /* MilesetMenuPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC3300D22FE994000072D4E8 /* MilesetMenuPage.swift */; };
 		AC3301A12FE994000072D4E8 /* MilesetPayPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC3301A22FE994000072D4E8 /* MilesetPayPage.swift */; };
 		AC3300C12FE994000072D4E8 /* MilesetChatPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC3300C22FE994000072D4E8 /* MilesetChatPage.swift */; };
@@ -93,6 +94,7 @@
 		AC3300E22FE994000072D4E8 /* MilesetBarPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MilesetBarPlugin.swift; sourceTree = "<group>"; };
 		AC3300A22FE994000072D4E8 /* MilesetAskPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MilesetAskPlugin.swift; sourceTree = "<group>"; };
 		AC3300B22FE994000072D4E8 /* MilesetSheetPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MilesetSheetPlugin.swift; sourceTree = "<group>"; };
+		AC3301B22FE994000072D4E8 /* MilesetPagesPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MilesetPagesPlugin.swift; sourceTree = "<group>"; };
 		AC3300D22FE994000072D4E8 /* MilesetMenuPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MilesetMenuPage.swift; sourceTree = "<group>"; };
 		AC3301A22FE994000072D4E8 /* MilesetPayPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MilesetPayPage.swift; sourceTree = "<group>"; };
 		AC3300C22FE994000072D4E8 /* MilesetChatPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MilesetChatPage.swift; sourceTree = "<group>"; };
@@ -159,6 +161,7 @@
 				AC3300E22FE994000072D4E8 /* MilesetBarPlugin.swift */,
 				AC3300A22FE994000072D4E8 /* MilesetAskPlugin.swift */,
 				AC3300B22FE994000072D4E8 /* MilesetSheetPlugin.swift */,
+				AC3301B22FE994000072D4E8 /* MilesetPagesPlugin.swift */,
 				AC3300D22FE994000072D4E8 /* MilesetMenuPage.swift */,
 				AC3301A22FE994000072D4E8 /* MilesetPayPage.swift */,
 				AC3300C22FE994000072D4E8 /* MilesetChatPage.swift */,
@@ -323,6 +326,7 @@
 				AC3300E12FE994000072D4E8 /* MilesetBarPlugin.swift in Sources */,
 				AC3300A12FE994000072D4E8 /* MilesetAskPlugin.swift in Sources */,
 				AC3300B12FE994000072D4E8 /* MilesetSheetPlugin.swift in Sources */,
+				AC3301B12FE994000072D4E8 /* MilesetPagesPlugin.swift in Sources */,
 				AC3300D12FE994000072D4E8 /* MilesetMenuPage.swift in Sources */,
 				AC3301A12FE994000072D4E8 /* MilesetPayPage.swift in Sources */,
 				AC3300C12FE994000072D4E8 /* MilesetChatPage.swift in Sources */,

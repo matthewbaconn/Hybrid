@@ -103,7 +103,8 @@ struct SheetRow: Equatable {
     // tap, field, search, area, seg, menu, date, switch, pic, say, busy, big, cols and trio (an exercise with its sets and reps), ord (dragged into order)
     let id: String, kind: String, k: String, t: String, s: String, v: String, u: String, ph: String, num: String, icon: String, src: String, o: String
     let min: String, max: String, mode: String
-    let off: Bool, red: Bool, link: Bool, on: Bool, fill: Bool, chev: Bool, bold: Bool, tint: Bool
+    let d: String, pre: String, face: String, pic: String, tick: String, fold: String, mail: String   // pages (MilesetPagesPlugin.swift): the line under a box, what stands before it, a picture or letters, a list's tick, a question that opens
+    let off: Bool, red: Bool, link: Bool, on: Bool, fill: Bool, chev: Bool, bold: Bool, tint: Bool, plain: Bool, good: Bool, ring: Bool, sec: Bool, wide: Bool
     let items: [SheetItem], lines: [SheetItem]   // lines: what a coach card lists, k at the left
     init?(_ o: JSObject) {
         guard let id = o["id"] as? String, let kind = o["kind"] as? String else { return nil }
@@ -111,16 +112,17 @@ struct SheetRow: Equatable {
         func b(_ n: String) -> Bool { o[n] as? Bool ?? false }
         self.id = id; self.kind = kind; k = s("k"); t = s("t"); self.s = s("s"); v = s("v"); u = s("u"); ph = s("ph"); num = s("num"); icon = s("icon"); src = s("src"); o = s("o")
         min = s("min"); max = s("max"); mode = s("mode")
-        off = b("off"); red = b("red"); link = b("link"); on = b("on"); fill = b("fill"); chev = b("chev"); bold = b("bold"); tint = b("tint")
+        d = s("d"); pre = s("pre"); face = s("face"); pic = s("pic"); tick = s("tick"); fold = s("fold"); mail = s("mail")
+        off = b("off"); red = b("red"); link = b("link"); on = b("on"); fill = b("fill"); chev = b("chev"); bold = b("bold"); tint = b("tint"); plain = b("plain"); good = b("good"); ring = b("ring"); sec = b("sec"); wide = b("wide")
         func list(_ n: String) -> [SheetItem] { (o[n] as? [JSValue] ?? []).compactMap { ($0 as? JSObject).flatMap { SheetItem($0) } } }
         items = list("items"); lines = list("lines")
     }
 }
 struct SheetPart: Equatable {
-    let id: String, head: String, foot: String, plain: Bool, rows: [SheetRow]
+    let id: String, head: String, side: String, lead: String, foot: String, plain: Bool, rows: [SheetRow]
     init?(_ o: JSObject) {
         guard let id = o["id"] as? String else { return nil }
-        self.id = id; head = o["head"] as? String ?? ""; foot = o["foot"] as? String ?? ""; plain = o["plain"] as? Bool ?? false
+        self.id = id; head = o["head"] as? String ?? ""; side = o["side"] as? String ?? ""; lead = o["lead"] as? String ?? ""; foot = o["foot"] as? String ?? ""; plain = o["plain"] as? Bool ?? false
         rows = (o["rows"] as? [JSValue] ?? []).compactMap { ($0 as? JSObject).flatMap { SheetRow($0) } }
     }
 }
@@ -156,15 +158,22 @@ struct SheetFace {
 }
 
 extension UIColor {
+    // a slide-up is a step lighter than a page in dark, as in Apple's own apps
+    static func step(_ light: (CGFloat, CGFloat, CGFloat), _ page: (CGFloat, CGFloat, CGFloat), _ over: (CGFloat, CGFloat, CGFloat)) -> UIColor {
+        UIColor { t in
+            let c = t.userInterfaceStyle != .dark ? light : t.userInterfaceLevel == .base ? page : over
+            return UIColor(red: c.0 / 255, green: c.1 / 255, blue: c.2 / 255, alpha: 1)
+        }
+    }
     static func mile(_ light: (CGFloat, CGFloat, CGFloat), _ dark: (CGFloat, CGFloat, CGFloat)) -> UIColor {
         UIColor { t in
             let c = t.userInterfaceStyle == .dark ? dark : light
             return UIColor(red: c.0 / 255, green: c.1 / 255, blue: c.2 / 255, alpha: 1)
         }
     }
-    static let mPage = mile((246, 242, 235), (20, 21, 26))    // --bg, and --surface in dark
-    static let mCard = mile((255, 255, 255), (32, 33, 39))    // --surface, and --sunk in dark
-    static let mDown = mile((239, 234, 226), (45, 46, 54))    // a row under the finger
+    static let mPage = step((246, 242, 235), (7, 8, 11), (20, 21, 26))    // --bg, and --surface in a dark slide-up
+    static let mCard = step((255, 255, 255), (20, 21, 26), (32, 33, 39))    // --surface, and --sunk in a dark slide-up
+    static let mDown = step((239, 234, 226), (32, 33, 39), (45, 46, 54))    // a row under the finger
     static let mInk = mile((9, 10, 13), (246, 242, 235))      // --ink
     static let mSoft = mile((94, 89, 82), (185, 179, 170))    // --muted
     static let mLink = mile((168, 31, 35), (240, 78, 83))     // --accent-2
@@ -173,7 +182,7 @@ extension UIColor {
 
 extension UIViewController {
     // the page's short message, which would otherwise show behind the sheet
-    func flash(_ text: String) {
+    func flash(_ text: String, over low: CGFloat = 0) {
         guard let over = navigationController?.view else { return }
         let l = UILabel(), box = UIView()
         l.text = text; l.font = .preferredFont(forTextStyle: .subheadline); l.textColor = .mPage; l.numberOfLines = 0; l.textAlignment = .center
@@ -181,7 +190,7 @@ extension UIViewController {
         for v in [box, l] { v.translatesAutoresizingMaskIntoConstraints = false }
         box.addSubview(l); over.addSubview(box)
         NSLayoutConstraint.activate([l.topAnchor.constraint(equalTo: box.topAnchor, constant: 11), l.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -11), l.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 18), l.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -18),
-                                     box.centerXAnchor.constraint(equalTo: over.centerXAnchor), box.widthAnchor.constraint(lessThanOrEqualTo: over.widthAnchor, constant: -40), box.bottomAnchor.constraint(equalTo: over.keyboardLayoutGuide.topAnchor, constant: -16)])
+                                     box.centerXAnchor.constraint(equalTo: over.centerXAnchor), box.widthAnchor.constraint(lessThanOrEqualTo: over.widthAnchor, constant: -40), box.bottomAnchor.constraint(equalTo: over.keyboardLayoutGuide.topAnchor, constant: -16 - low)])
         UIAccessibility.post(notification: .announcement, argument: text)
         UIView.animate(withDuration: 0.2) { box.alpha = 1 }
         UIView.animate(withDuration: 0.25, delay: 3, options: []) { box.alpha = 0 } completion: { _ in box.removeFromSuperview() }
@@ -199,8 +208,12 @@ final class SheetPage: UITableViewController, UIAdaptivePresentationControllerDe
     var tell: ((String, String?) -> Void)?
     var gone: (() -> Void)?
 
-    init(face: SheetFace) {
+    private let page: Bool   // a page in Apple's navigation, not a slide-up
+    var low: CGFloat = 0 { didSet { if low != oldValue { viewIfLoaded?.setNeedsLayout() } } }   // the room Mileset's own bar takes at the bottom
+
+    init(face: SheetFace, page: Bool = false) {
         self.face = face
+        self.page = page
         super.init(style: .insetGrouped)
     }
     required init?(coder: NSCoder) { nil }
@@ -212,7 +225,7 @@ final class SheetPage: UITableViewController, UIAdaptivePresentationControllerDe
         tableView.separatorColor = UIColor.mSoft.withAlphaComponent(0.25)
         if #available(iOS 15.0, *) { tableView.sectionHeaderTopPadding = 8 }
         for (name, kind) in [("tap", UITableViewCell.self), ("field", FieldCell.self), ("search", SearchCell.self), ("cols", ColsCell.self), ("trio", TrioCell.self), ("area", AreaCell.self), ("seg", SegCell.self), ("menu", MenuCell.self), ("date", DateCell.self),
-                             ("switch", SwitchCell.self), ("pic", PicCell.self), ("big", BigCell.self)] as [(String, UITableViewCell.Type)] {
+                             ("switch", SwitchCell.self), ("text", TextCell.self), ("pic", PicCell.self), ("big", BigCell.self)] as [(String, UITableViewCell.Type)] {
             tableView.register(kind, forCellReuseIdentifier: name)
         }
         data = SheetData(tableView: tableView) { [weak self] table, at, id in self?.cell(table, at, id) ?? UITableViewCell() }
@@ -223,8 +236,10 @@ final class SheetPage: UITableViewController, UIAdaptivePresentationControllerDe
         bar.backgroundColor = .mPage
         bar.shadowColor = .clear
         bar.titleTextAttributes = [.foregroundColor: UIColor.mInk]
+        bar.largeTitleTextAttributes = [.foregroundColor: UIColor.mInk]
         navigationItem.standardAppearance = bar
         navigationItem.scrollEdgeAppearance = bar
+        navigationItem.largeTitleDisplayMode = page ? .always : .never
         take(face, first: true)
     }
 
@@ -249,8 +264,9 @@ final class SheetPage: UITableViewController, UIAdaptivePresentationControllerDe
                 guard let id = data.itemIdentifier(for: at), let row = rows[id], old[id] != row, let cell = tableView.cellForRow(at: at) else { continue }
                 dress(cell, row)
             }
-            if was.parts.map({ $0.foot }) != next.parts.map({ $0.foot }) || was.parts.map({ $0.head }) != next.parts.map({ $0.head }) {
-                shot.reloadSections(zip(was.parts, next.parts).filter { $0.foot != $1.foot || $0.head != $1.head }.map { $1.id })
+            let words = zip(was.parts, next.parts).filter { $0.foot != $1.foot || $0.head != $1.head || $0.side != $1.side || $0.lead != $1.lead }.map { $1.id }
+            if !words.isEmpty {
+                shot.reloadSections(words)
                 data.apply(shot, animatingDifferences: false)
             }
         } else {
@@ -264,7 +280,7 @@ final class SheetPage: UITableViewController, UIAdaptivePresentationControllerDe
         if turned || was.full != next.full { navigationController.map { fitSheet($0) } }
         if turned { UIAccessibility.post(notification: .screenChanged, argument: nil) }
         if viewIfLoaded?.window != nil { focus() }
-        if !next.flash.isEmpty, next.flash != was.flash { flash(next.flash) }
+        if !next.flash.isEmpty, next.flash != was.flash { flash(next.flash, over: page ? max(0, low - (view.window?.safeAreaInsets.bottom ?? 0)) : 0) }
         view.setNeedsLayout()
     }
 
@@ -290,7 +306,7 @@ final class SheetPage: UITableViewController, UIAdaptivePresentationControllerDe
             v.axis = .vertical; v.alignment = .center; v.isAccessibilityElement = true; v.accessibilityLabel = face.title + ", " + face.sub; v.accessibilityTraits = .header
             navigationItem.titleView = v
         }
-        navigationItem.leftBarButtonItem = face.left.map { button($0) }
+        if !page { navigationItem.leftBarButtonItem = face.left.map { button($0) } }   // a page has Apple's own Back
         navigationItem.rightBarButtonItem = face.right.map { button($0) }
     }
     private func button(_ b: SheetButton) -> UIBarButtonItem {
@@ -315,7 +331,7 @@ final class SheetPage: UITableViewController, UIAdaptivePresentationControllerDe
 
     // ---- height: as tall as its rows, or the whole screen for the ones you type in ----
     func fitSheet(_ nav: UINavigationController) {
-        guard let sheet = nav.sheetPresentationController else { return }
+        guard !page, let sheet = nav.sheetPresentationController else { return }
         let set = {
             if self.face.full { sheet.detents = [.large()] }
             else if #available(iOS 16.0, *) { sheet.detents = [.custom(identifier: .init("fit")) { [weak self] room in min(self?.fit ?? room.maximumDetentValue, room.maximumDetentValue) }] }
@@ -325,6 +341,11 @@ final class SheetPage: UITableViewController, UIAdaptivePresentationControllerDe
     }
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        if page {
+            let room = max(0, low - (view.window?.safeAreaInsets.bottom ?? 0))
+            if additionalSafeAreaInsets.bottom != room { additionalSafeAreaInsets.bottom = room }
+            return
+        }
         let h = ceil(tableView.contentSize.height + view.safeAreaInsets.top)
         guard !face.full, abs(h - fit) > 1 else { return }
         fit = h
@@ -333,17 +354,22 @@ final class SheetPage: UITableViewController, UIAdaptivePresentationControllerDe
         }
     }
     func presentationControllerDidDismiss(_ presentationController: UIPresentationController) { gone?() }
+    override func traitCollectionDidChange(_ was: UITraitCollection?) {   // pictures drawn for dark are drawn again for light
+        super.traitCollectionDidChange(was)
+        guard page, data != nil, was?.userInterfaceStyle != traitCollection.userInterfaceStyle else { return }
+        for at in tableView.indexPathsForVisibleRows ?? [] { if let id = data.itemIdentifier(for: at), let x = rows[id], let cell = tableView.cellForRow(at: at) { dress(cell, x) } }
+    }
 
     // ---- rows ----
     private func cell(_ table: UITableView, _ at: IndexPath, _ id: String) -> UITableViewCell? {
         guard let row = rows[id] else { return nil }
-        let name = ["field", "search", "cols", "trio", "area", "seg", "menu", "date", "switch", "pic", "big"].contains(row.kind) ? row.kind : "tap"
+        let name = ["field", "search", "cols", "trio", "area", "seg", "menu", "date", "switch", "text", "pic", "big"].contains(row.kind) ? row.kind : "tap"
         let cell = table.dequeueReusableCell(withIdentifier: name, for: at)
         dress(cell, row)
         return cell
     }
     private func dress(_ cell: UITableViewCell, _ x: SheetRow) {
-        let clear = ["seg", "big", "pic", "search"].contains(x.kind) || (x.kind == "say" && !x.bold) || x.kind == "busy"
+        let clear = ["seg", "big", "pic", "search"].contains(x.kind) || (x.kind == "say" && !x.bold && !x.plain) || x.kind == "busy"
         cell.configurationUpdateHandler = { cell, state in
             var b = clear ? UIBackgroundConfiguration.clear() : .listGroupedCell()
             if !clear { b.backgroundColor = state.isHighlighted || state.isSelected ? .mDown : .mCard }
@@ -360,15 +386,15 @@ final class SheetPage: UITableViewController, UIAdaptivePresentationControllerDe
             return
         }
         var c = UIListContentConfiguration.subtitleCell()
-        if x.kind == "tap", !x.v.isEmpty, x.s.isEmpty { c = .valueCell(); c.secondaryText = x.v } else { c.secondaryText = x.s.isEmpty ? nil : x.s }
+        if x.kind == "tap" || x.plain, !x.v.isEmpty, x.s.isEmpty { c = .valueCell(); c.secondaryText = x.v } else { c.secondaryText = x.s.isEmpty ? nil : x.s }
         c.text = x.t.isEmpty ? nil : x.t
         if !x.o.isEmpty {   // the small word over the name, as "Run workout"
             let all = NSMutableAttributedString(string: x.o + "\n", attributes: [.font: UIFont.preferredFont(forTextStyle: .footnote), .foregroundColor: UIColor.mLink])
             all.append(NSAttributedString(string: x.t, attributes: [.font: UIFont.preferredFont(forTextStyle: .headline), .foregroundColor: UIColor.mInk]))
             c.attributedText = all
         }
-        c.textProperties.color = x.off ? .mSoft : x.red ? .systemRed : x.link ? .mLink : x.kind == "say" && !x.bold ? .mSoft : .mInk
-        if x.kind == "say" { c.textProperties.font = .preferredFont(forTextStyle: x.bold ? .headline : .subheadline) }
+        c.textProperties.color = x.off ? .mSoft : x.red ? .systemRed : x.link ? .mLink : x.kind == "say" && !x.bold && !x.plain || x.tick == "off" ? .mSoft : .mInk
+        if x.kind == "say", !x.plain || !x.tick.isEmpty { c.textProperties.font = .preferredFont(forTextStyle: x.bold ? .headline : .subheadline) }
         c.secondaryTextProperties.color = .mSoft
         c.secondaryTextProperties.font = .preferredFont(forTextStyle: x.v.isEmpty || !x.s.isEmpty ? .subheadline : .body)
         c.textToSecondaryTextVerticalPadding = 2
@@ -378,6 +404,23 @@ final class SheetPage: UITableViewController, UIAdaptivePresentationControllerDe
             c.imageProperties.reservedLayoutSize = CGSize(width: 28, height: 28)
             c.imageProperties.maximumSize = CGSize(width: 24, height: 24)
         }
+        if let pic = SheetPics.tile(x, traitCollection) {
+            c.image = pic
+            c.imageProperties.reservedLayoutSize = pic.size
+            if x.ring { c.textProperties.font = .preferredFont(forTextStyle: .title3) }
+        }
+        if !x.tick.isEmpty {
+            c.image = UIImage(systemName: x.tick == "on" ? "checkmark.circle.fill" : "circle", withConfiguration: UIImage.SymbolConfiguration(textStyle: .body))
+            c.imageProperties.tintColor = x.tick == "on" ? .mGoodT : .mSoft
+        }
+        if x.good, !x.s.isEmpty {
+            let all = NSMutableAttributedString(), mark = NSTextAttachment()
+            mark.image = UIImage(systemName: "checkmark.circle.fill", withConfiguration: UIImage.SymbolConfiguration(textStyle: .footnote))?.withTintColor(.mGoodT.resolvedColor(with: traitCollection), renderingMode: .alwaysOriginal)
+            all.append(NSAttributedString(attachment: mark))
+            all.append(NSAttributedString(string: " " + x.s))
+            all.addAttributes([.font: UIFont.preferredFont(forTextStyle: .subheadline), .foregroundColor: UIColor.mSoft], range: NSRange(location: 0, length: all.length))
+            c.secondaryAttributedText = all
+        }
         cell.contentConfiguration = c
         cell.accessoryView = nil
         cell.accessoryType = x.on ? .checkmark : x.chev && !x.off ? .disclosureIndicator : .none
@@ -386,12 +429,27 @@ final class SheetPage: UITableViewController, UIAdaptivePresentationControllerDe
             let spin = UIActivityIndicatorView(style: .medium)
             spin.startAnimating()
             cell.accessoryView = spin
-        } else if x.kind == "tap", !x.v.isEmpty, !x.s.isEmpty {   // a number on the right of two lines, as a recent food's calories
+        } else if let i = x.items.first {   // Connect or Send at the end of an app's row
+            var look = UIButton.Configuration.gray()
+            look.title = i.t; look.cornerStyle = .capsule; look.baseForegroundColor = .mInk; look.baseBackgroundColor = .mDown
+            look.contentInsets = .init(top: 7, leading: 14, bottom: 7, trailing: 14)
+            look.titleTextAttributesTransformer = .init { a in var a = a; a.font = UIFont.preferredFont(forTextStyle: .subheadline); return a }
+            let go = UIButton(configuration: look, primaryAction: UIAction { [weak self] _ in self?.tell?(i.k, nil) })
+            go.isEnabled = !i.off; go.accessibilityLabel = i.s.isEmpty ? i.t : i.s; go.sizeToFit()
+            cell.accessoryView = go
+        } else if !x.fold.isEmpty {
+            let v = UIImageView(image: UIImage(systemName: x.fold == "open" ? "chevron.up" : "chevron.down", withConfiguration: UIImage.SymbolConfiguration(textStyle: .footnote)))
+            v.tintColor = .mSoft
+            cell.accessoryView = v
+        } else if x.kind == "tap" || x.plain, !x.v.isEmpty, !x.s.isEmpty {   // a number on the right of two lines, as a recent food's calories
             let n = UILabel()
             n.text = x.v; n.font = .preferredFont(forTextStyle: .body); n.adjustsFontForContentSizeCategory = true; n.textColor = .mSoft; n.sizeToFit()
             cell.accessoryView = n
         }
         cell.accessibilityTraits = x.kind != "tap" ? .staticText : x.off ? [.button, .notEnabled] : x.on ? [.button, .selected] : .button
+        cell.accessibilityValue = nil
+        if !x.fold.isEmpty { cell.accessibilityValue = x.fold == "open" ? "Open" : "Closed" }
+        if !x.tick.isEmpty { cell.accessibilityValue = x.tick == "on" ? "Done" : "Not yet" }
     }
     override func tableView(_ tableView: UITableView, shouldHighlightRowAt at: IndexPath) -> Bool {
         guard let id = data.itemIdentifier(for: at), let x = rows[id] else { return false }
@@ -403,18 +461,25 @@ final class SheetPage: UITableViewController, UIAdaptivePresentationControllerDe
         view.endEditing(true)
         tell?(x.k, nil)
     }
-    override func tableView(_ tableView: UITableView, viewForHeaderInSection s: Int) -> UIView? { face.parts.indices.contains(s) ? words(face.parts[s].head, head: true) : nil }
+    override func tableView(_ tableView: UITableView, viewForHeaderInSection s: Int) -> UIView? { face.parts.indices.contains(s) ? words(face.parts[s].head, head: true, side: face.parts[s].side, lead: face.parts[s].lead) : nil }
     override func tableView(_ tableView: UITableView, viewForFooterInSection s: Int) -> UIView? { face.parts.indices.contains(s) ? words(face.parts[s].foot, head: false) : nil }
-    override func tableView(_ tableView: UITableView, heightForHeaderInSection s: Int) -> CGFloat { face.parts.indices.contains(s) && !face.parts[s].head.isEmpty ? UITableView.automaticDimension : 8 }
+    override func tableView(_ tableView: UITableView, heightForHeaderInSection s: Int) -> CGFloat { face.parts.indices.contains(s) && !(face.parts[s].head.isEmpty && face.parts[s].lead.isEmpty) ? UITableView.automaticDimension : 8 }
     override func tableView(_ tableView: UITableView, heightForFooterInSection s: Int) -> CGFloat { face.parts.indices.contains(s) && !face.parts[s].foot.isEmpty ? UITableView.automaticDimension : 8 }
-    private func words(_ text: String, head: Bool) -> UIView? {
-        guard !text.isEmpty else { return nil }
+    private func words(_ text: String, head: Bool, side: String = "", lead: String = "") -> UIView? {
+        guard !text.isEmpty || !lead.isEmpty else { return nil }
         let view = UITableViewHeaderFooterView()
         var c = head ? UIListContentConfiguration.groupedHeader() : .groupedFooter()
         c.text = text
         c.textProperties.transform = .none
         c.textProperties.color = head ? .mInk : .mSoft
         if head { c.textProperties.font = UIFontMetrics(forTextStyle: .headline).scaledFont(for: .systemFont(ofSize: 17, weight: .semibold)) }
+        if text.isEmpty { c.text = lead; c.textProperties.font = .preferredFont(forTextStyle: .subheadline); c.textProperties.color = .mSoft }
+        else if !lead.isEmpty { c.secondaryText = lead; c.secondaryTextProperties.font = .preferredFont(forTextStyle: .subheadline); c.secondaryTextProperties.color = .mSoft; c.textToSecondaryTextVerticalPadding = 4 }
+        if !side.isEmpty {   // "% of max" at the right of its heading
+            let all = NSMutableAttributedString(string: text, attributes: [.font: c.textProperties.font, .foregroundColor: UIColor.mInk])
+            all.append(NSAttributedString(string: "  " + side, attributes: [.font: UIFont.preferredFont(forTextStyle: .subheadline), .foregroundColor: UIColor.mSoft]))
+            c.attributedText = all
+        }
         view.contentConfiguration = c
         return view
     }
@@ -473,18 +538,22 @@ class SheetCell: UITableViewCell {
 }
 
 final class FieldCell: SheetCell, UITextFieldDelegate, Typed {
-    private let name = UILabel(), box = UITextField(), unit = UILabel(), line = UIStackView()
+    private let name = UILabel(), pre = UILabel(), box = UITextField(), unit = UILabel(), line = UIStackView(), more = UILabel(), all = UIStackView()
+    private lazy var short = box.widthAnchor.constraint(equalToConstant: 44)
+    private lazy var eye = UIButton(type: .system, primaryAction: UIAction { [weak self] _ in self?.peek() })
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
-        for l in [name, unit] { l.font = .preferredFont(forTextStyle: .body); l.adjustsFontForContentSizeCategory = true; l.setContentHuggingPriority(.required, for: .horizontal); l.setContentCompressionResistancePriority(.required, for: .horizontal) }
-        name.textColor = .mInk; unit.textColor = .mSoft
+        for l in [name, pre, unit] { l.font = .preferredFont(forTextStyle: .body); l.adjustsFontForContentSizeCategory = true; l.setContentHuggingPriority(.required, for: .horizontal); l.setContentCompressionResistancePriority(.required, for: .horizontal) }
+        name.textColor = .mInk; unit.textColor = .mSoft; pre.textColor = .mSoft; pre.isAccessibilityElement = false
+        more.font = .preferredFont(forTextStyle: .footnote); more.adjustsFontForContentSizeCategory = true; more.textColor = .mSoft; more.numberOfLines = 0
         box.font = .preferredFont(forTextStyle: .body); box.adjustsFontForContentSizeCategory = true; box.textColor = .mInk; box.tintColor = .mLink
         box.delegate = self; box.returnKeyType = .done; box.clearButtonMode = .never
         box.addTarget(self, action: #selector(typed), for: .editingChanged)
         box.heightAnchor.constraint(greaterThanOrEqualToConstant: 28).isActive = true
-        for v in [name, box, unit] { line.addArrangedSubview(v) }
-        line.spacing = 10; line.alignment = .center
-        pin(line, .init(top: 8, leading: 16, bottom: 8, trailing: 16))
+        for v in [name, pre, box, unit] { line.addArrangedSubview(v) }
+        line.spacing = 10; line.alignment = .center; line.setCustomSpacing(1, after: pre)
+        all.axis = .vertical; all.spacing = 3; all.addArrangedSubview(line); all.addArrangedSubview(more)
+        pin(all, .init(top: 8, leading: 16, bottom: 8, trailing: 16))
     }
     required init?(coder: NSCoder) { nil }
     override func draw(_ x: SheetRow) {
@@ -493,17 +562,29 @@ final class FieldCell: SheetCell, UITextFieldDelegate, Typed {
         line.alignment = line.axis == .vertical ? .fill : .center
         name.text = x.t; name.isHidden = alone; name.isAccessibilityElement = false
         unit.text = x.u; unit.isHidden = x.u.isEmpty; unit.isAccessibilityElement = false
+        pre.text = x.pre; pre.isHidden = x.pre.isEmpty; short.isActive = !x.pre.isEmpty
+        name.setContentHuggingPriority(x.pre.isEmpty ? .required : .defaultLow, for: .horizontal)
+        more.text = x.d; more.isHidden = x.d.isEmpty
+        box.textContentType = x.mail == "new-password" ? .newPassword : x.mail == "current-password" ? .password : x.mail == "email" ? .emailAddress : nil
+        if x.sec, box.rightView == nil { box.isSecureTextEntry = true; box.rightView = eye; box.rightViewMode = .always; eyed() }
+        if !x.sec, box.rightView != nil { box.isSecureTextEntry = false; box.rightView = nil; box.text = "" }
         box.textAlignment = alone || line.axis == .vertical ? .natural : .right
-        if box.text != x.v && !(box.isFirstResponder && behind) { box.text = x.v }   // what the page kept wins, e.g. a number scaled from another box
+        if !x.sec, box.text != x.v && !(box.isFirstResponder && behind) { box.text = x.v }   // what the page kept wins, e.g. a number scaled from another box
         box.attributedPlaceholder = NSAttributedString(string: x.ph, attributes: [.foregroundColor: UIColor.mSoft.withAlphaComponent(0.75)])
-        box.keyboardType = x.num == "n" ? .numberPad : x.num == "d" ? .decimalPad : .default
-        box.autocorrectionType = x.num.isEmpty ? .default : .no
+        box.keyboardType = x.mail == "email" ? .emailAddress : x.num == "n" ? .numberPad : x.num == "d" ? .decimalPad : x.num == "t" ? .numbersAndPunctuation : .default
+        box.autocapitalizationType = x.mail.isEmpty ? .sentences : .none
+        box.autocorrectionType = x.num.isEmpty && x.mail.isEmpty ? .default : .no
         box.isEnabled = !x.off
         box.accessibilityLabel = x.s.isEmpty ? (alone ? x.ph : x.t) : x.s
     }
     @objc private func typed() { say?(box.text ?? "") }
+    private func eyed() {
+        eye.setImage(UIImage(systemName: box.isSecureTextEntry ? "eye" : "eye.slash", withConfiguration: UIImage.SymbolConfiguration(textStyle: .subheadline)), for: .normal)
+        eye.tintColor = .mSoft; eye.accessibilityLabel = box.isSecureTextEntry ? "Show password" : "Hide password"; eye.frame = CGRect(x: 0, y: 0, width: 40, height: 44)
+    }
+    private func peek() { box.isSecureTextEntry.toggle(); eyed(); UISelectionFeedbackGenerator().selectionChanged() }
     func textFieldShouldReturn(_ box: UITextField) -> Bool { box.resignFirstResponder(); return true }
-    func textFieldDidBeginEditing(_ box: UITextField) { if box.keyboardType != .default { DispatchQueue.main.async { box.selectAll(nil) } } }   // a number is replaced, not added to
+    func textFieldDidBeginEditing(_ box: UITextField) { if [.numberPad, .decimalPad].contains(box.keyboardType) { DispatchQueue.main.async { box.selectAll(nil) } } }   // a number is replaced, not added to
     func type(_ k: String) { box.becomeFirstResponder() }
 }
 
@@ -586,7 +667,7 @@ final class MenuCell: SheetCell {
 }
 
 final class DateCell: SheetCell {
-    private let name = UILabel(), pick = UIDatePicker(), line = UIStackView()
+    private let name = UILabel(), pick = UIDatePicker(), line = UIStackView(), more = UILabel(), all = UIStackView()
     private var mode = "date"
     private static func form(_ mode: String) -> DateFormatter {
         let f = DateFormatter()
@@ -601,13 +682,15 @@ final class DateCell: SheetCell {
         pick.addTarget(self, action: #selector(picked), for: .valueChanged)
         pick.setContentHuggingPriority(.required, for: .horizontal)
         line.addArrangedSubview(name); line.addArrangedSubview(pick); line.spacing = 10; line.alignment = .center
-        pin(line, .init(top: 5, leading: 16, bottom: 5, trailing: 12))
+        more.font = .preferredFont(forTextStyle: .footnote); more.adjustsFontForContentSizeCategory = true; more.textColor = .mSoft; more.numberOfLines = 0
+        all.axis = .vertical; all.spacing = 3; all.addArrangedSubview(line); all.addArrangedSubview(more)
+        pin(all, .init(top: 5, leading: 16, bottom: 5, trailing: 12))
     }
     required init?(coder: NSCoder) { nil }
     override func draw(_ x: SheetRow) {
         mode = x.mode.isEmpty ? "date" : x.mode
         let f = Self.form(mode)
-        name.text = x.t
+        name.text = x.t; more.text = x.d; more.isHidden = x.d.isEmpty
         pick.datePickerMode = mode == "time" ? .time : mode == "both" ? .dateAndTime : .date
         pick.minimumDate = f.date(from: x.min); pick.maximumDate = f.date(from: x.max)
         if let d = f.date(from: x.v), f.string(from: pick.date) != x.v { pick.date = d }
@@ -618,7 +701,7 @@ final class DateCell: SheetCell {
 }
 
 final class SwitchCell: SheetCell {
-    private let name = UILabel(), more = UILabel(), on = UISwitch(), words = UIStackView(), line = UIStackView()
+    private let name = UILabel(), more = UILabel(), on = UISwitch(), pic = UIImageView(), words = UIStackView(), line = UIStackView()
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
         name.font = .preferredFont(forTextStyle: .body); name.textColor = .mInk
@@ -628,12 +711,13 @@ final class SwitchCell: SheetCell {
         on.onTintColor = .mRed
         on.addTarget(self, action: #selector(flip), for: .valueChanged)
         on.setContentHuggingPriority(.required, for: .horizontal); on.setContentCompressionResistancePriority(.required, for: .horizontal)
-        line.addArrangedSubview(words); line.addArrangedSubview(on); line.spacing = 12; line.alignment = .center
+        pic.tintColor = .mInk; pic.contentMode = .scaleAspectFit; pic.widthAnchor.constraint(equalToConstant: 28).isActive = true; pic.heightAnchor.constraint(equalToConstant: 24).isActive = true
+        line.addArrangedSubview(pic); line.addArrangedSubview(words); line.addArrangedSubview(on); line.spacing = 12; line.alignment = .center
         pin(line, .init(top: 8, leading: 16, bottom: 8, trailing: 16))
     }
     required init?(coder: NSCoder) { nil }
     override func draw(_ x: SheetRow) {
-        name.text = x.t; more.text = x.s; more.isHidden = x.s.isEmpty
+        name.text = x.t; more.text = x.s; more.isHidden = x.s.isEmpty; pic.image = SheetPics.icon(x.icon); pic.isHidden = x.icon.isEmpty
         if on.isOn != x.on { on.setOn(x.on, animated: window != nil) }
         on.isEnabled = !x.off
         on.accessibilityLabel = x.t; on.accessibilityHint = x.s
